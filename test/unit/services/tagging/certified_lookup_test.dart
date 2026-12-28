@@ -389,5 +389,63 @@ void main() {
       ]),
     ], registry);
     expect(unknownRow.lines.single.known, isFalse);
+
+    // Re-judging a combined part must pass the *other* parts to DriedFruit.mark,
+    // so drying on another part ("torkad timjan") is not blamed on "frukt".
+    const fruit = IngredientData(
+      id: 'fruit',
+      swedish: 'frukt',
+      english: 'fruit',
+      group: 'fruit/fresh',
+      properties: {'plant-based'},
+    );
+    const thyme = IngredientData(
+      id: 'thyme',
+      swedish: 'timjan',
+      english: 'thyme',
+      group: 'spice/herb-dried',
+      properties: {'plant-based'},
+    );
+    final driedFound = IngredientLookupResult(
+      matched: const [fruit, meat, thyme],
+      unmatched: const [],
+      coverage: 1,
+      lines: const [
+        IngredientLine(
+          names: ['grytkött i frukt'],
+          ingredients: [fruit],
+          known: true,
+        ),
+        IngredientLine(names: ['frukt'], ingredients: [fruit], known: true),
+        IngredientLine(names: ['grytkött'], ingredients: [meat], known: true),
+        IngredientLine(
+          names: ['torkad timjan'],
+          ingredients: [thyme],
+          known: true,
+        ),
+      ],
+    );
+    final driedOthers = certifiedLookup(
+      driedFound,
+      [
+        (
+          raw: '500 g grytkött i frukt och torkad timjan',
+          names: const [
+            (parsed: 'grytkött i frukt', normalized: 'grytkött i frukt'),
+            (parsed: 'frukt', normalized: 'frukt'),
+            (parsed: 'grytkött', normalized: 'grytkött'),
+            (parsed: 'torkad timjan', normalized: 'torkad timjan'),
+          ],
+          choice: null,
+        ),
+      ],
+      const {'frukt', 'kött', 'timjan'},
+    );
+    expect(
+      driedOthers.lines.single.ingredients.any(
+        (f) => f.hasProperty(DriedFruit.property),
+      ),
+      isFalse,
+    );
   });
 }
