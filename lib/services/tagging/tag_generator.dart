@@ -122,7 +122,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.37: "coconut milk (400ml)", "soy milk, plain" and "white or yellow
 /// onion" warn for no milk and no egg, and "soy milk, plain" warns for soy
 /// (BUT-2758); "LF mjölk" is not read as free of lactose (BUT-2760).
-const String kTagGeneratorVersion = '2.4.37';
+/// 2.4.38: an unknown word directly before a known food ("zhoug mjölk",
+/// "zhoug filet") proves nothing free (BUT-2779).
+const String kTagGeneratorVersion = '2.4.38';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

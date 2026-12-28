@@ -325,4 +325,127 @@ void main() {
       isTrue,
     );
   });
+
+  test('known compound part on the same row explains a combined part', () {
+    const broth = IngredientData(
+      id: 'chicken-broth',
+      swedish: 'kycklingbuljong',
+      english: 'chicken broth',
+      group: 'other/condiment',
+      properties: {'meat', 'poultry'},
+    );
+    const meat = IngredientData(
+      id: 'meat-generic',
+      swedish: 'kött',
+      english: 'meat',
+      group: 'protein/meat',
+      properties: {'meat'},
+    );
+    final found = IngredientLookupResult(
+      matched: const [broth, meat],
+      unmatched: const [],
+      coverage: 1,
+      lines: const [
+        IngredientLine(
+          names: ['grytkött i kycklingbuljong'],
+          ingredients: [broth],
+          known: true,
+        ),
+        IngredientLine(
+          names: ['kycklingbuljong'],
+          ingredients: [broth],
+          known: true,
+        ),
+        IngredientLine(names: ['grytkött'], ingredients: [meat], known: true),
+        IngredientLine(
+          names: ['zhoug grytkött i kycklingbuljong'],
+          ingredients: [broth],
+          known: true,
+        ),
+      ],
+    );
+    // `grytkött` is not verbatim in `foods`, only its head `kött` is.
+    const registry = {'kycklingbuljong', 'kött'};
+    IngredientLineRead partsRow(String raw, List<String> names) => (
+      raw: raw,
+      names: [for (final n in names) (parsed: n, normalized: n)],
+      choice: null,
+    );
+
+    final knownRow = certifiedLookup(found, [
+      partsRow('500 g grytkött i kycklingbuljong', [
+        'grytkött i kycklingbuljong',
+        'kycklingbuljong',
+        'grytkött',
+      ]),
+    ], registry);
+    expect(knownRow.lines.single.known, isTrue);
+
+    final unknownRow = certifiedLookup(found, [
+      partsRow('zhoug grytkött i kycklingbuljong', [
+        'zhoug grytkött i kycklingbuljong',
+        'kycklingbuljong',
+        'grytkött',
+      ]),
+    ], registry);
+    expect(unknownRow.lines.single.known, isFalse);
+
+    // Re-judging a combined part must pass the *other* parts to DriedFruit.mark,
+    // so drying on another part ("torkad timjan") is not blamed on "frukt".
+    const fruit = IngredientData(
+      id: 'fruit',
+      swedish: 'frukt',
+      english: 'fruit',
+      group: 'fruit/fresh',
+      properties: {'plant-based'},
+    );
+    const thyme = IngredientData(
+      id: 'thyme',
+      swedish: 'timjan',
+      english: 'thyme',
+      group: 'spice/herb-dried',
+      properties: {'plant-based'},
+    );
+    final driedFound = IngredientLookupResult(
+      matched: const [fruit, meat, thyme],
+      unmatched: const [],
+      coverage: 1,
+      lines: const [
+        IngredientLine(
+          names: ['grytkött i frukt'],
+          ingredients: [fruit],
+          known: true,
+        ),
+        IngredientLine(names: ['frukt'], ingredients: [fruit], known: true),
+        IngredientLine(names: ['grytkött'], ingredients: [meat], known: true),
+        IngredientLine(
+          names: ['torkad timjan'],
+          ingredients: [thyme],
+          known: true,
+        ),
+      ],
+    );
+    final driedOthers = certifiedLookup(
+      driedFound,
+      [
+        (
+          raw: '500 g grytkött i frukt och torkad timjan',
+          names: const [
+            (parsed: 'grytkött i frukt', normalized: 'grytkött i frukt'),
+            (parsed: 'frukt', normalized: 'frukt'),
+            (parsed: 'grytkött', normalized: 'grytkött'),
+            (parsed: 'torkad timjan', normalized: 'torkad timjan'),
+          ],
+          choice: null,
+        ),
+      ],
+      const {'frukt', 'kött', 'timjan'},
+    );
+    expect(
+      driedOthers.lines.single.ingredients.any(
+        (f) => f.hasProperty(DriedFruit.property),
+      ),
+      isFalse,
+    );
+  });
 }

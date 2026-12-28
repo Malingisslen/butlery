@@ -92,4 +92,23 @@ abstract final class DescribingWords {
 
   /// Those of the English words that are Swedish words too.
   static const alsoEnglish = {'and', 'for', 'plus', 'extra', 'a'};
+
+  /// What says which leaf a salad is, so "isbergs sallad" is still the leaf.
+  static const leaves = {
+    'isbergs', 'isberg', 'romaine', 'roman', 'huvud', 'krisp', 'krispig', //
+    'ruccola', 'rucola', 'spenat', 'babyspenat', 'mache', 'frise', 'frisee',
+    'blad', 'ekblad', 'ekblads', 'ekbladig', 'plock', 'spets', 'mixed',
+    'valfri', 'mixad', 'babyleaf', 'leaf', 'rosso', 'lollo', 'knaprig',
+    'knapriga', 'skoljd', 'skoljda', 'lite', 'mycket', 'hjart', 'frillice',
+  };
+
+  static const dishHeads = {
+    'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
+    'stuvning', 'cocktail', 'pastej', 'tarta', 'risotto', 'lasagne',
+  };
+
+  /// First parts that name a kind of the same food ("fiberhavregryn").
+  static const kindStems = {
+    'fiber', 'raror', 'ror', 'lant', 'mat', 'form', 'hushalls', //
+  };
 }

@@ -204,8 +204,8 @@ void main() {
     expect(MatchCertainty.isOwnName('zorka currypasta', curry), isFalse);
   });
 
-  test('an unknown word beside a plain food says how it is, not what', () {
-    expect(unexplained('zorka tomat', 'tomat', food('tomat')), isNull);
+  test('an unknown word beside a food leaves the row unexplained', () {
+    expect(unexplained('zorka tomat', 'tomat', food('tomat')), 'tomat');
     expect(unexplained('zorka bröd', 'bröd', bread), 'bröd');
     expect(unexplained('smulad ost', 'ost', cheese), isNull);
   });
@@ -326,4 +326,15 @@ void main() {
       expect(unexplained('minus l färsk pasta', 'minus l', lfMilk), 'minus l');
     },
   );
+
+  test('salad leaf qualifiers only describe salads, never other foods', () {
+    final sallad = food('sallad');
+    final sallat = food('sallat');
+    final milk = food('mjölk', group: 'dairy/milk', properties: {'dairy'});
+    expect(unexplained('isbergs sallad', 'sallad', sallad), isNull);
+    expect(unexplained('isbergs sallat', 'sallat', sallat), isNull);
+    expect(unexplained('isbergs mjölk', 'mjölk', milk), 'mjölk');
+    expect(unexplained('zorka sallad', 'sallad', sallad), 'sallad');
+    expect(unexplained('zorka sallat', 'sallat', sallat), 'sallat');
+  });
 }
