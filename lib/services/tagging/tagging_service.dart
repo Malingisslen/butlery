@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -13,6 +14,8 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ingredient_freshness.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/import/page_lines/left_out_food.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/services/import/post_text/reading_cover.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/tagging/config/property_registry.dart';
@@ -303,7 +306,13 @@ class TaggingService extends BaseService {
   /// recipe tried again in the background: no analytics, so neither counts as
   /// a tagged recipe. Null when
   /// it failed; the caller decides what an incomplete result is worth.
-  Future<TagResult?> readTags(Recipe recipe) => executeServiceOperation(
+  ///
+  /// [swappedOut] are the rows a swap replaced: the title and steps may still
+  /// name them (BUT-2609).
+  Future<TagResult?> readTags(
+    Recipe recipe, {
+    List<String> swappedOut = const [],
+  }) => executeServiceOperation(
     () async {
       final ingredients = recipe.core.ingredients;
       if (ingredients.isEmpty) return TagResult.empty();
@@ -316,6 +325,7 @@ class TaggingService extends BaseService {
       final result = await _withholdFreeOnMentionedFood(
         recipe,
         MissingPartGuard.capResult(recipe, read.tagResult),
+        swappedOut: swappedOut,
       );
       return readAt == null ? result : result.copyWith(ingredientsAt: readAt);
     },
@@ -395,6 +405,7 @@ class TaggingService extends BaseService {
     Recipe recipe,
     TagResult result, {
     Future<TagResult?> Function(Recipe)? allergensOf,
+    List<String> swappedOut = const [],
   }) async {
     if (recipe.hasMissingParts ||
         result.hasFailed ||
@@ -410,16 +421,103 @@ class TaggingService extends BaseService {
         if (step.trim().isNotEmpty) step,
     ];
     if (texts.isEmpty) return result;
-    final food = LeftOutFood(
-      allergensThrough(allergensOf ?? _readTagsForMentions),
-      title: recipe.core.title,
-    );
+    final read = allergensThrough(allergensOf ?? _readTagsForMentions);
+    final food = LeftOutFood(read, title: recipe.core.title);
     final inDoubt = await food.mentionsLeaveDoubt(
       texts,
       recipe.core.ingredients,
+      namesSwappedOut: await _namesOneOf(swappedOut, read),
     );
     return inDoubt ? result.withoutFree() : result;
   }
+
+  /// Whether a food mentioned in the title or steps names one of [rows] (a
+  /// swapped-out ingredient) without carrying any allergen that row lacks:
+  /// "kycklingen"/"chicken" for "500 g kycklingfilé", "noodles" for "200 g
+  /// äggnudlar", never "mjölk" for "2 dl mjöl" or "2 dl havremjölk", never
+  /// "jordnötssmör"/"smördeg" for "50 g smör", never "mjöl" for "2 dl
+  /// mandelmjöl". Null when [rows] is empty.
+  Future<Future<bool> Function(String food)?> _namesOneOf(
+    List<String> rows,
+    AllergenReader read,
+  ) async {
+    if (rows.isEmpty) return null;
+    final entries = <({String row, Set<String> words})>[];
+    for (final row in rows) {
+      final words = await _knownWordsOf(row);
+      if (words != null) entries.add((row: row, words: words));
+    }
+    if (entries.isEmpty) return null;
+    final cachedAllergens = <String, Set<String>?>{};
+    Future<Set<String>?> containsOf(String row) async {
+      if (cachedAllergens.containsKey(row)) return cachedAllergens[row];
+      final said = await read([row]);
+      return cachedAllergens[row] = said == null
+          ? null
+          : {
+              for (final e in said.entries)
+                if (e.value == TriState.contains) e.key,
+            };
+    }
+
+    return (food) async {
+      final mentionWords = await _knownWordsOf(food);
+      if (mentionWords == null) return false;
+      final matched = [
+        for (final entry in entries)
+          if (mentionWords.any(
+            (mention) =>
+                entry.words.any((swapped) => isNameOf(mention, swapped)),
+          ))
+            entry.row,
+      ];
+      if (matched.isEmpty) return false;
+      final said = await read([food]);
+      if (said == null) return false;
+      final foodAllergens = {
+        for (final e in said.entries)
+          if (e.value != TriState.free) e.key,
+      };
+      for (final row in matched) {
+        final rowAllergens = await containsOf(row);
+        if (rowAllergens != null && rowAllergens.containsAll(foodAllergens)) {
+          return true;
+        }
+      }
+      return false;
+    };
+  }
+
+  /// The food words of [row] and its matched registry ingredients, or null
+  /// when lookup cannot resolve [row] to known ingredients.
+  Future<Set<String>?> _knownWordsOf(String row) async {
+    final lookup = await _lookupService.lookupFromRaw(
+      [row],
+      userId: _getCurrentUserId(),
+    );
+    if (lookup.lines.isEmpty) return null;
+    if (lookup.lines.any((line) => !line.known)) return null;
+    return {
+      for (final food in PostFoodWords.foodsIn(row))
+        ...PostFoodWords.wordsOf(food),
+      for (final line in lookup.lines)
+        for (final ingredient in line.ingredients)
+          ...PostFoodWords.wordsOf(ingredient.swedish),
+    };
+  }
+
+  /// Whether [mention] names [swappedWord]: the same word (including Swedish
+  /// inflections), or a compound's >=4-letter prefix/suffix of a [swappedWord]
+  /// at least 3 letters longer ("kyckling" in "kycklingfilé", "nudlar" in
+  /// "äggnudlar", "korv" in "falukorv", never "mjöl" in "mjölk", never shorter
+  /// swapped-out "smör" swallowing "jordnötssmör"/"smördeg", never "ost" in
+  /// "gräddost").
+  @visibleForTesting
+  static bool isNameOf(String mention, String swappedWord) =>
+      ReadingCover.isSameWord(mention, swappedWord) ||
+      (mention.length >= 4 &&
+          swappedWord.length >= mention.length + 3 &&
+          (swappedWord.startsWith(mention) || swappedWord.endsWith(mention)));
 
   Future<TagResult?> _readPhase1ForMentions(Recipe recipe) async {
     final ingredients = recipe.core.ingredients;

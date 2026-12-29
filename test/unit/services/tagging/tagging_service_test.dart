@@ -11,6 +11,7 @@ import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
 import 'package:butlery/services/tagging/phases/tag_phase2_derived.dart';
@@ -457,6 +458,25 @@ void main() {
     });
 
     group('BUT-2609: unmeasured allergens in steps withhold free-from', () {
+      test('isNameOf matches exact/inflected or directional >=4/+3 compounds '
+          'only', () {
+        expect(TaggingService.isNameOf('falukorven', 'falukorv'), isTrue);
+        expect(TaggingService.isNameOf('kyckling', 'kycklingfilé'), isTrue);
+        expect(TaggingService.isNameOf('nudlar', 'äggnudlar'), isTrue);
+        expect(TaggingService.isNameOf('korv', 'falukorv'), isTrue);
+        // Directional & length guards prevent cross-allergen suppression.
+        expect(TaggingService.isNameOf('äggnudlar', 'nudlar'), isFalse);
+        expect(TaggingService.isNameOf('mjöl', 'mjölk'), isFalse);
+        expect(TaggingService.isNameOf('mjölk', 'mjöl'), isFalse);
+        expect(TaggingService.isNameOf('jordnötssmör', 'smör'), isFalse);
+        expect(TaggingService.isNameOf('smördeg', 'smör'), isFalse);
+        expect(TaggingService.isNameOf('mandelmjölk', 'mjölk'), isFalse);
+        expect(TaggingService.isNameOf('sesampasta', 'pasta'), isFalse);
+        expect(TaggingService.isNameOf('sesambröd', 'bröd'), isFalse);
+        expect(TaggingService.isNameOf('ost', 'gräddost'), isFalse);
+        expect(TaggingService.isNameOf('gräddost', 'ost'), isFalse);
+        expect(TaggingService.isNameOf('mandel', 'grädde'), isFalse);
+      });
       Recipe recipeWithStepMention() => RecipeBuilder()
           .withTitle('Tomatsoppa')
           .withIngredients(['tomat'])
@@ -640,6 +660,177 @@ void main() {
               userId: any(named: 'userId'),
             ),
           ).called(1);
+        },
+      );
+
+      test(
+        'readTags swappedOut covers matching allergen-superset mention and '
+        'fails closed on extra allergen, unknown mention, or failed tag read',
+        () async {
+          IngredientLookupResult knownResult(String swedish) =>
+              IngredientLookupResult(
+                matched: [
+                  IngredientData(
+                    id: swedish,
+                    swedish: swedish,
+                    english: swedish,
+                    group: 'dairy',
+                    properties: const {},
+                  ),
+                ],
+                unmatched: const [],
+                coverage: 1.0,
+              );
+
+          TagResult tagsOf(
+            Map<String, TriState> allergens, {
+            bool partial = false,
+          }) => TagResult(
+            tags: const {'p1'},
+            allergenStatus: {
+              for (final a in AllergenConfig.all) a.key: TriState.free,
+              ...allergens,
+            },
+            dietaryStatus: const {},
+            coverage: 1.0,
+            isPartial: partial,
+            generatorVersion: kTagGeneratorVersion,
+            generatedAt: DateTime(2026),
+          );
+
+          var failMentionTagRead = false;
+          var mentionUnknown = false;
+
+          when(
+            () => mockLookupService.lookupFromRaw(
+              any(),
+              userId: any(named: 'userId'),
+            ),
+          ).thenAnswer((invocation) async {
+            final rows = invocation.positionalArguments.first as List<String>;
+            final joined = rows.join(' ').toLowerCase();
+            if (joined.contains('havremjölk')) return knownResult('havremjölk');
+            if (joined.contains('mjölk')) {
+              return mentionUnknown
+                  ? const IngredientLookupResult(
+                      matched: [],
+                      unmatched: ['mjölk'],
+                      coverage: 0.0,
+                    )
+                  : knownResult('mjölk');
+            }
+            if (joined.contains('grädde')) {
+              return mentionUnknown
+                  ? const IngredientLookupResult(
+                      matched: [],
+                      unmatched: ['grädde'],
+                      coverage: 0.0,
+                    )
+                  : knownResult('grädde');
+            }
+            return knownResult('tomat');
+          });
+
+          final p1 = _createTestPhase1Result(_createTestLookupResult());
+          final p2 = Phase2Result(tags: const {}, phase1: p1);
+          final p3 = Phase3Result(tags: const {}, phase1: p1, phase2: p2);
+          final p4 = Phase4Result(
+            tags: const {},
+            phase1: p1,
+            phase2: p2,
+            phase3: p3,
+          );
+          when(
+            () => mockTagGenerator.runPhase1(any(), any(), any()),
+          ).thenReturn(p1);
+          when(() => mockTagGenerator.runPhase2(any(), any())).thenReturn(p2);
+          when(
+            () => mockTagGenerator.runPhase3(any(), any(), any()),
+          ).thenReturn(p3);
+          when(
+            () => mockTagGenerator.runPhase4(any(), any(), any(), any()),
+          ).thenReturn(p4);
+          when(
+            () => mockTagGenerator.runPhase5(any(), any(), any()),
+          ).thenReturn(Phase5Result(tags: const {}, phase4: p4));
+          when(
+            () => mockTagGenerator.assembleResult(
+              ingredients: any(named: 'ingredients'),
+              recipe: any(named: 'recipe'),
+              phase1Result: any(named: 'phase1Result'),
+              phase2Result: any(named: 'phase2Result'),
+              phase3Result: any(named: 'phase3Result'),
+              phase4Result: any(named: 'phase4Result'),
+              phase5Result: any(named: 'phase5Result'),
+              phase5PartialResult: any(named: 'phase5PartialResult'),
+              isPartial: any(named: 'isPartial'),
+              configVersion: any(named: 'configVersion'),
+              phase1: any(named: 'phase1'),
+            ),
+          ).thenAnswer((invocation) {
+            final r = invocation.namedArguments[#recipe] as Recipe;
+            final joined = r.core.ingredients.join(' ').toLowerCase();
+            if (joined.contains('havremjölk')) {
+              return tagsOf(const {
+                'mjölk': TriState.free,
+                'gluten': TriState.free,
+              });
+            }
+            if (joined.contains('mjölk') || joined.contains('grädde')) {
+              return tagsOf(
+                const {'mjölk': TriState.contains, 'gluten': TriState.free},
+                partial: failMentionTagRead,
+              );
+            }
+            return tagsOf(const {
+              'mjölk': TriState.free,
+              'gluten': TriState.free,
+            });
+          });
+
+          // 1. Matching swappedOut carrying dairy covers "grädde" in step.
+          final covered = await service.readTags(
+            recipeWithStepMention(),
+            swappedOut: const ['2 dl grädde'],
+          );
+          expect(covered!.allergenStatus['gluten'], TriState.free);
+
+          // 2. Plant milk swappedOut ("havremjölk", no dairy) does NOT cover
+          // bare "mjölk" (contains dairy) in step.
+          final plantMilk = await service.readTags(
+            RecipeBuilder()
+                .withTitle('Soppa')
+                .withIngredients(['tomat'])
+                .withInstructions(['Rör ner mjölk.'])
+                .build(),
+            swappedOut: const ['2 dl havremjölk'],
+          );
+          expect(plantMilk!.allergenStatus['gluten'], TriState.unknown);
+
+          // 3. Unknown mention fails closed even when swappedOut matches.
+          mentionUnknown = true;
+          final unknown = await service.readTags(
+            recipeWithStepMention(),
+            swappedOut: const ['2 dl grädde'],
+          );
+          expect(unknown!.allergenStatus['gluten'], TriState.unknown);
+          mentionUnknown = false;
+
+          // 4. Failed/partial tag read on mention fails closed.
+          failMentionTagRead = true;
+          final failedRead = await service.readTags(
+            recipeWithStepMention(),
+            swappedOut: const ['2 dl grädde'],
+          );
+          expect(failedRead!.allergenStatus['gluten'], TriState.unknown);
+          failMentionTagRead = false;
+
+          // 5. Non-matching swappedOut does not cover an unrelated mention.
+          final unrelated = await service.readTags(
+            recipeWithStepMention(),
+            swappedOut: const ['2 dl havremjölk'],
+          );
+          expect(unrelated!.allergenStatus['gluten'], TriState.unknown);
         },
       );
     });

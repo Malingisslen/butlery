@@ -157,18 +157,29 @@ class LeftOutFood {
   /// "coconut milk") never cause false doubt, and falls back to
   /// [DishNameAllergens.addsOne] only when the tagger leaves a food word
   /// unknown.
+  ///
+  /// [namesSwappedOut] answers true for a food word that names an ingredient a
+  /// swap replaced (BUT-2488), e.g. "falukorven" after swapping out "600 g
+  /// falukorv", without lending that swapped-out row's allergens to [rows].
   Future<bool> mentionsLeaveDoubt(
     Iterable<String> texts,
-    List<String> rows,
-  ) async {
+    List<String> rows, {
+    Future<bool> Function(String food)? namesSwappedOut,
+  }) async {
     for (final text in texts) {
       if (text.trim().isEmpty) continue;
-      if (await _textLeavesDoubt(text, rows)) return true;
+      if (await _textLeavesDoubt(text, rows, namesSwappedOut)) {
+        return true;
+      }
     }
     return false;
   }
 
-  Future<bool> _textLeavesDoubt(String text, List<String> rows) async {
+  Future<bool> _textLeavesDoubt(
+    String text,
+    List<String> rows,
+    Future<bool> Function(String food)? namesSwappedOut,
+  ) async {
     final missing = ReadingCover.foodsMissing(text, rows);
     if (missing.isEmpty) return false;
     for (final clause in PostFoodWords.withoutLinks(
@@ -186,7 +197,9 @@ class LeftOutFood {
           end = hits[i].at + hits[i].food.split(' ').length;
           i++;
         }
-        if (await _runLeavesDoubt(run, missing, rows)) return true;
+        if (await _runLeavesDoubt(run, missing, rows, namesSwappedOut)) {
+          return true;
+        }
       }
     }
     return false;
@@ -196,11 +209,13 @@ class LeftOutFood {
     List<({int at, String food})> run,
     Set<String> missing,
     List<String> rows,
+    Future<bool> Function(String food)? namesSwappedOut,
   ) async {
     final active = [
       for (final (:food, at: _) in run)
         if (!ReadingCover.isCookingWord(food) &&
-            PostFoodWords.wordsOf(food).any(missing.contains))
+            PostFoodWords.wordsOf(food).any(missing.contains) &&
+            !(await namesSwappedOut?.call(food) ?? false))
           food,
     ];
     if (active.isEmpty) return false;

@@ -621,5 +621,50 @@ void main() {
         );
       },
     );
+
+    test(
+      'namesSwappedOut skips only the matched mention and keeps doubt on '
+      'unmatched mentions',
+      () async {
+        final food = LeftOutFood(allergensOf, title: 'Sås');
+        const rows = ['2 dl havregrädde', '1 msk maizena'];
+
+        // Without namesSwappedOut, "grädden" leaves doubt.
+        expect(
+          await food.mentionsLeaveDoubt(['Vispa grädden.'], rows),
+          isTrue,
+        );
+
+        // When namesSwappedOut returns true for "grädden", it does not leave doubt.
+        expect(
+          await food.mentionsLeaveDoubt(
+            ['Vispa grädden.'],
+            rows,
+            namesSwappedOut: (word) async => word == 'grädden',
+          ),
+          isFalse,
+        );
+
+        // When namesSwappedOut returns false, doubt stays.
+        expect(
+          await food.mentionsLeaveDoubt(
+            ['Vispa grädden.'],
+            rows,
+            namesSwappedOut: (_) async => false,
+          ),
+          isTrue,
+        );
+
+        // A swapped-out mention never covers another unlisted food ("ost").
+        expect(
+          await food.mentionsLeaveDoubt(
+            ['Vispa grädden.', 'Toppa med riven ost.'],
+            rows,
+            namesSwappedOut: (word) async => word == 'grädden',
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 }

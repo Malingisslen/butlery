@@ -124,6 +124,7 @@ class SwappedDishService extends BaseService implements SwapReader {
     if (lookup == null || tagging == null) return null;
     final rows = List<String>.of(recipe.core.ingredients);
     final alsoThere = <String>[];
+    final swappedOut = <String>[];
     var settled = true;
     for (final MapEntry(key: index, value: substitute) in swaps.entries) {
       final before = await lookup.lookupFromRaw([rows[index]], userId: uid);
@@ -137,7 +138,8 @@ class SwappedDishService extends BaseService implements SwapReader {
       }
       // "2 dl grädde och 50 g smör" does not say which food was swapped, so
       // the row stays. Added after the loop, since swaps go by row index.
-      if (!isReplacedWhole(before)) alsoThere.add(rows[index]);
+      // The title and steps may still name the food the swap replaced.
+      (isReplacedWhole(before) ? swappedOut : alsoThere).add(rows[index]);
       rows[index] = substitute;
     }
     rows.addAll(alsoThere);
@@ -149,6 +151,7 @@ class SwappedDishService extends BaseService implements SwapReader {
         tagResult: null,
         tagOverrides: null,
       ),
+      swappedOut: swappedOut,
     );
     // A run that was cut short says nothing the dish can be free by, and the
     // recipe's own CONTAINS is worth more than a floor of unknowns.

@@ -29,6 +29,107 @@ void main() {
   );
 
   group('Rule-path unmeasured allergen mentions (BUT-2609)', () {
+    test(
+      'rows a swap replaced cover their name, never their allergens',
+      () async {
+        final rec = recipe(
+          title: 'Kycklinggryta',
+          ingredients: const ['500 g kyckling', '2 dl havregrädde'],
+          instructions: const ['Häll i grädden.'],
+        );
+        final named = await tagger.readTags(
+          rec,
+          swappedOut: const ['2 dl grädde'],
+        );
+        expect(named!.allergenStatus['mjölk'], TriState.free);
+        expect(
+          (await tagger.readTags(rec))!.allergenStatus['mjölk'],
+          TriState.unknown,
+        );
+
+        final unlisted = await tagger.readTags(
+          rec.copyWith(
+            instructions: const ['Häll i grädden.', 'Toppa med riven ost.'],
+          ),
+          swappedOut: const ['2 dl grädde'],
+        );
+        expect(unlisted!.allergenStatus['mjölk'], TriState.unknown);
+
+        // "ost" is too short a part to name "gräddost": it may be another cheese.
+        final cheese = await tagger.readTags(
+          rec.copyWith(instructions: const ['Toppa med ost.']),
+          swappedOut: const ['100 g gräddost'],
+        );
+        expect(cheese!.allergenStatus['mjölk'], TriState.unknown);
+
+        // Cross-allergen swappedOut guards (fail-closed):
+        for (final (label, ingredients, step, swapped, allergen) in [
+          (
+            'mjöl swapped out must never suppress mjölk',
+            const ['2 dl majsmjöl', '1 tsk salt'],
+            'Rör ner mjölk i smeten.',
+            const ['2 dl vetemjöl'],
+            'mjölk',
+          ),
+          (
+            'mjölk swapped out must never suppress mjöl',
+            const ['2 dl vatten', '1 tsk salt'],
+            'Rör ner mjöl i smeten.',
+            const ['2 dl mjölk'],
+            'gluten',
+          ),
+          (
+            'smör swapped out must never suppress jordnötssmör',
+            const ['50 g rapsolja', '1 tsk salt'],
+            'Bred på jordnötssmör.',
+            const ['50 g smör'],
+            'jordnötter',
+          ),
+          (
+            'smör swapped out must never suppress smördeg',
+            const ['50 g rapsolja', '1 tsk salt'],
+            'Kavla ut smördeg.',
+            const ['50 g smör'],
+            'gluten',
+          ),
+          (
+            'mandelmjöl swapped out must never suppress gluten mjöl',
+            const ['2 dl majsmjöl', '1 tsk salt'],
+            'Sikta ner mjöl.',
+            const ['2 dl mandelmjöl'],
+            'gluten',
+          ),
+          (
+            'havremjölk swapped out must never suppress cow mjölk',
+            const ['2 dl vatten', '1 tsk salt'],
+            'Häll i mjölk.',
+            const ['2 dl havremjölk'],
+            'mjölk',
+          ),
+          (
+            'laktosfri mjölk swapped out must never suppress regular mjölk',
+            const ['2 dl vatten', '1 tsk salt'],
+            'Häll i mjölk.',
+            const ['2 dl laktosfri mjölk'],
+            'laktos',
+          ),
+        ]) {
+          final guarded = await tagger.readTags(
+            recipe(
+              title: 'Kaka',
+              ingredients: ingredients,
+              instructions: [step],
+            ),
+            swappedOut: swapped,
+          );
+          expect(
+            guarded!.allergenStatus[allergen],
+            TriState.unknown,
+            reason: label,
+          );
+        }
+      },
+    );
     for (final (what, rec, allergen) in [
       (
         'Swedish step mentions mandelflarn without an almond row',
