@@ -413,9 +413,9 @@ void main() {
       );
 
       test(
-        '"utan gluten" excludes stale-FREE, keeps fresh-FREE, rescues a '
-        'manual-FREE override, and honours a CONTAINS override on an '
-        'untagged recipe (M1)',
+        '"utan gluten" excludes stale-FREE and untagged recipes without a '
+        'manual FREE override, keeps fresh-FREE and rescues a manual-FREE '
+        'override (BUT-2794)',
         () async {
           final pool = [
             // Trusted FREE — the only auto-verdict that passes.
@@ -435,16 +435,21 @@ void main() {
                 allergenOverrides: {'gluten': TriState.free},
               ),
             ),
-            // No tag data at all + manual CONTAINS override → must be
-            // excluded even though untagged recipes are otherwise included
-            // (review M1 — human corrections exist on untagged recipes too).
+            // No tag data + manual FREE override → trusted human verdict passes.
+            taggedRecipe(
+              'untagged-free',
+              overrides: const TagOverrides(
+                allergenOverrides: {'gluten': TriState.free},
+              ),
+            ),
+            // No tag data + manual CONTAINS override → excluded.
             taggedRecipe(
               'untagged-contains',
               overrides: const TagOverrides(
                 allergenOverrides: {'gluten': TriState.contains},
               ),
             ),
-            // No tag data, no override → include-on-no-data preserved.
+            // No tag data, no override → excluded (BUT-2794, supersedes 2026-12-04).
             taggedRecipe('untagged'),
           ];
 
@@ -456,9 +461,10 @@ void main() {
           final ids = (menu['middag'] ?? const <Recipe>[])
               .map((r) => r.id)
               .toSet();
-          expect(ids, containsAll(['fresh-free', 'rescued', 'untagged']));
+          expect(ids, containsAll(['fresh-free', 'rescued', 'untagged-free']));
           expect(ids, isNot(contains('stale-free')));
           expect(ids, isNot(contains('untagged-contains')));
+          expect(ids, isNot(contains('untagged')));
         },
       );
     });
@@ -549,12 +555,12 @@ void main() {
               parts: missing,
             ),
             dish('tagged-free-ready', tagResult: freeTag(), parts: ready),
-            // Accepted deviation: an untagged dish with no missing part passes
-            // a week-wide demand.
+            // BUT-2794 (Malin 2026-12-29): untagged recipes without a manual
+            // FREE override are also held back on a week-wide allergen demand.
             dish('untagged'),
           ]);
 
-          expect(ids, {'tagged-free-ready', 'untagged'});
+          expect(ids, {'tagged-free-ready'});
         },
       );
 
@@ -2082,5 +2088,121 @@ void main() {
       );
       expect({for (final r in menu['middag']!) r.id}, {'veg1', 'veg2'});
     });
+
+    test(
+      'BUT-2793: Tillbehör, Grundrecept and legacy Middag sauces/cakes are never suggested as dinners',
+      () async {
+        Recipe dishWith(
+          String id, {
+          String mealType = 'Middag',
+          Set<String> tags = const {},
+        }) {
+          final base = RecipeFactory.build(
+            id: id,
+            title: id,
+            mealType: mealType,
+          );
+          return Recipe(
+            core: base.core.copyWith(
+              tagResult: TagResult(
+                tags: tags,
+                allergenStatus: const {},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+                generatorVersion: kTagGeneratorVersion,
+              ),
+            ),
+            type: base.type,
+          );
+        }
+
+        final pool = [
+          dishWith('Potatismos', mealType: 'Tillbehör'),
+          dishWith('Vaniljkräm', mealType: 'Grundrecept'),
+          dishWith('Bearnaisesås', mealType: 'Middag', tags: {'sås', 'ägg'}),
+          dishWith('Kladdkaka', mealType: 'Middag', tags: {'kaka', 'fika'}),
+          dishWith(
+            'Pasta med tomatsås',
+            mealType: 'Middag',
+            tags: {'sås', 'pastabaserad', 'pasta-dish'},
+          ),
+          dishWith(
+            'Pannkakor',
+            mealType: 'Middag',
+            tags: {'pannkaka', 'frukost', 'ägg'},
+          ),
+        ];
+
+        final menu = await service().generateMenuFromPrompt(
+          '5 middagar',
+          pool,
+        );
+        expect(
+          {for (final r in menu['middag'] ?? const <Recipe>[]) r.id},
+          {'Pasta med tomatsås', 'Pannkakor'},
+        );
+      },
+    );
+
+    test(
+      'BUT-2794: "utan ugn", "inte starkt" and "inget långkok" filter matching tagger tags',
+      () async {
+        Recipe tagged(String id, Set<String> tags) {
+          final base = RecipeFactory.build(
+            id: id,
+            title: id,
+            mealType: 'Middag',
+          );
+          return Recipe(
+            core: base.core.copyWith(
+              tagResult: TagResult(
+                tags: tags,
+                allergenStatus: const {},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+                generatorVersion: kTagGeneratorVersion,
+              ),
+            ),
+            type: base.type,
+          );
+        }
+
+        final pool = [
+          tagged('ugnslax', {'ugnsbakad'}),
+          tagged('chili', {'stark'}),
+          tagged('pulled-pork', {'långkokt'}),
+          tagged('stekt-kyckling', {'stekt', 'mild'}),
+        ];
+
+        final noOven = await service().generateMenuFromPrompt(
+          '3 middagar utan ugn',
+          pool,
+        );
+        expect(
+          {for (final r in noOven['middag']!) r.id},
+          isNot(contains('ugnslax')),
+        );
+
+        final noSpicy = await service().generateMenuFromPrompt(
+          '3 middagar, inte starkt',
+          pool,
+        );
+        expect(
+          {for (final r in noSpicy['middag']!) r.id},
+          isNot(contains('chili')),
+        );
+
+        final noSlow = await service().generateMenuFromPrompt(
+          '3 middagar, inget långkok',
+          pool,
+        );
+        expect(
+          {for (final r in noSlow['middag']!) r.id},
+          isNot(contains('pulled-pork')),
+        );
+      },
+    );
   });
 }

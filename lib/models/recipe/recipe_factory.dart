@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_origin.dart';
@@ -483,11 +484,11 @@ class RecipeFactory {
   /// Get default meal types
   static List<String> getDefaultMealTypes() {
     return [
-      'Frukost',
-      'Lunch',
-      'Middag',
-      'Mellanmål',
-      'Efterrätt',
+      MealTypes.frukost,
+      MealTypes.lunch,
+      MealTypes.middag,
+      MealTypes.mellanmal,
+      MealTypes.dessert,
       'Dryck',
       'Bakning',
     ];

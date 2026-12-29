@@ -22467,6 +22467,10 @@
   "@tagAllergenDietSection": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
   },
+  "tagMealTypeSection": "Meal type",
+  "@tagMealTypeSection": {
+    "description": "Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)"
+  },
   "tagOnlyThisRecipe": "Applies to this recipe only.",
   "@tagOnlyThisRecipe": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"

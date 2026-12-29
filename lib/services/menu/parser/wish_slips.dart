@@ -145,7 +145,10 @@ class WishSlips {
     final unread = _openWords(wish);
     return {
       for (final word in WishText.tokens(prompt.toLowerCase()))
-        if (unread.contains(word) || _isGuessed(word)) word,
+        if (unread.contains(word) ||
+            _isGuessed(word) ||
+            (!_isInLexicon(word) && isRefused(word, prompt)))
+          word,
     };
   }
 

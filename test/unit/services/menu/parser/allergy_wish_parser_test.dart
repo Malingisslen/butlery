@@ -240,7 +240,7 @@ void main() {
 
     test('"eller" keeps negating, so both are left out', () {
       final r = parse('inte indiskt eller thai');
-      expect(r.globalExcludedTags, containsAll(['indiskt', 'thai']));
+      expect(r.globalExcludedTags, containsAll(['indisk', 'thailändsk']));
       expect(r.slotRequests, isEmpty);
     });
 

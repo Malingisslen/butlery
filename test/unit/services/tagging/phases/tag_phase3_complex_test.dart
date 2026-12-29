@@ -35,12 +35,13 @@ Recipe recipe({
   int? timeMinutes = 45,
   int portions = 4,
   String title = 'Vardagsmat',
+  List<String> instructions = const ['blanda allt', 'servera'],
 }) => RecipeFactory.build(
   title: title,
   portions: portions,
   timeMinutes: timeMinutes,
   ingredients: List.generate(ingredientCount, (i) => 'ingrediens $i'),
-  instructions: const ['blanda allt', 'servera'],
+  instructions: instructions,
 );
 
 void main() {
@@ -131,6 +132,37 @@ void main() {
       expect(r.tags, isNot(anyOf(contains('enkel'), contains('medel'))));
       expect(r.tags, isNot(contains('avancerad')));
     });
+
+    test(
+      '"Rulla bollar" in Chokladbollar or köttbullar is not marked avancerad (BUT-2793)',
+      () {
+        final chokladbollar = run(
+          recipe(
+            title: 'Chokladbollar',
+            ingredientCount: 5,
+            timeMinutes: 15,
+            instructions: const [
+              'Blanda allt.',
+              'Rulla bollar i pärlsocker.',
+              'Kyl före servering.',
+            ],
+          ),
+        );
+        expect(chokladbollar.tags, contains('enkel'));
+        expect(chokladbollar.tags, isNot(contains('avancerad')));
+
+        final kottbullar = run(
+          recipe(
+            title: 'Köttbullar',
+            ingredientCount: 6,
+            timeMinutes: 30,
+            instructions: const ['Blanda färsen och rulla köttbullar.'],
+          ),
+        );
+        expect(kottbullar.tags, contains('enkel'));
+        expect(kottbullar.tags, isNot(contains('avancerad')));
+      },
+    );
   });
 
   group('storkok (batch cooking)', () {

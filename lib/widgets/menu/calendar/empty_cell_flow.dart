@@ -109,7 +109,7 @@ Future<void> showEmptyCellFlow(
   String whyNone(List<Recipe> pool) {
     final inWeek = {for (final e in plan.entries) e.recipeId};
     final safe = pool.where(
-      (r) => fitsMealSlot(r.mealType, (pickSlot ?? slot).name),
+      (r) => fitsMealSlotForRecipe(r, (pickSlot ?? slot).name),
     );
     if (safe.isEmpty) return l10n.partyNoSafeSuggestions;
     return safe.every((r) => inWeek.contains(r.id))

@@ -26753,6 +26753,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagAllergenDietSection => 'Allergener och kost';
 
   @override
+  String get tagMealTypeSection => 'Måltidstyp';
+
+  @override
   String get tagOnlyThisRecipe => 'Gäller bara det här receptet.';
 
   @override

@@ -27018,6 +27018,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagAllergenDietSection => 'Allergens and diet';
 
   @override
+  String get tagMealTypeSection => 'Meal type';
+
+  @override
   String get tagOnlyThisRecipe => 'Applies to this recipe only.';
 
   @override

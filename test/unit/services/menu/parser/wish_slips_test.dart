@@ -129,9 +129,13 @@ void main() {
     }
   });
 
-  test('a food refused stays refused as typed, never put right', () {
+  test('an unknown refused word is never put right and gets no fake chip', () {
     final read = parse('5 middagar utan slppa');
-    expect(read.globalExcludedTags, {'slppa'});
+    expect(read.globalExcludedTags, isEmpty);
+    expect(
+      read.trace.understood.map((e) => e.label),
+      isNot(contains('inget slppa')),
+    );
     expect(read.trace.slips, isEmpty);
   });
 

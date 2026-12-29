@@ -7241,6 +7241,20 @@ unlabelled recipe still passes as before.
   field is dropped and the dish is re-tagged from the rows it holds. Nothing writes `missing`
   before part 5 of `tasks/lankade-recept-plan.md`, so no stored dish is in that state yet.
 
+## SUPERSEDES "A week-wide \"utan X\" keeps unlabelled recipes" (BUT-2794, Malin 2026-12-29)
+
+Retires verbatim: "`MenuService._passesGlobals` lets a recipe with no `tagResult` through the
+week's allergen filter (`globalAllergenAvoid`: "utan nötter", "nötallergi", or "nötfritt" in a
+clause with no count or meal), unless a manual override on it says CONTAINS" and "Every other
+unlabelled recipe still passes as before" in the BUT-2519 entry above.
+- `MenuService._passesGlobals` now enforces `_allTrustedFree` for every week-wide allergen or
+  diet demand (`globalAllergenAvoid` and `globalDietaryRequire`) regardless of whether
+  `tagResult` is null. Newly imported, not-yet-tagged recipes are therefore held back unless a
+  trusted manual FREE override exists, matching `_matchesConstraint`.
+- **Why:** an explicit "utan nötter" wish must fail closed on unlabelled recipes so a newly
+  imported recipe containing nuts cannot slip into a nut-free week before tagging completes.
+  Decided by Malin 2026-12-29 (BUT-2794).
+
 ## A suggestion's step headings are accepted without being shown (BUT-2518, 2026-12-05, default taken, awaiting Malin)
 
 - `RecipeSuggestionService.accept` writes the suggestion's `instructionSections` with its steps,
