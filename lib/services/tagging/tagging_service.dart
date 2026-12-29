@@ -9,8 +9,10 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tag_result_choice.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ingredient_freshness.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/import/page_lines/left_out_food.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/tagging/config/property_registry.dart';
@@ -116,7 +118,10 @@ class TaggingService extends BaseService {
     // Before the lookup: read after it, the time could be of a registry
     // refreshed meanwhile, and what was looked up would never be tried again.
     final readAt = await ingredientsReadAt();
-    final result = await _generateTagsWithBudgets(recipe, ingredients);
+    final result = await _withholdFreeOnMentionedFood(
+      recipe,
+      await _generateTagsWithBudgets(recipe, ingredients),
+    );
     return readAt == null ? result : result.copyWith(ingredientsAt: readAt);
   }
 
@@ -308,7 +313,10 @@ class TaggingService extends BaseService {
         ingredients: ingredients,
         userId: _getCurrentUserId(),
       );
-      final result = MissingPartGuard.capResult(recipe, read.tagResult);
+      final result = await _withholdFreeOnMentionedFood(
+        recipe,
+        MissingPartGuard.capResult(recipe, read.tagResult),
+      );
       return readAt == null ? result : result.copyWith(ingredientsAt: readAt);
     },
     operationName: 'Read tags',
@@ -366,7 +374,11 @@ class TaggingService extends BaseService {
         '${(phase1Result.coverage * 100).toStringAsFixed(0)}% coverage',
       );
 
-      return MissingPartGuard.capResult(recipe, phase1Result);
+      return await _withholdFreeOnMentionedFood(
+        recipe,
+        MissingPartGuard.capResult(recipe, phase1Result),
+        allergensOf: _readPhase1ForMentions,
+      );
     } on TimeoutException {
       AppLogger.debug('Phase 1 preview timed out, skipping preview');
       return null;
@@ -374,6 +386,82 @@ class TaggingService extends BaseService {
       AppLogger.debug('Phase 1 preview failed: $e');
       return null;
     }
+  }
+
+  /// Holds back "free from" when [recipe]'s title, description, or steps
+  /// mention an allergen-bearing food that [recipe.core.ingredients] does not
+  /// account for (BUT-2609).
+  Future<TagResult> _withholdFreeOnMentionedFood(
+    Recipe recipe,
+    TagResult result, {
+    Future<TagResult?> Function(Recipe)? allergensOf,
+  }) async {
+    if (recipe.hasMissingParts ||
+        result.hasFailed ||
+        result.isAllUnknown ||
+        result.isEmptyRecipe ||
+        !_hasAnyFree(result)) {
+      return result;
+    }
+    final texts = [
+      if (recipe.core.title.trim().isNotEmpty) recipe.core.title,
+      if (recipe.core.description.trim().isNotEmpty) recipe.core.description,
+      for (final step in recipe.core.instructions)
+        if (step.trim().isNotEmpty) step,
+    ];
+    if (texts.isEmpty) return result;
+    final food = LeftOutFood(
+      allergensThrough(allergensOf ?? _readTagsForMentions),
+      title: recipe.core.title,
+    );
+    final inDoubt = await food.mentionsLeaveDoubt(
+      texts,
+      recipe.core.ingredients,
+    );
+    return inDoubt ? result.withoutFree() : result;
+  }
+
+  Future<TagResult?> _readPhase1ForMentions(Recipe recipe) async {
+    final ingredients = recipe.core.ingredients;
+    if (ingredients.isEmpty) return TagResult.empty();
+    final lookup = await _lookupService.lookupFromRaw(
+      ingredients,
+      userId: _getCurrentUserId(),
+    );
+    final phase1 = _tagGenerator.generatePhase1Only(
+      ingredients: lookup,
+      recipe: recipe,
+    );
+    if (phase1.hasFailed) return phase1;
+    // generatePhase1Only stamps isPartial=true and '-phase1', which
+    // AllergenVerdict downgrades; strip those only for this in-memory read.
+    return phase1.copyWith(
+      isPartial: false,
+      generatorVersion: kTagGeneratorVersion,
+    );
+  }
+
+  Future<TagResult?> _readTagsForMentions(Recipe recipe) async {
+    final ingredients = recipe.core.ingredients;
+    if (ingredients.isEmpty) return TagResult.empty();
+    final read = await _pipelineRunner.run(
+      recipe: recipe,
+      ingredients: ingredients,
+      userId: _getCurrentUserId(),
+    );
+    return read.tagResult;
+  }
+
+  static bool _hasAnyFree(TagResult result) {
+    bool anyFree(Map<String, TriState> status) =>
+        status.values.any((s) => s == TriState.free);
+    final household = result.household;
+    return anyFree(result.allergenStatus) ||
+        anyFree(result.dietaryStatus) ||
+        result.lineChoices != null ||
+        (household != null &&
+            (anyFree(household.allergenStatus) ||
+                anyFree(household.dietaryStatus)));
   }
 
   /// M2: Gets the current user ID from PermissionService for user-defined ingredient lookup.
