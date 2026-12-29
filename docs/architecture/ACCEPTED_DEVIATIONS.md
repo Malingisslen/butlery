@@ -10806,3 +10806,12 @@ Default taken; follows villkor 13 (Malin 2026-12-07, "Ja, hushållet lever vidar
   over without the open-report check, since the first run cleared the chat's pointer to the group.
 - **A missing `users/{uid}` is not proof of erasure**, since what follows deletes that person's household data.
 - **Accepted gap.** The marker's write and every unlink fail, and the trigger runs in the seconds before the Auth account is gone.
+
+### Glazed ham holds its crust, a Christmas ham may (A2, 2026-12-29)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.39." in the BUT-2716/BUT-2746 entry above, and "exact registry entry `griljerad-skinka` (`\"griljerad skinka\"`) lacks `gluten`/`egg`/`mustard` in the registry itself (so `WordsBefore` is never asked for it, though `griljerad` before other foods such as `\"griljerad lax\"` or `\"julgriljerad skinka\"` is rejected)" in the BUT-2779 entry above. `kTagGeneratorVersion` is 2.4.40. Default taken, not Malin's decision.
+
+- **What.** Registry row `griljerad-skinka` gets `contains-gluten`, `egg` and `mustard` in `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` (synced to Firestore by `sync-ingredients.yml` on merge; snapshot rebuilt by `tools/ingredient_snapshot.dart`, nutrition table hash refreshed by `tools/nutrition_table_build.dart`). "griljerad skinka", "glaserad skinka", "glazed ham" and "baked ham" read that row and now contain gluten, ägg and senap; they read as free of all three before. `MatchCertainty._read` no longer treats a prefixed coating word (`_coatingWords`, including `griljerad`/`glaserad`) as a match on its own, so `"julgriljerad skinka"` and `"zhouggriljerad skinka"` stay fail-closed (`cov < 1`, never free) while still warning for the crust's allergens.
+- **Julskinka.** "julskinka" reads `christmas-ham`, not `griljerad-skinka` (the row has the name itself; the alias on `griljerad-skinka` never wins). `christmas-ham` is in `UnknownMake.someMakersAdd` with `contains-gluten`, `egg` and `mustard`, so a julskinka proves none of them absent: it reads "Ej kontrollerat", not "innehåller", since it is sold and left over both with and without its crust.
+- **The cost.** "glazed ham" and "glaserad skinka" glazed with only honey or sugar warn for gluten and ägg too, and "rimmad julskinka", which is raw, reads unknown for the three. A warning too many rather than one too few.
+- **Not covered.** The alias `julskinka` stays on `griljerad-skinka` in the registry, unused by the lookup.
