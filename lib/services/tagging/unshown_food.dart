@@ -166,8 +166,13 @@ abstract final class UnshownFood {
 
   static final _free = RegExp(r'(?:fri|fritt|fria|free)$');
 
-  /// Not the comma in "1,5 l".
-  static final _break = RegExp(r'[;:()/+&.–•]|(?<!\d),|,(?!\d)');
+  /// Not the comma in "1,5 l" or abbreviation periods like "ev.".
+  static final _break = RegExp(
+    r'[;:()/+&–•]|(?<!\d),|,(?!\d)|'
+    r'(?<=[a-zåäö]{3})(?<!(?:msk|tsk|krm|pkt|pkg|frp|förp|evt|alt|opt|'
+    r'approx|tbsp|tsp|lbs|resp|max))\.(?=\s)',
+    caseSensitive: false,
+  );
 
   /// From here on the words say what the food is for or without.
   static final _aside = RegExp(

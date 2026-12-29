@@ -56,6 +56,7 @@ abstract final class DescribingWords {
     'passar',
     'racker',
     'laggs',
+    'behov',
     'behovs',
     'ar',
     'garna',
@@ -74,7 +75,8 @@ abstract final class DescribingWords {
 
   /// Without "and", which is also a Swedish duck.
   static const english = {
-    'teaspoon', 'teaspoons', 'tablespoon', 'tablespoons', 'cup', 'cups', //
+    'teaspoon', 'teaspoons', 'tablespoon', 'tablespoons', 'tbsp', 'tsp', //
+    'cup', 'cups',
     'ounce', 'ounces', 'pound', 'pounds', 'lb', 'lbs', 'oz', 'inch', 'can',
     'cans', 'clove', 'cloves', 'sprig', 'sprigs', 'bunch', 'pinch', 'slices',
     'pieces', 'cubes', 'large', 'small', 'medium', 'thick', 'thin', 'chopped',

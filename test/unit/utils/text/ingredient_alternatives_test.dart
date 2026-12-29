@@ -191,4 +191,34 @@ void main() {
     expect(IngredientAlternatives.choices('salt and pepper'), isNull);
     expect(IngredientAlternatives.split('half and half'), ['half and half']);
   });
+
+  test('English and Swedish parenthetical additions split without choices', () {
+    expect(IngredientAlternatives.split('2 dl water (optional pan juices)'), [
+      '2 dl water',
+      'pan juices',
+    ]);
+    expect(IngredientAlternatives.split('2 dl water (e.g. chicken stock)'), [
+      '2 dl water',
+      'chicken stock',
+    ]);
+    expect(IngredientAlternatives.split('2 dl vatten (och ev. steksky)'), [
+      '2 dl vatten',
+      'steksky',
+    ]);
+    expect(IngredientAlternatives.split('2 dl vatten (samt ev. steksky)'), [
+      '2 dl vatten',
+      'steksky',
+    ]);
+    expect(IngredientAlternatives.split('1 tsp salt (optional)'), [
+      '1 tsp salt',
+    ]);
+    expect(
+      IngredientAlternatives.choices('2 dl water (optional pan juices)'),
+      isNull,
+    );
+    expect(
+      IngredientAlternatives.choices('2 dl vatten (och ev. steksky)'),
+      isNull,
+    );
+  });
 }
