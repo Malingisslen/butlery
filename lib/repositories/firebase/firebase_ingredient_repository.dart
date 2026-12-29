@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/utils/text/compound_head.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/one_slip.dart';
@@ -635,8 +636,12 @@ class FirebaseIngredientRepository
   /// H1: Requires minimum 3 characters for substring matching to prevent
   /// false positives like "ris" matching "rädisor".
   IngredientData? _fuzzyMatch(String normalized) {
-    // "glutenfri", cut out of "glutenfri mjölk", would match gluten-free oats.
-    if (_describesOnly(normalized)) return null;
+    // "glutenfri", cut out of "glutenfri mjölk", and describing words like
+    // "mer" or "extra" would match unrelated entries (e.g. "loup de mer").
+    if (_describesOnly(normalized) ||
+        DescribingWords.all.contains(normalized)) {
+      return null;
+    }
 
     // Try removing common prefixes/suffixes first
     final variations = _generateVariations(normalized);
@@ -727,7 +732,11 @@ class FirebaseIngredientRepository
       // Words before the food describe it ("nymald svartpepp"), so the last
       // word is tried on its own before giving up.
       final lastWord = CompoundHead.lastWord(normalized);
-      if (lastWord == null) return null;
+      if (lastWord == null ||
+          _describesOnly(lastWord) ||
+          DescribingWords.all.contains(lastWord)) {
+        return null;
+      }
       // Its own entry first: "melted butter" is butter, not cookie butter.
       final own =
           _swedishNameIndex[lastWord] ??

@@ -128,7 +128,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.40: "griljerad skinka" holds gluten, egg and mustard, as its crust of
 /// breadcrumbs, egg and mustard does, and "julskinka" proves none of them
 /// absent.
-const String kTagGeneratorVersion = '2.4.40';
+/// 2.4.41: parenthetical additions such as "(plus ev. steksky)" fail closed
+/// instead of yielding free-from, and describing words such as "mer" no longer
+/// fuzzy-match unrelated registry aliases.
+const String kTagGeneratorVersion = '2.4.41';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
