@@ -38,6 +38,16 @@ import {
   deleteScheduledNotifications,
   deleteSocialRequests,
   LEGACY_FRIEND_REQUESTS,
+} from "../account/cascade/erasure-sync-steps";
+import {
+  probeRecipeCookEvents,
+  probeUidKeyedAccountDocs,
+} from "../account/cascade/residual-probe-account-docs";
+import {
+  feedbackStoragePrefix,
+  userStoragePrefixes,
+} from "../account/cascade/storage";
+import {
   probeResidualData,
   USER_MODERATION,
 } from "../account/account-deletion-cascade";
@@ -184,6 +194,19 @@ const cases: UnitCase[] = [
   },
 
   // ── 2. Account deletion Storage cleanup (main cascade + onUserDeleted) ──
+  {
+    name: "feedbackStoragePrefix and userStoragePrefixes guard invalid uids and include feedback/{uid}/",
+    fn: () => {
+      assert.strictEqual(feedbackStoragePrefix(UID), `feedback/${UID}/`);
+      assert.throws(() => feedbackStoragePrefix(""));
+      assert.throws(() => feedbackStoragePrefix("a/b"));
+      assert.deepStrictEqual(userStoragePrefixes(UID), [
+        `users/${UID}/`,
+        `quarantine/users/${UID}/`,
+        `feedback/${UID}/`,
+      ]);
+    },
+  },
   {
     name: "deleteUserStorageFiles wipes users/, quarantine/users/, and feedback/ prefixes",
     fn: async () => {
@@ -421,6 +444,26 @@ const cases: UnitCase[] = [
       const rootAfter = emptyResult();
       await probeResidualData(asDb(rootOnly), UID, rootAfter);
       assert.strictEqual(sawResidual(rootAfter), false);
+
+      // Direct probe functions verify clean vs dirty and fail-closed on read errors.
+      assert.strictEqual(await probeRecipeCookEvents(asDb(rootOnly), UID), 0);
+      assert.strictEqual(await probeUidKeyedAccountDocs(asDb(rootOnly), UID), 0);
+      const failingDb = {
+        collection: () => ({
+          doc: () => ({
+            listCollections: async () => {
+              throw new Error("unavailable");
+            },
+            get: async () => {
+              throw new Error("unavailable");
+            },
+          }),
+        }),
+      };
+      assert.strictEqual(
+        (await probeRecipeCookEvents(failingDb as never, UID)) >= 2,
+        true,
+      );
     },
   },
   {

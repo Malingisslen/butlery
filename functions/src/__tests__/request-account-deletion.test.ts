@@ -1011,8 +1011,12 @@ test("BUT-2661: a failed seat rewrite also fails the friendships step", async ()
     )).failedCollections;
 
   const failed = await run(true);
-  if (!failed.includes("chat_group_seats") || !failed.includes("friendships")) {
-    throw new Error(`both steps must be reported: ${JSON.stringify(failed)}`);
+  if (
+    !failed.includes("chat_group_seats") ||
+    !failed.includes("friendships") ||
+    !failed.includes("social_requests")
+  ) {
+    throw new Error(`seat, friendships, and social_requests steps must all be reported: ${JSON.stringify(failed)}`);
   }
   const clean = await run(false);
   if (clean.length !== 0) {
