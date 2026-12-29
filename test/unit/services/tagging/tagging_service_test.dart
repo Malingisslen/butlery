@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
@@ -452,6 +454,194 @@ void main() {
         expect(preview.dietaryStatus['vegetarisk'], TriState.unknown);
         expect(control!.allergenStatus['gluten'], TriState.free);
       });
+    });
+
+    group('BUT-2609: unmeasured allergens in steps withhold free-from', () {
+      Recipe recipeWithStepMention() => RecipeBuilder()
+          .withTitle('Tomatsoppa')
+          .withIngredients(['tomat'])
+          .withInstructions(['Rör ner grädde vid servering.'])
+          .build();
+
+      void stubPipelineForMentions(TagResult assembledForRecipe) {
+        when(
+          () => mockLookupService.lookupFromRaw(
+            any(),
+            userId: any(named: 'userId'),
+          ),
+        ).thenAnswer((_) async => _createTestLookupResult());
+        final p1 = _createTestPhase1Result(_createTestLookupResult());
+        final p2 = Phase2Result(tags: const {}, phase1: p1);
+        final p3 = Phase3Result(tags: const {}, phase1: p1, phase2: p2);
+        final p4 = Phase4Result(
+          tags: const {},
+          phase1: p1,
+          phase2: p2,
+          phase3: p3,
+        );
+        when(
+          () => mockTagGenerator.runPhase1(any(), any(), any()),
+        ).thenReturn(p1);
+        when(() => mockTagGenerator.runPhase2(any(), any())).thenReturn(p2);
+        when(
+          () => mockTagGenerator.runPhase3(any(), any(), any()),
+        ).thenReturn(p3);
+        when(
+          () => mockTagGenerator.runPhase4(any(), any(), any(), any()),
+        ).thenReturn(p4);
+        when(
+          () => mockTagGenerator.runPhase5(any(), any(), any()),
+        ).thenReturn(Phase5Result(tags: const {}, phase4: p4));
+        when(
+          () => mockTagGenerator.assembleResult(
+            ingredients: any(named: 'ingredients'),
+            recipe: any(named: 'recipe'),
+            phase1Result: any(named: 'phase1Result'),
+            phase2Result: any(named: 'phase2Result'),
+            phase3Result: any(named: 'phase3Result'),
+            phase4Result: any(named: 'phase4Result'),
+            phase5Result: any(named: 'phase5Result'),
+            phase5PartialResult: any(named: 'phase5PartialResult'),
+            isPartial: any(named: 'isPartial'),
+            configVersion: any(named: 'configVersion'),
+            phase1: any(named: 'phase1'),
+          ),
+        ).thenAnswer((invocation) {
+          final r = invocation.namedArguments[#recipe] as Recipe;
+          final isMention = r.core.ingredients.any(
+            (line) => line.toLowerCase().contains('grädde'),
+          );
+          if (isMention) {
+            return TagResult(
+              tags: const {},
+              allergenStatus: const {'mjolk': TriState.contains},
+              dietaryStatus: const {},
+              coverage: 1.0,
+              generatorVersion: kTagGeneratorVersion,
+              generatedAt: DateTime(2026),
+            );
+          }
+          return assembledForRecipe;
+        });
+      }
+
+      test(
+        'turns all-FREE allergen status into UNKNOWN when step mentions dairy',
+        () async {
+          stubPipelineForMentions(
+            TagResult(
+              tags: const {'p1'},
+              allergenStatus: const {'gluten': TriState.free},
+              dietaryStatus: const {},
+              coverage: 1.0,
+              generatorVersion: kTagGeneratorVersion,
+              generatedAt: DateTime(2026),
+            ),
+          );
+
+          final result = await service.generateTags(recipeWithStepMention());
+
+          expect(result!.allergenStatus['gluten'], TriState.unknown);
+        },
+      );
+
+      test(
+        'clears lineChoices even when top-level statuses have no FREE values',
+        () async {
+          const choices = LineChoices(
+            lines: [
+              ChoosableLine(
+                index: 0,
+                hash: 'abc123',
+                alternatives: [
+                  LineAlternative(
+                    name: 'smör',
+                    allergens: {'mjolk'},
+                    diets: {},
+                    known: true,
+                  ),
+                  LineAlternative(
+                    name: 'olja',
+                    allergens: {},
+                    diets: {},
+                    known: true,
+                  ),
+                ],
+              ),
+            ],
+            freeAllergens: {'gluten'},
+            freeDiets: {},
+          );
+          stubPipelineForMentions(
+            TagResult(
+              tags: const {'p1'},
+              allergenStatus: const {},
+              dietaryStatus: const {},
+              coverage: 1.0,
+              generatorVersion: kTagGeneratorVersion,
+              generatedAt: DateTime(2026),
+              lineChoices: choices,
+            ),
+          );
+
+          final result = await service.generateTags(recipeWithStepMention());
+
+          expect(result!.lineChoices, isNull);
+        },
+      );
+
+      test(
+        'clears household free-from even when top-level statuses have no FREE values',
+        () async {
+          const household = HouseholdTagResult(
+            answers: {'tomat': 'tomat@v1'},
+            coverage: 1.0,
+            allergenStatus: {'gluten': TriState.free},
+            dietaryStatus: {},
+          );
+          stubPipelineForMentions(
+            TagResult(
+              tags: const {'p1'},
+              allergenStatus: const {},
+              dietaryStatus: const {},
+              coverage: 1.0,
+              generatorVersion: kTagGeneratorVersion,
+              generatedAt: DateTime(2026),
+              household: household,
+            ),
+          );
+
+          final result = await service.generateTags(recipeWithStepMention());
+
+          expect(result!.household, isNull);
+        },
+      );
+
+      test(
+        'skips mention re-read when result has no free-from claims',
+        () async {
+          stubPipelineForMentions(
+            TagResult(
+              tags: const {'p1'},
+              allergenStatus: const {'gluten': TriState.contains},
+              dietaryStatus: const {'vegansk': TriState.unknown},
+              coverage: 1.0,
+              generatorVersion: kTagGeneratorVersion,
+              generatedAt: DateTime(2026),
+            ),
+          );
+
+          final result = await service.generateTags(recipeWithStepMention());
+
+          expect(result!.allergenStatus['gluten'], TriState.contains);
+          verify(
+            () => mockLookupService.lookupFromRaw(
+              any(),
+              userId: any(named: 'userId'),
+            ),
+          ).called(1);
+        },
+      );
     });
 
     group('HIGH-1: generatePhase1Preview', () {
