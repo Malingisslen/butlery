@@ -61,10 +61,23 @@ test("gs:// references are understood", () => {
   assert.ok(keep.has("users/u1/comment_images/c1"));
 });
 
-test("unrelated strings and non-user paths are ignored", () => {
+test("unrelated strings and non-swept paths are ignored", () => {
   const keep = new Set<string>();
-  harvestStoragePaths({ a: "hello users", b: url("feedback/u1/1.png"), c: 5, d: null }, keep);
+  harvestStoragePaths({ a: "hello users", b: url("other/u1/1.png"), c: 5, d: null }, keep);
   assert.strictEqual(keep.size, 0);
+});
+
+test("BUT-2788: feedback screenshot URLs (https and gs://) count as references", () => {
+  const keep = new Set<string>();
+  harvestStoragePaths(
+    {
+      screenshotUrl: url("feedback/u1/1700000000.png"),
+      legacyGs: "gs://b/feedback/u2/1700000001.png",
+    },
+    keep,
+  );
+  assert.ok(keep.has("feedback/u1/1700000000.png"));
+  assert.ok(keep.has("feedback/u2/1700000001.png"));
 });
 
 test("an old unreferenced file in a swept folder is an orphan", () => {
@@ -86,11 +99,34 @@ test("folders outside the swept set are left alone", () => {
   for (const name of [
     "users/u1/public_recipes/r1/a.jpg",
     "users/u1/trash/x.jpg",
-    "feedback/u1/1.png",
+    "other/u1/1.png",
+    "feedback/u1/",
     "users/u1/file.jpg",
   ]) {
     assert.strictEqual(classifyObject({ name, sizeBytes: 1, createdMs: OLD }, new Set(), NOW), "not-swept");
   }
+});
+
+test("BUT-2788: feedback screenshots are classified as in-use, too-new, or orphan", () => {
+  const inUse = { name: "feedback/u1/live.png", sizeBytes: 100, createdMs: OLD };
+  const tooNew = { name: "feedback/u1/fresh.png", sizeBytes: 80, createdMs: NOW - 1000 };
+  const orphan = { name: "feedback/u1/expired.png", sizeBytes: 200, createdMs: OLD };
+  const keep = new Set([inUse.name]);
+  assert.strictEqual(classifyObject(inUse, keep, NOW), "in-use");
+  assert.strictEqual(classifyObject(tooNew, keep, NOW), "too-new");
+  assert.strictEqual(classifyObject(orphan, keep, NOW), "orphan");
+  const tally = tallyObjects([inUse, tooNew, orphan], keep, NOW);
+  assert.deepStrictEqual(tally.get("feedback"), {
+    objects: 3,
+    inUse: 1,
+    tooNew: 1,
+    orphans: 1,
+    orphanBytes: 200,
+  });
+  assert.deepStrictEqual(
+    orphansOf([inUse, tooNew, orphan], keep, NOW).map((o) => o.name),
+    ["feedback/u1/expired.png"],
+  );
 });
 
 test("tally counts orphans and bytes per folder", () => {

@@ -10,12 +10,16 @@
 
 import { extractStoragePath, recipeThumbnailPaths } from "../cleanup/storage-path-guard";
 
+/** Top-level Storage prefixes the orphan sweep scans. */
+export const SWEPT_PREFIXES: readonly string[] = ["users/", "feedback/"];
+
 /** Folders whose files are only ever referenced by a document field. */
 export const SWEPT_FOLDERS: readonly string[] = [
   "avatars",
   "recipes",
   "comment_images",
   "chat_images",
+  "feedback",
 ];
 
 /**
@@ -42,11 +46,17 @@ export type Verdict = "not-swept" | "in-use" | "too-new" | "orphan";
  */
 export function harvestStoragePaths(value: unknown, into: Set<string>): void {
   if (typeof value === "string") {
-    if (!value.includes("users")) return;
+    if (!value.includes("users") && !value.includes("feedback")) return;
     const path = extractStoragePath(value);
-    if (path === null || !path.startsWith("users/")) return;
-    into.add(path);
-    for (const thumb of recipeThumbnailPaths(path)) into.add(thumb);
+    if (path === null) return;
+    if (path.startsWith("users/")) {
+      into.add(path);
+      for (const thumb of recipeThumbnailPaths(path)) into.add(thumb);
+      return;
+    }
+    if (path.startsWith("feedback/")) {
+      into.add(path);
+    }
     return;
   }
   if (Array.isArray(value)) {
@@ -60,11 +70,24 @@ export function harvestStoragePaths(value: unknown, into: Set<string>): void {
   }
 }
 
-/** The folder directly under `users/{uid}/`, or null for any other path. */
+/**
+ * The swept folder category for a Storage object name:
+ *   - `users/{uid}/{folder}/{file...}` -> `{folder}`
+ *   - `feedback/{uid}/{file...}`       -> `"feedback"`
+ * Returns null for placeholders or any other path.
+ */
 export function userFolder(objectName: string): string | null {
+  if (objectName.endsWith("/")) return null;
   const parts = objectName.split("/");
-  if (parts.length < 4 || parts[0] !== "users") return null;
-  return parts[2];
+  if (parts[0] === "users") {
+    return parts.length >= 4 && parts[2].length > 0 ? parts[2] : null;
+  }
+  if (parts[0] === "feedback") {
+    return parts.length >= 3 && parts[1].length > 0 && parts[2].length > 0
+      ? "feedback"
+      : null;
+  }
+  return null;
 }
 
 export function classifyObject(

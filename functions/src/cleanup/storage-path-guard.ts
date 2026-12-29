@@ -78,6 +78,43 @@ export function userFilePath(
 }
 
 /**
+ * BUT-2788: the decoded object path of [url] when it is a feedback screenshot
+ * under `feedback/{uid}/`, else null. Checked after decoding so path traversal
+ * or a forged URL pointing at another user's or top-level folder is refused.
+ */
+export function feedbackScreenshotPath(url: string, uid: string): string | null {
+  if (
+    typeof uid !== "string" ||
+    uid.length === 0 ||
+    uid.includes("/") ||
+    uid.includes("\\") ||
+    uid.includes("..")
+  ) {
+    return null;
+  }
+  const filePath = extractStoragePath(url);
+  if (filePath === null) return null;
+  if (
+    filePath.includes("..") ||
+    filePath.includes("//") ||
+    filePath.includes("\\") ||
+    // A `%` left after one decode is a double-encoded path; no app writer
+    // produces one.
+    filePath.includes("%") ||
+    // eslint-disable-next-line no-control-regex
+    /[\x00-\x1f\x7f]/.test(filePath)
+  ) {
+    return null;
+  }
+  const prefix = `feedback/${uid}/`;
+  if (!filePath.startsWith(prefix) || filePath.length === prefix.length) {
+    return null;
+  }
+  if (filePath.endsWith("/")) return null;
+  return filePath;
+}
+
+/**
  * The thumbnail paths a recipe photo at [photoPath] may have. The app's writer
  * (`createAndUploadThumbnail` in firebase_storage_repository.dart) moves the
  * file under `recipes/thumbnails/` and replaces `.jpg` with `_thumb.jpg`, so a

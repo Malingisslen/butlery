@@ -46,6 +46,7 @@ const CASCADES = [
   "functions/src/ingredients/on-ingredient-properties-changed.ts",
   "functions/src/family/on-diner-profile-deleted.ts",
   "functions/src/family/on-diner-profile-updated.ts",
+  "functions/src/feedback/on-feedback-deleted.ts",
 ];
 
 /**
@@ -124,6 +125,21 @@ cases.push({
       "the trigger does not pass `eventTime: event.time` to the guard — an " +
         "absent time fails open, so a failing own-weeks step would be " +
         "re-delivered for up to 7 days (BUT-2729)",
+    );
+  },
+});
+
+cases.push({
+  name: "on-user-deleted.ts enables gen1 failurePolicy and bounds retries with isCascadeEventExpired",
+  fn: () => {
+    const src = readCode("functions/src/cleanup/on-user-deleted.ts");
+    assert(
+      /\bfailurePolicy:\s*true\b/.test(src),
+      "onUserDeleted must set `failurePolicy: true` in runWith() so transient erasure errors retry",
+    );
+    assert(
+      /isCascadeEventExpired\(\s*context\.timestamp\s*\)/.test(src),
+      "onUserDeleted must bound gen1 retries with `isCascadeEventExpired(context.timestamp)`",
     );
   },
 });

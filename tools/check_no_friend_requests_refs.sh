@@ -30,7 +30,8 @@ fi
 # Erasure-only sites, relative to functions/src/. A marker on a line in any
 # other file is ignored and still fails the guard.
 ALLOWED_FILES=(
-  # The per-account sweep's constant (BUT-2044) — read by cleanupSocialRequests.
+  # The per-account sweep's constant (BUT-2044 / BUT-2788) — shared by the main cascade and onUserDeleted.
+  "account/cascade/erasure-sync-steps.ts"
   "cleanup/on-user-deleted.ts"
   # The whole-collection reset list (BUT-2044) — names the collection to wipe.
   "admin/reset-collection-lists.ts"

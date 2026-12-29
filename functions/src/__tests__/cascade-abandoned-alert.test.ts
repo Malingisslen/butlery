@@ -19,6 +19,8 @@ import { handleHouseholdAllergenShareWritten } from "../family/on-household-alle
 import { handleHouseholdWritten } from "../family/on-household-written";
 import { onIngredientPropertiesChanged } from "../ingredients/on-ingredient-properties-changed";
 import { onIngredientSoftDeleted } from "../ingredients/on-ingredient-soft-deleted";
+import { onFeedbackDeleted } from "../feedback/on-feedback-deleted";
+import { onUserDeleted } from "../cleanup/on-user-deleted";
 import { CASCADE_ABANDONED_LOG } from "../shared/cascade-abandoned";
 import { CASCADE_MAX_EVENT_AGE_MS } from "../shared/with-timeout";
 
@@ -152,6 +154,28 @@ const cases: UnitCase[] = [
       const fresh = await leave(new Date().toISOString());
       assertEqual(fresh.lines, "[]", "nothing while it may still succeed");
       assertEqual((fresh.error as { code?: number })?.code, 9, "thrown");
+    },
+  },
+  {
+    name: "BUT-2788: onFeedbackDeleted and onUserDeleted emit cascade.abandoned without raw uid",
+    fn: async () => {
+      const fb = await during(() =>
+        run(onFeedbackDeleted, {
+          time: OLD,
+          params: { feedbackId: "fb-secret" },
+          data: { data: () => ({ userId: CHILD, screenshotUrl: "https://x/o/feedback%2Fsecret%2F1.png" }) },
+        }),
+      );
+      assertEqual(fb.lines, said("onFeedbackDeleted"), "onFeedbackDeleted");
+      assertEqual(fb.lines.includes(CHILD), false, "no raw uid in onFeedbackDeleted alert");
+
+      const authDel = await during(() =>
+        (onUserDeleted as unknown as {
+          run: (user: { uid: string }, ctx: { timestamp: string }) => unknown;
+        }).run({ uid: CHILD }, { timestamp: OLD }),
+      );
+      assertEqual(authDel.lines, said("onUserDeleted"), "onUserDeleted");
+      assertEqual(authDel.lines.includes(CHILD), false, "no raw uid in onUserDeleted alert");
     },
   },
 ];

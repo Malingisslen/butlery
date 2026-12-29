@@ -397,6 +397,8 @@ export { reviewLearnedAlias, revokeLearnedAlias } from "./analytics/review-learn
 
 // Feedback Functions - Beta user feedback
 export { onFeedbackCreated } from "./feedback/on-feedback-created";
+// BUT-2788: clean up feedback Storage screenshots when a feedback doc expires or is deleted.
+export { onFeedbackDeleted } from "./feedback/on-feedback-deleted";
 
 // Admin identity: keep the `admin` custom claim in sync with admins/{uid}
 export { onAdminGranted, onAdminRevoked } from "./admin/sync-admin-claim";

@@ -405,7 +405,7 @@ async function scenario_resetKillSwitchIsWiredIn(): Promise<void> {
 
   // --- onUserDeleted honours it, before doing any work --------------------
   const trigger = readCode("cleanup/on-user-deleted.ts");
-  const handlerAt = trigger.indexOf(".onDelete(async (user)");
+  const handlerAt = trigger.indexOf(".onDelete(async (user");
   const readAt = trigger.indexOf("readResetKillSwitch(", handlerAt);
   const cleanupAt = trigger.indexOf("cleanupUserSocialData(", handlerAt);
   check(

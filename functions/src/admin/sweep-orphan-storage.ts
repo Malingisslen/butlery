@@ -23,6 +23,7 @@ import {
   orphansOf,
   parseMaxDelete,
   SWEPT_FOLDERS,
+  SWEPT_PREFIXES,
   tallyObjects,
   userFolder,
 } from "./sweep-orphan-storage-core";
@@ -74,16 +75,18 @@ async function main(): Promise<void> {
   const reads = await harvestTree(db, await db.listCollections(), keep);
 
   const objects: ObjectInfo[] = [];
-  const [files] = await bucket.getFiles({ prefix: "users/" });
-  for (const file of files) {
-    const folder = userFolder(file.name);
-    if (folder === null || !SWEPT_FOLDERS.includes(folder)) continue;
-    objects.push({
-      name: file.name,
-      sizeBytes: Number(file.metadata.size ?? 0),
-      createdMs: Date.parse(String(file.metadata.timeCreated ?? "")) || Date.now(),
-      generation: file.metadata.generation === undefined ? undefined : String(file.metadata.generation),
-    });
+  for (const prefix of SWEPT_PREFIXES) {
+    const [files] = await bucket.getFiles({ prefix });
+    for (const file of files) {
+      const folder = userFolder(file.name);
+      if (folder === null || !SWEPT_FOLDERS.includes(folder)) continue;
+      objects.push({
+        name: file.name,
+        sizeBytes: Number(file.metadata.size ?? 0),
+        createdMs: Date.parse(String(file.metadata.timeCreated ?? "")) || Date.now(),
+        generation: file.metadata.generation === undefined ? undefined : String(file.metadata.generation),
+      });
+    }
   }
   assertScanPlausible(keep.size, objects.length);
 
