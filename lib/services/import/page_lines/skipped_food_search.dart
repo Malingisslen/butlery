@@ -156,10 +156,19 @@ class SkippedFoodSearch {
 
   /// The foods of a line that holds several, each one a row of its own.
   void _readPieces(int i, String line) {
+    // A step run together with the list ("1 dl parmesan. Blanda allt") is cut
+    // where its sentence ends, and "125 grader. koka pastan" is no amount of
+    // food: the foods in it are still found below.
     for (final piece in line.split(_betweenRows)) {
-      final row = piece.trim().replaceFirst(RegExp(r'\.$'), '');
-      if (PageTextRows.opensWithAmountOfFood(row) && !_isCovered(row)) {
-        _add(i, row);
+      for (final sentence in MeasuredFoods.sentencesOf(piece)) {
+        final row = _withoutStepSentence(
+          sentence,
+        ).trim().replaceFirst(RegExp(r'\.$'), '');
+        if (PageTextRows.opensWithAmountOfFood(row) &&
+            !_heatOrTime.hasMatch(row) &&
+            !_isCovered(row)) {
+          _add(i, row);
+        }
       }
     }
     final added = [for (final row in found[i] ?? const <PageRow>[]) row.text];
@@ -170,8 +179,10 @@ class SkippedFoodSearch {
       final words = PageWords.foodAt(food, line);
       if (words != null &&
           (chosen.contains(i)
-              ? _isWorthAsking(words, line) ||
-                    DishNameAllergens.mayHoldOne(food)
+              ? // "lägg" ends in "ägg" and "grädda" opens on "grädd".
+                (!ReadingCover.isCookingWord(food) || _isMeasured(words)) &&
+                    (_isWorthAsking(words, line) ||
+                        DishNameAllergens.mayHoldOne(food))
               : _isMeasured(words))) {
         _add(i, words);
       }
@@ -285,11 +296,38 @@ class SkippedFoodSearch {
   );
   static final _amount = RegExp(r'[\d½¼¾⅓⅔⅛]');
 
-  /// "25 minuter i ugn", "3 cm tjocka skivor".
-  static final _timeOrSize = RegExp(
-    r'^[\d\s.,/½¼¾⅓⅔⅛–-]+(?:min|tim|sek|h\s|hours?|sec|grader|°|cm|mm|deg)',
+  /// Cuts a trailing step after `. ` even when it opens in lower case
+  /// (`"1 dl riven parmesan. koka pastan"`), while keeping `"1 msk. smör"`.
+  static String _withoutStepSentence(String text) {
+    for (final m in _dotSpace.allMatches(text)) {
+      final after = text.substring(m.end);
+      if (IngredientRowJudge.opensOnVerb(after) &&
+          !PageTextRows.isSaltedFood(after)) {
+        return text.substring(0, m.start);
+      }
+    }
+    return text;
+  }
+
+  static final _dotSpace = RegExp(r'\.\s+');
+
+  /// "25 minuter i ugn", "125 grader": a time or a heat. Whole words, since
+  /// "3 minitomater" and "2 timjan" are food.
+  static final _heatOrTime = RegExp(
+    '$_beforeUnit(?:(?:min(?:ut(?:er|es?)?|s)?|tim(?:me|mar)?|sek(?:under)?|'
+    r'hours?|hrs?|sec(?:onds?|s)?|grader|deg(?:rees?)?)(?!\p{L})|h\s|°)',
     caseSensitive: false,
+    unicode: true,
   );
+
+  /// "3 cm tjocka skivor": how big, and nothing to eat.
+  static final _timeOrSize = RegExp(
+    '$_beforeUnit(?:cm|mm)(?!\\p{L})|${_heatOrTime.pattern}',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static const _beforeUnit = r'^[\d\s.,/½¼¾⅓⅔⅛–-]+';
 
   static final _price = RegExp(
     r'[$€£]\s?\d|\d\s?(?:kr|:-)(?!\p{L})',
@@ -302,7 +340,7 @@ class SkippedFoodSearch {
 
   /// In a line of prose only what is measured is asked about.
   static bool _isWorthAsking(String words, String line) =>
-      line.length <= maxRowChars || words.contains(_amount);
+      line.length <= maxRowChars || _isMeasured(words);
 
   static bool _isMeasured(String words) =>
       words.contains(_amount) && !_timeOrSize.hasMatch(words);

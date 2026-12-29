@@ -23,6 +23,9 @@ abstract final class MeasuredFoods {
     unicode: true,
   );
 
+  /// [line] cut into its sentences.
+  static List<String> sentencesOf(String line) => line.split(_sentenceEnd);
+
   /// "Cirka", "about": says nothing of what stands between an amount and its
   /// food.
   static final _about = RunTogetherSigns.signOf(
