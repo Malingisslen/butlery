@@ -27754,6 +27754,66 @@ abstract class AppLocalizations {
   /// **'Sök i appen och hämta receptet till din kokbok.'**
   String get whatsNewWebSearchBody;
 
+  /// No description provided for @whatsNewPartyDinnerTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning'**
+  String get whatsNewPartyDinnerTitle;
+
+  /// No description provided for @whatsNewPartyDinnerBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.'**
+  String get whatsNewPartyDinnerBody;
+
+  /// No description provided for @whatsNewPortionSwapTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt för en person'**
+  String get whatsNewPortionSwapTitle;
+
+  /// No description provided for @whatsNewPortionSwapBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt en vara för bara en person när någon äter annat.'**
+  String get whatsNewPortionSwapBody;
+
+  /// No description provided for @whatsNewBuyLaterTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp senare i veckan'**
+  String get whatsNewBuyLaterTitle;
+
+  /// No description provided for @whatsNewBuyLaterBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslistan visar vad som är bäst att köpa senare i veckan.'**
+  String get whatsNewBuyLaterBody;
+
+  /// No description provided for @whatsNewSaferAllergensTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkrare allergimärkning'**
+  String get whatsNewSaferAllergensTitle;
+
+  /// No description provided for @whatsNewSaferAllergensBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkrare allergimärkning när du importerar recept.'**
+  String get whatsNewSaferAllergensBody;
+
+  /// No description provided for @whatsNewChatRecipeShareTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela recept i chatten'**
+  String get whatsNewChatRecipeShareTitle;
+
+  /// No description provided for @whatsNewChatRecipeShareBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nu går det att dela recept från chatten.'**
+  String get whatsNewChatRecipeShareBody;
+
   /// No description provided for @whatsNewTitle.
   ///
   /// In sv, this message translates to:

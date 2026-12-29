@@ -8616,33 +8616,30 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String onboardingImportSkipNote(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'one':
-            'Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'two':
-            'Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'three':
-            'Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'four':
-            'Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'five':
-            'Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'six':
-            'Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'seven':
-            'Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'eight':
-            'Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'nine':
-            'Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'ten':
-            'Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-        'other':
-            'Hoppar du över får du $count startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'one':
+          'Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'two':
+          'Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'three':
+          'Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'four':
+          'Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'five':
+          'Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'six':
+          'Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'seven':
+          'Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'eight':
+          'Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'nine':
+          'Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'ten':
+          'Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+      'other':
+          'Hoppar du över får du $count startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+    });
     return '$_temp0';
   }
 
@@ -8672,22 +8669,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String onboardingSetupRecipesDone(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'one': 'Ett startrecept lagt i Mina recept',
-        'two': 'Två startrecept lagda i Mina recept',
-        'three': 'Tre startrecept lagda i Mina recept',
-        'four': 'Fyra startrecept lagda i Mina recept',
-        'five': 'Fem startrecept lagda i Mina recept',
-        'six': 'Sex startrecept lagda i Mina recept',
-        'seven': 'Sju startrecept lagda i Mina recept',
-        'eight': 'Åtta startrecept lagda i Mina recept',
-        'nine': 'Nio startrecept lagda i Mina recept',
-        'ten': 'Tio startrecept lagda i Mina recept',
-        'other': '$count startrecept lagda i Mina recept',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'one': 'Ett startrecept lagt i Mina recept',
+      'two': 'Två startrecept lagda i Mina recept',
+      'three': 'Tre startrecept lagda i Mina recept',
+      'four': 'Fyra startrecept lagda i Mina recept',
+      'five': 'Fem startrecept lagda i Mina recept',
+      'six': 'Sex startrecept lagda i Mina recept',
+      'seven': 'Sju startrecept lagda i Mina recept',
+      'eight': 'Åtta startrecept lagda i Mina recept',
+      'nine': 'Nio startrecept lagda i Mina recept',
+      'ten': 'Tio startrecept lagda i Mina recept',
+      'other': '$count startrecept lagda i Mina recept',
+    });
     return '$_temp0';
   }
 
@@ -8723,34 +8717,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String onboardingDoneBody(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'zero': 'Allt går att ändra när du vill.',
-        'one':
-            'Ett recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'two':
-            'Två recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'three':
-            'Tre recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'four':
-            'Fyra recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'five':
-            'Fem recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'six':
-            'Sex recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'seven':
-            'Sju recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'eight':
-            'Åtta recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'nine':
-            'Nio recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'ten':
-            'Tio recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-        'other':
-            '$count recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'zero': 'Allt går att ändra när du vill.',
+      'one':
+          'Ett recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'two':
+          'Två recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'three':
+          'Tre recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'four':
+          'Fyra recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'five':
+          'Fem recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'six':
+          'Sex recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'seven':
+          'Sju recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'eight':
+          'Åtta recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'nine':
+          'Nio recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'ten':
+          'Tio recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+      'other':
+          '$count recept och en exempelvecka väntar på dig. Allt går att ändra när du vill.',
+    });
     return '$_temp0';
   }
 
@@ -12586,19 +12577,16 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String menuShareImageDay(String day, int date) {
-    String _temp0 = intl.Intl.selectLogic(
-      day,
-      {
-        'mon': 'Mån',
-        'tue': 'Tis',
-        'wed': 'Ons',
-        'thu': 'Tors',
-        'fri': 'Fre',
-        'sat': 'Lör',
-        'sun': 'Sön',
-        'other': '-',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Mån',
+      'tue': 'Tis',
+      'wed': 'Ons',
+      'thu': 'Tors',
+      'fri': 'Fre',
+      'sat': 'Lör',
+      'sun': 'Sön',
+      'other': '-',
+    });
     return '$_temp0 $date';
   }
 
@@ -17950,6 +17938,41 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sök i appen och hämta receptet till din kokbok.';
 
   @override
+  String get whatsNewPartyDinnerTitle => 'Planera en bjudning';
+
+  @override
+  String get whatsNewPartyDinnerBody =>
+      'Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.';
+
+  @override
+  String get whatsNewPortionSwapTitle => 'Byt för en person';
+
+  @override
+  String get whatsNewPortionSwapBody =>
+      'Byt en vara för bara en person när någon äter annat.';
+
+  @override
+  String get whatsNewBuyLaterTitle => 'Köp senare i veckan';
+
+  @override
+  String get whatsNewBuyLaterBody =>
+      'Inköpslistan visar vad som är bäst att köpa senare i veckan.';
+
+  @override
+  String get whatsNewSaferAllergensTitle => 'Säkrare allergimärkning';
+
+  @override
+  String get whatsNewSaferAllergensBody =>
+      'Säkrare allergimärkning när du importerar recept.';
+
+  @override
+  String get whatsNewChatRecipeShareTitle => 'Dela recept i chatten';
+
+  @override
+  String get whatsNewChatRecipeShareBody =>
+      'Nu går det att dela recept från chatten.';
+
+  @override
   String get whatsNewTitle => 'Det här är nytt';
 
   @override
@@ -19702,13 +19725,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String decisionSubjectImage(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din bild',
-        'other': 'En bild',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din bild',
+      'other': 'En bild',
+    });
     return '$_temp0';
   }
 
@@ -19727,13 +19747,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String decisionSubjectRecipeLink(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Länken till ditt recept',
-        'other': 'En receptlänk',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Länken till ditt recept',
+      'other': 'En receptlänk',
+    });
     return '$_temp0';
   }
 
@@ -19830,97 +19847,73 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String decisionSubjectRecipe(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Ditt recept',
-        'other': 'Ett recept',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Ditt recept',
+      'other': 'Ett recept',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectComment(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din kommentar',
-        'other': 'En kommentar',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din kommentar',
+      'other': 'En kommentar',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectMessage(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Ditt meddelande',
-        'other': 'Ett meddelande',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Ditt meddelande',
+      'other': 'Ett meddelande',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectProfile(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din profil',
-        'other': 'En profil',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din profil',
+      'other': 'En profil',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectCookSnap(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din bild',
-        'other': 'En bild',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din bild',
+      'other': 'En bild',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectGroup(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din grupp',
-        'other': 'En grupp',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din grupp',
+      'other': 'En grupp',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectRecipeSuggestion(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Ditt förslag till ett recept',
-        'other': 'Ett förslag till ditt recept',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Ditt förslag till ett recept',
+      'other': 'Ett förslag till ditt recept',
+    });
     return '$_temp0';
   }
 
   @override
   String decisionSubjectMenuDish(String who) {
-    String _temp0 = intl.Intl.selectLogic(
-      who,
-      {
-        'owner': 'Din maträtt',
-        'other': 'En maträtt',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(who, {
+      'owner': 'Din maträtt',
+      'other': 'En maträtt',
+    });
     return '$_temp0';
   }
 
@@ -23279,28 +23272,22 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String recurringRuleUnmatched(String day, String meal, String label) {
-    String _temp0 = intl.Intl.selectLogic(
-      day,
-      {
-        'mon': 'måndag',
-        'tue': 'tisdag',
-        'wed': 'onsdag',
-        'thu': 'torsdag',
-        'fri': 'fredag',
-        'sat': 'lördag',
-        'sun': 'söndag',
-        'other': 'dag',
-      },
-    );
-    String _temp1 = intl.Intl.selectLogic(
-      meal,
-      {
-        'lunch': 'lunch',
-        'middag': 'middag',
-        'ovrigt': 'övrigt',
-        'other': 'måltid',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'måndag',
+      'tue': 'tisdag',
+      'wed': 'onsdag',
+      'thu': 'torsdag',
+      'fri': 'fredag',
+      'sat': 'lördag',
+      'sun': 'söndag',
+      'other': 'dag',
+    });
+    String _temp1 = intl.Intl.selectLogic(meal, {
+      'lunch': 'lunch',
+      'middag': 'middag',
+      'ovrigt': 'övrigt',
+      'other': 'måltid',
+    });
     return 'Fast $_temp0 $_temp1 blev inte av: $label';
   }
 
@@ -23334,37 +23321,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String recurringRuleDayLong(String day) {
-    String _temp0 = intl.Intl.selectLogic(
-      day,
-      {
-        'mon': 'Måndag',
-        'tue': 'Tisdag',
-        'wed': 'Onsdag',
-        'thu': 'Torsdag',
-        'fri': 'Fredag',
-        'sat': 'Lördag',
-        'sun': 'Söndag',
-        'other': 'dagen',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Måndag',
+      'tue': 'Tisdag',
+      'wed': 'Onsdag',
+      'thu': 'Torsdag',
+      'fri': 'Fredag',
+      'sat': 'Lördag',
+      'sun': 'Söndag',
+      'other': 'dagen',
+    });
     return '$_temp0';
   }
 
   @override
   String recurringRuleDayShort(String day) {
-    String _temp0 = intl.Intl.selectLogic(
-      day,
-      {
-        'mon': 'Mån',
-        'tue': 'Tis',
-        'wed': 'Ons',
-        'thu': 'Tors',
-        'fri': 'Fre',
-        'sat': 'Lör',
-        'sun': 'Sön',
-        'other': '-',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Mån',
+      'tue': 'Tis',
+      'wed': 'Ons',
+      'thu': 'Tors',
+      'fri': 'Fre',
+      'sat': 'Lör',
+      'sun': 'Sön',
+      'other': '-',
+    });
     return '$_temp0';
   }
 
@@ -23440,14 +23421,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String fixedDaysMeal(String meal) {
-    String _temp0 = intl.Intl.selectLogic(
-      meal,
-      {
-        'lunch': 'Lunch',
-        'middag': 'Middag',
-        'other': 'Övrigt',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(meal, {
+      'lunch': 'Lunch',
+      'middag': 'Middag',
+      'other': 'Övrigt',
+    });
     return '$_temp0';
   }
 
@@ -25048,41 +25026,38 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String choiceAdjective(String key) {
-    String _temp0 = intl.Intl.selectLogic(
-      key,
-      {
-        'gluten': 'glutenfritt',
-        'milk': 'mjölkfritt',
-        'egg': 'äggfritt',
-        'fish': 'fiskfritt',
-        'crustacean': 'kräftdjursfritt',
-        'mollusc': 'blötdjursfritt',
-        'treeNut': 'trädnötsfritt',
-        'peanut': 'jordnötsfritt',
-        'soy': 'sojafritt',
-        'sesame': 'sesamfritt',
-        'celery': 'sellerifritt',
-        'mustard': 'senapsfritt',
-        'lupin': 'lupinfritt',
-        'sulphites': 'sulfitfritt',
-        'lactose': 'laktosfritt',
-        'alcohol': 'alkoholfritt',
-        'meat': 'köttfritt',
-        'pork': 'fläskfritt',
-        'beef': 'nötköttsfritt',
-        'shellfish': 'skaldjursfritt',
-        'nuts': 'nötfritt',
-        'vegetarian': 'vegetariskt',
-        'vegan': 'veganskt',
-        'pescetarian': 'pescetarianskt',
-        'pregnancySafe': 'graviditetssäkert',
-        'childFriendly': 'barnvänligt',
-        'halal': 'halalanpassat',
-        'kosher': 'kosheranpassat',
-        'aip': 'aip-vänligt',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'gluten': 'glutenfritt',
+      'milk': 'mjölkfritt',
+      'egg': 'äggfritt',
+      'fish': 'fiskfritt',
+      'crustacean': 'kräftdjursfritt',
+      'mollusc': 'blötdjursfritt',
+      'treeNut': 'trädnötsfritt',
+      'peanut': 'jordnötsfritt',
+      'soy': 'sojafritt',
+      'sesame': 'sesamfritt',
+      'celery': 'sellerifritt',
+      'mustard': 'senapsfritt',
+      'lupin': 'lupinfritt',
+      'sulphites': 'sulfitfritt',
+      'lactose': 'laktosfritt',
+      'alcohol': 'alkoholfritt',
+      'meat': 'köttfritt',
+      'pork': 'fläskfritt',
+      'beef': 'nötköttsfritt',
+      'shellfish': 'skaldjursfritt',
+      'nuts': 'nötfritt',
+      'vegetarian': 'vegetariskt',
+      'vegan': 'veganskt',
+      'pescetarian': 'pescetarianskt',
+      'pregnancySafe': 'graviditetssäkert',
+      'childFriendly': 'barnvänligt',
+      'halal': 'halalanpassat',
+      'kosher': 'kosheranpassat',
+      'aip': 'aip-vänligt',
+      'other': '',
+    });
     return '$_temp0';
   }
 
@@ -27476,27 +27451,21 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String portionApartLine(String kind, String owner) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'self': 'Laga din portion separat, använd rena redskap',
-        'named': 'Laga $owner portion separat, använd rena redskap',
-        'other': 'Laga portionen med bytet separat, använd rena redskap',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'self': 'Laga din portion separat, använd rena redskap',
+      'named': 'Laga $owner portion separat, använd rena redskap',
+      'other': 'Laga portionen med bytet separat, använd rena redskap',
+    });
     return '$_temp0';
   }
 
   @override
   String portionApartNotice(String kind, String owner) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'self': 'Laga din portion separat. Använd rena redskap.',
-        'named': 'Laga $owner portion separat. Använd rena redskap.',
-        'other': 'Laga portionen med bytet separat. Använd rena redskap.',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'self': 'Laga din portion separat. Använd rena redskap.',
+      'named': 'Laga $owner portion separat. Använd rena redskap.',
+      'other': 'Laga portionen med bytet separat. Använd rena redskap.',
+    });
     return '$_temp0';
   }
 
@@ -27507,24 +27476,21 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String portionCountWord(String key, String number) {
-    String _temp0 = intl.Intl.selectLogic(
-      key,
-      {
-        'n1': 'en',
-        'n2': 'två',
-        'n3': 'tre',
-        'n4': 'fyra',
-        'n5': 'fem',
-        'n6': 'sex',
-        'n7': 'sju',
-        'n8': 'åtta',
-        'n9': 'nio',
-        'n10': 'tio',
-        'n11': 'elva',
-        'n12': 'tolv',
-        'other': '$number',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'n1': 'en',
+      'n2': 'två',
+      'n3': 'tre',
+      'n4': 'fyra',
+      'n5': 'fem',
+      'n6': 'sex',
+      'n7': 'sju',
+      'n8': 'åtta',
+      'n9': 'nio',
+      'n10': 'tio',
+      'n11': 'elva',
+      'n12': 'tolv',
+      'other': '$number',
+    });
     return '$_temp0';
   }
 
@@ -27621,31 +27587,28 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String partyNeedName(String key) {
-    String _temp0 = intl.Intl.selectLogic(
-      key,
-      {
-        'gluten': 'Glutenfri',
-        'milk': 'Mjölkfri',
-        'egg': 'Äggfri',
-        'fish': 'Fiskfri',
-        'crustacean': 'Kräftdjursfri',
-        'mollusc': 'Blötdjursfri',
-        'treeNut': 'Trädnötsfri',
-        'peanut': 'Jordnötsfri',
-        'soy': 'Sojafri',
-        'sesame': 'Sesamfri',
-        'celery': 'Sellerifri',
-        'mustard': 'Senapsfri',
-        'lupin': 'Lupinfri',
-        'sulphites': 'Sulfitfri',
-        'lactose': 'Laktosfri',
-        'shellfish': 'Skaldjursfri',
-        'nuts': 'Nötfri',
-        'vegetarian': 'Vegetarisk',
-        'vegan': 'Vegansk',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'gluten': 'Glutenfri',
+      'milk': 'Mjölkfri',
+      'egg': 'Äggfri',
+      'fish': 'Fiskfri',
+      'crustacean': 'Kräftdjursfri',
+      'mollusc': 'Blötdjursfri',
+      'treeNut': 'Trädnötsfri',
+      'peanut': 'Jordnötsfri',
+      'soy': 'Sojafri',
+      'sesame': 'Sesamfri',
+      'celery': 'Sellerifri',
+      'mustard': 'Senapsfri',
+      'lupin': 'Lupinfri',
+      'sulphites': 'Sulfitfri',
+      'lactose': 'Laktosfri',
+      'shellfish': 'Skaldjursfri',
+      'nuts': 'Nötfri',
+      'vegetarian': 'Vegetarisk',
+      'vegan': 'Vegansk',
+      'other': '',
+    });
     return '$_temp0';
   }
 
