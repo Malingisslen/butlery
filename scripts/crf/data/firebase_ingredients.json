@@ -13164,7 +13164,10 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
+      "egg",
       "meat",
+      "mustard",
       "pork"
     ]
   },

@@ -203,6 +203,9 @@ abstract final class UnknownMake {
     'fiskfrikadeller': {'contains-gluten', 'egg', 'dairy', 'contains-lactose'},
     // Fresh sheets are often made with egg.
     'wonton-wrappers': {'egg'},
+    // A Christmas ham is often sold, or left over, with its crust of
+    // breadcrumbs, egg and mustard on, and as often without.
+    'christmas-ham': {'contains-gluten', 'egg', 'mustard'},
     // "Remoulade" is a name of it.
     'tartar-sauce': {'mustard'},
     // The yolk is stirred with mustard and cream, and topped with prawns or
