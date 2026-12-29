@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
+import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
+import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -67,6 +72,7 @@ class TermsGateState extends State<TermsGate> {
     try {
       final needed = await widget.needsAcceptance();
       if (!mounted || !needed || user.currentUserId != uid) return;
+      AppShellReadiness.setTermsBlocking(uid, blocking: true);
       setState(() => _blocked = uid);
     } catch (e) {
       AppLogger.warning('Terms check skipped: $e');
@@ -109,7 +115,21 @@ class TermsGateState extends State<TermsGate> {
   }
 
   void _open() {
+    final uid = _blocked;
     setState(() => _blocked = null);
+    if (uid != null) {
+      AppShellReadiness.setTermsBlocking(uid, blocking: false);
+      if (AppShellReadiness.isReady(uid)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !AppShellReadiness.isReady(uid)) return;
+          final navContext = widget.appNavigator.currentContext;
+          if (navContext != null) {
+            unawaited(DeepLinkHandler().processPendingDeepLink(navContext));
+          }
+          unawaited(IncomingShareHandler().processPendingShare());
+        });
+      }
+    }
     // The page's navigator told Android whether it could go back; that answer
     // must not outlive it.
     const NavigationNotification(canHandlePop: true).dispatch(context);
@@ -138,6 +158,9 @@ class TermsGateState extends State<TermsGate> {
 
   @override
   void dispose() {
+    if (_blocked != null) {
+      AppShellReadiness.setTermsBlocking(_blocked!, blocking: false);
+    }
     _user?.removeListener(_onUserChanged);
     super.dispose();
   }

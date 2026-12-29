@@ -187,9 +187,9 @@
     },
     {
       "id": "svc-recipe-link-handler",
-      "label": "Receptlänk i appen (väntar tills huvudsidorna syns)",
+      "label": "AppShellReadiness & receptlänk i appen (väntar tills huvudsidorna syns)",
       "context": "service",
-      "path": "lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
+      "path": "lib/core/bootstrap/handlers/app_shell_readiness.dart, lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
     },
     {
       "id": "cf-recipe-page",
@@ -5004,7 +5004,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden. Får ålderskontrollen eller slutförandet inget svar erbjuder guiden \"Logga ut\", en gäst får först frågan att allt raderas (BUT-2727).",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds; felmeddelanden visas direkt ovanför knapparna även med ihopfällt formulär och \"Prova utan konto\" styrs av enable_guest_entry som är av under gästlistan), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), profilladdningsfel med \"Logga ut\" för alla kontotyper, och den serverautoritativa åldersgrinden (15 år) som prövas först vid tryck på Nästa i onboarding-guiden (aldrig på 4:e siffran; år under 15 ber först om bekräftelse med möjlighet att ändra årtal före den permanenta spärrskärmen). Får ålderskontrollen eller slutförandet inget svar erbjuder guiden \"Logga ut\", en gäst får först frågan att allt raderas (BUT-2727, BUT-2782).",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -5063,7 +5063,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "verifyAgeGate() när Nästa trycks på ålderssidan; födelseåret skrivs som fyra siffror i BirthYearField och Nästa är avstängd tills ett giltigt år finns",
+          "payload": "ålderskontroll först vid Nästa (aldrig på 4:e siffran): år under 15 visar bekräftelsedialog (\"Ändra årtal\" vs fortsätt till OnboardingAgeGateBlockedView); giltigt år >= 15 kör verifyAgeGate() (BUT-2782)",
           "transport": "method call",
           "verified": true
         },
@@ -6256,7 +6256,7 @@
         {
           "from": "svc-incoming-share-handler",
           "to": "v-photo-import",
-          "payload": "pushNamed(photoImport, paths) — autentiseringsgrind",
+          "payload": "pushNamed(photoImport, paths) — köas bakom AppShellReadiness tills villkor, ålderssida och TermsGate är klara (BUT-2782)",
           "transport": "navigation",
           "verified": true
         },

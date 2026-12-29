@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -84,6 +85,7 @@ void main() {
   });
 
   tearDown(() async {
+    AppShellReadiness.reset();
     handler.reset();
     await TestServiceLocator.reset();
     prod_locator.ServiceLocator.reset();
@@ -108,13 +110,18 @@ void main() {
       expect(pushesAfterHome(), isEmpty);
       verifyNever(() => recipes.read(any()));
 
-      // The sign-in: AuthWrapper drains the kept link
-      // (auth_wrapper.dart:103-105).
+      // The sign-in: the link stays held until startup gates (terms, age gate)
+      // clear and RecipeLinkCheckpoint marks the shell ready (BUT-2782).
       auth.setAuthState(
         isAuthenticated: true,
         userId: 'member-1',
         user: MockFactory.createMockUser(uid: 'member-1'),
       );
+      await tester.runAsync(() => handler.processPendingDeepLink(context));
+      await tester.pumpAndSettle();
+      expect(pushesAfterHome(), isEmpty);
+
+      AppShellReadiness.markReady('member-1');
       await tester.runAsync(() => handler.processPendingDeepLink(context));
       await tester.pumpAndSettle();
 
@@ -138,6 +145,7 @@ void main() {
         userId: 'member-1',
         user: MockFactory.createMockUser(uid: 'member-1'),
       );
+      AppShellReadiness.markReady('member-1');
       await tester.pumpWidget(_app(observer));
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(Scaffold).first);

@@ -13424,6 +13424,30 @@ abstract class AppLocalizations {
   /// **'Kontot du började skapa tas bort. Inget sparas.'**
   String get onboardingAgeGateNothingSaved;
 
+  /// Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer födelseåret {year}?'**
+  String onboardingAgeGateConfirmYearTitle(int year);
+
+  /// Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du skrev {year}. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.'**
+  String onboardingAgeGateConfirmYearBody(int year);
+
+  /// Primary button in the under-15 birth-year confirmation dialog to return and fix a typo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra årtal'**
+  String get onboardingAgeGateChangeYear;
+
+  /// Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, jag är född {year}'**
+  String onboardingAgeGateConfirmYearContinue(int year);
+
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:

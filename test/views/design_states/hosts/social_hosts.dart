@@ -16,6 +16,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/account/pending_retention_notice_store.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/unified/operations/friends_invitations_operations.dart';
@@ -43,6 +44,8 @@ class _MockManagement extends Mock implements FriendsManagementOperations {}
 class _MockInvitations extends Mock implements FriendsInvitationsOperations {}
 
 class _MockMatch extends Mock implements IngredientMatchService {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockIngredients extends Mock implements IngredientRepository {}
 
@@ -179,6 +182,12 @@ final socialHosts = <String, StateHost>{
       TestServiceLocator.registerMock<PendingRetentionNoticeStore>(
         PendingRetentionNoticeStore(),
       );
+      // Open-launch golden (L-01) keeps "Prova utan konto" visible.
+      final flags = _MockFlags();
+      when(
+        () => flags.isEnabled(FeatureFlags.enableGuestEntry),
+      ).thenReturn(true);
+      TestServiceLocator.registerMock<FeatureFlagService>(flags);
       return const AuthWrapper();
     },
   ),

@@ -17,9 +17,8 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/services/onboarding/onboarding_hold.dart';
 import 'package:butlery/core/bootstrap/handlers/acquisition_flush_handler.dart';
-import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/services/analytics/pending_acquisition.dart';
-import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -81,7 +80,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
   GuestStartCoordinator? _guestStart;
   bool _verificationDismissed = false;
   bool _wasAuthenticated = false;
-  bool _guestSigningOut = false;
+  bool _signingOut = false;
   String? _upgradeCheckedFor;
 
   /// Only gate users created after this date (grandfather existing users).
@@ -127,12 +126,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
         AppLogger.debug(
           'AuthWrapper: User authenticated: ${user.uid.maskedUserId}',
         );
-        // Re-process pending deep link when transitioning to authenticated
+        // Do NOT drain pending deep links or incoming shares here: the user
+        // may still face ProviderTermsView, EmailVerificationView, or the
+        // onboarding age gate. RecipeLinkCheckpoint drains them once all gates
+        // have passed and the main app shell is mounted (BUT-2782).
         if (!_wasAuthenticated) {
-          DeepLinkHandler().processPendingDeepLink(context);
           unawaited(AcquisitionFlushHandler.flush());
-          // BUT-941: a photo shared in before login routes once authed.
-          IncomingShareHandler().processPendingShare();
           // Somebody else now owns this device session, so an unread Art. 12(4)
           // notice about a DIFFERENT account must not surface to them. Without
           // this the record survives until it expires, so a third family member
@@ -148,8 +147,8 @@ class _AuthWrapperState extends State<AuthWrapper> {
         // A channel learned for one person must not follow the next one.
         if (_wasAuthenticated) PendingAcquisition.clear();
         // The next sign-in answers the terms and the introduction again
-        // before a linked recipe may open (BUT-681).
-        RecipeLinkReadiness.reset();
+        // before any deep link, share or protected route may open (BUT-2782).
+        AppShellReadiness.reset();
       }
       _wasAuthenticated = user != null;
     }
@@ -177,12 +176,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
     );
   }
 
-  /// A guest cannot sign back in, so the handler asks before it erases.
-  /// [context] is the error view's own: if the profile loads meanwhile the
-  /// guest is no longer stuck, and the handler stops there.
-  Future<void> _signOutGuest(BuildContext context) async {
-    if (_guestSigningOut) return;
-    _guestSigningOut = true;
+  /// Signs out from the profile-load error view through the single shared
+  /// sign-out guard: a guest is asked before erasure (BUT-2727), and any
+  /// non-guest account is checked for unsent offline changes before signing
+  /// out (BUT-2782). [context] is the error view's own: if the profile loads
+  /// meanwhile the user is no longer stuck, and the handler stops there.
+  Future<void> _signOutFromProfileError(BuildContext context) async {
+    if (_signingOut) return;
+    _signingOut = true;
     try {
       final tried = await AuthActionHandler.handleSignOutWithGuard(context);
       if (!tried || !context.mounted) return;
@@ -193,7 +194,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         );
       }
     } finally {
-      _guestSigningOut = false;
+      _signingOut = false;
     }
   }
 
@@ -271,14 +272,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
             message:
                 _userService.error ?? context.l10n.errorCouldNotLoadProfile,
             onRetry: () => _userService.retryLoadProfile(),
-            // A retry cannot help an account that came without an address
-            // (BUT-916 C2); signing out and choosing again can. A guest is
-            // offered the same, asked first (BUT-2727).
-            onSignOut: user.isAnonymous
-                ? () => _signOutGuest(context)
-                : user.email == null
-                ? _authService.signOut
-                : null,
+            // Every signed-in account (email, Google, Apple, address-less, and
+            // guest) can sign out from a stuck profile load via the shared
+            // sign-out guard (BUT-2727, BUT-2782).
+            onSignOut: () => _signOutFromProfileError(context),
           ),
         );
       }

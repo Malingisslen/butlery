@@ -5672,6 +5672,37 @@
   "onboardingAgeGateParentTitle": "An adult can create the account",
   "onboardingAgeGateParentBody": "A parent creates their own account and adds you as a guest in the household. Then meals are planned with you in mind.",
   "onboardingAgeGateNothingSaved": "The account you started creating is deleted. Nothing is saved.",
+  "onboardingAgeGateConfirmYearTitle": "Is {year} your birth year?",
+  "@onboardingAgeGateConfirmYearTitle": {
+    "description": "Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateConfirmYearBody": "You entered {year}. You need to be 15 or older to have your own account. If that was a mistake, you can change the year now; otherwise the account you started creating will be deleted.",
+  "@onboardingAgeGateConfirmYearBody": {
+    "description": "Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateChangeYear": "Change year",
+  "@onboardingAgeGateChangeYear": {
+    "description": "Primary button in the under-15 birth-year confirmation dialog to return and fix a typo."
+  },
+  "onboardingAgeGateConfirmYearContinue": "Yes, I was born in {year}",
+  "@onboardingAgeGateConfirmYearContinue": {
+    "description": "Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingWelcomeQuestionAllergens": "What you can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
   "onboardingAllergenNote": "This applies to you. You add children's allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.",

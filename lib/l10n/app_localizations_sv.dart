@@ -8597,6 +8597,24 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot du började skapa tas bort. Inget sparas.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Stämmer födelseåret $year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'Du skrev $year. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Ändra årtal';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Ja, jag är född $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'Vad du inte tål';
 
   @override

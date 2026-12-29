@@ -12,6 +12,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
@@ -22,7 +23,12 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 
 class _MockShareService extends Mock implements IncomingShareService {}
 
-class _FakeUser extends Fake implements User {}
+class _FakeUser extends Fake implements User {
+  _FakeUser([this.uid = 'share-user']);
+
+  @override
+  final String uid;
+}
 
 void main() {
   late IncomingShareHandler handler;
@@ -32,6 +38,8 @@ void main() {
   late List<SharedImportRoute> routedText;
 
   setUp(() {
+    AppShellReadiness.reset();
+    AppShellReadiness.markReady('share-user');
     handler = IncomingShareHandler()..reset();
     auth = _MockAuthRepository();
     service = _MockShareService();
@@ -52,7 +60,10 @@ void main() {
     when(() => service.getInitialSharedText()).thenAnswer((_) async => null);
   });
 
-  tearDown(() => handler.reset());
+  tearDown(() {
+    AppShellReadiness.reset();
+    handler.reset();
+  });
 
   test(
     'unauthenticated share is held, not routed; routes once authed',
@@ -253,5 +264,44 @@ void main() {
         reason: 'the older share must not start a second import',
       );
     });
+
+    test(
+      'BUT-2782: photos, URLs and recipe text stay held while signed in '
+      'before terms and age gate are cleared',
+      () async {
+        AppShellReadiness.reset();
+        when(
+          () => service.getInitialSharedImages(),
+        ).thenAnswer((_) async => ['/a.jpg']);
+        when(
+          () => service.getInitialSharedText(),
+        ).thenAnswer((_) async => link);
+        when(() => auth.currentUser).thenReturn(_FakeUser('gated-user'));
+
+        await handler.initialize(service: service);
+        await handler.processPendingShare();
+
+        expect(routed, isEmpty, reason: 'photo share must wait for readiness');
+        expect(
+          routedText,
+          isEmpty,
+          reason: 'URL/text share must wait for readiness',
+        );
+
+        // Another user being ready must not release this user's shares.
+        AppShellReadiness.markReady('other-user');
+        await handler.processPendingShare();
+        expect(routed, isEmpty);
+        expect(routedText, isEmpty);
+
+        // Once this user passes all gates, both drain cleanly.
+        AppShellReadiness.markReady('gated-user');
+        await handler.processPendingShare();
+        expect(routed, [
+          ['/a.jpg'],
+        ]);
+        expect(routedText.single.route, Routes.smartImport);
+      },
+    );
   });
 }

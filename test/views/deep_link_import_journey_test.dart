@@ -14,6 +14,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -80,14 +81,17 @@ void main() {
     );
     TestServiceLocator.registerMock<AuthRepository>(authedRepo);
 
-    // Reset the singleton handler so previous test state doesn't bleed.
+    // Reset the singleton handler so previous test state doesn't bleed, then
+    // mark the test user as past startup gates for the in-app journey tests.
     handler = DeepLinkHandler();
     handler.reset();
+    AppShellReadiness.markReady('journey-test-user');
 
     observer = _SpyNavigatorObserver();
   });
 
   tearDown(() async {
+    AppShellReadiness.reset();
     await TestServiceLocator.reset();
     prod_locator.ServiceLocator.reset();
   });
@@ -195,37 +199,50 @@ void main() {
         Routes.friendRequests,
       ),
     ]) {
-      testWidgets('a $name received signed out opens after login', (
-        tester,
-      ) async {
-        final auth = MockFactory.createAuthRepository();
-        TestServiceLocator.registerMock<AuthRepository>(auth);
-        await tester.pumpWidget(_testApp(observer: observer));
-        await tester.pumpAndSettle();
-        final context = tester.element(find.byType(Scaffold).first);
-        final before = observer.pushed.length;
+      testWidgets(
+        'a $name received signed out stays held during gates and opens once '
+        'ready (BUT-2782)',
+        (tester) async {
+          AppShellReadiness.reset();
+          final auth = MockFactory.createAuthRepository();
+          TestServiceLocator.registerMock<AuthRepository>(auth);
+          await tester.pumpWidget(_testApp(observer: observer));
+          await tester.pumpAndSettle();
+          final context = tester.element(find.byType(Scaffold).first);
+          final before = observer.pushed.length;
 
-        await tester.runAsync(() async {
-          await handler.processDeepLink(deepLink, context);
-          // App start runs this once more while still signed out.
-          await handler.processPendingDeepLink(context);
-        });
-        expect(observer.pushed.length, before);
+          await tester.runAsync(() async {
+            await handler.processDeepLink(deepLink, context);
+            // App start runs this once more while still signed out.
+            await handler.processPendingDeepLink(context);
+          });
+          expect(observer.pushed.length, before);
 
-        auth.setAuthState(
-          isAuthenticated: true,
-          user: MockFactory.createMockUser(uid: 'journey-test-user'),
-        );
-        await tester.runAsync(() async {
-          await handler.processPendingDeepLink(context);
-        });
-        await tester.pumpAndSettle(const Duration(seconds: 3));
+          // Signed in, but still behind ProviderTermsView / age gate: must stay
+          // queued and NOT push over AuthWrapper.
+          auth.setAuthState(
+            isAuthenticated: true,
+            user: MockFactory.createMockUser(uid: 'journey-test-user'),
+          );
+          await tester.runAsync(() async {
+            await handler.processPendingDeepLink(context);
+          });
+          await tester.pump();
+          expect(observer.pushed.length, before);
 
-        expect(
-          observer.pushed.skip(before).map((r) => r.settings.name),
-          [route],
-        );
-      });
+          // Once all gates are cleared, draining opens the held link.
+          AppShellReadiness.markReady('journey-test-user');
+          await tester.runAsync(() async {
+            await handler.processPendingDeepLink(context);
+          });
+          await tester.pumpAndSettle(const Duration(seconds: 3));
+
+          expect(
+            observer.pushed.skip(before).map((r) => r.settings.name),
+            [route],
+          );
+        },
+      );
     }
 
     testWidgets(

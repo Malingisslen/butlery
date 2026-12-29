@@ -25,6 +25,7 @@ import 'package:butlery/views/auth/password_reset_done_notice.dart';
 import 'package:butlery/views/auth/post_sign_in_navigation.dart';
 import 'package:butlery/views/auth/social_sign_in_buttons.dart';
 import 'package:butlery/services/auth/password_reset_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/app/auth/auth_wrapper.dart';
 import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/auth/auth_surface.dart';
@@ -160,6 +161,12 @@ class _AuthViewState extends State<AuthView> {
     viewModel.isProviderOffered,
   );
 
+  bool _guestEntryEnabled() =>
+      ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+        FeatureFlags.enableGuestEntry,
+      ) ??
+      false;
+
   // Under the form: "Ny här? Skapa konto" when signing in, "Har du redan ett
   // konto? Logga in" when creating an account, then "Prova utan konto" on its
   // own line (Malin 2026-12-07, val 52).
@@ -199,7 +206,8 @@ class _AuthViewState extends State<AuthView> {
     return Column(
       children: [
         row,
-        GuestEntryButton(enabled: !viewModel.isLoading),
+        if (_guestEntryEnabled())
+          GuestEntryButton(enabled: !viewModel.isLoading),
       ],
     );
   }
@@ -238,6 +246,13 @@ class _AuthViewState extends State<AuthView> {
                 const SizedBox(
                   height: AppDimensions.space24 + AppDimensions.space4,
                 ),
+                // Shown outside `showForm` so provider sign-in errors (such as
+                // a denied Google sign-up while the email form is folded on
+                // Android) are always visible directly above the buttons.
+                if (viewModel.errorMessage != null) ...[
+                  StateWidget.error(message: viewModel.errorMessage!),
+                  const SizedBox(height: AppDimensions.space16),
+                ],
                 SocialSignInButtons(
                   viewModel: viewModel,
                   onSignedIn: _enterApp,
@@ -353,12 +368,6 @@ class _AuthViewState extends State<AuthView> {
                   ],
 
                   const SizedBox(height: AppDimensions.space24),
-
-                  // Error message
-                  if (viewModel.errorMessage != null) ...[
-                    StateWidget.error(message: viewModel.errorMessage!),
-                    const SizedBox(height: AppDimensions.space16),
-                  ],
 
                   // Sign-in opens a flow (saffron); creating an account is a
                   // form (dark green, B-158 and Malin 2026-12-08).
