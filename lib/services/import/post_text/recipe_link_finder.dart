@@ -47,6 +47,11 @@ abstract final class RecipeLinkFinder {
       _linkRows(text).any((row) => row.saysWhole) ||
       text.split('\n').any(RecipePlacePhrases.isElsewhere);
 
+  /// Whether [url] may lead to a recipe page: not a shop, an affiliate link, a
+  /// shortener, a social app or a link collection.
+  static bool isRecipePage(String url) =>
+      _isPage(url.replaceFirst(_trailing, ''));
+
   static final _below = RecipePlacePhrases.below;
 
   static final _linkWord = RegExp(r'länk|link', caseSensitive: false);
