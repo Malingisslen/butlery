@@ -19,6 +19,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -53,7 +54,7 @@ export interface CreateChatGroupResponse {
 }
 
 export const createChatGroup = onCall<CreateChatGroupRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<CreateChatGroupResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

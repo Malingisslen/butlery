@@ -37,6 +37,7 @@ import {
 import { CLIENT_NOTIFICATION_TYPES } from "./client-notification-types";
 import { mayNotify } from "./notify-authorization";
 import { logAnalyticsEvent } from "../shared/analytics-server";
+import { hashUid } from "../shared/hash-uid";
 
 const MAX_PER_RUN = 200;
 /** After this many delivery attempts a doc is parked at `failed`. */
@@ -187,10 +188,11 @@ export async function runDeliverScheduledNotifications(
       const attemptsAfter = claimResult.attemptsBefore + 1;
       logger.error("deliver_scheduled_notifications: send failed", {
         docId: doc.id,
-        userId,
+        userIdHash: hashUid(userId),
         notificationType,
         attempts: attemptsAfter,
-        err,
+        errName: err instanceof Error ? err.name : typeof err,
+        errCode: (err as { code?: unknown } | null)?.code,
       });
 
       if (attemptsAfter >= MAX_ATTEMPTS) {
@@ -201,7 +203,7 @@ export async function runDeliverScheduledNotifications(
           failureReason: "max_attempts_exceeded",
         });
         logAnalyticsEvent("scheduled_notification_max_attempts_exceeded", {
-          userId,
+          userIdHash: hashUid(userId),
           notificationType,
           attempts: attemptsAfter,
         });

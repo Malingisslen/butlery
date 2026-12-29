@@ -12,6 +12,7 @@ import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { logger } from "firebase-functions/logger";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { enforceRateLimit } from "../middleware/rate_limiter";
 import { isLinkCode, readLinkedRecipe, recipeLinksOn } from "../recipes/recipe-link-store";
 import { buildLinkAnswer, LinkedRecipeAnswer } from "../recipes/recipe-link-view";
@@ -21,7 +22,7 @@ export interface GetLinkedRecipeRequest {
 }
 
 export const getLinkedRecipe = onCall<GetLinkedRecipeRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<LinkedRecipeAnswer> => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign-in required.");
     await enforceRateLimit(request.auth.uid, "getLinkedRecipe");

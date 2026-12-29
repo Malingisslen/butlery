@@ -25,6 +25,8 @@ import { MODERATION_DECISIONS } from "../moderation/report-decision";
 import { defaultPushDeps, Notice, pushNotices } from "../moderation/moderation-notices";
 import { fileImageDecision, isCasePointer, isImageReportId } from "./image-decision";
 import { overrideVerdict, scanKey } from "./safe-search";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 const TOKEN_KEY = "firebaseStorageDownloadTokens";
 
@@ -174,8 +176,13 @@ export async function handleAppealAnswered(event: AppealEvent, deps: RestoreDeps
 // Storage failure would leave a granted appeal without its image.
 export const onImageAppealAnswered = onDocumentUpdated(
   { document: `${MODERATION_APPEALS}/{appealId}`, retry: true },
-  (event) =>
-    handleAppealAnswered(event, { db: getFirestore(), bucket: getStorage().bucket() }),
+  (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onImageAppealAnswered", event.time);
+      return;
+    }
+    return handleAppealAnswered(event, { db: getFirestore(), bucket: getStorage().bucket() });
+  },
 );
 
 export interface SweepDeps extends RestoreDeps {

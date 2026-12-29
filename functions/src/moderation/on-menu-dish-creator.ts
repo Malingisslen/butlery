@@ -15,6 +15,8 @@ import { onDocumentWrittenWithAuthContext } from "firebase-functions/v2/firestor
 import { logger } from "firebase-functions/logger";
 import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { isPersonAuth } from "./report-decision";
 import { REPORTS } from "./report-status";
 import {
@@ -176,6 +178,10 @@ export async function handleMenuDishCreator(
 export const onMenuDishCreatorWrite = onDocumentWrittenWithAuthContext(
   { document: "shared_content/{contentId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onMenuDishCreatorWrite", event.time);
+      return;
+    }
     await handleMenuDishCreator(event, { db: getFirestore() });
   },
 );

@@ -65,6 +65,8 @@ import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 // BUT-1872: a DIRECT conversation id is `direct_<uidA>_<uidB>` — two raw uids.
 // One helper, so every logger on a conversation path hashes it the same way.
 import { logSafeConversationId } from "../shared/log-safe-conversation-id";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 // BUT-1904: the OTHER trigger on this collection decides what counts as a
 // blocked row and which creates it can rewrite. Importing both from there is
 // what stops the two triggers drifting apart — see `isChatDuplicateCandidate`.
@@ -242,8 +244,13 @@ export const syncConversationLastMessage = onDocumentWritten(
   {
     document: "messages/{messageId}",
     region: "europe-west1",
+    retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("syncConversationLastMessage", event.time);
+      return;
+    }
     const messageId = event.params.messageId;
     const before = event.data?.before?.data() as MessageWireFields | undefined;
     const after = event.data?.after?.data() as MessageWireFields | undefined;

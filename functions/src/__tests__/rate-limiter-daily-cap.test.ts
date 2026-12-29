@@ -592,6 +592,17 @@ const cases: UnitCase[] = [
       assertEqual(shared.dailyLimit, 4500, "fetchYoutubeVideoGlobal.dailyLimit");
     },
   },
+  // BUT-2800: newly rate-limited callables carrying a daily cap.
+  {
+    name: "RATE_LIMIT_CONFIGS: BUT-2800 callables carry their daily caps",
+    fn: async () => {
+      assertEqual(RATE_LIMIT_CONFIGS.logSignInFailure.dailyLimit, 100, "logSignInFailure.dailyLimit");
+      assertEqual(RATE_LIMIT_CONFIGS.exportAuditLogs.dailyLimit, 20, "exportAuditLogs.dailyLimit");
+      assertEqual(RATE_LIMIT_CONFIGS.exportMfaRecoveryData.dailyLimit, 10, "exportMfaRecoveryData.dailyLimit");
+      assertEqual(RATE_LIMIT_CONFIGS.scheduleAccountDeletion.dailyLimit, 10, "scheduleAccountDeletion.dailyLimit");
+      assertEqual(RATE_LIMIT_CONFIGS.cancelAccountDeletion.dailyLimit, 20, "cancelAccountDeletion.dailyLimit");
+    },
+  },
   // The coverage promise itself, rather than a count of the entries that keep
   // it. Every previous wording quantified ("three", then "FOUR") and went stale
   // by ADDITION with its own bytes untouched — twice. This case fails on the
@@ -643,6 +654,11 @@ const cases: UnitCase[] = [
         "issueSignInPass",
         "fetchYoutubeVideo",
         "fetchYoutubeVideoGlobal",
+        "logSignInFailure",
+        "exportAuditLogs",
+        "exportMfaRecoveryData",
+        "scheduleAccountDeletion",
+        "cancelAccountDeletion",
       ];
       const capped = Object.entries(RATE_LIMIT_CONFIGS)
         .filter(([, cfg]) => cfg.dailyLimit !== undefined)

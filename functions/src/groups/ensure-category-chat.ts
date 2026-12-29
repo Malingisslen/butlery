@@ -39,6 +39,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentData, DocumentReference, Firestore, QueryDocumentSnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { createHash } from "crypto";
@@ -149,7 +150,7 @@ function rosterOf(data: DocumentData, ownerId: string): string[] {
 }
 
 export const ensureCategoryChat = onCall<EnsureCategoryChatRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<EnsureCategoryChatResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

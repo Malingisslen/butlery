@@ -31,6 +31,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import {
   DocumentReference,
@@ -84,7 +85,7 @@ export interface MergeOwnMealBoxesOptions {
 }
 
 export const mergeOwnMealBoxesIntoHousehold = onCall(
-  { enforceAppCheck: true, timeoutSeconds: 120 },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true, timeoutSeconds: 120 },
   async (request): Promise<MergeOwnMealBoxesResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

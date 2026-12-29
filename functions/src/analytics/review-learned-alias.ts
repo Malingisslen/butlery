@@ -19,6 +19,7 @@
  */
 
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentReference, FieldValue, Firestore, Transaction, getFirestore } from "firebase-admin/firestore";
 import { requireAdmin } from "../shared/require-admin";
@@ -215,7 +216,7 @@ export async function performAliasRevoke(
   });
 }
 
-export const reviewLearnedAlias = onCall(async (request: CallableRequest) => {
+export const reviewLearnedAlias = onCall({ cors: WEB_CALLABLE_ORIGINS }, async (request: CallableRequest) => {
   requireAdmin(request);
   const aliasDocId = request.data?.aliasDocId as string | undefined;
   const decision = request.data?.decision as string | undefined;
@@ -234,7 +235,7 @@ export const reviewLearnedAlias = onCall(async (request: CallableRequest) => {
   return result;
 });
 
-export const revokeLearnedAlias = onCall(async (request: CallableRequest) => {
+export const revokeLearnedAlias = onCall({ cors: WEB_CALLABLE_ORIGINS }, async (request: CallableRequest) => {
   requireAdmin(request);
   const aliasDocId = request.data?.aliasDocId as string | undefined;
   if (!aliasDocId) {

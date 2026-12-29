@@ -48,6 +48,9 @@
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { enforceRateLimit } from "../middleware/rate_limiter";
+import { hashUid } from "../shared/hash-uid";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
 const TTL_DAYS = 30;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -133,7 +136,7 @@ export async function runRecordNotificationOpened(
 export const recordNotificationOpened = onCall(
   // BUT-760: user-facing callable — App Check defense-in-depth. Inert until
   // App Check flipped to Enforce in console.
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (
     request: CallableRequest<RecordNotificationOpenedRequest>
   ): Promise<RecordNotificationOpenedResponse> => {
@@ -144,6 +147,7 @@ export const recordNotificationOpened = onCall(
       );
     }
     const userId = request.auth.uid;
+    await enforceRateLimit(userId, "recordNotificationOpened");
     try {
       return await runRecordNotificationOpened(userId, request.data);
     } catch (err) {
@@ -156,13 +160,17 @@ export const recordNotificationOpened = onCall(
           err.message.includes("must be a string")
         ) {
           logger.warn("recordNotificationOpened: validation failed", {
-            userId,
+            userIdHash: hashUid(userId),
             err: err.message,
           });
           throw new HttpsError("invalid-argument", err.message);
         }
       }
-      logger.error("recordNotificationOpened: write failed", { userId, err });
+      logger.error("recordNotificationOpened: write failed", {
+        userIdHash: hashUid(userId),
+        errName: err instanceof Error ? err.name : typeof err,
+        errCode: (err as { code?: unknown } | null)?.code,
+      });
       throw new HttpsError("internal", "Failed to record notification open");
     }
   }

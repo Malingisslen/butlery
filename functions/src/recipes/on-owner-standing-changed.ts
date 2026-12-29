@@ -13,6 +13,8 @@ import { logger } from "firebase-functions/logger";
 import { onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { syncLinksWithOwner } from "./recipe-link-store";
 
 async function syncLinks(uid: string, cause: "profile" | "deletion"): Promise<void> {
@@ -23,6 +25,10 @@ async function syncLinks(uid: string, cause: "profile" | "deletion"): Promise<vo
 export const onProfileHiddenStopLinks = onDocumentUpdated(
   { document: `${Collections.publicProfiles}/{uid}`, retry: true, timeoutSeconds: 300 },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onProfileHiddenStopLinks", event.time);
+      return;
+    }
     const before = event.data?.before.get("isHidden") === true;
     const after = event.data?.after.get("isHidden") === true;
     if (before !== after) await syncLinks(event.params.uid, "profile");
@@ -32,6 +38,10 @@ export const onProfileHiddenStopLinks = onDocumentUpdated(
 export const onAccountClosingStopLinks = onDocumentWritten(
   { document: `${Collections.accountDeletionRequests}/{uid}`, retry: true, timeoutSeconds: 300 },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onAccountClosingStopLinks", event.time);
+      return;
+    }
     const before = event.data?.before.exists === true;
     const after = event.data?.after.exists === true;
     if (before !== after) await syncLinks(event.params.uid, "deletion");

@@ -114,24 +114,37 @@ async function testRegistryMembership(): Promise<void> {
     `got ${JSON.stringify(actualDaily)}`,
   );
 
-  // BUT-1917 appended `reconcileBlockMirrors`. It goes LAST deliberately: it is
-  // a safety net rather than a report, so if the chain's budget runs out it is
-  // the right task to lose — a week's missed reconciliation is recoverable by
-  // the next pass, whereas the reports are the chain's reason to exist.
+  // BUT-2800: safety and GDPR sweeps run ahead of the weekly reports, and
+  // `weeklyActivityDigest` runs LAST so a digest timeout or crash cannot
+  // abort `purgePassedPartyNeeds`, `reconcileBlockMirrors`,
+  // `quarantineSweep`, or `releaseGrownUpMinors`.
   const expectedWeekly = [
     "purgePassedPartyNeeds",
-    "weeklyActivityDigest",
+    "reconcileBlockMirrors",
+    "quarantineSweep",
+    "releaseGrownUpMinors",
     "northStarWeekly",
     "importTierWeekly",
+    "weeklyActivityDigest",
+  ];
+  const actualWeekly = WEEKLY_REPORT_TASKS.map((t) => t.name);
+  record(
+    "WEEKLY_REPORT_TASKS puts safety/GDPR sweeps before reports and weeklyActivityDigest last",
+    JSON.stringify(actualWeekly) === JSON.stringify(expectedWeekly),
+    `got ${JSON.stringify(actualWeekly)}`,
+  );
+  const digestIdx = actualWeekly.indexOf("weeklyActivityDigest");
+  const safetyTasks = [
+    "purgePassedPartyNeeds",
     "reconcileBlockMirrors",
     "quarantineSweep",
     "releaseGrownUpMinors",
   ];
-  const actualWeekly = WEEKLY_REPORT_TASKS.map((t) => t.name);
   record(
-    "WEEKLY_REPORT_TASKS holds the purge, the digest, the reports, then the sweeps",
-    JSON.stringify(actualWeekly) === JSON.stringify(expectedWeekly),
-    `got ${JSON.stringify(actualWeekly)}`,
+    "BUT-2800: every safety/GDPR sweep precedes weeklyActivityDigest",
+    digestIdx === actualWeekly.length - 1 &&
+      safetyTasks.every((name) => actualWeekly.indexOf(name) >= 0 && actualWeekly.indexOf(name) < digestIdx),
+    `order: ${actualWeekly.join(" -> ")}`,
   );
 
   // BUT-1671: the lapsed-user sweep checks its paging budget only between
