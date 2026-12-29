@@ -4,7 +4,7 @@
 > the tool and commit the result. Inline adoption % anywhere else in the repo
 > is forbidden by `tools/check_no_inline_adoption_pct.sh` (BUT-776).
 
-**Measured:** 2026-12-28T11:00:34.409562Z (UTC).
+**Measured:** 2026-12-29T10:38:12.397813Z (UTC).
 **Source ticket:** BUT-810. **Tool:** `tools/measure_adoption.dart`.
 **Scope:** every `*.dart` file under `lib/` except `lib/site-packages/`.
 
@@ -20,7 +20,7 @@
 | `extends BaseViewModel` (viewmodels) | 68.6% (81/118) | `lib/viewmodels/` classes |
 | `SerializationUtils.safe*(` (call sites) | 1082 | 101 files use it |
 
-**Total Dart files under `lib/` (excl. `site-packages/`):** 2922.
+**Total Dart files under `lib/` (excl. `site-packages/`):** 2926.
 
 ### Why `PermissionValidationMixin` has two rows
 
