@@ -125,7 +125,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.38: an unknown word directly before a known food ("zhoug mjölk",
 /// "zhoug filet") proves nothing free (BUT-2779).
 /// 2.4.39: margarine said to be light holds milk (BUT-2716).
-const String kTagGeneratorVersion = '2.4.39';
+/// 2.4.40: "griljerad skinka" holds gluten, egg and mustard, as its crust of
+/// breadcrumbs, egg and mustard does, and "julskinka" proves none of them
+/// absent.
+const String kTagGeneratorVersion = '2.4.40';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

@@ -347,6 +347,33 @@ abstract final class MatchCertainty {
 
   static const _shapes = {'ring', 'tub', 'tube', 'tubes'};
 
+  static const _coatingWords = {
+    'griljerad',
+    'griljerade',
+    'griljerat',
+    'glaserad',
+    'glaserade',
+    'glaserat',
+    'glazed',
+    'baked',
+    'lindad',
+    'lindade',
+    'lindat',
+    'panerad',
+    'panerade',
+    'panerat',
+    'smorad',
+    'smorade',
+    'smorat',
+    'ostad',
+    'creamed',
+    'floured',
+    'crusted',
+    'battered',
+    'breaded',
+    'buttered',
+  };
+
   static bool _covers(
     List<String> name,
     String text, {
@@ -417,6 +444,9 @@ abstract final class MatchCertainty {
       final rest = f.substring(at + n.length);
       if (!_isPart(rest) && !_saysItsKind(rest, hit)) continue;
       if (at == 0) return true;
+      // "julgriljerad" is not "griljerad" with a harmless prefix: what comes
+      // before a coating word must be checked like any other word before food.
+      if (_coatingWords.contains(n)) continue;
       // "räk|sallad" is a dish with more in it than the salad.
       if (DescribingWords.dishHeads.contains(n)) return null;
       final stem = word.substring(0, at);
