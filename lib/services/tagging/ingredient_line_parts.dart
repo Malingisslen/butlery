@@ -253,16 +253,7 @@ abstract final class IngredientLineParts {
     var namesAfterLink = false;
     for (final (text, link) in [
       for (final aside in FoodsBeside.asides(raw)) (aside.text, aside),
-      for (final m in _parenthesis.allMatches(raw.toLowerCase()))
-        if (_parenWith.hasMatch(m[1]!)) ...[
-          for (final aside in FoodsBeside.asides(
-            '${raw.substring(0, m.start).replaceAll(_parenthesis, ' ')} ${m[1]!}',
-          ))
-            if (aside.before.length >
-                raw.substring(0, m.start).replaceAll(_parenthesis, ' ').length)
-              (aside.text, aside),
-        ] else
-          (m[1]!, null),
+      for (final m in _parenthesis.allMatches(raw.toLowerCase())) (m[1]!, null),
     ]) {
       for (final whole in text.replaceAll(_forExample, ' ').split(_either)) {
         // An alternative ("smör (eller margarin)") is read above.
@@ -516,10 +507,6 @@ abstract final class IngredientLineParts {
   );
 
   static final _parenthesis = RegExp(r'\(([^()]*)\)');
-  static final _parenWith = RegExp(
-    r'^\s*(?:med|with)\s+',
-    caseSensitive: false,
-  );
 
   /// "pasta (med mjölk, utan ägg, soja)": from here on the list names what the
   /// food lacks.
