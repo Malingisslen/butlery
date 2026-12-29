@@ -219,4 +219,103 @@ void main() {
     expect(FreeOfClaim.ruledOut(line, 'makrill', canned), isEmpty);
     expect(FreeOfClaim.leavesOpen(line, canned), isFalse);
   });
+
+  group('plant-based brands', () {
+    const yoghurt = IngredientData(
+      id: 'yoghurt',
+      swedish: 'yoghurt',
+      english: 'yogurt',
+      group: 'protein/dairy',
+      properties: {'dairy', 'contains-lactose', 'animal-product'},
+    );
+    const lightMargarine = IngredientData(
+      id: 'light-margarine',
+      swedish: 'lättmargarin',
+      english: 'light margarine',
+      group: 'fat/solid',
+      properties: {'dairy'},
+      aliasesSv: ['margarin'],
+    );
+    const rum = IngredientData(
+      id: 'rom',
+      swedish: 'rom',
+      english: 'rum',
+      group: 'other/beverage',
+      properties: {'contains-alcohol'},
+    );
+
+    test(
+      'drop animal properties across leading, trailing, aside, and multi-part forms',
+      () {
+        expect(FreeOfClaim.ruledOut('2 dl alpro mjölk', 'alpro mjölk', milk), {
+          'dairy',
+        });
+        expect(FreeOfClaim.ruledOut('2 dl mjölk alpro', 'mjölk', milk), {
+          'dairy',
+        });
+        expect(FreeOfClaim.ruledOut('2 dl mjölk (alpro)', 'mjölk', milk), {
+          'dairy',
+        });
+        expect(FreeOfClaim.ruledOut('2 dl mjölk (från alpro)', 'mjölk', milk), {
+          'dairy',
+        });
+        expect(
+          FreeOfClaim.ruledOut(
+            '2 dl alpro yoghurt med mandel',
+            'alpro yoghurt med mandel',
+            yoghurt,
+          ),
+          yoghurt.properties,
+        );
+        expect(
+          FreeOfClaim.ruledOut(
+            '2 dl violife ost med mandel',
+            'violife ost med mandel',
+            cheese,
+          ),
+          {'dairy'},
+        );
+      },
+    );
+
+    test(
+      'keep dairy on negated brands, alternatives, and non-brand light margarine',
+      () {
+        expect(
+          FreeOfClaim.ruledOut('2 dl mjölk utan alpro', 'mjölk', milk),
+          isEmpty,
+        );
+        expect(
+          FreeOfClaim.ruledOut('2 dl mjölk eller alpro mjölk', 'mjölk', milk),
+          isEmpty,
+        );
+        expect(
+          FreeOfClaim.ruledOut(
+            '50 g växtmargarin 40%',
+            'lättmargarin',
+            lightMargarine,
+          ),
+          isEmpty,
+        );
+        expect(
+          FreeOfClaim.ruledOut('2 dl alpro dryck', 'mjölk', milk),
+          isEmpty,
+        );
+      },
+    );
+
+    test('isPlantBrandDrink only drops false rom matches without rom/rum', () {
+      expect(FreeOfClaim.isPlantBrandDrink('2 dl alpro dryck', rum), isTrue);
+      expect(FreeOfClaim.isPlantBrandDrink('2 dl alpro dryck', milk), isFalse);
+      expect(FreeOfClaim.isPlantBrandDrink('2 dl dryck', rum), isFalse);
+      expect(
+        FreeOfClaim.isPlantBrandDrink('2 dl alpro mjölk och 2 cl rom', rum),
+        isFalse,
+      );
+      expect(
+        FreeOfClaim.isPlantBrandDrink('2 dl alpro coconut milk and rum', rum),
+        isFalse,
+      );
+    });
+  });
 }

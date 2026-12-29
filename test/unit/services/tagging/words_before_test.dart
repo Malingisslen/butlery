@@ -76,6 +76,9 @@ void main() {
       'spread bröd',
       'planti grädde',
       'sproud mjölk',
+      'alpro mjölk',
+      'alpro® mjölk',
+      'oatly® grädde',
       'yipin mjölk',
       'anamma mjölk',
       'fazer mjölk',
@@ -155,6 +158,8 @@ void main() {
   test('trademark symbol marks a brand word in the row', () {
     expect(WordsBefore.describe('zorka', 'zorka® mjölk'), isTrue);
     expect(WordsBefore.describe('zorka', 'zorka™ mjölk'), isTrue);
+    expect(WordsBefore.describe('alpro', 'alpro® mjölk'), isFalse);
+    expect(WordsBefore.describe('oatly', 'oatly® grädde'), isFalse);
     expect(WordsBefore.describe('zorka', 'zorka mjölk'), isFalse);
     expect(WordsBefore.describe('ka', 'ka zorka® mjölk'), isFalse);
     expect(WordsBefore.describe('zhoug', 'zhoug myzhoug® mjölk'), isFalse);
@@ -162,6 +167,6 @@ void main() {
   });
 
   test('tag generator version is bumped past 2.4.36', () {
-    expect(kTagGeneratorVersion, '2.4.41');
+    expect(kTagGeneratorVersion, '2.4.42');
   });
 }

@@ -337,4 +337,22 @@ void main() {
     expect(unexplained('zorka sallad', 'sallad', sallad), 'sallad');
     expect(unexplained('zorka sallat', 'sallat', sallat), 'sallat');
   });
+
+  test(
+    'trademarked or hyphenated plant brands strip only for explicit plant bases',
+    () {
+      final soyMilk = food(
+        'sojadryck',
+        aliases: ['sojamjölk'],
+        group: 'other/beverage',
+        properties: {'soy', 'plant-based'},
+      );
+      final milk = food('mjölk', group: 'protein/dairy', properties: {'dairy'});
+      expect(unexplained('Alpro® sojamjölk', 'sojamjölk', soyMilk), isNull);
+      expect(unexplained('Alpro-sojamjölk', 'sojamjölk', soyMilk), isNull);
+      expect(unexplained('Alpro® mjölk', 'mjölk', milk), 'mjölk');
+      expect(unexplained('Alpro-mjölk', 'mjölk', milk), 'mjölk');
+      expect(unexplained('zorka® mjölk', 'mjölk', milk), isNull);
+    },
+  );
 }

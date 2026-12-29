@@ -8,21 +8,42 @@ import 'package:butlery/services/tagging/words_beside.dart';
 /// question mark, one too many can hide a food.
 abstract final class WordsBefore {
   /// Whether [word] says how the food is, how much or whose. [line] is the row
-  /// it stands in, where "®" marks a brand.
-  static bool describe(String word, String line) =>
-      MatchCertainty.describes(word) ||
-      WordsBeside.sayNothing(word, afterMed: false) ||
-      _how.hasMatch(word) && !_foodEnding.hasMatch(word) ||
-      _others.contains(word) ||
-      _isBrand(word) ||
-      word.endsWith('s') && _isBrand(word.substring(0, word.length - 1)) ||
-      RegExp(
-        '(?<!\\p{L})${RegExp.escape(word)}\\s?[®™]',
-        unicode: true,
-      ).hasMatch(line.toLowerCase());
+  /// it stands in, where "®" marks a brand. Plant-based brands are rejected so
+  /// an unstated plant product ("alpro mjölk", "alpro® mjölk", "planti grädde")
+  /// is never treated as a plain maker of cow's dairy.
+  static bool describe(String word, String line) {
+    if (_isPlantBrand(word) ||
+        word.endsWith('s') &&
+            _isPlantBrand(word.substring(0, word.length - 1))) {
+      return false;
+    }
+    return MatchCertainty.describes(word) ||
+        WordsBeside.sayNothing(word, afterMed: false) ||
+        _how.hasMatch(word) && !_foodEnding.hasMatch(word) ||
+        _others.contains(word) ||
+        _isBrand(word) ||
+        word.endsWith('s') && _isBrand(word.substring(0, word.length - 1)) ||
+        RegExp(
+          '(?<!\\p{L})${RegExp.escape(word)}\\s?[®™]',
+          unicode: true,
+        ).hasMatch(line.toLowerCase());
+  }
 
   static bool _isBrand(String word) =>
       GroceryBrands.isBrand(word) || _makers.contains(word);
+
+  static bool _isPlantBrand(String word) =>
+      GroceryBrands.isPlantBrand(word) || _plantBrands.contains(word);
+
+  static const _plantBrands = {
+    'alpro',
+    'oatly',
+    'planti',
+    'violife',
+    'naturli',
+    'sproud',
+    'oddlygood',
+  };
 
   /// "Skalade", "ugnsstekt", "kokande", "japansk", "mogna": Swedish endings of
   /// what was done to a food or what it is like.
@@ -111,14 +132,14 @@ abstract final class WordsBefore {
   /// Dairies, mills and other makers beside those of [GroceryBrands], whose
   /// names the lookup does not need to cut away.
   static const _makers = {
-    'allerum', 'alpro', 'apetina', 'axa', 'axfood', 'barilla', 'berio', 'bertolli', 'bosarp',
+    'allerum', 'apetina', 'axa', 'axfood', 'barilla', 'berio', 'bertolli', 'bosarp',
     'bravo', 'caj', 'castello', 'cecco', 'citygross', 'dafgårds', 'de', 'ekströms',
     'eldorado', 'elide', 'falbygden', 'falköpings', 'familjefavoriter', 'felix', 'filippo', 'first',
     'fjällbrynt', 'fontana', 'frebaco', 'galbani', 'garant', 'garofalo', 'gb', 'gefleborgs', 'gogreen',
     'gooh', 'gotlands', 'guldfågeln', 'hatting', 'heinz', 'hellmanns', 'hellmans', 'hemköp', 'hälsans',
     'johnnys', 'kee', 'kelda', 'kesella', 'kikkoman', 'kum', 'kungsörnen', 'kvarn', 'köket', 'larsa', 'lee',
     'leksands', 'lidl', 'lurpak', 'maizena', 'maldon', 'maria', 'mathem', 'mcvities', 'monini', 'nestle',
-    'nestlé', 'nonna', 'nordic', 'norrlands', 'norrmejerier', 'oatly', 'pastella', 'philadelphia',
+    'nestlé', 'nonna', 'nordic', 'norrlands', 'norrmejerier', 'pastella', 'philadelphia',
     'polarbröd', 'president', 'price', 'pärsons', 'pågens', 'risenta', 'rummo', 'rydbergs', 'saltå', 'santa',
     'santamaria', 'scan', 'selection', 'sevan', 'skogaholm', 'skärgårdens', 'skånemejerier', 'skånska',
     'slotts', 'tabasco', 'tan', 'tra', 'triumf', 'värmlands', 'västerhavets', 'västkustens', 'wasa',
