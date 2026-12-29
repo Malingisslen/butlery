@@ -8696,6 +8696,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Is $year your birth year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'You entered $year. You need to be 15 or older to have your own account. If that was a mistake, you can change the year now; otherwise the account you started creating will be deleted.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Change year';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Yes, I was born in $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override

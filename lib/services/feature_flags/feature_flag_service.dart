@@ -324,6 +324,11 @@ class FeatureFlagService {
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
 
+    // "Prova utan konto" on the sign-in screen (BUT-2782). Off while the
+    // closed-testing signup allowlist is active (anonymous accounts carry no
+    // allowlisted email); switch on in Remote Config at open launch.
+    'enable_guest_entry': false,
+
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,
 
@@ -613,6 +618,7 @@ abstract final class FeatureFlags {
   static const enableUsualWeeks = 'enable_usual_weeks';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
+  static const enableGuestEntry = 'enable_guest_entry';
 
   // Gradual Rollout Flags
   static const newSearchRolloutPercentage = 'new_search_rollout_percentage';

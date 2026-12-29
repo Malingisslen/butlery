@@ -387,8 +387,8 @@ void main() {
       expect(auth.signOuts, 1);
     });
 
-    testWidgets('control: an account with an address is not offered '
-        'sign-out', (tester) async {
+    testWidgets('an account with an email address (email or Google) can also '
+        'sign out from the retry view (BUT-2782)', (tester) async {
       await setUpWrapper(
         anonymous: false,
         noAddress: false,
@@ -399,7 +399,29 @@ void main() {
       await pumpHost(tester);
 
       expect(find.text(_sv.commonRetry), findsOneWidget);
-      expect(find.text(_sv.profileLogout), findsNothing);
+      expect(find.text(_sv.profileLogout), findsOneWidget);
+      await tester.tap(find.text(_sv.profileLogout));
+      await tester.pump();
+
+      expect(auth.signOuts, 1);
+    });
+
+    testWidgets('shows a failure notice when sign-out from the retry view '
+        'fails for a non-guest account', (tester) async {
+      await setUpWrapper(
+        anonymous: false,
+        noAddress: false,
+        created: DateTime(2020),
+      );
+      users.failed = true;
+      auth.failed = true;
+
+      await pumpHost(tester);
+      await tester.tap(find.text(_sv.profileLogout));
+      await tester.pump();
+
+      expect(auth.signOuts, 1);
+      expect(find.textContaining(_sv.errorCouldNotLogOut), findsOneWidget);
     });
 
     // BUT-2727: "Försök igen" was all a guest had here.

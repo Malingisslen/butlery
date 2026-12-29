@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
@@ -49,7 +50,10 @@ void main() {
     ).thenReturn(auth);
     when(() => auth.currentUser).thenReturn(user);
     FirebaseAuthPlatform.instance = auth;
+    AppShellReadiness.markReady('u1');
   });
+
+  tearDownAll(AppShellReadiness.reset);
 
   test('cooking mode gets the amount from the route arguments', () {
     final recipe = RecipeFactory.build(portions: null);

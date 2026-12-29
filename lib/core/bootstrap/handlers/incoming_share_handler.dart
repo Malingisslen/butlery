@@ -20,7 +20,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -125,10 +125,10 @@ class IncomingShareHandler {
     final route = routeForSharedText(text);
     if (route == null) return true;
     final user = authResolver()?.currentUser;
-    if (user == null) return false;
-    // A linked recipe waits for the main pages (BUT-681).
-    if (route.route == Routes.linkedRecipe &&
-        !RecipeLinkReadiness.isReady(user.uid)) {
+    // Wait until the user has cleared sign-in, provider terms, onboarding /
+    // age gate, and any blocking terms renewal so shares never push over
+    // AuthWrapper (BUT-2782).
+    if (user == null || !AppShellReadiness.isReady(user.uid)) {
       return false;
     }
     return navigateText(route);
@@ -136,21 +136,23 @@ class IncomingShareHandler {
 
   void _onWarmShare(List<String> paths) {
     if (paths.isEmpty) return;
-    // Hold the share if it can't route yet (no auth / no live navigator) —
-    // the next processPendingShare drains it. Merge with any already-pending
-    // share (e.g. a cold-start capture not yet drained) so an earlier batch is
-    // never silently dropped; the import caps the combined set itself.
+    // Hold the share if it can't route yet (no auth / gates pending / no live
+    // navigator) — the next processPendingShare drains it. Merge with any
+    // already-pending share (e.g. a cold-start capture not yet drained) so an
+    // earlier batch is never silently dropped; the import caps the combined
+    // set itself.
     if (!_route(paths)) {
       _pendingPaths = [...?_pendingPaths, ...paths];
     }
   }
 
-  /// Auth-gated navigation to the photo-import screen. Returns false (keeping
-  /// the share pending) when auth isn't ready — same gate as
-  /// [DeepLinkHandler.processDeepLink] — or when no live navigator exists.
+  /// Auth- and gate-readiness-checked navigation to the photo-import screen.
+  /// Returns false (keeping the share pending) when auth or startup gates
+  /// aren't ready — same gate as [DeepLinkHandler.processDeepLink] — or when
+  /// no live navigator exists.
   bool _route(List<String> paths) {
-    final authRepo = authResolver();
-    if (authRepo?.currentUser == null) {
+    final user = authResolver()?.currentUser;
+    if (user == null || !AppShellReadiness.isReady(user.uid)) {
       return false;
     }
     return navigate(paths);

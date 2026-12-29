@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -23,6 +24,7 @@ import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
 class OnboardingView extends StatelessWidget {
@@ -76,14 +78,32 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   /// live until its next frame, and again while the next step slides in.
   bool _advancing = false;
 
+  /// True only after the user presses Next on an under-15 birth year and
+  /// explicitly confirms the year was not a typo (BUT-2782).
+  bool _ageBlocked = false;
+
+  String? get _currentUserId =>
+      ServiceLocator.tryGet<AuthService>()?.currentUser?.uid;
+
+  void _syncOnboardingImportReadiness(int page) {
+    final uid = _currentUserId;
+    if (uid == null) return;
+    AppShellReadiness.setOnboardingImportAllowed(
+      uid,
+      allowed: !_ageBlocked && page == _pageCount - 1,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: widget.initialPage);
+    _syncOnboardingImportReadiness(widget.initialPage);
   }
 
   @override
   void dispose() {
+    AppShellReadiness.clearOnboardingImportAllowed(_currentUserId);
     // Not during the unmount: the wrapper listening to the hold rebuilds.
     if (OnboardingHold.active.value) {
       Future.microtask(() => OnboardingHold.active.value = false);
@@ -97,8 +117,9 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     final viewModel = context.watch<OnboardingViewModel>();
     final cs = Theme.of(context).colorScheme;
 
-    // Short-circuit before any Firestore write if the picked year is under 15.
-    if (viewModel.selectedBirthYear != null && !viewModel.isAgeGatePassed) {
+    // Only enter the hard blocked screen after the user pressed Next and
+    // confirmed their under-15 birth year — never on the 4th typed digit.
+    if (_ageBlocked) {
       return const OnboardingAgeGateBlockedView();
     }
 
@@ -169,7 +190,10 @@ class _OnboardingContentState extends State<_OnboardingContent> {
               physics: viewModel.isAgeGatePage
                   ? const NeverScrollableScrollPhysics()
                   : null,
-              onPageChanged: viewModel.setPage,
+              onPageChanged: (page) {
+                viewModel.setPage(page);
+                _syncOnboardingImportReadiness(page);
+              },
               children: const [
                 OnboardingAgeGatePage(),
                 OnboardingWelcomePage(),
@@ -287,6 +311,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   void _goBack(BuildContext context, OnboardingViewModel viewModel) {
     setState(() => _stuck = false);
     viewModel.previousPage();
+    _syncOnboardingImportReadiness(viewModel.currentPage);
     if (isReducedMotion(context)) {
       _pageController.jumpToPage(viewModel.currentPage);
       return;
@@ -324,6 +349,24 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     // user who abandons and resumes in a later session already carries the
     // claim (resume re-enters PAST the gate, so this never re-fires for them).
     if (viewModel.isAgeGatePage) {
+      final year = viewModel.selectedBirthYear;
+      if (year == null) return;
+      // Check age only on Next (never on the 4th typed digit) and ask the user
+      // to confirm before locking into the permanent account-deletion screen,
+      // so a typo cannot waste an adult's single-use invite while still never
+      // letting an under-15 user past step 0 (BUT-2782).
+      if (!viewModel.isAgeGatePassed) {
+        final confirmedUnderAge = await _confirmUnderAgeYear(context, year);
+        if (!context.mounted) return;
+        if (confirmedUnderAge) {
+          AppShellReadiness.clearOnboardingImportAllowed(_currentUserId);
+          setState(() => _ageBlocked = true);
+        } else {
+          viewModel.setBirthYear(null);
+        }
+        return;
+      }
+
       final result = await viewModel.verifyAgeGate();
       if (!context.mounted) return;
       switch (result) {
@@ -344,6 +387,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _stuck = false);
     viewModel.nextPage();
+    _syncOnboardingImportReadiness(viewModel.currentPage);
     if (!context.mounted) return;
     if (isReducedMotion(context)) {
       _pageController.jumpToPage(viewModel.currentPage);
@@ -352,6 +396,17 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     await _pageController.nextPage(
       duration: AppMotion.standard.respectingMotion(context),
       curve: AppMotion.curve,
+    );
+  }
+
+  Future<bool> _confirmUnderAgeYear(BuildContext context, int year) {
+    final l10n = context.l10n;
+    return ConfirmationDialogs.showConfirmationDialog(
+      context,
+      title: l10n.onboardingAgeGateConfirmYearTitle(year),
+      message: l10n.onboardingAgeGateConfirmYearBody(year),
+      confirmText: l10n.onboardingAgeGateConfirmYearContinue(year),
+      cancelText: l10n.onboardingAgeGateChangeYear,
     );
   }
 

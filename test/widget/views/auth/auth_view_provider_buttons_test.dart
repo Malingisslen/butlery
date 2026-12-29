@@ -17,6 +17,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
 import 'package:butlery/views/auth/mfa_challenge_view.dart';
 import 'package:butlery/views/auth_view.dart';
+import 'package:butlery/widgets/common/state_widget.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -65,8 +66,18 @@ class _ProviderAuth extends MockAuthService {
     if (outcome == ProviderSignInOutcome.mfaRequired) {
       _challenge = const MfaResolverInfo(resolver: Object());
     }
+    if (outcome == ProviderSignInOutcome.failed && failureMessage != null) {
+      setAuthState(
+        isAuthenticated: false,
+        isLoading: false,
+        error: failureMessage,
+      );
+      notifyListeners();
+    }
     return outcome;
   }
+
+  String? failureMessage;
 }
 
 class _RecoveringMfa extends Fake implements AuthMfaService {
@@ -272,4 +283,63 @@ void main() {
     expect(find.byType(AuthView), findsOneWidget);
     expect(find.text('inne i appen'), findsNothing);
   });
+
+  testWidgets(
+    'BUT-2782: a failed Google sign-up in folded "Skapa konto" mode shows '
+    'the error above the provider buttons',
+    (tester) async {
+      const deniedMsg = 'Den här e-postadressen är inte inbjuden ännu.';
+      service.next = ProviderSignInOutcome.failed;
+      service.failureMessage = deniedMsg;
+
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      // Switch to "Skapa konto" — on Android/iOS with providers offered, the
+      // email form starts folded (showForm == false).
+      await tester.ensureVisible(find.byKey(const ValueKey('auth.toggleMode')));
+      await tester.tap(find.byKey(const ValueKey('auth.toggleMode')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('auth.useEmail')), findsOneWidget);
+
+      await tapProvider(tester, 'google');
+
+      expect(find.byType(StateWidget), findsOneWidget);
+      expect(find.text(deniedMsg), findsOneWidget);
+      // Positioned directly above the provider buttons.
+      expect(
+        tester.getTopLeft(find.byType(StateWidget)).dy,
+        lessThan(
+          tester
+              .getTopLeft(find.byKey(const ValueKey('auth.provider.google')))
+              .dy,
+        ),
+      );
+    },
+  );
+
+  testWidgets(
+    'BUT-2782: opening the email form with an active provider error renders '
+    'the error exactly once (no duplicate)',
+    (tester) async {
+      const deniedMsg = 'Den här e-postadressen är inte inbjuden ännu.';
+      service.next = ProviderSignInOutcome.failed;
+      service.failureMessage = deniedMsg;
+
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('auth.toggleMode')));
+      await tester.tap(find.byKey(const ValueKey('auth.toggleMode')));
+      await tester.pumpAndSettle();
+      await tapProvider(tester, 'google');
+
+      await tester.ensureVisible(find.byKey(const ValueKey('auth.useEmail')));
+      await tester.tap(find.byKey(const ValueKey('auth.useEmail')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StateWidget), findsOneWidget);
+      expect(find.text(deniedMsg), findsOneWidget);
+    },
+  );
 }
