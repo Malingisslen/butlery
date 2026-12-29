@@ -80,6 +80,9 @@ class _FakeAuth extends Fake with ChangeNotifier implements AuthService {
   User? get currentUser => _user;
 
   @override
+  String? get currentUserId => _user?.uid;
+
+  @override
   bool get hasError => failed;
 
   void setUser(User? next) {

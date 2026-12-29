@@ -80,7 +80,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
   GuestStartCoordinator? _guestStart;
   bool _verificationDismissed = false;
   bool _wasAuthenticated = false;
-  bool _guestSigningOut = false;
   bool _signingOut = false;
   String? _upgradeCheckedFor;
 
@@ -177,32 +176,17 @@ class _AuthWrapperState extends State<AuthWrapper> {
     );
   }
 
-  /// A guest cannot sign back in, so the handler asks before it erases.
-  /// [context] is the error view's own: if the profile loads meanwhile the
-  /// guest is no longer stuck, and the handler stops there.
-  Future<void> _signOutGuest(BuildContext context) async {
-    if (_guestSigningOut) return;
-    _guestSigningOut = true;
-    try {
-      final tried = await AuthActionHandler.handleSignOutWithGuard(context);
-      if (!tried || !context.mounted) return;
-      if (_authService.currentUser != null && _authService.hasError) {
-        SnackBarUtils.showFailure(
-          context,
-          what: context.l10n.errorCouldNotLogOut,
-        );
-      }
-    } finally {
-      _guestSigningOut = false;
-    }
-  }
-
+  /// Signs out from the profile-load error view through the single shared
+  /// sign-out guard: a guest is asked before erasure (BUT-2727), and any
+  /// non-guest account is checked for unsent offline changes before signing
+  /// out (BUT-2782). [context] is the error view's own: if the profile loads
+  /// meanwhile the user is no longer stuck, and the handler stops there.
   Future<void> _signOutFromProfileError(BuildContext context) async {
     if (_signingOut) return;
     _signingOut = true;
     try {
-      await _authService.signOut();
-      if (!context.mounted) return;
+      final tried = await AuthActionHandler.handleSignOutWithGuard(context);
+      if (!tried || !context.mounted) return;
       if (_authService.currentUser != null && _authService.hasError) {
         SnackBarUtils.showFailure(
           context,
@@ -288,13 +272,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
             message:
                 _userService.error ?? context.l10n.errorCouldNotLoadProfile,
             onRetry: () => _userService.retryLoadProfile(),
-            // A guest cannot sign back in, so they are asked first (BUT-2727).
-            // Every other signed-in account (email, Google, Apple, or without
-            // an address) can sign out directly to recover from a stuck load
-            // (BUT-2782).
-            onSignOut: user.isAnonymous
-                ? () => _signOutGuest(context)
-                : () => _signOutFromProfileError(context),
+            // Every signed-in account (email, Google, Apple, address-less, and
+            // guest) can sign out from a stuck profile load via the shared
+            // sign-out guard (BUT-2727, BUT-2782).
+            onSignOut: () => _signOutFromProfileError(context),
           ),
         );
       }
