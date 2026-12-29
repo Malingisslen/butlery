@@ -1,15 +1,19 @@
 /**
- * BUT-2800: `onAdminGranted` / `onAdminRevoked` retry and error semantics.
+ * BUT-2800: `onAdminGranted` / `onAdminRevoked` retry, live-state convergence,
+ * and error semantics.
  *
  * Verifies:
  *   1. Granting / revoking updates the `admin` custom claim while preserving
  *      unrelated custom claims.
- *   2. Idempotent re-delivery when the claim already matches does not call
- *      `setCustomUserClaims`.
- *   3. Transient Auth errors are RE-THROWN (so `retry: true` retries them).
- *   4. Permanent `auth/user-not-found` errors are logged and NOT thrown (so a
+ *   2. Out-of-order retry of `onAdminGranted` after `admins/{uid}` is deleted
+ *      does NOT re-grant admin (and revokes if still present); out-of-order
+ *      retry of `onAdminRevoked` after re-grant does NOT revoke admin.
+ *   3. Idempotent re-delivery when the claim already matches live `admins/{uid}`
+ *      does not call `setCustomUserClaims`.
+ *   4. Transient Auth errors are RE-THROWN (so `retry: true` retries them).
+ *   5. Permanent `auth/user-not-found` errors are logged and NOT thrown (so a
  *      stray `admins/{uid}` doc does not retry until expiry).
- *   5. Expired events log `cascade.abandoned` and return without calling Auth.
+ *   6. Expired events log `cascade.abandoned` and return without calling Auth.
  *
  * Run with: npx ts-node src/__tests__/sync-admin-claim.test.ts
  */
@@ -17,9 +21,10 @@
 import { getApps, initializeApp } from "firebase-admin/app";
 import {
   AdminClaimAuth,
+  AdminClaimDb,
   onAdminGranted,
   onAdminRevoked,
-  syncAdminClaimWithAuth,
+  syncAdminClaimWithDeps,
 } from "../admin/sync-admin-claim";
 import { CASCADE_ABANDONED_LOG } from "../shared/cascade-abandoned";
 import { CASCADE_MAX_EVENT_AGE_MS } from "../shared/with-timeout";
@@ -28,6 +33,23 @@ import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-sync-admin-claim" });
+}
+
+function makeFakeDb(adminUids: string[]): AdminClaimDb {
+  const admins = new Set(adminUids);
+  return {
+    collection(name: string) {
+      return {
+        doc(id: string) {
+          return {
+            async get() {
+              return { exists: name === "admins" && admins.has(id) };
+            },
+          };
+        },
+      };
+    },
+  };
 }
 
 function makeFakeAuth(
@@ -52,10 +74,11 @@ const OLD_TIME = new Date(Date.now() - CASCADE_MAX_EVENT_AGE_MS - 60_000).toISOS
 
 const cases: UnitCase[] = [
   {
-    name: "granting sets admin: true and preserves existing custom claims",
+    name: "live admins/{uid} present grants admin: true and preserves existing custom claims",
     fn: async () => {
+      const db = makeFakeDb(["u-1"]);
       const { auth, calls } = makeFakeAuth({ ageCompliant: true });
-      const changed = await syncAdminClaimWithAuth(auth, "u-1", true);
+      const changed = await syncAdminClaimWithDeps({ db, auth }, "u-1");
       assertEqual(changed, true, "changed");
       assertEqual(calls.length, 1, "one setCustomUserClaims call");
       assertEqual(
@@ -66,10 +89,11 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "revoking deletes admin claim and preserves existing custom claims",
+    name: "live admins/{uid} absent revokes admin claim and preserves existing custom claims",
     fn: async () => {
+      const db = makeFakeDb([]);
       const { auth, calls } = makeFakeAuth({ ageCompliant: true, admin: true });
-      const changed = await syncAdminClaimWithAuth(auth, "u-1", false);
+      const changed = await syncAdminClaimWithDeps({ db, auth }, "u-1");
       assertEqual(changed, true, "changed");
       assertEqual(calls.length, 1, "one setCustomUserClaims call");
       assertEqual(
@@ -80,26 +104,39 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "idempotent re-delivery skips setCustomUserClaims when claim already matches",
+    name: "out-of-order retry after revocation never re-grants admin: true",
     fn: async () => {
-      const grant = makeFakeAuth({ admin: true });
-      assertEqual(await syncAdminClaimWithAuth(grant.auth, "u-1", true), false, "grant noop");
-      assertEqual(grant.calls.length, 0, "no grant write");
-
-      const revoke = makeFakeAuth({ ageCompliant: true });
-      assertEqual(await syncAdminClaimWithAuth(revoke.auth, "u-1", false), false, "revoke noop");
-      assertEqual(revoke.calls.length, 0, "no revoke write");
+      // admins/u-1 was deleted and onAdminRevoked already cleared the claim;
+      // a late retry of onAdminGranted must see liveSnap.exists === false and do nothing.
+      const db = makeFakeDb([]);
+      const { auth, calls } = makeFakeAuth({ ageCompliant: true });
+      const changed = await syncAdminClaimWithDeps({ db, auth }, "u-1");
+      assertEqual(changed, false, "no change after revocation");
+      assertEqual(calls.length, 0, "does not re-grant admin");
+    },
+  },
+  {
+    name: "out-of-order retry after re-grant never revokes admin: true",
+    fn: async () => {
+      // admins/u-1 was re-created and granted; a late retry of onAdminRevoked
+      // must see liveSnap.exists === true and leave admin: true intact.
+      const db = makeFakeDb(["u-1"]);
+      const { auth, calls } = makeFakeAuth({ ageCompliant: true, admin: true });
+      const changed = await syncAdminClaimWithDeps({ db, auth }, "u-1");
+      assertEqual(changed, false, "no change after re-grant");
+      assertEqual(calls.length, 0, "does not revoke admin");
     },
   },
   {
     name: "transient setCustomUserClaims failure is re-thrown to trigger retry",
     fn: async () => {
+      const db = makeFakeDb(["u-1"]);
       const { auth } = makeFakeAuth({}, {
         setError: Object.assign(new Error("backend unavailable"), { code: "auth/internal-error" }),
       });
       let threw = false;
       try {
-        await syncAdminClaimWithAuth(auth, "u-1", true);
+        await syncAdminClaimWithDeps({ db, auth }, "u-1");
       } catch {
         threw = true;
       }
@@ -109,16 +146,17 @@ const cases: UnitCase[] = [
   {
     name: "permanent auth/user-not-found does not throw (avoids retry loop)",
     fn: async () => {
+      const db = makeFakeDb(["missing-uid"]);
       const { auth, calls } = makeFakeAuth({}, {
         getError: Object.assign(new Error("no user"), { code: "auth/user-not-found" }),
       });
-      const changed = await syncAdminClaimWithAuth(auth, "missing-uid", true);
+      const changed = await syncAdminClaimWithDeps({ db, auth }, "missing-uid");
       assertEqual(changed, false, "not changed");
       assertEqual(calls.length, 0, "no claim write");
     },
   },
   {
-    name: "expired events log cascade.abandoned and skip Auth calls",
+    name: "expired events log cascade.abandoned and skip Auth/Firestore calls",
     fn: async () => {
       for (const [name, trigger] of [
         ["onAdminGranted", onAdminGranted],

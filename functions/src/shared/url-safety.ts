@@ -97,14 +97,22 @@ function isPrivateIpv6(g: number[]): boolean {
     return true;
   }
 
-  // IPv4-mapped IPv6 `::ffff:0:0/96` (Node URL canonicalizes dotted IPv4 into hex groups).
+  // IPv4-mapped IPv6 `::ffff:0:0/96` (Node URL canonicalizes dotted IPv4 into hex groups)
+  // and RFC 2765 IPv4-translated `::ffff:0:0:0/96`.
   const isIpv4Mapped =
     g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0xffff;
-  if (isIpv4Mapped) {
+  const isIpv4Translated =
+    g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0xffff && g[5] === 0;
+  if (isIpv4Mapped || isIpv4Translated) {
     return isPrivateIpv4((g[6] >> 8) & 0xff, g[6] & 0xff, (g[7] >> 8) & 0xff, g[7] & 0xff);
   }
 
-  // Deprecated IPv4-compatible `::/96` and NAT64 well-known prefix `64:ff9b::/96`.
+  // RFC 8215 local-use NAT64 `64:ff9b:1::/48` is reserved for private translation.
+  if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0x0001) {
+    return true;
+  }
+
+  // Deprecated IPv4-compatible `::/96` and RFC 6052 well-known NAT64 `64:ff9b::/96`.
   const isNat64 =
     g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0;
   if (allZeroPrefix6 || isNat64) {
@@ -151,6 +159,8 @@ export function isAllowedUrl(url: string): boolean {
       hostname === "localhost" ||
       hostname.endsWith(".localhost") ||
       hostname === "metadata" ||
+      hostname === "metadata.goog" ||
+      hostname.endsWith(".metadata.goog") ||
       hostname === "metadata.google.internal" ||
       hostname.endsWith(".internal")
     ) {

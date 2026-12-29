@@ -23,6 +23,8 @@ const BLOCKED_URLS: Array<[string, string]> = [
   ["subdomain of localhost", "https://foo.localhost/secret"],
   ["GCP metadata host", "https://metadata.google.internal/computeMetadata/v1/"],
   ["GCP metadata trailing dot", "https://metadata.google.internal./computeMetadata/v1/"],
+  ["GCP metadata.goog alias", "https://metadata.goog/computeMetadata/v1/"],
+  ["GCP metadata.goog trailing dot", "https://metadata.goog./computeMetadata/v1/"],
   ["generic .internal host", "https://service.corp.internal/api"],
   ["short metadata host", "https://metadata/computeMetadata/v1/"],
 
@@ -65,9 +67,14 @@ const BLOCKED_URLS: Array<[string, string]> = [
   ["IPv4-mapped IPv6 0.0.0.0", "https://[::ffff:0.0.0.0]/a"],
   ["IPv4-mapped IPv6 expanded prefix", "https://[0:0:0:0:0:ffff:7f00:1]/a"],
 
-  // IPv4-compatible and NAT64 wrapping private IPv4
+  // IPv4-compatible, IPv4-translated (RFC 2765), and NAT64 (RFC 6052 / RFC 8215)
   ["IPv4-compatible metadata", "https://[::169.254.169.254]/a"],
+  ["IPv4-translated metadata", "https://[::ffff:0:169.254.169.254]/a"],
+  ["IPv4-translated loopback", "https://[::ffff:0:127.0.0.1]/a"],
+  ["IPv4-translated RFC 1918", "https://[::ffff:0:10.0.0.1]/a"],
   ["NAT64 metadata", "https://[64:ff9b::169.254.169.254]/a"],
+  ["RFC 8215 local NAT64", "https://[64:ff9b:1::1]/a"],
+  ["RFC 8215 local NAT64 metadata", "https://[64:ff9b:1::169.254.169.254]/a"],
 
   // Invalid URLs
   ["empty string", ""],
@@ -83,6 +90,7 @@ const ALLOWED_URLS: Array<[string, string]> = [
   ["IPv4 just outside 172.16/12", "https://172.32.0.1/image.jpg"],
   ["public IPv6", "https://[2606:4700:4700::1111]/image.jpg"],
   ["IPv4-mapped public IPv6", "https://[::ffff:93.184.216.34]/image.jpg"],
+  ["IPv4-translated public IPv6", "https://[::ffff:0:93.184.216.34]/image.jpg"],
   ["domain containing internal as substring", "https://internal-recipes.example.com/a.jpg"],
 ];
 

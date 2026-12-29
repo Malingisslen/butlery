@@ -171,18 +171,21 @@ export async function onCookSnapDeletedEvent(
   db: FeedEventDb,
   snapId: string,
   data: Record<string, unknown> | undefined,
-): Promise<void> {
+): Promise<unknown> {
   // A Firestore failure must not keep the photos, so the feed half catches its
-  // own error.
+  // own error and returns it for the trigger wrapper to re-throw for retry.
+  let firstError: unknown = null;
   try {
     await handleCookSnapFeedEvents(db, snapId, data);
   } catch (e) {
+    firstError ??= e;
     logger.error("[onCookSnapDeleted] feed event cleanup failed", {
       snapId,
       error: (e as Error).message,
     });
   }
   await handleCookSnapDeleted(bucket, snapId, data);
+  return firstError;
 }
 
 export const onRecipeCommentDeleted = onDocumentDeleted(
@@ -207,11 +210,12 @@ export const onCookSnapDeleted = onDocumentDeleted(
       logCascadeAbandoned("onCookSnapDeleted", event.time);
       return;
     }
-    await onCookSnapDeletedEvent(
+    const stepError = await onCookSnapDeletedEvent(
       getStorage().bucket(),
       getFirestore(),
       event.params.snapId,
       event.data?.data(),
     );
+    if (stepError !== null) throw stepError;
   },
 );

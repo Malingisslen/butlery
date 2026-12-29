@@ -290,11 +290,12 @@ export async function onRecipeDeletedEvent(
       });
     }
   }
-  // A recipe in the trash or back in the list keeps its parked fields and its
-  // grant: a restore would otherwise lose the fields and close the recipe to
-  // the household. `onTrashItemDeleted` deletes the fields later, and the
-  // grant's TTL ends it if the recipe stays deleted.
-  if (outcome === "kept-for-trash" || outcome === "restored") return firstError;
+  // A recipe in the trash, back in the list, or whose photo-cleanup check
+  // failed (`outcome === undefined`) keeps its parked fields and grant: we
+  // cannot know if it is in the trash or restored, and the trigger retries.
+  if (outcome === undefined || outcome === "kept-for-trash" || outcome === "restored") {
+    return firstError;
+  }
   await deps.dropParkedFields?.(userId, recipeId);
   if (deps.dropHouseholdGrant === undefined) return firstError;
   try {
