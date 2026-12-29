@@ -8715,12 +8715,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingImportSkipNote(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'one':
-          'If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.',
-      'other':
-          'If you skip, you get $count starter recipes and a ready-made example week. You never start in an empty app.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'one':
+            'If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.',
+        'other':
+            'If you skip, you get $count starter recipes and a ready-made example week. You never start in an empty app.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -8750,10 +8753,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingSetupRecipesDone(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'one': 'One starter recipe added to My recipes',
-      'other': '$count starter recipes added to My recipes',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'one': 'One starter recipe added to My recipes',
+        'other': '$count starter recipes added to My recipes',
+      },
+    );
     return '$_temp0';
   }
 
@@ -8789,13 +8795,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingDoneBody(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'zero': 'Everything can be changed whenever you like.',
-      'one':
-          'One recipe and an example week are waiting for you. Everything can be changed whenever you like.',
-      'other':
-          '$count recipes and an example week are waiting for you. Everything can be changed whenever you like.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'zero': 'Everything can be changed whenever you like.',
+        'one':
+            'One recipe and an example week are waiting for you. Everything can be changed whenever you like.',
+        'other':
+            '$count recipes and an example week are waiting for you. Everything can be changed whenever you like.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -12670,16 +12679,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String menuShareImageDay(String day, int date) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      'mon': 'Mon',
-      'tue': 'Tue',
-      'wed': 'Wed',
-      'thu': 'Thu',
-      'fri': 'Fri',
-      'sat': 'Sat',
-      'sun': 'Sun',
-      'other': '-',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Mon',
+        'tue': 'Tue',
+        'wed': 'Wed',
+        'thu': 'Thu',
+        'fri': 'Fri',
+        'sat': 'Sat',
+        'sun': 'Sun',
+        'other': '-',
+      },
+    );
     return '$_temp0 $date';
   }
 
@@ -19896,10 +19908,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String decisionSubjectImage(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your image',
-      'other': 'An image',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your image',
+        'other': 'An image',
+      },
+    );
     return '$_temp0';
   }
 
@@ -19918,10 +19933,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String decisionSubjectRecipeLink(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'The link to your recipe',
-      'other': 'A recipe link',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'The link to your recipe',
+        'other': 'A recipe link',
+      },
+    );
     return '$_temp0';
   }
 
@@ -20019,73 +20037,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String decisionSubjectRecipe(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your recipe',
-      'other': 'A recipe',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your recipe',
+        'other': 'A recipe',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectComment(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your comment',
-      'other': 'A comment',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your comment',
+        'other': 'A comment',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectMessage(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your message',
-      'other': 'A message',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your message',
+        'other': 'A message',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectProfile(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your profile',
-      'other': 'A profile',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your profile',
+        'other': 'A profile',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectCookSnap(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your photo',
-      'other': 'A photo',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your photo',
+        'other': 'A photo',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectGroup(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your group',
-      'other': 'A group',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your group',
+        'other': 'A group',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectRecipeSuggestion(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your suggestion to a recipe',
-      'other': 'A suggestion to your recipe',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your suggestion to a recipe',
+        'other': 'A suggestion to your recipe',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String decisionSubjectMenuDish(String who) {
-    String _temp0 = intl.Intl.selectLogic(who, {
-      'owner': 'Your dish',
-      'other': 'A dish',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your dish',
+        'other': 'A dish',
+      },
+    );
     return '$_temp0';
   }
 
@@ -23477,22 +23519,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recurringRuleUnmatched(String day, String meal, String label) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      'mon': 'Monday',
-      'tue': 'Tuesday',
-      'wed': 'Wednesday',
-      'thu': 'Thursday',
-      'fri': 'Friday',
-      'sat': 'Saturday',
-      'sun': 'Sunday',
-      'other': 'day',
-    });
-    String _temp1 = intl.Intl.selectLogic(meal, {
-      'lunch': 'lunch',
-      'middag': 'dinner',
-      'ovrigt': 'other meal',
-      'other': 'meal',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Monday',
+        'tue': 'Tuesday',
+        'wed': 'Wednesday',
+        'thu': 'Thursday',
+        'fri': 'Friday',
+        'sat': 'Saturday',
+        'sun': 'Sunday',
+        'other': 'day',
+      },
+    );
+    String _temp1 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'lunch',
+        'middag': 'dinner',
+        'ovrigt': 'other meal',
+        'other': 'meal',
+      },
+    );
     return 'Fixed $_temp0 $_temp1 did not happen: $label';
   }
 
@@ -23526,31 +23574,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recurringRuleDayLong(String day) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      'mon': 'Monday',
-      'tue': 'Tuesday',
-      'wed': 'Wednesday',
-      'thu': 'Thursday',
-      'fri': 'Friday',
-      'sat': 'Saturday',
-      'sun': 'Sunday',
-      'other': 'the day',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Monday',
+        'tue': 'Tuesday',
+        'wed': 'Wednesday',
+        'thu': 'Thursday',
+        'fri': 'Friday',
+        'sat': 'Saturday',
+        'sun': 'Sunday',
+        'other': 'the day',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String recurringRuleDayShort(String day) {
-    String _temp0 = intl.Intl.selectLogic(day, {
-      'mon': 'Mon',
-      'tue': 'Tue',
-      'wed': 'Wed',
-      'thu': 'Thu',
-      'fri': 'Fri',
-      'sat': 'Sat',
-      'sun': 'Sun',
-      'other': '-',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      day,
+      {
+        'mon': 'Mon',
+        'tue': 'Tue',
+        'wed': 'Wed',
+        'thu': 'Thu',
+        'fri': 'Fri',
+        'sat': 'Sat',
+        'sun': 'Sun',
+        'other': '-',
+      },
+    );
     return '$_temp0';
   }
 
@@ -23626,11 +23680,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fixedDaysMeal(String meal) {
-    String _temp0 = intl.Intl.selectLogic(meal, {
-      'lunch': 'Lunch',
-      'middag': 'Dinner',
-      'other': 'Other',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      meal,
+      {
+        'lunch': 'Lunch',
+        'middag': 'Dinner',
+        'other': 'Other',
+      },
+    );
     return '$_temp0';
   }
 
@@ -25252,38 +25309,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String choiceAdjective(String key) {
-    String _temp0 = intl.Intl.selectLogic(key, {
-      'gluten': 'gluten-free',
-      'milk': 'dairy-free',
-      'egg': 'egg-free',
-      'fish': 'fish-free',
-      'crustacean': 'crustacean-free',
-      'mollusc': 'mollusc-free',
-      'treeNut': 'tree-nut-free',
-      'peanut': 'peanut-free',
-      'soy': 'soy-free',
-      'sesame': 'sesame-free',
-      'celery': 'celery-free',
-      'mustard': 'mustard-free',
-      'lupin': 'lupin-free',
-      'sulphites': 'sulphite-free',
-      'lactose': 'lactose-free',
-      'alcohol': 'alcohol-free',
-      'meat': 'meat-free',
-      'pork': 'pork-free',
-      'beef': 'beef-free',
-      'shellfish': 'shellfish-free',
-      'nuts': 'nut-free',
-      'vegetarian': 'vegetarian',
-      'vegan': 'vegan',
-      'pescetarian': 'pescatarian',
-      'pregnancySafe': 'pregnancy-safe',
-      'childFriendly': 'child-friendly',
-      'halal': 'halal-adapted',
-      'kosher': 'kosher-adapted',
-      'aip': 'AIP-friendly',
-      'other': '',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'gluten-free',
+        'milk': 'dairy-free',
+        'egg': 'egg-free',
+        'fish': 'fish-free',
+        'crustacean': 'crustacean-free',
+        'mollusc': 'mollusc-free',
+        'treeNut': 'tree-nut-free',
+        'peanut': 'peanut-free',
+        'soy': 'soy-free',
+        'sesame': 'sesame-free',
+        'celery': 'celery-free',
+        'mustard': 'mustard-free',
+        'lupin': 'lupin-free',
+        'sulphites': 'sulphite-free',
+        'lactose': 'lactose-free',
+        'alcohol': 'alcohol-free',
+        'meat': 'meat-free',
+        'pork': 'pork-free',
+        'beef': 'beef-free',
+        'shellfish': 'shellfish-free',
+        'nuts': 'nut-free',
+        'vegetarian': 'vegetarian',
+        'vegan': 'vegan',
+        'pescetarian': 'pescatarian',
+        'pregnancySafe': 'pregnancy-safe',
+        'childFriendly': 'child-friendly',
+        'halal': 'halal-adapted',
+        'kosher': 'kosher-adapted',
+        'aip': 'AIP-friendly',
+        'other': '',
+      },
+    );
     return '$_temp0';
   }
 
@@ -27718,21 +27778,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String portionApartLine(String kind, String owner) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'self': 'Cook your portion separately, use clean utensils',
-      'named': 'Cook $owner portion separately, use clean utensils',
-      'other': 'Cook the portion with the swap separately, use clean utensils',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately, use clean utensils',
+        'named': 'Cook $owner portion separately, use clean utensils',
+        'other':
+            'Cook the portion with the swap separately, use clean utensils',
+      },
+    );
     return '$_temp0';
   }
 
   @override
   String portionApartNotice(String kind, String owner) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'self': 'Cook your portion separately. Use clean utensils.',
-      'named': 'Cook $owner portion separately. Use clean utensils.',
-      'other': 'Cook the portion with the swap separately. Use clean utensils.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately. Use clean utensils.',
+        'named': 'Cook $owner portion separately. Use clean utensils.',
+        'other':
+            'Cook the portion with the swap separately. Use clean utensils.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -27743,21 +27811,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String portionCountWord(String key, String number) {
-    String _temp0 = intl.Intl.selectLogic(key, {
-      'n1': 'one',
-      'n2': 'two',
-      'n3': 'three',
-      'n4': 'four',
-      'n5': 'five',
-      'n6': 'six',
-      'n7': 'seven',
-      'n8': 'eight',
-      'n9': 'nine',
-      'n10': 'ten',
-      'n11': 'eleven',
-      'n12': 'twelve',
-      'other': '$number',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n1': 'one',
+        'n2': 'two',
+        'n3': 'three',
+        'n4': 'four',
+        'n5': 'five',
+        'n6': 'six',
+        'n7': 'seven',
+        'n8': 'eight',
+        'n9': 'nine',
+        'n10': 'ten',
+        'n11': 'eleven',
+        'n12': 'twelve',
+        'other': '$number',
+      },
+    );
     return '$_temp0';
   }
 
@@ -27854,28 +27925,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String partyNeedName(String key) {
-    String _temp0 = intl.Intl.selectLogic(key, {
-      'gluten': 'Gluten free',
-      'milk': 'Milk free',
-      'egg': 'Egg free',
-      'fish': 'Fish free',
-      'crustacean': 'Crustacean free',
-      'mollusc': 'Mollusc free',
-      'treeNut': 'Tree nut free',
-      'peanut': 'Peanut free',
-      'soy': 'Soy free',
-      'sesame': 'Sesame free',
-      'celery': 'Celery free',
-      'mustard': 'Mustard free',
-      'lupin': 'Lupin free',
-      'sulphites': 'Sulphite free',
-      'lactose': 'Lactose free',
-      'shellfish': 'Shellfish free',
-      'nuts': 'Nut free',
-      'vegetarian': 'Vegetarian',
-      'vegan': 'Vegan',
-      'other': '',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'Gluten free',
+        'milk': 'Milk free',
+        'egg': 'Egg free',
+        'fish': 'Fish free',
+        'crustacean': 'Crustacean free',
+        'mollusc': 'Mollusc free',
+        'treeNut': 'Tree nut free',
+        'peanut': 'Peanut free',
+        'soy': 'Soy free',
+        'sesame': 'Sesame free',
+        'celery': 'Celery free',
+        'mustard': 'Mustard free',
+        'lupin': 'Lupin free',
+        'sulphites': 'Sulphite free',
+        'lactose': 'Lactose free',
+        'shellfish': 'Shellfish free',
+        'nuts': 'Nut free',
+        'vegetarian': 'Vegetarian',
+        'vegan': 'Vegan',
+        'other': '',
+      },
+    );
     return '$_temp0';
   }
 
