@@ -136,7 +136,7 @@ abstract final class DishNameAllergens {
             'baguett|ciabatt|croissant|sojasås|soy\\s*sauce|bread|noodle',
         'vetemjöl|rågmjöl|dinkelmjöl|grahamsmjöl|kornmjöl|ströbröd|pasta|'
             'spaghetti|tagliatelle|penne|linguine|fettuccine|makaroner|'
-            'lasagneplattor|bulgur|couscous|'
+            'lasagneplattor|bulgur|couscous|havregryn|formfranska|'
             '(?:surdegs)?baguett(?:e|en|er|erna)?|'
             'ciabatt(?:a|an|or|orna|abröd)?|croissant(?:en|er|erna)?',
       ),
@@ -155,7 +155,7 @@ abstract final class DishNameAllergens {
             '(?:havs)?abborr(?:e|en|ar|arna|filé(?:er)?)',
       ),
       (
-        'räk|kräft|krabb|hummer|scampi|skaldjur|shrimp|prawn|crab',
+        'räk|kräft|krabb|hummer|scampi|skaldjur|skagen|shrimp|prawn|crab',
         'räk(?:a|or|orna)|kräftstjärtar|kräftor|krabba|hummer|scampi|crab',
       ),
       (
@@ -166,7 +166,7 @@ abstract final class DishNameAllergens {
       (
         '(?<!jord|kokos|muskot)nöt|mand(?:el|l)|cashew|pistag|pekan|pecan|'
             'noug|nutella|marsipan|pralin|pesto|frangipan|(?<!pea|coco)nut',
-        '(?:hassel|val|cashew|pistage|pekan|para)nöt(?:ter)?|mandel|mandlar|'
+        '(?:hassel|val|cashew|pistage|pekan|para|pinje)nöt(?:ter)?|mandel|mandlar|'
             'mandelmjöl|mandelmassa|cashew',
       ),
       ('sesam|tahini|hummus|halva', 'sesamfrö(?:n)?|sesamolja|tahini'),

@@ -293,5 +293,30 @@ void main() {
         );
       }
     });
+
+    test('havregryn, formfranska, and pinjenötter satisfy addsOne unless '
+        'marked free-from', () {
+      expect(
+        DishNameAllergens.addsOne('havregrynsgröt', ['1 dl havregryn']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('havregrynsgröt', [
+          '1 dl glutenfri havregryn',
+        ]),
+        isTrue,
+      );
+      expect(
+        DishNameAllergens.addsOne('smörgåstårta', [
+          '1 formfranska',
+          '2 dl grädde',
+        ]),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('pesto', ['50 g pinjenötter', '2 dl grädde']),
+        isFalse,
+      );
+    });
   });
 }

@@ -1153,17 +1153,35 @@ void main() {
         expect(recipe.hasMissingParts, isTrue);
         expect(llm.asked, hasLength(1));
 
-        // Prove the same rows would falsely read FREE without the unread guard.
-        final withoutGuard = Recipe(
+        // Prove the ingredient rows alone would read FREE (full coverage, no
+        // nuts), while the recipe without EmbeddedPart.unreadFood is also held
+        // back by TaggingService's rule-path mention guard.
+        final rowsOnly = Recipe(
+          core: recipe.core.copyWith(
+            title: '',
+            description: '',
+            instructions: const [],
+            embeddedParts: const [],
+          ),
+          type: recipe.type,
+        );
+        final rowsTagged = rowsOnly.copyWith(
+          tagResult: await _tagger.readTags(rowsOnly),
+        );
+        expect(
+          AllergenVerdict.forAllergen(rowsTagged, allergen).effective,
+          TriState.free,
+        );
+        final withoutUnread = Recipe(
           core: recipe.core.copyWith(embeddedParts: const []),
           type: recipe.type,
         );
-        final unguarded = withoutGuard.copyWith(
-          tagResult: await _tagger.readTags(withoutGuard),
+        final ruleTagged = withoutUnread.copyWith(
+          tagResult: await _tagger.readTags(withoutUnread),
         );
         expect(
-          AllergenVerdict.forAllergen(unguarded, allergen).effective,
-          TriState.free,
+          AllergenVerdict.forAllergen(ruleTagged, allergen).effective,
+          TriState.unknown,
         );
 
         final tagged = recipe.copyWith(

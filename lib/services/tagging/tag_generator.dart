@@ -133,7 +133,9 @@ typedef ConfigBackedPhases = ({
 /// fuzzy-match unrelated registry aliases.
 /// 2.4.42: plant-based brands ("alpro mjölk", "planti grädde") without an
 /// explicit plant base are never read as cow's dairy or free of soy/gluten/nuts.
-const String kTagGeneratorVersion = '2.4.42';
+/// 2.4.43: unmeasured allergens mentioned in title, description or steps hold
+/// back free-from on the rule path too (BUT-2609).
+const String kTagGeneratorVersion = '2.4.43';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

@@ -86,8 +86,10 @@ class _StubTagging extends Fake implements TaggingService {
   late TaggingService real;
 
   @override
-  Future<TagResult?> readTags(Recipe recipe) async =>
-      answer((await real.readTags(recipe))!);
+  Future<TagResult?> readTags(
+    Recipe recipe, {
+    List<String> swappedOut = const [],
+  }) async => answer((await real.readTags(recipe, swappedOut: swappedOut))!);
 }
 
 /// Keeps what it was asked to read, and answers nothing.
@@ -176,6 +178,34 @@ void main() {
     expect(allergens(dish)['gluten'], TriState.contains);
     expect(allergens(dish)['mjölk'], TriState.free);
     expect(recipe.core.ingredients.first, _cream);
+  });
+
+  // BUT-2609: the steps still name the food the swap replaced.
+  test(
+    'steps naming the swapped-out food keep the swap\'s free-from',
+    () async {
+      final base = await tagged([_cream, '1 msk maizena']);
+      final recipe = base.copyWith(instructions: const ['Vispa grädden.']);
+
+      final dish = await cooked(recipe, [_swap('havregrädde')]);
+
+      expect(dish.settled, isTrue);
+      expect(allergens(dish)['mjölk'], TriState.free);
+      expect(allergens(dish)['gluten'], TriState.contains);
+    },
+  );
+
+  test('a food the recipe never listed still holds back free-from after a '
+      'swap', () async {
+    final base = await tagged([_cream, '1 msk maizena']);
+    final recipe = base.copyWith(
+      instructions: const ['Vispa grädden.', 'Toppa med riven ost.'],
+    );
+
+    final dish = await cooked(recipe, [_swap('havregrädde')]);
+
+    expect(allergens(dish)['mjölk'], isNot(TriState.free));
+    expect(allergens(dish).values, isNot(contains(TriState.free)));
   });
 
   Iterable<TriState> diets(CookedDish dish) =>
