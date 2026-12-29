@@ -32,6 +32,20 @@ abstract final class FreeOfClaim {
     '(?:utan|fri(?:tt|a)? fran|free (?:of|from)|without) (?:$word)|$also)\\b',
   );
 
+  /// Plant-based brands that never sell cow's milk, dairy, eggs or meat,
+  /// though a generic name ("alpro mjölk", "planti grädde") leaves the plant
+  /// base (soy, oat, almond, etc.) open.
+  static final _plantBrands = RegExp(
+    r'\b(alpro|oatly|planti|violife|naturli|sproud|oddlygood)\b',
+  );
+  static final _plantBrandAside = RegExp(
+    r'\(\s*(?:fran\s+)?(alpro|oatly|planti|violife|naturli|sproud|oddlygood)\s*\)',
+  );
+  static final _negatedBrand = RegExp(
+    r'\b(?:utan|ej|inte|without|not)\s+(?:alpro|oatly|planti|violife|naturli|sproud|oddlygood)\b',
+  );
+  static final _rumWord = RegExp(r'\b(?:rom|rum)\b');
+
   /// What a word or phrase of the line rules out. Read on the folded line.
   static final _claims = <(RegExp, Set<String>)>[
     (
@@ -41,6 +55,7 @@ abstract final class FreeOfClaim {
       ),
       _animal,
     ),
+    (_plantBrands, _animal),
     (
       RegExp(
         r'\b(vegetarian|vegetariskt?|vegetariska|veggie|meatless|'
@@ -60,6 +75,14 @@ abstract final class FreeOfClaim {
     (_without('gluten', also: 'gf'), {'contains-gluten'}),
     (_without('soja|soj|soya|soy'), {'soy'}),
   ];
+
+  /// Whether [hit] is a false "rom" (rum) match via the search term "dryck"
+  /// on a plant-brand drink row ("2 dl alpro dryck").
+  static bool isPlantBrandDrink(String line, IngredientData hit) {
+    if (hit.id != 'rom') return false;
+    final folded = _fold(line);
+    return _plantBrands.hasMatch(folded) && !_rumWord.hasMatch(folded);
+  }
 
   /// The cook picks the kind, a plant drink included: "milk of choice", "milk
   /// or dairy alternative", "valfri mjölk". "(Valfritt)" only says that the
@@ -86,15 +109,38 @@ abstract final class FreeOfClaim {
   static Set<String> ruledOut(String line, String name, IngredientData hit) {
     final last = _fold(name).split(' ').last;
     if (last.length < 3) return const {};
+    final hitHeads = {
+      for (final term in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+      ])
+        if (_fold(
+              term,
+            ).split(RegExp(r'[^a-z]+')).where((w) => w.isNotEmpty).lastOrNull
+            case final head? when head.length >= 3)
+          head,
+    };
     Set<String>? everywhere;
-    for (final piece in MergedRow.pieces(line).map(_fold)) {
-      if (_isTheFreeOne(piece, hit)) return const {};
+    for (final rawPiece in MergedRow.pieces(line).map(_fold)) {
+      if (_isTheFreeOne(rawPiece, hit)) return const {};
+      final piece = rawPiece.replaceAllMapped(
+        _plantBrandAside,
+        (m) => ' ${m[1]} ',
+      );
+      final hasPlantBrand = _plantBrands.hasMatch(piece);
+      final usesHitHeads = hasPlantBrand && hitHeads.any(piece.contains);
       for (final phrase in piece.split(_phraseEnd)) {
-        final at = phrase.indexOf(last);
+        final at = usesHitHeads
+            ? _firstHitIndex(phrase, hitHeads)
+            : phrase.indexOf(last);
         if (at < 0) continue;
         final here = {
           for (final (claim, properties) in _claims)
-            if (claim.allMatches(phrase).any((m) => m.start <= at))
+            if (identical(claim, _plantBrands)
+                ? claim.hasMatch(phrase) && !_negatedBrand.hasMatch(phrase)
+                : claim.allMatches(phrase).any((m) => m.start <= at))
               ...properties,
         };
         everywhere = everywhere?.intersection(here) ?? here;
@@ -106,6 +152,17 @@ abstract final class FreeOfClaim {
     return left.any(_animal.difference(const {'animal-product'}).contains)
         ? gone
         : {...gone, 'animal-product'}.intersection(hit.properties);
+  }
+
+  static int _firstHitIndex(String phrase, Iterable<String> terms) {
+    var earliest = -1;
+    for (final term in terms) {
+      final at = phrase.indexOf(term);
+      if (at >= 0 && (earliest < 0 || at < earliest)) {
+        earliest = at;
+      }
+    }
+    return earliest;
   }
 
   /// Whether [line] names a food without something [hit] is made of, whichever

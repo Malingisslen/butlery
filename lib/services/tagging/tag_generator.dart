@@ -131,7 +131,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.41: parenthetical additions such as "(plus ev. steksky)" fail closed
 /// instead of yielding free-from, and describing words such as "mer" no longer
 /// fuzzy-match unrelated registry aliases.
-const String kTagGeneratorVersion = '2.4.41';
+/// 2.4.42: plant-based brands ("alpro mjölk", "planti grädde") without an
+/// explicit plant base are never read as cow's dairy or free of soy/gluten/nuts.
+const String kTagGeneratorVersion = '2.4.42';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

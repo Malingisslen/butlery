@@ -702,4 +702,161 @@ void main() {
       expect(result.matchKeys, {'zhoug'});
     });
   });
+
+  group('plant-based brands without a named plant base stay uncertain', () {
+    for (final row in [
+      '2 dl alpro mjölk',
+      '2 dl alpro® mjölk',
+      '2 dl alpro-mjölk',
+      '2 dl mjölk alpro',
+      '2 dl mjölk från alpro',
+      '2 dl mjölk (alpro)',
+      '2 dl Alpro yoghurt',
+      '2 dl alpro grädde',
+      '2 dl alpro matlagningsgrädde',
+      '2 dl alpro vispgrädde',
+      '2 dl alpro fraiche',
+      '1 dl alpro vaniljsås',
+      '2 dl alpro dryck',
+      '2 dl alpro växtbaserad mjölk',
+      '2 dl planti grädde',
+      '2 dl sproud mjölk',
+      '50 g naturli smör',
+      '100 g violife ost',
+    ]) {
+      test(
+        '"$row" is never cow dairy and never free of soy/gluten/nuts',
+        () async {
+          final result = await tagged([row]);
+          for (final key in [
+            'mjölk',
+            'laktos',
+            'soja',
+            'gluten',
+            'trädnötter',
+          ]) {
+            expect(
+              result.allergenStatus[key],
+              TriState.unknown,
+              reason: '$row $key',
+            );
+          }
+          expect(
+            result.dietaryStatus['vegansk'],
+            isNot(TriState.contains),
+            reason: row,
+          );
+          expect(
+            result.dietaryStatus['graviditetssäker'],
+            isNot(TriState.contains),
+            reason: row,
+          );
+        },
+      );
+    }
+
+    test(
+      'alpro yoghurt with almond warns for nuts without claiming dairy',
+      () async {
+        final result = await tagged(['2 dl alpro yoghurt med mandel']);
+        expect(result.allergenStatus['trädnötter'], TriState.contains);
+        expect(result.allergenStatus['mjölk'], TriState.unknown);
+        expect(result.allergenStatus['soja'], TriState.unknown);
+        expect(result.allergenStatus['gluten'], TriState.unknown);
+      },
+    );
+
+    test(
+      'milk or alpro milk keeps dairy while leaving plant allergens open',
+      () async {
+        final result = await tagged(['2 dl mjölk eller alpro mjölk']);
+        expect(result.allergenStatus['mjölk'], TriState.contains);
+        expect(result.allergenStatus['soja'], TriState.unknown);
+        expect(result.allergenStatus['gluten'], TriState.unknown);
+        expect(result.allergenStatus['trädnötter'], TriState.unknown);
+      },
+    );
+
+    test(
+      'substitution filter and shopping hints stay fail-closed for alpro mjölk',
+      () async {
+        final filter = SubstitutionSafetyFilter(
+          lookupService: lookup,
+          currentUserId: () => null,
+        );
+        expect(
+          await filter.containedKeys(
+            ingredientName: '2 dl alpro mjölk',
+            allergenKeys: {'mjölk', 'soja', 'gluten', 'trädnötter'},
+          ),
+          isA<IngredientAllergenUnknown>(),
+        );
+        final properties =
+            await ShoppingDietaryHintsController.lookupProperties(
+              lookup,
+              ['alpro mjölk', 'alpro sojamjölk'],
+            );
+        expect(properties[0] ?? const <String>{}, isNot(contains('dairy')));
+        expect(properties[1], contains('soy'));
+      },
+    );
+
+    for (final (row, containsAllergen) in [
+      ('2 dl alpro sojamjölk', 'soja'),
+      ('2 dl alpro sojadryck', 'soja'),
+      ('2 dl alpro sojayoghurt', 'soja'),
+      ('2 dl alpro® sojamjölk', 'soja'),
+      ('2 dl alpro-sojamjölk', 'soja'),
+      ('2 dl alpro unsweetened soy milk', 'soja'),
+      ('2 dl alpro havremjölk', 'gluten'),
+      ('2 dl alpro havredryck', 'gluten'),
+      ('2 dl alpro havregurt', 'gluten'),
+      ('2 dl oatly havredryck', 'gluten'),
+      ('2 dl alpro mandelmjölk', 'trädnötter'),
+      ('2 dl alpro mandeldryck', 'trädnötter'),
+      ('2 dl alpro unsweetened almond milk', 'trädnötter'),
+    ]) {
+      test(
+        'explicit "$row" reads $containsAllergen and is free of dairy',
+        () async {
+          final result = await tagged([row]);
+          expect(result.allergenStatus[containsAllergen], TriState.contains);
+          expect(result.allergenStatus['mjölk'], TriState.free);
+          expect(result.dietaryStatus['vegansk'], TriState.free);
+          for (final other in ['soja', 'gluten', 'trädnötter']) {
+            if (other != containsAllergen) {
+              expect(
+                result.allergenStatus[other],
+                TriState.free,
+                reason: other,
+              );
+            }
+          }
+        },
+      );
+    }
+
+    test(
+      'explicit coconut and rice drinks with alpro stay free of milk',
+      () async {
+        for (final row in [
+          '2 dl alpro kokosmjölk',
+          '2 dl alpro kokosdryck',
+          '2 dl alpro risdryck',
+        ]) {
+          final result = await tagged([row]);
+          expect(result.allergenStatus['mjölk'], TriState.free, reason: row);
+          expect(result.dietaryStatus['vegansk'], TriState.free, reason: row);
+        }
+      },
+    );
+
+    test('dairy brands keep reading as cow milk', () async {
+      for (final row in ['2 dl arla mjölk', '2 dl valio mjölk']) {
+        final result = await tagged([row]);
+        expect(result.allergenStatus['mjölk'], TriState.contains, reason: row);
+        expect(result.allergenStatus['gluten'], TriState.free, reason: row);
+      }
+    });
+  });
 }

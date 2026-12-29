@@ -95,6 +95,13 @@ IngredientLookupResult certifiedLookup(
             )
           : line;
     }
+    if (FreeOfClaim.isPlantBrandDrink(raw, line.ingredients.single)) {
+      return IngredientLine(
+        names: line.names,
+        ingredients: const [],
+        known: false,
+      );
+    }
     final hit = DriedFruit.mark(
       raw,
       part.normalized,

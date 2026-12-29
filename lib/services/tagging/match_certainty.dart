@@ -518,16 +518,36 @@ abstract final class MatchCertainty {
         _inflections.contains(long.substring(stem.length));
   }
 
+  static final _trademark = RegExp('[®™©]');
+
   static String _withoutBrand(String written) {
     var text = _fold(written.toLowerCase());
     var original = written.toLowerCase();
     while (true) {
       final rest = GroceryBrands.strip(text);
-      if (rest == null) return original;
-      // The brand is at one end, and folding keeps every letter's place.
-      final at = text.indexOf(rest);
-      original = original.substring(at, at + rest.length);
-      text = rest;
+      if (rest != null) {
+        // The brand is at one end, and folding keeps every letter's place.
+        final at = text.indexOf(rest);
+        original = original.substring(at, at + rest.length);
+        text = rest;
+        continue;
+      }
+      // "Alpro® sojamjölk" / "Alpro-sojamjölk" keep the explicit plant base
+      // while leaving "alpro® mjölk" / "alpro-mjölk" and "zorka® mjölk" intact.
+      final cleaned = text.replaceAll(_trademark, '').replaceAll('-', ' ');
+      if (cleaned != text) {
+        final unbranded = GroceryBrands.strip(cleaned);
+        if (unbranded != null) {
+          final origClean = original.replaceAll(_trademark, '');
+          if (origClean.length == cleaned.length) {
+            final at = cleaned.indexOf(unbranded);
+            original = origClean.substring(at, at + unbranded.length);
+            text = unbranded;
+            continue;
+          }
+        }
+      }
+      return original;
     }
   }
 
