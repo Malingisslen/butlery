@@ -7,6 +7,7 @@ import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/food_keeping.dart';
 import 'package:butlery/services/pantry/keeps_days.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
@@ -106,6 +107,7 @@ class FreshRowSplit {
     final lines = <MenuShoppingMergeLine>[];
     final boughtAfterAll = <String>{};
     final neededParts = <String, Set<int>>{};
+    final usedUpIds = {for (final item in pass.usedUp) item.id};
     var extraLines = 0;
     for (final (:row, line: _, taken: _, staple: _, atHome: _) in pass.rows) {
       (_asked[IngredientIdentity.nameKey(row.name)] ??= []).addAll(row.origins);
@@ -124,7 +126,7 @@ class FreshRowSplit {
         if (line == null) continue;
         final written = _source.sent == null
             ? [line]
-            : _overWeeks(passed, line, key);
+            : _overWeeks(passed, line, key, usedUpIds);
         if (written.length > 1) extraLines += written.length - 1;
         lines.addAll(written);
         continue;
@@ -169,6 +171,7 @@ class FreshRowSplit {
           rows,
           _source.boughtParts[key],
           _source.openParts[key] ?? const {},
+          usedUpIds: usedUpIds,
         ).entries)
           if (!isElsewhere(part)) named(part, line),
       ];
@@ -278,6 +281,7 @@ class FreshRowSplit {
     MenuShoppingPantryRow passed,
     MenuShoppingMergeLine line,
     String key,
+    Set<String> usedUpIds,
   ) {
     final sent = _source.sent!;
     final dishes = passed.row.origins;
@@ -311,10 +315,16 @@ class FreshRowSplit {
       if (row == null) return [line.withWeeks(_span(needed))];
       rows[index] = row;
     }
-    final left = _linesOf(passed, rows, {
-      for (final (index, bucket) in buckets.indexed)
-        if (bucket.settled case final row? when row.ticked) index: row.at,
-    }, const {});
+    final left = _linesOf(
+      passed,
+      rows,
+      {
+        for (final (index, bucket) in buckets.indexed)
+          if (bucket.settled case final row? when row.ticked) index: row.at,
+      },
+      const {},
+      usedUpIds: usedUpIds,
+    );
     return [
       for (final (index, bucket) in buckets.indexed)
         if (bucket.settled == null)
@@ -358,8 +368,9 @@ class FreshRowSplit {
     MenuShoppingPantryRow passed,
     Map<int, AggregatedShoppingItem> parts,
     Map<int, DateTime?>? bought,
-    Set<int> open,
-  ) {
+    Set<int> open, {
+    Set<String> usedUpIds = const {},
+  }) {
     final (:row, :line, :taken, :staple, :atHome) = passed;
     final ticks = bought ?? const <int, DateTime?>{};
     final ticked = parts.keys.where(ticks.containsKey);
@@ -381,6 +392,21 @@ class FreshRowSplit {
       };
     }
 
+    // BUT-2786: when parts use incompatible units, the whole-week row carries
+    // extraAmounts and cannot fold pantry stock into a single scalar in
+    // row.unit. Deduct each single-unit part against remaining compatible stock
+    // instead so answering "Har hemma" on one part still covers that part.
+    if (row.extraAmounts.isNotEmpty) {
+      return _linesOfMixedUnits(
+        passed,
+        parts,
+        reached,
+        ticks,
+        ticked,
+        usedUpIds,
+      );
+    }
+
     var left = taken;
     final toBuy = <int, double?>{};
     for (final part in [
@@ -399,6 +425,70 @@ class FreshRowSplit {
       final used = per == null ? 0.0 : (left * per < need ? left * per : need);
       if (per != null) left -= used / per;
       if (need - used > _nothing) toBuy[part] = need - used;
+    }
+    return {
+      for (final MapEntry(key: part, value: of) in parts.entries)
+        if (toBuy.containsKey(part))
+          part: MenuShoppingPantryDeduction.lineOf(
+            _named(row, of),
+            toBuy[part],
+            mark: line?.mark ?? MenuShoppingPantryMark.none,
+            uncertain: line?.uncertain ?? false,
+          ),
+    };
+  }
+
+  /// Deducts counted pantry stock across [parts] when the combined row holds
+  /// incompatible units (e.g. `2 msk` on Monday and `1 kruka` on Sunday).
+  static Map<int, MenuShoppingMergeLine> _linesOfMixedUnits(
+    MenuShoppingPantryRow passed,
+    Map<int, AggregatedShoppingItem> parts,
+    Set<int> reached,
+    Map<int, DateTime?> ticks,
+    Iterable<int> ticked,
+    Set<String> usedUpIds,
+  ) {
+    final (:row, :line, taken: _, staple: _, :atHome) = passed;
+    final counted = [
+      for (final item in atHome)
+        if (!usedUpIds.contains(item.id) &&
+            item.expiryStatus != PantryExpiryStatus.expired &&
+            !FoodKeeping.isPastFresh(item))
+          item,
+    ];
+    final stock = [
+      for (final item in counted)
+        if (item.quantity != null && item.quantity! > 0)
+          (item: item, left: item.quantity!),
+    ];
+    final toBuy = <int, double?>{};
+    for (final part in [
+      ...reached,
+      ...parts.keys.where((part) => !ticks.containsKey(part)),
+      ...ticked.where((part) => !reached.contains(part)),
+    ]) {
+      final of = parts[part]!;
+      final need = of.amount;
+      if (of.extraAmounts.isNotEmpty) {
+        toBuy[part] = need;
+        continue;
+      }
+      if (need == null || need <= 0) {
+        if (counted.isEmpty) toBuy[part] = need;
+        continue;
+      }
+      var missing = need;
+      for (var i = 0; i < stock.length && missing > _nothing; i++) {
+        final entry = stock[i];
+        if (entry.left <= _nothing) continue;
+        final per = MenuShoppingPantryDeduction.perUnitOf(entry.item, of.unit);
+        if (per == null) continue;
+        final have = entry.left * per;
+        final used = have < missing ? have : missing;
+        missing -= used;
+        stock[i] = (item: entry.item, left: entry.left - used / per);
+      }
+      if (missing > _nothing) toBuy[part] = missing;
     }
     return {
       for (final MapEntry(key: part, value: of) in parts.entries)

@@ -119,13 +119,29 @@ class PantryPurchase {
     if (hasOwnAmount(item, otherParts)) {
       return _confirmPart(item, line.unit, otherParts, rows, now);
     }
+    final hasExtra = item.origins?.extraAmounts.isNotEmpty ?? false;
+    final hasUnknown = rows.any((row) => row.quantity == null);
+    final hasMeasuredNeed = item.amount > 0 || hasExtra;
+    // BUT-2786: confirming a concrete pantry quantity in an incompatible unit
+    // (or against a multi-unit row) no longer covers the list row on the next
+    // sync, so let the caller add a quantity-less "Har hemma" row instead.
+    if (hasMeasuredNeed &&
+        !hasUnknown &&
+        (hasExtra || rows.every((row) => _per(row, line.unit) == null))) {
+      return const [];
+    }
     final short = _shortOf(item, line.unit, rows);
+    final raiseId = short == null
+        ? null
+        : rows.where((row) => _per(row, line.unit) != null).firstOrNull?.id;
     return [
-      for (final (i, row) in rows.indexed)
+      for (final row in rows)
         _write(
           row,
           now,
-          add: i == 0 && short != null ? short / _per(row, line.unit)! : 0,
+          add: row.id == raiseId && short != null
+              ? short / _per(row, line.unit)!
+              : 0,
         ),
     ];
   }
@@ -226,18 +242,23 @@ class PantryPurchase {
   }
 
   /// How much [rows] lack of what the list needs in [unit]; null when nothing
-  /// does, or when a row cannot be counted and covers it once confirmed.
+  /// does, or when a quantity-less row covers it once confirmed.
   static double? _shortOf(
     UnifiedShoppingItem item,
     String unit,
     List<PantryItem> rows,
   ) {
-    if (rows.isEmpty || rows.any((p) => _per(p, unit) == null)) return null;
+    if (rows.isEmpty || rows.any((p) => p.quantity == null)) return null;
     final origins = item.origins;
     if (origins != null && origins.extraAmounts.isNotEmpty) return null;
+    final convertible = [
+      for (final row in rows)
+        if (_per(row, unit) != null) row,
+    ];
+    if (convertible.isEmpty) return null;
     var have = 0.0;
     var counted = 0.0;
-    for (final row in rows) {
+    for (final row in convertible) {
       final amount = row.quantity! * _per(row, unit)!;
       have += amount;
       if (!FoodKeeping.isGone(row)) counted += amount;
