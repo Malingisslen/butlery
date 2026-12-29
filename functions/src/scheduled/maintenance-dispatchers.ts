@@ -139,17 +139,14 @@ export const SNAPSHOT_PRODUCER_TASKS = [
 /**
  * Weekly reports chain, Monday 08:00 UTC.
  *
- * The chain fires at 08:00 because the digest is user-facing. Only the purge
- * runs before it, which stops itself after its own time budget.
- *
- * ACCEPTED COUPLING: the digest pages 100 users at a time with a per-user push
- * and has no internal wall-clock cap. If it races out, the chain aborts by
- * design and `northStarWeekly` is skipped — and since `isoWeek` derives from
- * `now`, that week's snapshot doc is never written and no
- * later run revisits it. Before the merge a slow digest cost only the digest.
- * The clean fix is a catch-up in `runNorthStarWeekly` (compute the previous ISO
- * week too when its doc is missing — it already takes `deps.now` and writes
- * idempotently by week), tracked separately.
+ * Safety and GDPR sweeps run first, followed by weekly reports, and
+ * `weeklyActivityDigest` runs last: the digest pages active users without an
+ * internal wall-clock cap, so placing it last ensures a timeout or crash in
+ * the digest can never prevent `purgePassedPartyNeeds`,
+ * `reconcileBlockMirrors`, `quarantineSweep`, `releaseGrownUpMinors`, or the
+ * weekly metric snapshots from running. `runTaskChain` still throws an
+ * aggregate error at the end if any task (including the digest) fails, so
+ * alerting still fires.
  */
 export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   // BUT-2546: first, so that a slow task before it cannot put it off a week.
@@ -159,14 +156,8 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
     run: () => runPurgePassedPartyNeeds(),
     timeoutMs: TASK_TIMEOUT_MS,
   },
-  { name: "weeklyActivityDigest", run: () => runWeeklyActivityDigest(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "northStarWeekly", run: () => runNorthStarWeekly(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "importTierWeekly", run: () => runImportTierWeekly(), timeoutMs: TASK_TIMEOUT_MS },
-  // BUT-1917. The block mirror is a safety control whose failure is SILENT: a
-  // missing entry lets a blocked person keep acting and nothing on any screen
-  // says so, so `retry: true` on the trigger is not the whole story. A task
-  // rather than its own scheduled task per this file's standing rule — it
-  // needs neither its own frequency nor failure isolation.
+  // BUT-1917 / BUT-2800: safety and GDPR sweeps run ahead of the unbounded
+  // activity digest so a digest timeout can never starve them.
   {
     name: "reconcileBlockMirrors",
     run: () => runReconcileBlockMirrors(),
@@ -179,6 +170,11 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
     run: () => runReleaseGrownUpMinors(),
     timeoutMs: TASK_TIMEOUT_MS,
   },
+  { name: "northStarWeekly", run: () => runNorthStarWeekly(), timeoutMs: TASK_TIMEOUT_MS },
+  { name: "importTierWeekly", run: () => runImportTierWeekly(), timeoutMs: TASK_TIMEOUT_MS },
+  // Last: pages through active users without an internal wall-clock cap, so a
+  // timeout here cannot abort any task above.
+  { name: "weeklyActivityDigest", run: () => runWeeklyActivityDigest(), timeoutMs: TASK_TIMEOUT_MS },
 ];
 
 /** The body of `dailyAnalyticsTask`. */

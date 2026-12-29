@@ -20,6 +20,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -46,7 +47,7 @@ export const RECURRING_DAY_RULES_FIELD = "recurringDayRules";
 
 export const setGroupRecurringDayRules =
   onCall<SetGroupRecurringDayRulesRequest>(
-    { enforceAppCheck: true },
+    { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
     async (request): Promise<SetGroupRecurringDayRulesResponse> =>
       setGroupRecurringDayRulesWithDeps(
         getFirestore(),

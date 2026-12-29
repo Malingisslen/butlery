@@ -30,6 +30,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
@@ -77,7 +78,7 @@ const GROUP_FIELDS = [
 ] as const;
 
 export const handOverGroup = onCall<HandOverGroupRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<HandOverGroupResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

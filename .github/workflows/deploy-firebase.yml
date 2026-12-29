@@ -628,7 +628,7 @@ jobs:
           fi
 
           echo "" >&2
-          echo "::error::Post-deploy smoke gate FAILED — one or more expected functions are missing after a settle + retry. The deploy may have partially failed on the backend even though the firebase CLI exited 0. NOTE: auto-rollback does NOT run from here — its \`if:\` has no status-check function, so GitHub ANDs an implicit success() that is already false. Check the Cloud Run revisions by hand." >&2
+          echo "::error::Post-deploy smoke gate FAILED — one or more expected functions are missing after a settle + retry. The deploy may have partially failed on the backend even though the firebase CLI exited 0. On production, auto-rollback will run next; on staging, check the Cloud Run revisions by hand." >&2
           exit 1
 
       # The CLI returns when an index build has started. Functions and rules that
@@ -668,7 +668,7 @@ jobs:
       # Production only: a failed staging deploy is left as it failed, for
       # someone to read, and nothing is re-released into it automatically.
       - name: Auto-rollback on deploy failure
-        if: env.DEPLOY_ENV == 'production' && env.BRING_UP != 'true' && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        if: failure() && env.DEPLOY_ENV == 'production' && env.BRING_UP != 'true' && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ env.GOOGLE_APPLICATION_CREDENTIALS }}
         run: |

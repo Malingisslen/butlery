@@ -22,6 +22,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 import { ADMIN_REMOVAL_AUDIT_OPERATION } from "../groups/remove-chat-group-member";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
@@ -105,6 +106,7 @@ export const exportAuditLogs = onCall<ExportAuditLogsRequest>(
       throw new HttpsError("unauthenticated", "Sign-in required.");
     }
     const uid = request.auth.uid;
+    await enforceRateLimit(uid, "exportAuditLogs");
     return runExportAuditLogs(uid, request.data ?? {});
   }
 );

@@ -29,6 +29,8 @@ import {
   PhotoBucket,
   PhotoDeleteResult,
 } from "./storage-path-guard";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 // The app writes at most `CookSnap.maxPhotos` (5) album photos plus
 // `photoUrl` and `thumbnailUrl`; the rules do not bound `photoUrls`.
@@ -184,8 +186,12 @@ export async function onCookSnapDeletedEvent(
 }
 
 export const onRecipeCommentDeleted = onDocumentDeleted(
-  "recipe_comments/{commentId}",
+  { document: "recipe_comments/{commentId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRecipeCommentDeleted", event.time);
+      return;
+    }
     await handleCommentDeleted(
       getStorage().bucket(),
       event.params.commentId,
@@ -195,8 +201,12 @@ export const onRecipeCommentDeleted = onDocumentDeleted(
 );
 
 export const onCookSnapDeleted = onDocumentDeleted(
-  "cook_snaps/{snapId}",
+  { document: "cook_snaps/{snapId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onCookSnapDeleted", event.time);
+      return;
+    }
     await onCookSnapDeletedEvent(
       getStorage().bucket(),
       getFirestore(),

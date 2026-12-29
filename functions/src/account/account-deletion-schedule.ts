@@ -32,6 +32,7 @@ import {
   writeDeletionAuditLog,
 } from "./request-account-deletion";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 
 export const DELETION_GRACE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -400,6 +401,7 @@ export const scheduleAccountDeletion = onCall<{ reason?: string }>(
       );
     }
     requireRecentLogin(request.auth);
+    await enforceRateLimit(request.auth.uid, "scheduleAccountDeletion");
     const raw = request.data?.reason;
     const reason =
       typeof raw === "string" && raw.trim().length > 0
@@ -423,6 +425,7 @@ export const cancelAccountDeletion = onCall(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");
     }
+    await enforceRateLimit(request.auth.uid, "cancelAccountDeletion");
     return cancelAccountDeletionWithDeps(
       { db: getFirestore(), auth: getAuth() },
       request.auth.uid,

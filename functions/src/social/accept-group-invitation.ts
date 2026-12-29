@@ -22,6 +22,8 @@ import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 
 const db = getFirestore();
 
@@ -44,6 +46,7 @@ export interface AcceptGroupInvitationResponse {
 
 export const acceptGroupInvitation = onCall<AcceptGroupInvitationRequest>(
   {
+    cors: WEB_CALLABLE_ORIGINS,
     enforceAppCheck: true,
   },
   async (request): Promise<AcceptGroupInvitationResponse> => {
@@ -55,6 +58,7 @@ export const acceptGroupInvitation = onCall<AcceptGroupInvitationRequest>(
     if (!isValidDocId(invitationId)) {
       throw new HttpsError("invalid-argument", "invitationId is required.");
     }
+    await enforceRateLimit(request.auth.uid, "acceptGroupInvitation");
     return acceptGroupInvitationWithDeps(db, request.auth.uid, invitationId);
   },
 );

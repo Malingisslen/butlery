@@ -67,6 +67,7 @@ import {
   HttpsError,
   CallableRequest,
 } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentReference, FieldPath, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Auth, getAuth } from "firebase-admin/auth";
@@ -377,7 +378,7 @@ export async function runCanonicalRatingsBackfill(
  * the merge can be previewed while the flag is still off.
  */
 export const backfillCanonicalRatings = onCall(
-  { region: REGION },
+  { cors: WEB_CALLABLE_ORIGINS, region: REGION },
   async (
     request: CallableRequest<BackfillRequest>
   ): Promise<BackfillResponse> => {

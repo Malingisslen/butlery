@@ -17,6 +17,8 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { Collections } from "../shared/collections";
 import { ACCOUNT_MATURITY_MS } from "../shared/caller-eligibility";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { deleteRemovedPhotos, RemovedPhotosDeps } from "../cleanup/removed-photos";
 import { erasureUnderway } from "../social/hold-shares-on-block";
 import { markHouseholdIndexDirty, MarkResult } from "../family/household-recipe-index-store";
@@ -583,6 +585,10 @@ export const syncPublicRecipe = onDocumentWritten(
     timeoutSeconds: 300,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("syncPublicRecipe", event.time);
+      return;
+    }
     const before = event.data?.before?.exists ? (event.data.before.data() as Data) : null;
     const after = event.data?.after?.exists ? (event.data.after.data() as Data) : null;
     const { uid, recipeId } = event.params;

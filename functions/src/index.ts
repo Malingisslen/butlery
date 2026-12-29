@@ -33,6 +33,8 @@ import {
 import type { DocumentData } from "firebase-admin/firestore";
 import { isValidDocId } from "./shared/valid-doc-id";
 import { changesFamilyCard, refreshFamilyCard } from "./family/family-card-sync";
+import { logCascadeAbandoned } from "./shared/cascade-abandoned";
+import { isCascadeEventExpired } from "./shared/with-timeout";
 
 // `maxInstances` here is not performance tuning — it is what makes the project
 // deployable at all. Leaving the ceiling unset does not mean "no reservation":
@@ -425,6 +427,8 @@ export {
 } from "./social/duplicate-content-guard";
 
 
+const RECIPE_RATING = { document: "recipe_ratings/{ratingId}", retry: true } as const;
+
 /**
  * Trigger: When a new rating is created
  *
@@ -432,8 +436,12 @@ export {
  * Event: onCreate
  */
 export const onRatingCreated = onDocumentCreated(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingCreated", event.time);
+      return;
+    }
     const data = event.data?.data();
     if (!data) return;
     const recipeId = data.recipeId as string;
@@ -460,8 +468,12 @@ export const onRatingCreated = onDocumentCreated(
  * Event: onUpdate
  */
 export const onRatingUpdated = onDocumentUpdated(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingUpdated", event.time);
+      return;
+    }
     const before = event.data!.before.data();
     const after = event.data!.after.data();
     const recipeId = after.recipeId as string;
@@ -496,8 +508,12 @@ export const onRatingUpdated = onDocumentUpdated(
  * Event: onDelete
  */
 export const onRatingDeleted = onDocumentDeleted(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingDeleted", event.time);
+      return;
+    }
     const data = event.data?.data();
     if (!data) return;
     const recipeId = data.recipeId as string;
@@ -548,11 +564,19 @@ async function onFamilyRating(
 const FAMILY_RATING = { document: "family_ratings/{id}", retry: true } as const;
 
 export const onFamilyRatingCreated = onDocumentCreated(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingCreated", event.time);
+    return;
+  }
   const data = event.data?.data();
   return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
 });
 
 export const onFamilyRatingUpdated = onDocumentUpdated(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingUpdated", event.time);
+    return;
+  }
   const before = event.data!.before.data();
   const after = event.data!.after.data();
   // Recompute when the star value changed OR the memberType flips in EITHER
@@ -567,6 +591,10 @@ export const onFamilyRatingUpdated = onDocumentUpdated(FAMILY_RATING, (event) =>
 });
 
 export const onFamilyRatingDeleted = onDocumentDeleted(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingDeleted", event.time);
+    return;
+  }
   const data = event.data?.data();
   return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
 });
@@ -594,6 +622,10 @@ export const onRecipeRatingWrittenForPool = onDocumentWritten(
   // (upsert at doc-ID=poolKey; delete keyed on recipeId) so a re-run is safe.
   { document: POOL_MIRROR_TRIGGER_PATH, retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRecipeRatingWrittenForPool", event.time);
+      return;
+    }
     const beforeSnap = event.data?.before;
     const afterSnap = event.data?.after;
     const before = beforeSnap?.exists ? (beforeSnap.data() as RatingDoc) : null;
@@ -642,6 +674,10 @@ export const onPooledRatingEventWritten = onDocumentWritten(
   // at doc-ID=poolKey), so a re-run on transient failure is safe.
   { document: POOL_EVENT_TRIGGER_PATH, retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onPooledRatingEventWritten", event.time);
+      return;
+    }
     const poolKey = event.params.poolKey as string;
     if (!poolKey) return;
     // Only schedule a debounced recompute here (decision 5). The scheduler below

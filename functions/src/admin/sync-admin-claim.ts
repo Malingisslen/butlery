@@ -14,40 +14,82 @@ import {
   onDocumentDeleted,
 } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
-import { getAuth } from "firebase-admin/auth";
+import { Auth, getAuth } from "firebase-admin/auth";
 import { hashUid } from "../shared/hash-uid";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
-async function setAdminClaim(uid: string, isAdmin: boolean): Promise<void> {
+export type AdminClaimAuth = Pick<Auth, "getUser" | "setCustomUserClaims">;
+
+/**
+ * Idempotently sync the `admin` custom claim for [uid].
+ *
+ * A missing Auth account (`auth/user-not-found`) is a permanent condition (e.g.
+ * a stray `admins/{uid}` doc) so it is logged and ignored rather than retried.
+ * Any other error is re-thrown so `retry: true` retries transient Auth failures.
+ */
+export async function syncAdminClaimWithAuth(
+  auth: AdminClaimAuth,
+  uid: string,
+  isAdmin: boolean,
+): Promise<boolean> {
   try {
-    const user = await getAuth().getUser(uid);
-    const claims = { ...(user.customClaims ?? {}) };
+    const user = await auth.getUser(uid);
+    const existingClaims = user.customClaims ?? {};
+    const alreadyMatches = isAdmin
+      ? existingClaims.admin === true
+      : !("admin" in existingClaims);
+    if (alreadyMatches) {
+      return false;
+    }
+
+    const claims = { ...existingClaims };
     if (isAdmin) {
       claims.admin = true;
     } else {
       delete claims.admin;
     }
-    await getAuth().setCustomUserClaims(uid, claims);
+    await auth.setCustomUserClaims(uid, claims);
     logger.info(
       `Admin claim ${isAdmin ? "granted" : "revoked"} for ${hashUid(uid)}`
     );
+    return true;
   } catch (err) {
-    // A missing auth user (e.g. a stray admins doc) shouldn't crash the trigger.
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "auth/user-not-found") {
+      // A stray admins doc for a nonexistent Auth user is permanent — retrying
+      // would loop until expiry without ever succeeding.
+      logger.warn(
+        `Skipping admin claim sync for missing auth user ${hashUid(uid)}`
+      );
+      return false;
+    }
     logger.error(
-      `Failed to sync admin claim for ${hashUid(uid)}: ${String(err)}`
+      `Failed to sync admin claim for ${hashUid(uid)}`,
+      { errCode: code ?? null, errName: err instanceof Error ? err.name : typeof err }
     );
+    throw err;
   }
 }
 
 export const onAdminGranted = onDocumentCreated(
-  "admins/{uid}",
+  { document: "admins/{uid}", retry: true },
   async (event) => {
-    await setAdminClaim(event.params.uid, true);
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onAdminGranted", event.time);
+      return;
+    }
+    await syncAdminClaimWithAuth(getAuth(), event.params.uid, true);
   }
 );
 
 export const onAdminRevoked = onDocumentDeleted(
-  "admins/{uid}",
+  { document: "admins/{uid}", retry: true },
   async (event) => {
-    await setAdminClaim(event.params.uid, false);
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onAdminRevoked", event.time);
+      return;
+    }
+    await syncAdminClaimWithAuth(getAuth(), event.params.uid, false);
   }
 );

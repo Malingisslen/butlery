@@ -23,6 +23,8 @@ import {
   stripReporterFactsIfFrozen,
 } from "./report-evidence";
 import { isClosedReportStatus, REPORTS } from "./report-status";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 /**
  * Deletes the copy when [before] → [after] calls for it, and returns why.
@@ -72,6 +74,10 @@ export async function deleteClosedReportEvent(
 export const onReportEvidenceLifecycle = onDocumentWritten(
   { document: "reports/{reportId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onReportEvidenceLifecycle", event.time);
+      return;
+    }
     const reportId = event.params.reportId;
     const db = getFirestore();
     const before = event.data?.before.data();

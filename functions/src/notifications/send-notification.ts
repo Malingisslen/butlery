@@ -26,6 +26,8 @@ import {
   writeInboxRow,
 } from "./recipient-inbox";
 import { isAllowedUrl } from "../shared/url-safety";
+import { hashUid } from "../shared/hash-uid";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import {
   getActiveTokensForUser,
   deactivateStaleTokens,
@@ -93,7 +95,7 @@ interface NotificationResponse {
 export const sendNotification = onCall(
   // BUT-760: user-facing callable — App Check defense-in-depth. Inert until
   // App Check flipped to Enforce in console.
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request: CallableRequest<NotificationRequest>): Promise<NotificationResponse> => {
     // Validate authentication
     if (!request.auth) {
@@ -132,7 +134,7 @@ export const sendNotification = onCall(
     // Authorization: verify caller can send to target user
     if (callerUid !== targetUserId && !(await mayNotify(callerUid, targetUserId, spec.request))) {
       logger.warn(
-        `Unauthorized notification attempt: ${callerUid} -> ${targetUserId}`
+        `Unauthorized notification attempt: ${hashUid(callerUid)} -> ${hashUid(targetUserId)}`
       );
       throw new HttpsError(
         'permission-denied',
@@ -162,14 +164,17 @@ export const sendNotification = onCall(
         error.message.startsWith("buildNotificationPayload:")
       ) {
         logger.warn(
-          `Rejected notification to ${targetUserId}: ${error.message}`
+          `Rejected notification to ${hashUid(targetUserId)}: ${error.message}`
         );
         throw new HttpsError("invalid-argument", error.message);
       }
 
       logger.error(
-        `Failed to send notification to user ${targetUserId}:`,
-        error
+        `Failed to send notification to user ${hashUid(targetUserId)}:`,
+        {
+          errName: error instanceof Error ? error.name : typeof error,
+          errCode: (error as { code?: unknown } | null)?.code,
+        }
       );
 
       throw new HttpsError(
@@ -367,7 +372,7 @@ export async function dispatchNotification(
 
   if (!result.sent) {
     logger.info(
-      `Notification gated for user ${targetUserId}: ${result.reason}`
+      `Notification gated for user ${hashUid(targetUserId)}: ${result.reason}`
     );
     // Gating is not a failure.
     return { success: true, successCount: 0, failureCount: 0, ...row };
@@ -652,7 +657,7 @@ export function assertBatchValid(notifications: unknown[]): void {
 export const sendNotificationBatch = onCall(
   // BUT-760: user-facing callable — App Check defense-in-depth. Inert until
   // App Check flipped to Enforce in console.
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (
     request: CallableRequest<{ notifications: NotificationRequest[] }>
   ): Promise<{ results: NotificationResponse[] }> => {
@@ -701,7 +706,7 @@ export const sendNotificationBatch = onCall(
 
       if (unauthorizedTargets.length > 0) {
         logger.warn(
-          `Unauthorized batch notification: ${callerUid} -> ${unauthorizedTargets.join(", ")}`
+          `Unauthorized batch notification: ${hashUid(callerUid)} -> ${unauthorizedTargets.map(hashUid).join(", ")}`
         );
         throw new HttpsError(
           "permission-denied",

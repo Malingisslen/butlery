@@ -27,6 +27,8 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import {
   DocumentData,
   FieldValue,
@@ -154,6 +156,10 @@ export const onHouseholdGroupWritten = onDocumentWritten(
     retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onHouseholdGroupWritten", event.time);
+      return;
+    }
     const db = getFirestore();
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();

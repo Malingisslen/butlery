@@ -50,6 +50,7 @@ import {
   HttpsError,
   CallableRequest,
 } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldPath, Firestore, getFirestore } from "firebase-admin/firestore";
 import pLimit from "p-limit";
@@ -330,7 +331,7 @@ export async function runBackfill(
  * Admin-only callable that triggers the backfill.
  */
 export const backfillRecipeCommentsDenorm = onCall(
-  { region: REGION },
+  { cors: WEB_CALLABLE_ORIGINS, region: REGION },
   async (
     request: CallableRequest<BackfillRequest>
   ): Promise<BackfillResponse> => {

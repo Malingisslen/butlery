@@ -8,6 +8,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
@@ -82,7 +83,7 @@ export async function countUsageWithDeps(
 }
 
 export const countUsage = onCall(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<Record<string, never>> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

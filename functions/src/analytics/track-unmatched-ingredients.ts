@@ -21,6 +21,7 @@
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, CallableRequest } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentData, DocumentSnapshot, FieldValue, Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { stripDiacritics } from "../shared/swedish-normalize";
@@ -209,6 +210,7 @@ export async function pruneUnmatchedIngredients(
 
 /** Admin only. Lists names seen at least `UNMATCHED_SHOWN_MIN_COUNT` times. */
 export const getUnmatchedIngredientStats = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest) => {
     requireAdmin(request);
 

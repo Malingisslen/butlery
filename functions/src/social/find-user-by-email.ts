@@ -15,6 +15,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { Collections } from "../shared/collections";
@@ -48,7 +49,7 @@ const authLookup: UidByEmail = async (email) => {
 };
 
 export const findUserByEmail = onCall<FindUserByEmailRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<FindUserByEmailResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

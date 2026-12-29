@@ -22,6 +22,8 @@ import { deleteDroppedSuggestionPhotos } from "../cleanup/suggestion-photos";
 import { InboxRow, pairIsOverDailyCap, stageInboxRow } from "../notifications/recipient-inbox";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { erasureUnderway } from "../social/hold-shares-on-block";
 import {
   InvitationNoticeKind,
@@ -190,6 +192,10 @@ export const onRecipeSuggestionWritten = onDocumentWritten(
   // retry: a lost notice or photo cleanup would otherwise not be run again.
   { document: `${Collections.recipeSuggestions}/{suggestionId}`, retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRecipeSuggestionWritten", event.time);
+      return;
+    }
     const db = getFirestore();
     await handleSuggestionWritten(
       {
