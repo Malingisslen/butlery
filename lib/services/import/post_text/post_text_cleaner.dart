@@ -1,10 +1,13 @@
+import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_junk_words.dart';
 import 'package:butlery/services/import/post_text/post_lines.dart';
 import 'package:butlery/services/import/post_text/post_link_rows.dart';
+import 'package:butlery/services/import/post_text/reading_cover.dart';
 import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 import 'package:butlery/services/import/post_text/styled_letters.dart';
+import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// Takes the junk out of the text under a video or a post before the recipe
 /// rules read it.
@@ -87,7 +90,9 @@ abstract final class PostTextCleaner {
 
   /// The writer's talk between the title and the "Ingredienser" heading. Only
   /// in a text that also has a heading over its steps, since the talk could
-  /// otherwise be the steps, and only sentences without a number.
+  /// otherwise be the steps. A sentence with a number ("Gör 4 portioner för
+  /// under 100 kr") goes only when it is no row and names no allergen that the
+  /// list under the heading does not have: see [_isTalkWithNumber].
   static List<String> _withoutIntro(List<String> lines) {
     final list = lines.indexWhere(PostLines.isListHeading);
     if (list < 0) return lines;
@@ -97,12 +102,18 @@ abstract final class PostTextCleaner {
         .any((l) => RecipeSectionDetector.isInstructionHeader(l.toLowerCase()));
     if (!stepsBelow || stepsAbove) return lines;
     final title = lines.indexWhere((l) => l.trim().isNotEmpty);
+    final stepsAt = lines.indexWhere(PostLines.isStepsHeading, list + 1);
+    final listed = lines.sublist(
+      list + 1,
+      stepsAt < 0 ? lines.length : stepsAt,
+    );
     return [
       for (var i = 0; i < lines.length; i++)
         if (i > title &&
             i < list &&
-            !_digit.hasMatch(lines[i]) &&
-            PostFoodWords.wordsOf(lines[i]).length >= _wordsInASentence)
+            (_digit.hasMatch(lines[i])
+                ? _isTalkWithNumber(lines[i], listed)
+                : PostFoodWords.wordsOf(lines[i]).length >= _wordsInASentence))
           ''
         else
           lines[i],
@@ -110,6 +121,62 @@ abstract final class PostTextCleaner {
   }
 
   static const _wordsInASentence = 6;
+  static const _wordsInASentenceWithNumber = 4;
+
+  /// A line above the list that says a number in a sentence: "Det här ger 18
+  /// pannkakor", "Budgetvänlig bowl för 4 portioner under 100 kr". It is not
+  /// a row when it does not open on an amount, does not end on one ("Mjölk,
+  /// 2 dl", "Smör 50 g"; a number of portions is no amount of a food), has no
+  /// measured food mid-line ("Dust with 2 tbsp flour"), and every food it
+  /// names is already in [listed] (never masked by the title). The one
+  /// exception is a generic yield/dish word ("pannkakor", "pancakes") in a
+  /// sentence with no measured food.
+  static bool _isTalkWithNumber(String line, List<String> listed) {
+    if (PostFoodWords.wordsOf(line).length < _wordsInASentenceWithNumber ||
+        PostLines.opensWithAmount.hasMatch(line) ||
+        _linkOrAccount.hasMatch(line) ||
+        _endsOnAmount(line) ||
+        MeasuredFoods.of(line, unitsOnly: true).isNotEmpty) {
+      return false;
+    }
+    return ReadingCover.foodsMissing(
+      line,
+      listed,
+    ).every(_isYieldDishWord);
+  }
+
+  static bool _isYieldDishWord(String word) => _yieldDishWords.contains(word);
+
+  static const _yieldDishWords = {
+    'pannkaka', 'pannkakor', 'pancake', 'pancakes', //
+    'bulle', 'bullar', 'bun', 'buns',
+    'biff', 'biffar', 'kaka', 'kakor', 'cookie', 'cookies',
+    'muffin', 'muffins', 'bowl', 'bowls', 'portion', 'portioner',
+    'serving', 'servings',
+  };
+
+  static final _inParentheses = RegExp(r'\s*\([^)]*\)');
+
+  static final _amountLast = RegExp(
+    r'(?:,\s*(?:ca\.?\s*)?\p{N}[\p{N}.,/–-]*\s*\p{L}{0,8}|'
+    r'[\p{N}½¼¾⅓⅔⅛]\s*(\p{L}{1,12}))\.?\s*$',
+    unicode: true,
+  );
+
+  static const _yields = {
+    'port', 'portion', 'portioner', 'pers', 'personer', 'servings', //
+    'serving', 'people', 'persons',
+  };
+
+  static bool _endsOnAmount(String line) {
+    final m = _amountLast.firstMatch(
+      line.replaceAll(_inParentheses, '').trim(),
+    );
+    if (m == null) return false;
+    final unit = m.group(1)?.toLowerCase();
+    return unit == null ||
+        (UnitDefinitions.isKnownUnit(unit) && !_yields.contains(unit));
+  }
 
   static final _tipsHeading = RegExp(
     r'^[^\p{L}]*(?:(?:mina|våra|bästa|extra|några)\s+)*(?:tips|tricks)'
