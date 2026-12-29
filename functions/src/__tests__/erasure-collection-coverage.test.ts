@@ -35,13 +35,9 @@ const UNREVIEWED: Record<string, string> = {
   butlery_archive: "read-only catalog per the rules; not looked at for user ids",
   canonical_recipe_stats: "aggregate; not looked at for user ids",
   connectivity_test: "not looked at",
-  ingredient_substitutions: "not looked at",
   menu_lexicon: "not looked at",
   metrics: "aggregate; not looked at for user ids",
-  notification_metrics: "aggregate; not looked at for user ids",
   recipe_social_stats: "aggregate; not looked at for user ids",
-  safe_search_scans:
-    "content checksums (md5_crc32c_size) and Vision scores or a lease time; no user id or path (storage/safe-search.ts)",
   scheduled_task_claims:
     "a task name and a UTC day per document id, a server timestamp; no user id (scheduled/scheduled-task-subscribers.ts)",
   site_configs: "not looked at",

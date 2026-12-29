@@ -33,7 +33,9 @@ import 'package:butlery/repositories/firebase/household_meal_box_writes.dart';
 import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
+import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -334,6 +336,15 @@ const allowlists = <Allowlist>[
     anchor: 'function changesOk',
     writer:
         'lib/models/tagging/ingredient_column.dart IngredientColumn.csvName',
+  ),
+  // BUT-2799: user_notifications create allowlist.
+  Allowlist(
+    label: 'user_notifications create',
+    mustContain: 'senderId',
+    anchor: 'match /user_notifications/{notificationId}',
+    writer:
+        'lib/repositories/interfaces/notifications_repository.dart '
+        'UserNotification.toFirestore (and FirebaseNotificationsRepository.sendNotification)',
   ),
 ];
 
@@ -692,6 +703,17 @@ Map<String, Set<String>> writtenKeys() => {
   'ingredient_change_requests changes columns': {
     for (final c in IngredientColumn.values) c.csvName,
   },
+  'user_notifications create': UserNotification(
+    id: 'n1',
+    userId: 'u2',
+    senderId: 'u1',
+    type: NotificationType.immediate,
+    title: 'Ny kommentar',
+    body: 'Hej',
+    data: const {'recipeId': 'r1'},
+    isRead: false,
+    createdAt: DateTime.utc(2026),
+  ).toFirestore().keys.toSet(),
 };
 
 final _usualWeeksFixture = usualWeeksToFirestore(fullUsualWeeks(), epoch: 1);

@@ -196,10 +196,6 @@ const _knowinglyUncovered = <_Uncovered>[
     'notification_engagement — NotificationAnalyticsManager',
     'match /notification_engagement/{engagementId}',
   ),
-  _Uncovered(
-    'notification_batches — no app writer',
-    'match /notification_batches/{batchKey}',
-  ),
   // BUT-2059: not compared against a WRITER — nothing in `lib/` creates a
   // suggestion, so there is no `toFirestore` to read. Compared instead against
   // the Art. 15 export allowlist by `every client-writable
@@ -767,9 +763,13 @@ void main() {
     // adult withdraw the reminders, a diff restriction.
     // BUT-2764 added one on friend_categories: `friendUserIds` holds nobody but
     // the owner, a check of a list's values rather than a key allowlist.
+    // BUT-2799 removed notification_batches keys().hasOnly (writes closed),
+    // added user_notifications keys().hasOnly (guarded in allowlists), and
+    // split recipe_comments counter affectedKeys().hasOnly into two separate
+    // diff restrictions (likesCount and replyCount).
     expect(
       'hasOnly('.allMatches(rules).length,
-      102,
+      103,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
