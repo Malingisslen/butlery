@@ -406,6 +406,14 @@ const TARGETS: {
     writer: "functions/src/family/household-recipe-access.ts",
     stamp: /expireAt:\s*Timestamp\.fromMillis\(Math\.max\(lastUntil/,
   },
+  // BUT-2799 — Vision SafeSearch verdict cache and appeal overrides, 180 days.
+  {
+    group: "safe_search_scans",
+    field: "expireAt",
+    retention: "180d",
+    writer: "functions/src/storage/safe-search.ts",
+    stamp: /expireAt:\s*safeSearchExpireAt\(\)/,
+  },
 ];
 
 /**
@@ -454,6 +462,7 @@ const EXPECTED_TTL_GROUPS = [
   "reports",
   "rate_limits",
   "recipe_suggestions",
+  "safe_search_scans",
   "scheduled_notifications",
   "signup_allowlist",
   "system_ip_audit_caps",

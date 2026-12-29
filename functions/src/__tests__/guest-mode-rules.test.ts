@@ -448,15 +448,27 @@ guestPair("H4", "realtime_resources create", (uid, db) =>
   })
 );
 
-// H5: realtime_menus create.
-guestPair("H5", "realtime_menus create", (uid, db) =>
-  db.doc(`realtime_menus/${uid}-rm`).set({
-    ownerId: uid,
-    participants: {},
-    participantIds: [uid],
-    createdAt: new Date(),
-  })
-);
+// H5 (BUT-2799): realtime_menus writes are closed for both full accounts and guests.
+test("H5: realtime_menus create is denied for both full accounts and guests (retired)", async () => {
+  const fullUid = `gm-H5-full-${RUN}`;
+  const guestUid = `gm-H5-guest-${RUN}`;
+  await assertFails(
+    fullDb(fullUid).doc(`realtime_menus/${fullUid}-rm`).set({
+      ownerId: fullUid,
+      participants: {},
+      participantIds: [fullUid],
+      createdAt: new Date(),
+    })
+  );
+  await assertFails(
+    guestDb(guestUid).doc(`realtime_menus/${guestUid}-rm`).set({
+      ownerId: guestUid,
+      participants: {},
+      participantIds: [guestUid],
+      createdAt: new Date(),
+    })
+  );
+});
 
 // ====================================================================
 // RECIPE_COMMENTS, COOK_SNAPS, ACTIVITY_EVENTS
@@ -564,15 +576,40 @@ guestPair("L1", "unified_shared_shopping_lists create", (uid, db) =>
   })
 );
 
-// L2: user_shared_shopping_lists received_lists create.
-guestPair("L2", "user_shared_shopping_lists received_lists create", (uid, db) =>
-  createStamped(
-    db,
-    uid,
-    "received_list",
-    `user_shared_shopping_lists/${uid}-to/received_lists/${uid}-list`,
-    { sharedByUserId: uid, listId: `${uid}-list`, sharedAt: new Date() }
-  )
+// L2 (BUT-2799): user_shared_shopping_lists is retired — denied for both full accounts and guests.
+test("L2: user_shared_shopping_lists received_lists create is denied for both full accounts and guests (retired)", async () => {
+  const fullUid = `gm-L2-full-${RUN}`;
+  const guestUid = `gm-L2-guest-${RUN}`;
+  await assertFails(
+    createStamped(
+      fullDb(fullUid),
+      fullUid,
+      "received_list",
+      `user_shared_shopping_lists/${fullUid}-to/received_lists/${fullUid}-list`,
+      { sharedByUserId: fullUid, listId: `${fullUid}-list`, sharedAt: new Date() }
+    )
+  );
+  await assertFails(
+    createStamped(
+      guestDb(guestUid),
+      guestUid,
+      "received_list",
+      `user_shared_shopping_lists/${guestUid}-to/received_lists/${guestUid}-list`,
+      { sharedByUserId: guestUid, listId: `${guestUid}-list`, sharedAt: new Date() }
+    )
+  );
+});
+
+// L4 (BUT-2799): user_notifications create requires a non-guest account.
+guestPair("L4", "user_notifications create", (uid, db) =>
+  db.doc(`user_notifications/${uid}-n`).set({
+    userId: uid,
+    senderId: uid,
+    type: "system",
+    title: "Hej",
+    body: "Test",
+    createdAt: serverTimestamp(),
+  })
 );
 
 // L3: user_shared_menus received_menus create.
