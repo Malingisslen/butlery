@@ -405,10 +405,35 @@ const cases: UnitCase[] = [
         assert.strictEqual(store.has(docPath), false, `deleter missed ${docPath}`);
         assert.strictEqual(store.has("social_requests/stranger"), true);
 
+        const audits = store
+          .idsIn("audit_logs")
+          .map((id) => store.get(`audit_logs/${id}`))
+          .filter((r) => r?.operation === "cascade_delete");
+        assert.strictEqual(audits.length, 1, `expected 1 audit row for ${docPath}`);
+        assert.strictEqual(
+          (audits[0]?.metadata as { targetUid?: unknown })?.targetUid,
+          OTHER,
+          `expected audit targetUid=OTHER for ${docPath}`,
+        );
+
         const after = emptyResult();
         await probeResidualData(asDb(store), UID, after);
         assert.strictEqual(sawResidual(after), false, `probe still dirty after deleting ${docPath}`);
       }
+
+      // Malformed request without counterparty string sets targetUid=null in audit row.
+      const malformed = new FakeFirestore();
+      malformed.set("social_requests/no-counterparty", { fromUserId: UID, toUserId: 123 });
+      assert.strictEqual(await deleteSocialRequests(asDb(malformed), UID), true);
+      const malformedAudit = malformed
+        .idsIn("audit_logs")
+        .map((id) => malformed.get(`audit_logs/${id}`))
+        .find((r) => r?.operation === "cascade_delete");
+      assert.strictEqual(
+        (malformedAudit?.metadata as { targetUid?: unknown })?.targetUid,
+        null,
+        "non-string counterparty must audit as targetUid=null",
+      );
     },
   },
   {
@@ -448,6 +473,35 @@ const cases: UnitCase[] = [
       // Direct probe functions verify clean vs dirty and fail-closed on read errors.
       assert.strictEqual(await probeRecipeCookEvents(asDb(rootOnly), UID), 0);
       assert.strictEqual(await probeUidKeyedAccountDocs(asDb(rootOnly), UID), 0);
+
+      // Empty subcollection (count === 0) must return 0 and emit no residual warning.
+      const emptySubDb = {
+        collection: () => ({
+          doc: () => ({
+            listCollections: async () => [
+              { id: "events", count: () => ({ get: async () => ({ data: () => ({ count: 0 }) }) }) },
+            ],
+            get: async () => ({ exists: false }),
+          }),
+        }),
+      };
+      const warnLines: string[] = [];
+      const origErrWrite = process.stderr.write;
+      process.stderr.write = ((chunk: unknown) => {
+        warnLines.push(String(chunk));
+        return true;
+      }) as typeof process.stderr.write;
+      try {
+        assert.strictEqual(await probeRecipeCookEvents(emptySubDb as never, UID), 0);
+      } finally {
+        process.stderr.write = origErrWrite;
+      }
+      assert.strictEqual(
+        warnLines.some((l) => l.includes("residual in recipe_cook_events")),
+        false,
+        `empty subcollection must not warn: ${warnLines.join("")}`,
+      );
+
       const failingDb = {
         collection: () => ({
           doc: () => ({
@@ -485,10 +539,34 @@ const cases: UnitCase[] = [
         assert.strictEqual(store.has(docPath), false);
         assert.strictEqual(store.has("scheduled_notifications/other"), true);
 
+        const audit = store
+          .idsIn("audit_logs")
+          .map((id) => store.get(`audit_logs/${id}`))
+          .find((r) => r?.operation === "cascade_delete");
+        assert.strictEqual(
+          (audit?.metadata as { targetUid?: unknown })?.targetUid,
+          docPath.endsWith("/sent") ? OTHER : null,
+          `unexpected targetUid for ${docPath}`,
+        );
+
         const after = emptyResult();
         await probeResidualData(asDb(store), UID, after);
         assert.strictEqual(sawResidual(after), false);
       }
+
+      // Malformed sent notification without string userId audits as targetUid=null.
+      const badSent = new FakeFirestore();
+      badSent.set("scheduled_notifications/bad", { userId: 42, senderId: UID });
+      assert.strictEqual(await deleteScheduledNotifications(asDb(badSent), UID), true);
+      const badAudit = badSent
+        .idsIn("audit_logs")
+        .map((id) => badSent.get(`audit_logs/${id}`))
+        .find((r) => r?.operation === "cascade_delete");
+      assert.strictEqual(
+        (badAudit?.metadata as { targetUid?: unknown })?.targetUid,
+        null,
+        "non-string recipient must audit as targetUid=null",
+      );
     },
   },
   {
