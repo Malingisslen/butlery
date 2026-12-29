@@ -166,6 +166,24 @@ void main() {
     expect(shown, isNotEmpty);
   });
 
+  test('the shipped catalog reaches someone updating from 0.10.0', () async {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final current = RegExp(
+      r'^version: (\S+)',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1)!;
+    final service = await _service(
+      current: current,
+      stored: '0.10.0',
+      catalog: whatsNewReleases,
+    );
+
+    final shown = await service.releasesToShow();
+
+    expect(shown.map((r) => r.version), ['0.11.0']);
+    expect(shown.single.items, hasLength(5));
+  });
+
   test('a version name with a suffix is read as its numbers', () async {
     final service = await _service(
       current: '1.4.0-staging',

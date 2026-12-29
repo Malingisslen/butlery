@@ -17950,6 +17950,41 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sök i appen och hämta receptet till din kokbok.';
 
   @override
+  String get whatsNewPartyDinnerTitle => 'Planera en bjudning';
+
+  @override
+  String get whatsNewPartyDinnerBody =>
+      'Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.';
+
+  @override
+  String get whatsNewPortionSwapTitle => 'Byt för en person';
+
+  @override
+  String get whatsNewPortionSwapBody =>
+      'Byt en vara för bara en person när någon äter annat.';
+
+  @override
+  String get whatsNewBuyLaterTitle => 'Köp senare i veckan';
+
+  @override
+  String get whatsNewBuyLaterBody =>
+      'Inköpslistan visar vad som är bäst att köpa senare i veckan.';
+
+  @override
+  String get whatsNewSaferAllergensTitle => 'Säkrare allergimärkning';
+
+  @override
+  String get whatsNewSaferAllergensBody =>
+      'Säkrare allergimärkning när du importerar recept.';
+
+  @override
+  String get whatsNewChatRecipeShareTitle => 'Dela recept i chatten';
+
+  @override
+  String get whatsNewChatRecipeShareBody =>
+      'Nu går det att dela recept från chatten.';
+
+  @override
   String get whatsNewTitle => 'Det här är nytt';
 
   @override

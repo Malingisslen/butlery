@@ -18092,6 +18092,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'Search in the app and get the recipe into your cookbook.';
 
   @override
+  String get whatsNewPartyDinnerTitle => 'Plan a dinner party';
+
+  @override
+  String get whatsNewPartyDinnerBody =>
+      'Plan a dinner party with several dishes and account for your guests\' allergies.';
+
+  @override
+  String get whatsNewPortionSwapTitle => 'Swap for one person';
+
+  @override
+  String get whatsNewPortionSwapBody =>
+      'Swap an ingredient for just one person when someone eats differently.';
+
+  @override
+  String get whatsNewBuyLaterTitle => 'Buy later in the week';
+
+  @override
+  String get whatsNewBuyLaterBody =>
+      'The shopping list shows what is best to buy later in the week.';
+
+  @override
+  String get whatsNewSaferAllergensTitle => 'Safer allergy labelling';
+
+  @override
+  String get whatsNewSaferAllergensBody =>
+      'Safer allergy labelling when you import recipes.';
+
+  @override
+  String get whatsNewChatRecipeShareTitle => 'Share recipes in chat';
+
+  @override
+  String get whatsNewChatRecipeShareBody =>
+      'You can now share recipes from the chat.';
+
+  @override
   String get whatsNewTitle => 'What\'s new';
 
   @override
