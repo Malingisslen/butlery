@@ -6,6 +6,9 @@ import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/plain_wish.dart';
+import 'package:butlery/services/search/wish_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
@@ -312,6 +315,35 @@ void main() {
       expect(r.globalAllergenAvoid, contains('fisk'));
       expect(
         r.dayPins.where((p) => p.constraint.requiredTags.contains('lax')),
+        isEmpty,
+      );
+    });
+
+    test('no foodSearchTerms entry is a risk food or named allergen', () {
+      final nouns = DeniedFood.allergenNouns(lex);
+      final bad = <String>[
+        for (final key in foodSearchTerms.keys)
+          if (PlainWish.isRiskFood(WishText.fold(key), nouns) ||
+              DeniedFood.allergenNamed(WishText.fold(key), nouns) != null)
+            key,
+      ];
+      expect(bad, isEmpty);
+      expect(
+        MenuConstraintParser.parse('paella utgår', lex).trace.allergyDoubts,
+        isNotEmpty,
+      );
+      expect(
+        MenuConstraintParser.parse(
+          'pesto, nötallergi',
+          lex,
+        ).trace.allergyDoubts,
+        isNotEmpty,
+      );
+      expect(
+        MenuConstraintParser.parse(
+          'köttbullar och vegetariskt',
+          lex,
+        ).globalDietaryRequire,
         isEmpty,
       );
     });

@@ -77,8 +77,15 @@ class WeekWide {
 typedef _WeekLook = ({Set<String> diets, int? maxTimeMinutes, int? dishes});
 
 const _meatWords = {
-  'kött', 'köttet', 'köttfärs', 'köttfärssås', 'köttbullar', 'kyckling', //
-  'biff', 'biffar', 'hamburgare', 'korv', 'falukorv', 'prinskorv', 'fläsk',
+  'kött', 'köttet', 'köttfärs', 'köttfärssås', 'köttbullar', 'köttbull', //
+  'kyckling',
+  'biff',
+  'biffar',
+  'hamburgare',
+  'korv',
+  'falukorv',
+  'prinskorv',
+  'fläsk',
   'fläskkött', 'fläskfilé', 'bacon', 'skinka', 'kotletter', 'lamm', 'nötkött',
   'entrecote', 'bolognese', 'stroganoff', 'gulasch', 'schnitzel', 'pulled',
   'kebab',

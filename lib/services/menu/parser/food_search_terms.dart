@@ -39,14 +39,12 @@ const Map<String, String> foodSearchTerms = {
   'kebab': 'kebab',
   'falafel': 'falafel',
   'hummus': 'hummus',
-  'pesto': 'pesto',
   'ramen': 'ramen',
   'gnocchi': 'gnocchi',
   'carbonara': 'carbonara',
   'bolognese': 'bolognese',
   'stroganoff': 'stroganoff',
   'gulasch': 'gulasch',
-  'paella': 'paella',
   'fajitas': 'fajitas',
   'quesadilla': 'quesadilla',
   'nachos': 'nachos',
@@ -69,7 +67,6 @@ const Map<String, String> foodSearchTerms = {
   'köttbullar': 'köttbull',
   'kottbullar': 'köttbull',
   'köttbulle': 'köttbull',
-  'fetaost': 'fetaost',
   'sparris': 'sparris',
   'zucchini': 'zucchini',
   'squash': 'squash',
@@ -120,13 +117,6 @@ final Set<String> _knownSafeVegetables = {
 /// only. Returns the canonical search term or null.
 String? lookupFoodSearchTerm(String token) {
   final lower = token.toLowerCase();
-  final exact = foodSearchTerms[lower];
-  if (exact != null) return exact;
-  final stripped = stripDiacritics(lower);
-  if (stripped != lower) {
-    final s = foodSearchTerms[stripped];
-    if (s != null) return s;
-  }
   if (lower.length < 4 ||
       wishStopWords.contains(lower) ||
       looksLikeAllergyWord(lower)) {
@@ -136,6 +126,13 @@ String? lookupFoodSearchTerm(String token) {
   if (PlainWish.isRiskFood(folded, _foldedAllergenNouns)) return null;
   if (DeniedFood.allergenNamed(folded, _foldedAllergenNouns) != null) {
     return null;
+  }
+  final exact = foodSearchTerms[lower];
+  if (exact != null) return exact;
+  final stripped = stripDiacritics(lower);
+  if (stripped != lower) {
+    final s = foodSearchTerms[stripped];
+    if (s != null) return s;
   }
   if (_knownSafeVegetables.contains(folded)) return lower;
   return null;
