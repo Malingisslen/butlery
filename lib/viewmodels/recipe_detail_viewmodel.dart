@@ -670,7 +670,7 @@ class RecipeDetailViewModel extends BaseViewModel {
       notifyListeners();
       return false;
     }
-    final refreshed = _recipeService.getRecipeById(_recipe.id);
+    final refreshed = _recipeNow();
     if (refreshed != null &&
         refreshed.core.mealType == _recipe.core.mealType &&
         refreshed.tagOverrides == _recipe.tagOverrides &&
