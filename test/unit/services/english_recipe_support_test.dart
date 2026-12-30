@@ -510,6 +510,18 @@ void main() {
       );
       expect(
         Phase1MethodCalculator.calculateCookingMethodTags([
+          'Stek löken i olja tills den mjuknar.',
+        ]),
+        contains('stekt'),
+      );
+      expect(
+        Phase1MethodCalculator.calculateCookingMethodTags([
+          'Bryn köttet runt om i smör.',
+        ]),
+        contains('stekt'),
+      );
+      expect(
+        Phase1MethodCalculator.calculateCookingMethodTags([
           'Deep-fry potatoes until crisp.',
         ]),
         allOf(contains('friterad'), isNot(contains('stekt'))),
@@ -547,6 +559,14 @@ void main() {
         Phase1MethodCalculator.calculateDishTypeTags(
           'Fluffy Buttermilk Pancakes',
         ),
+        allOf(contains('pannkaka'), isNot(contains('kaka'))),
+      );
+      expect(
+        Phase1MethodCalculator.calculateDishTypeTags('Amerikansk pannkaka'),
+        allOf(contains('pannkaka'), isNot(contains('kaka'))),
+      );
+      expect(
+        Phase1MethodCalculator.calculateDishTypeTags('Pancake Cake'),
         allOf(contains('pannkaka'), isNot(contains('kaka'))),
       );
       expect(
