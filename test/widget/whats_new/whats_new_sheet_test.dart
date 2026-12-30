@@ -145,8 +145,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('Toppen closes the sheet without navigating', (tester) async {
+  testWidgets('Klar closes the sheet without navigating', (tester) async {
     await _open(tester, _releases);
+    expect(sv.whatsNewDone, 'Klar');
 
     await tester.tap(find.text(sv.whatsNewDone));
     await tester.pumpAndSettle();

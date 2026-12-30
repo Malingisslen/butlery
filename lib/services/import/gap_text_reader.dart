@@ -19,8 +19,8 @@ const int _maxPortions = 100;
 bool isPlaceholderTitle(String title) {
   final t = title.trim();
   return t.isEmpty ||
-      t == 'Imported Recipe' ||
-      t == 'Importerat recept' ||
+      t.toLowerCase() == 'imported recipe' ||
+      t.toLowerCase() == 'importerat recept' ||
       t == AppLocale.current.llmUnknownRecipe;
 }
 

@@ -941,7 +941,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final recipe = Recipe(
       core: RecipeCore(
         id: recipeId,
-        title: parsed.title.value ?? 'Imported Recipe',
+        title: parsed.title.value.orEmpty().trim().isEmpty
+            ? AppLocale.current.importedRecipeLabel
+            : parsed.title.value!,
         description: parsed.description.orEmpty(),
         ingredients: ingredients,
         // BUT-1216: persist the parser's structured form (amount/unit/name)

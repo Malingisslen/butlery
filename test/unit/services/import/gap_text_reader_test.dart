@@ -24,6 +24,19 @@ void main() {
       );
     });
 
+    test('a translated fallback still leaves a gap for the person to fill', () {
+      for (final title in [
+        'Imported recipe',
+        'Importerat recept',
+        'Imported Recipe',
+      ]) {
+        expect(
+          importGapsOf(RecipeFactory.build(title: title)),
+          contains(ImportGap.title),
+        );
+      }
+    });
+
     test('a reader placeholder title and blank rows are gaps', () {
       final gaps = importGapsOf(
         RecipeFactory.build(

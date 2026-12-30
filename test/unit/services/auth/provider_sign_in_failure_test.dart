@@ -126,19 +126,14 @@ void main() {
   }
 
   group('a code the app has no text for', () {
-    test('is shown with the code instead of "Autentiseringsfel"', () async {
+    test('keeps the code out of the sign-in message', () async {
       signInThrows(FirebaseAuthException(code: 'web-internal-error'));
 
       final outcome = await auth.signInWithProvider(SignInProvider.google);
 
       expect(outcome, ProviderSignInOutcome.failed);
-      expect(
-        auth.errorMessage,
-        AppLocale.current.authProviderFailedWithCode(
-          'Google',
-          'web-internal-error',
-        ),
-      );
+      expect(auth.errorMessage, AppLocale.current.authProviderFailed('Google'));
+      expect(auth.errorMessage, isNot(contains('web-internal-error')));
       expect(auth.errorMessage, isNot(AppLocale.current.errorAuthentication));
     });
 

@@ -19,6 +19,8 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/data/recipes/recipe_seeds.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/import/gap_text_reader.dart'
+    show isPlaceholderTitle;
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
@@ -220,7 +222,9 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                   const SizedBox(width: AppDimensions.space8),
                   Expanded(
                     child: Text(
-                      viewModel.importedRecipe!.title,
+                      isPlaceholderTitle(viewModel.importedRecipe!.title)
+                          ? l10n.importedRecipeLabel
+                          : viewModel.importedRecipe!.title,
                       style: AppTextStyles.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
