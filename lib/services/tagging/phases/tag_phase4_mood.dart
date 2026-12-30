@@ -261,17 +261,17 @@ class TagPhase4Mood {
       OccasionVocabulary.autumnTag: 0,
       OccasionVocabulary.winterTag: 0,
     };
-
-    // Count ingredients with seasonAvailability data
+    // Only named seasons supply evidence. A row can list the same season
+    // under more than one spelling, but still counts as a single ingredient.
     int ingredientsWithSeasonData = 0;
     for (final ingredient in p1.lookup.matched) {
-      if (ingredient.seasonAvailability.isNotEmpty) {
-        ingredientsWithSeasonData++;
-        for (final season in ingredient.seasonAvailability) {
-          for (final tag in seasonTagsFor(season)) {
-            seasonCounts[tag] = seasonCounts[tag]! + 1;
-          }
-        }
+      final seasons = ingredient.seasonAvailability
+          .expand(seasonTagsFor)
+          .toSet();
+      if (seasons.isEmpty) continue;
+      ingredientsWithSeasonData++;
+      for (final tag in seasons) {
+        seasonCounts[tag] = seasonCounts[tag]! + 1;
       }
     }
 
