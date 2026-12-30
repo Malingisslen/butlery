@@ -270,7 +270,7 @@ class IngredientPreprocessor {
     // alternatives in parentheses and any food after "+" or "och".
     final pattern = RegExp(
       r'\s+till\s+(?:pensling|stekning|servering|dekoration|garnering|formen|'
-      r'gräddning|utbakning|fritering|smörjning|kokning|plåten|topping)'
+      r'gräddning|utbakning|fritering|smörjning|kokning|plåten|gröten|topping)'
       '${SwedishWordBoundary.after}'
       r'(?:\s*\((?:\d+(?:[.,]\d+)?\s*(?:msk|tsk|dl|g|ml)|mjölkfritt)(?:\)|$))?',
       caseSensitive: false,

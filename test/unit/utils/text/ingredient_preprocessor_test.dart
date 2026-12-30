@@ -231,6 +231,23 @@ void main() {
         },
       );
 
+      test(
+        'milk for porridge keeps any extra ingredient after the purpose',
+        () {
+          final row = IngredientPreprocessor.preprocess(
+            'mjölk till gröten + nötter',
+          );
+          expect(row.cleaned, 'mjölk + nötter');
+          expect(row.hadInstruction, isTrue);
+          expect(
+            IngredientPreprocessor.preprocess(
+              'mjölk till grötens topping',
+            ).cleaned,
+            'mjölk till grötens topping',
+          );
+        },
+      );
+
       test('should remove "till formen" instruction', () {
         final result = IngredientPreprocessor.preprocess('smör till formen');
         expect(result.cleaned, 'smör');
