@@ -455,6 +455,9 @@ void main() {
         expect(DeniedFood.allergenOf('celery', const {}), 'selleri');
         expect(DeniedFood.allergenOf('mustard', const {}), 'senap');
         expect(DeniedFood.allergenOf('sesame', const {}), 'sesam');
+        expect(DeniedFood.allergenNamed('sesame', const {}), 'sesam');
+        expect(DeniedFood.allergenOf('tahini', const {}), 'sesam');
+        expect(DeniedFood.allergenNamed('tahini', const {}), isNull);
         expect(DeniedFood.allergenOf('almond', const {}), 'trädnötter');
         expect(DeniedFood.allergenOf('barley', const {}), 'gluten');
         expect(DeniedFood.allergenOf('oyster', const {}), 'blötdjur');

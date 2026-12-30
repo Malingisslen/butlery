@@ -23,6 +23,10 @@ class DeniedFood {
     for (final MapEntry(:key, :value) in _foodAllergens.entries) {
       if (word.startsWith(key)) return value;
     }
+    // A prepared food may contain an allergen without naming it. Keep
+    // allergenNamed separate so a refusal still asks for clarification.
+    if (word.startsWith('tahini')) return 'sesam';
+
     if (_beef.any(word.startsWith)) return null;
     // The longest noun decides: "jordnötssmör" is not "jord".
     String? best;
@@ -33,6 +37,11 @@ class DeniedFood {
     }
     return best == null ? null : nouns[best];
   }
+
+  /// A request to remove the ingredient itself can be honored literally.
+  /// A compound such as "tahinisås" may be listed under a different name.
+  static bool isPreparedIngredient(String word) =>
+      const {'tahini', 'tahinin'}.contains(word);
 
   /// The allergen [word] is, and not only a dish made of it: "vete", "mejeri",
   /// "cashewnötter" and "mjölkprotein", but not "mandelkaka" or "vetebröd".
@@ -298,7 +307,6 @@ class DeniedFood {
     'celeriac': 'selleri',
     'mustard': 'senap',
     'sesame': 'sesam',
-    'tahini': 'sesam',
     'lupin': 'lupin',
     'sulfite': 'sulfiter',
     'sulphite': 'sulfiter',
