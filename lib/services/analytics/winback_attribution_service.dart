@@ -46,6 +46,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/repositories/firebase/startup_account_fields.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics/experiment_assignment.dart';
@@ -88,6 +89,9 @@ class WinbackAttributionService extends BaseService {
 
   _WinbackContext? _context;
   String? _userId;
+  DateTime? _lastSignIn;
+  Future<void>? _pending;
+  int _generation = 0;
   bool _attributedThisSession = false;
   int _clearFieldsCallCount = 0;
 
@@ -129,18 +133,41 @@ class WinbackAttributionService extends BaseService {
   ///
   /// Should be called once per cold start, after the user is logged in
   /// and Firestore is reachable. Network failures are swallowed.
-  Future<void> bootstrap({required String userId}) async {
-    if (userId.isEmpty) return;
-    _userId = userId;
+  Future<void> bootstrap({required String userId, DateTime? lastSignIn}) {
+    if (userId.isEmpty) return Future.value();
+    if (_userId == userId && _lastSignIn == lastSignIn) {
+      final pending = _pending;
+      if (pending != null) return pending;
+    } else {
+      _context = null;
+      _attributedThisSession = false;
+      _userId = userId;
+      _lastSignIn = lastSignIn;
+    }
+    final generation = ++_generation;
+    return _pending = _load(userId, lastSignIn, generation).whenComplete(() {
+      if (_generation == generation) _pending = null;
+    });
+  }
 
+  Future<void> _load(
+    String userId,
+    DateTime? lastSignIn,
+    int generation,
+  ) async {
     await executeServiceOperation<void>(
       () async {
-        final docRef = _userDocRef(userId);
-        final snapshot = await _firestoreRepository.getDocument(docRef);
-
-        if (!snapshot.exists) return;
-        final data = snapshot.data();
-        if (data == null) return;
+        final data = await StartupAccountFields.read(
+          firestore: _firestoreRepository.firestore,
+          userId: userId,
+          lastSignIn: lastSignIn,
+          reader: AccountReader.winback,
+          load: () async => (await _firestoreRepository.getDocument(
+            _userDocRef(userId),
+          )).data(),
+        );
+        if (generation != _generation || _attributedThisSession) return;
+        _context = null;
 
         final variant = data['lastWinBackVariant'];
         final channel = data['lastWinBackChannel'];
@@ -208,7 +235,7 @@ class WinbackAttributionService extends BaseService {
     // session held open until day 8. Out-of-window: clear and skip.
     if (clock.now().difference(ctx.sentAt) > _attributionWindow) {
       await _safe(() => _clearFields(userId), 'clear stale fields');
-      _context = null;
+      if (identical(_context, ctx)) _context = null;
       return;
     }
 
@@ -232,7 +259,7 @@ class WinbackAttributionService extends BaseService {
     );
 
     await _safe(() => _clearFields(userId), 'clear bridge fields');
-    _context = null;
+    if (identical(_context, ctx)) _context = null;
   }
 
   /// Best-effort `FieldValue.delete()` on the four bridge fields.

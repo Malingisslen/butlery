@@ -377,7 +377,10 @@ class SocialModule implements DIModule {
             AppLogger.error('SocialMenuCoordinator error: $error'),
         notifyListeners: () {},
         userService: userService,
-        getMenu: (id) async => menuService.getMenuById(id)?.menuSnapshot,
+        getMenu: (id) async {
+          await menuService.initialize();
+          return menuService.getMenuById(id)?.menuSnapshot;
+        },
         saveMenu: (Map<String, List<Recipe>> menu) async {
           try {
             final userId = authRepo.currentUserId;

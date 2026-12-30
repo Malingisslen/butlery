@@ -5795,7 +5795,7 @@
         {
           "from": "v-recipe-detail",
           "to": "vm-cook-snap",
-          "payload": "CookSnapViewModel skapas per receptvy, startar watchCookSnaps(recipeId)",
+          "payload": "På privata odelade recept startar CookSnapViewModel och watchCookSnaps(recipeId) först när bildraden öppnas. Delade recept visar förhandsvisningen direkt.",
           "transport": "method call",
           "verified": true
         },
@@ -7226,7 +7226,7 @@
         {
           "from": "svc-unified-shopping",
           "to": "repo-shopping",
-          "payload": "createPersonalList/updateList",
+          "payload": "createPersonalList/updateList. Vid start hämtas raderna i den öppna listan och länkade veckolistor. Övriga personliga listor hämtas vid behov. Delade listor kommer från en enda prenumeration.",
           "transport": "method call",
           "verified": true
         },
@@ -7264,7 +7264,7 @@
     {
       "id": "flow-menu-3",
       "label": "Samarbeta om menyn",
-      "description": "En delad meny som användaren gått med i öppnas levande i den vanliga veckomenyn (Routes.realtimeMenu med menyns id): MenuViewModel startar en MenuLiveSession som äger RealtimeMenuViewModel, byt rätt och slumpa om skrivs till realtidsmenyn, promptfältet, Rensa, Ladda sparad och kalendervyn visas inte, och en deltagare utan redigeringsrätt kan inte byta. Konfliktbannern i veckomenyn och i förhandsvisningen filtrerar på realtidsmenyns id. Sparade menyer läser realtime_resources och äldre realtime_menus. Röstning per menyplats finns som kod men ingen vy instansierar den, och reglerna nekar varje röst (mätt 2026-10-09). BUT-1736 (2026-07-30): det visningsnamn som PERSISTERAS på menydokumentet (ownerDisplayName, lastEditedByDisplayName) och som alla deltagare läser hämtas nu från profilen (UserService.profileDisplayName) i stället för Auth-handtaget via PermissionService — Auth-namnet är det juridiska namnet på Google-/Apple-kontot, som användaren inte valt att visa och som varken profilpropageringen (on-profile-updated) eller raderingskaskaden når. Går namnet inte att lösa stämplas den lokaliserade okänd-användare-etiketten, aldrig ett Auth-namn.",
+      "description": "En delad meny som användaren gått med i öppnas levande i den vanliga veckomenyn (Routes.realtimeMenu med menyns id): MenuViewModel startar en MenuLiveSession som äger RealtimeMenuViewModel, byt rätt och slumpa om skrivs till realtidsmenyn, promptfältet, Rensa, Ladda sparad och kalendervyn visas inte, och en deltagare utan redigeringsrätt kan inte byta. Konfliktbannern i veckomenyn och i förhandsvisningen filtrerar på realtidsmenyns id. Sparade menyer läser dokument av typen menu i realtime_resources när användaren öppnar menyväljaren eller delar en meny. Röstning per menyplats finns som kod men ingen vy instansierar den, och reglerna nekar varje röst (mätt 2026-10-09). BUT-1736 (2026-07-30): det visningsnamn som PERSISTERAS på menydokumentet (ownerDisplayName, lastEditedByDisplayName) och som alla deltagare läser hämtas nu från profilen (UserService.profileDisplayName) i stället för Auth-handtaget via PermissionService — Auth-namnet är det juridiska namnet på Google-/Apple-kontot, som användaren inte valt att visa och som varken profilpropageringen (on-profile-updated) eller raderingskaskaden når. Går namnet inte att lösa stämplas den lokaliserade okänd-användare-etiketten, aldrig ett Auth-namn.",
       "features": [
         "MENU-07",
         "MENU-08",
@@ -7375,7 +7375,7 @@
         {
           "from": "svc-unified-menu",
           "to": "ds-realtime-resources",
-          "payload": "sparade menyer: delade menyer där användaren är deltagare (participantIds), plus äldre realtime_menus",
+          "payload": "delade menyer av typen menu där användaren är deltagare (participantIds)",
           "transport": "Firestore query",
           "verified": true
         }

@@ -6,7 +6,6 @@ import 'package:butlery/models/friend_request.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
-import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
 
 /// Firebase synchronization operations for friends data.
@@ -124,67 +123,6 @@ class FriendsFirebaseSyncOperations {
     } catch (e) {
       AppLogger.error('Failed to sync friend to Firebase', e);
       rethrow;
-    }
-  }
-
-  /// Backfill displayNameLower for legacy friend docs missing the field.
-  /// Gated by a per-user migration flag to run only once.
-  Future<void> backfillDisplayNameLower(String userId) async {
-    try {
-      // Check migration flag
-      final migrationDoc = await firestore
-          .collection(FirestoreCollections.users)
-          .doc(userId)
-          .collection(FirestoreCollections.userRateLimits)
-          .doc('friendSearchMigrated')
-          .get();
-
-      if (migrationDoc.exists) return;
-
-      final friendsSnapshot = await firestore
-          .collection(FirestoreCollections.users)
-          .doc(userId)
-          .collection(FirestoreCollections.userFriends)
-          .get();
-
-      final docsToUpdate = friendsSnapshot.docs
-          .where((doc) => doc.data()['displayNameLower'] == null)
-          .toList();
-
-      if (docsToUpdate.isNotEmpty) {
-        var batch = firestore.batch();
-        var opCount = 0;
-
-        for (final doc in docsToUpdate) {
-          final displayName = doc.data()['displayName'] as String?;
-          if (displayName != null) {
-            batch.update(doc.reference, {
-              'displayNameLower': displayName.toLowerCase(),
-            });
-            opCount++;
-            if (opCount >= kFirestoreBatchSafeChunkSize) {
-              await batch.commit();
-              batch = firestore.batch();
-              opCount = 0;
-            }
-          }
-        }
-
-        if (opCount > 0) await batch.commit();
-        AppLogger.success(
-          'Backfilled displayNameLower for ${docsToUpdate.length} friend docs',
-        );
-      }
-
-      // Set migration flag
-      await firestore
-          .collection(FirestoreCollections.users)
-          .doc(userId)
-          .collection(FirestoreCollections.userRateLimits)
-          .doc('friendSearchMigrated')
-          .set({'migratedAt': clock.now()});
-    } catch (e) {
-      AppLogger.warning('Failed to backfill displayNameLower: $e');
     }
   }
 

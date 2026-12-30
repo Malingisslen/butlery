@@ -6,6 +6,10 @@ import 'package:butlery/services/connectivity_monitoring_service.dart';
 // on the raised card, so it is the base surface. Each test runs in both modes
 // and asserts fills, borders and glyph colours.
 
+import 'dart:async';
+import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/widgets/import/import_progress_widget.dart';
+import 'package:butlery/widgets/import/assisted_import_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
@@ -63,6 +67,7 @@ Future<void> _pump(
   WidgetTester tester,
   ThemeData theme, {
   List<String?>? routes,
+  List<Object?>? arguments,
 }) async {
   tester.view.physicalSize = const Size(420, 4000);
   tester.view.devicePixelRatio = 1.0;
@@ -106,6 +111,7 @@ Future<void> _pump(
       // A success pushes the recipe editor; an empty page stands in for it.
       onGenerateRoute: (settings) {
         routes?.add(settings.name);
+        arguments?.add(settings.arguments);
         return MaterialPageRoute<void>(builder: (_) => const SizedBox());
       },
       home: const Scaffold(body: OnboardingImportPage()),
@@ -167,6 +173,114 @@ void main() {
     final modeColors = ModeColors.of(theme.brightness);
 
     group('onboarding import page, $mode', () {
+      Future<void> start(
+        WidgetTester tester,
+        String link,
+        Future<ImportManagerResult> reply, {
+        List<String?>? routes,
+        List<Object?>? arguments,
+      }) async {
+        when(
+          () => manager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+          ),
+        ).thenAnswer((_) => reply);
+        await _pump(tester, theme, routes: routes, arguments: arguments);
+        await tester.enterText(find.byType(TextField), link);
+        await tester.pump();
+        await tester.tap(find.byType(OutlinedButton).first);
+        await tester.pump();
+      }
+
+      for (final (url, key) in [
+        ('https://www.instagram.com/p/abc/', 'post-pick-screenshot'),
+        (
+          'https://www.tiktok.com/@chef/video/7361511123456789012',
+          'post-pick-screenshot',
+        ),
+        (
+          'https://www.youtube.com/watch?v=abcdefghijk',
+          'youtube-pick-screenshot',
+        ),
+      ]) {
+        testWidgets('a screenshot keeps $url and returns to the wizard', (
+          tester,
+        ) async {
+          final routes = <String?>[];
+          final arguments = <Object?>[];
+          await start(
+            tester,
+            url,
+            Future.value(
+              ImportManagerResult.assistance(
+                extractedText: '',
+                sourceUrl: url,
+                metadata: const {'needsScreenshot': true},
+              ),
+            ),
+            routes: routes,
+            arguments: arguments,
+          );
+          await tester.pumpAndSettle();
+          final button = find.byKey(ValueKey(key));
+          expect(button, findsOneWidget);
+          await tester.ensureVisible(button);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(routes, [Routes.photoImport]);
+          expect(
+            (arguments.single! as PhotoContinuesImportRouteArgs).sourceUrl,
+            url,
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(OnboardingImportPage), findsOneWidget);
+        });
+      }
+
+      testWidgets('cancelling prevents a late result opening the editor', (
+        tester,
+      ) async {
+        final routes = <String?>[];
+        final reply = Completer<ImportManagerResult>();
+        await start(
+          tester,
+          'https://example.com/kaka',
+          reply.future,
+          routes: routes,
+        );
+        final progress = tester.widget<ImportProgressWidget>(
+          find.byType(ImportProgressWidget),
+        );
+        expect(progress.elapsed, isNotNull);
+        await tester.tap(find.text('Avbryt'));
+        await tester.pump();
+        reply.complete(ImportManagerResult.success(RecipeFactory.build()));
+        await tester.pumpAndSettle();
+        expect(routes, isEmpty);
+        expect(find.byType(ImportProgressWidget), findsNothing);
+        expect(find.text('https://example.com/kaka'), findsOneWidget);
+      });
+
+      testWidgets('the editor opens a template and returns to onboarding', (
+        tester,
+      ) async {
+        final args = <Object?>[];
+        await start(
+          tester,
+          'https://example.com/kaka',
+          Future.value(ImportManagerResult.success(RecipeFactory.build())),
+          arguments: args,
+        );
+        await tester.pumpAndSettle();
+        final form = args.single! as Map;
+        expect(form['initialRecipe'], isNotNull);
+        expect(form['isTemplate'], isTrue);
+        expect(form['navigateToDetailOnSave'], isFalse);
+      });
+
       testWidgets(
         'the imported-recipe notice is the success tint with no border and an '
         'onSuccessContainer glyph',
@@ -321,13 +435,16 @@ void main() {
       expect(routes, [Routes.manualEntry]);
     });
 
-    testWidgets('a no says that the import failed', (tester) async {
+    testWidgets('a no keeps the text available for manual selection', (
+      tester,
+    ) async {
       await import(tester);
 
       await tester.tap(find.text('Nej tack'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Import misslyckades'), findsOneWidget);
+      expect(find.byType(AssistedImportDialog), findsOneWidget);
+      expect(find.text('Import misslyckades'), findsNothing);
       expect(routes, isEmpty);
     });
   });

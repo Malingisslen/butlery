@@ -142,6 +142,7 @@ class RecipeHeroMenuButton<T> extends StatefulWidget {
   const RecipeHeroMenuButton({
     required this.icon,
     required this.choices,
+    this.watchChoices,
     required this.onSelected,
     required this.tooltip,
     this.ringVisible = true,
@@ -152,6 +153,10 @@ class RecipeHeroMenuButton<T> extends StatefulWidget {
   final String tooltip;
   final IconData icon;
   final List<ButleryMenuChoice<T>> choices;
+  final Stream<List<ButleryMenuChoice<T>>> Function(
+    List<ButleryMenuChoice<T>> choices,
+  )?
+  watchChoices;
   final void Function(T) onSelected;
 
   @override
@@ -199,6 +204,7 @@ class _RecipeHeroMenuButtonState<T> extends State<RecipeHeroMenuButton<T>> {
                 ),
               ),
               choices: widget.choices,
+              watchChoices: widget.watchChoices,
               onSelected: widget.onSelected,
             ),
           ),

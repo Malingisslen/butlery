@@ -58,6 +58,8 @@ class StepQuantityMatcher {
     'er',
     'or',
     'e',
+    'es',
+    's',
   ];
 
   static const int _minStem = 3;
@@ -65,6 +67,34 @@ class StepQuantityMatcher {
   // A mention after one of these is a part of the ingredient, so the
   // full amount would be wrong there.
   static const Set<String> _partitives = {
+    'half',
+    'halves',
+    'remaining',
+    'rest',
+    'some',
+    'quarter',
+    'quarters',
+    'third',
+    'thirds',
+    'part',
+    'portion',
+    'more',
+    'another',
+    'pinch',
+    'little',
+    'bit',
+    'few',
+    'reserved',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
     'hälften',
     'halva',
     'halvan',
@@ -96,7 +126,13 @@ class StepQuantityMatcher {
     'tio',
   };
 
-  static const Set<String> _conjunctions = {'och', 'eller'};
+  static const Set<String> _conjunctions = {'och', 'eller', 'and', 'or'};
+
+  static final _package = RegExp(
+    r'\s+(?:(?:på|i) (?:burk|påse|tetra|förpackning|flaska)|'
+    r'in (?:a )?(?:can|tin|jar|bag|bottle))\s*\.?$',
+    caseSensitive: false,
+  );
 
   static final RegExp _leadingQuantity = RegExp(
     r'^\s*('
@@ -172,10 +208,12 @@ class StepQuantityMatcher {
   /// "persiljan till servering" is a garnish share, not the whole amount.
   static bool _forServing(List<RegExpMatch> words, int w) =>
       w + 2 < words.length &&
-      words[w + 1][0]!.toLowerCase() == 'till' &&
-      words[w + 2][0]!.toLowerCase() == 'servering';
+      ((words[w + 1][0]!.toLowerCase() == 'till' &&
+              words[w + 2][0]!.toLowerCase() == 'servering') ||
+          (words[w + 1][0]!.toLowerCase() == 'for' &&
+              words[w + 2][0]!.toLowerCase() == 'serving'));
 
-  /// The word itself plus each form left after stripping one Swedish
+  /// The word itself plus each form left after stripping one Swedish or English
   /// plural/definite ending, keeping only stems of at least [_minStem]
   /// letters. Public for tests.
   static Set<String> stemsOf(String word) {
@@ -220,7 +258,9 @@ class _Target {
         ? entry.name
         : IngredientParser.parseIngredient(entry.raw).name;
     final words = StepQuantityMatcher._word
-        .allMatches(name.toLowerCase())
+        .allMatches(
+          name.toLowerCase().replaceFirst(StepQuantityMatcher._package, ''),
+        )
         .map((m) => m[0]!)
         .toList();
     // "salt och peppar" and "salt, peppar" are two ingredients on one line;

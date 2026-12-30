@@ -73,6 +73,7 @@ import 'package:butlery/repositories/firebase/firebase_storage_repository.dart';
 
 // Social repositories (for UnifiedRecipeService dependencies)
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
+import 'package:butlery/services/menu/pooled_menu_ratings.dart';
 
 // Content services
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -233,6 +234,7 @@ class ContentModule implements DIModule {
     CookEventRepository,
     UnifiedRecipeService,
     UnifiedMenuService,
+    PooledMenuRatings,
     ImportManager,
     ParserShadowSampler,
     RecipeCookingService,
@@ -430,6 +432,8 @@ class ContentModule implements DIModule {
           RecipeCookingService(cookEventRepository: app<CookEventRepository>()),
       dispose: (s) => s.dispose(),
     );
+
+    container.registerLazySingleton<PooledMenuRatings>(PooledMenuRatings.new);
 
     container.registerLazySingleton<UnifiedMenuService>(
       () => UnifiedMenuService(
@@ -1111,13 +1115,10 @@ class ContentModule implements DIModule {
         final unifiedRecipeService = container<UnifiedRecipeService>();
         await unifiedRecipeService.initialize();
 
-        // UnifiedMenuService and RecipeParserService are independent after
-        // OfflineService + UnifiedRecipeService — initialize in parallel.
-        await Future.wait([
-          container<UnifiedMenuService>().initialize(),
-          if (container.isRegistered<RecipeParserService>())
-            container<RecipeParserService>().init(),
-        ]);
+        // Menus are loaded by the picker or the first sharing operation.
+        if (container.isRegistered<RecipeParserService>()) {
+          await container<RecipeParserService>().init();
+        }
 
         // Here and not only at app start: this also runs after a new sign-in.
         startRetagging();

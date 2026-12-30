@@ -49,7 +49,7 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 class FirebaseShoppingRepository
     extends BaseFirebaseRepository<UnifiedShoppingList>
     with UserScopedFirebaseRepository<UnifiedShoppingList>
-    implements ShoppingRepository {
+    implements ShoppingRepository, ShoppingListOpening {
   // Feature modules
   late final ShoppingRepositoryRoutingModule _routingModule;
   late final ShoppingRepositoryQueryModule _queryModule;
@@ -392,6 +392,14 @@ class FirebaseShoppingRepository
 
   /// Firestore's per-batch write limit.
   static const int _itemDeleteBatchSize = 500;
+
+  @override
+  Future<List<UnifiedShoppingList>> readPersonalHeaders() =>
+      _queryModule.readPersonalHeaders();
+
+  @override
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id) =>
+      _queryModule.readPersonalItems(id);
 
   @override
   Future<List<UnifiedShoppingList>> readAll() async => _queryModule.readAll();

@@ -74,6 +74,7 @@ import 'helpers/view_test_helpers.dart';
 /// choice actually produce" — consistent with the BUT-1214 service-level pin.
 class _FakeCookSnapService extends Fake implements CookSnapService {
   int addCalls = 0;
+  int watchCalls = 0;
 
   /// What the gallery loads.
   List<CookSnap> snaps = const <CookSnap>[];
@@ -85,8 +86,10 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
   CookSnapVisibility? lastVisibility;
 
   @override
-  Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
-      Stream.value(snaps);
+  Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) {
+    watchCalls++;
+    return Stream.value(snaps);
+  }
 
   @override
   Future<CookSnapAddResult?> addCookSnap({
@@ -517,7 +520,29 @@ void main() {
     });
   });
 
+  testWidgets('a private recipe reads pictures only when opened', (
+    tester,
+  ) async {
+    await pumpDetailView(tester);
+    final l10n = l10nOf(tester);
+    final fold = find.text(l10n.cookSnapSectionTitle);
+    await tester.ensureVisible(fold);
+    await tester.pump();
+    expect(cookSnapService.watchCalls, 0);
+    verifyNever(() => socialVm.refreshComments(any()));
+    await tester.tap(fold);
+    await tester.pump();
+    await tester.pump();
+    expect(cookSnapService.watchCalls, 1);
+    expect(find.text(l10n.cookSnapEmptyTitle), findsWidgets);
+    verifyNever(() => socialVm.refreshComments(any()));
+  });
+
   group('RecipeDetailView — the folded Lagade detta row', () {
+    setUp(() {
+      recipe = recipe.copyWith(isPublic: true);
+      recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
+    });
     testWidgets('says how many posts it holds without opening', (tester) async {
       cookSnapService.snaps = [
         for (final id in ['a', 'b'])

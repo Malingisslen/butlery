@@ -2,6 +2,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
+import 'package:butlery/services/menu/pooled_menu_ratings.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
@@ -136,10 +137,11 @@ abstract final class MenuScoringReads {
       }
       if (poolKeyByRecipeId.isEmpty) return const {};
 
-      // getBulkPooledStats de-dupes + drops empties internally, so pass the
-      // per-recipe keys directly (duplicate dishes collapse to one query).
-      final statsByKey = await ratingsRepo.getBulkPooledStats(
-        poolKeyByRecipeId.values.toList(),
+      final session =
+          ServiceLocator.tryGet<PooledMenuRatings>() ?? PooledMenuRatings();
+      final statsByKey = await session.read(
+        poolKeyByRecipeId.values,
+        ratingsRepo.getBulkPooledStats,
       );
       final byRecipeId = <String, PooledStats>{};
       poolKeyByRecipeId.forEach((recipeId, key) {

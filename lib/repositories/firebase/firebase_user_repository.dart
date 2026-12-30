@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:butlery/repositories/firebase/startup_account_fields.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -910,11 +911,20 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       targetUserId: userId,
       operation: 'read sessions revoked notice',
     );
-    final snapshot = await firestore
-        .collection(FirestoreCollections.users)
-        .doc(userId)
-        .get();
-    final value = snapshot.data()?['sessionsRevokedAt'];
+    final user = authRepository.currentUser;
+    final fields = await StartupAccountFields.read(
+      firestore: firestore,
+      userId: userId,
+      lastSignIn: user?.uid == userId ? user?.metadata.lastSignInTime : null,
+      reader: AccountReader.signOutNotice,
+      load: () async =>
+          (await firestore
+                  .collection(FirestoreCollections.users)
+                  .doc(userId)
+                  .get())
+              .data(),
+    );
+    final value = fields['sessionsRevokedAt'];
     return value is Timestamp ? value.toDate() : null;
   }
 

@@ -185,9 +185,7 @@ Vilotid: minst 2 timmar''';
     });
 
     test('sums the composite form instead of taking the first number', () {
-      // parseSwedishDurationMatch returns the FIRST match, so a bare delegation
-      // would answer 60 here. The corpus carries this shape on real pages, one
-      // of them with a verified gold of 70.
+      // Labelled cooking totals and step timers agree on whole units.
       expect(
         RecipeTimeExtractor.extract('Tillagningstid: 1 timme och 10 minuter'),
         equals(70),
@@ -205,6 +203,15 @@ Vilotid: minst 2 timmar''';
         expect(
           RecipeTimeExtractor.extract('Tillagningstid: 1,5 timme 20 min'),
           equals(90),
+        );
+      });
+
+      test('a fraction is never read as its denominator plus minutes', () {
+        expect(RecipeTimeExtractor.extract('Koktid: 1/2 timme 20 min'), 30);
+        expect(RecipeTimeExtractor.extract('Koktid: 1/2 timme och 20 min'), 50);
+        expect(
+          RecipeTimeExtractor.extract('Koktid: 1,5 timmar och 20 min'),
+          110,
         );
       });
 

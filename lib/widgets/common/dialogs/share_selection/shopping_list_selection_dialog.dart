@@ -43,12 +43,16 @@ class _ShoppingListSelectionDialogState
       if (!_shoppingService.hasLists) {
         await _shoppingService.loadLists();
       }
+      final pending = _shoppingService.lists.where((l) => !l.rowsLoaded);
+      if (pending.isNotEmpty) {
+        await _shoppingService.loadRows(pending.map((l) => l.id));
+      }
     } catch (e) {
       AppLogger.error('Failed to load shopping lists for share dialog', e);
     }
     if (!mounted) return;
     setState(() {
-      _lists = _shoppingService.lists;
+      _lists = _shoppingService.lists.where((list) => list.rowsLoaded).toList();
       _selected = _lists.isNotEmpty ? _lists.first : null;
       _isLoading = false;
     });

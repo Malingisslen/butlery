@@ -478,6 +478,7 @@ void main() {
     final recipe = RecipeFactory.build(
       id: 'r9',
       title: 'Snaps',
+      isPublic: true,
       createdBy: _me,
       imageUrls: [],
     );

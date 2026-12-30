@@ -236,6 +236,7 @@ class UnifiedShoppingService
       shoppingRepository: _shoppingRepository,
       getCacheHelper: () => cacheHelper,
       lists: _lists,
+      connectShared: _connectShared,
       getActiveListId: () => _activeListId,
       setActiveListId: (id) => _activeListId = id,
       notifyListeners: notifyListeners,
@@ -243,6 +244,7 @@ class UnifiedShoppingService
     );
 
     _listManagement = ShoppingListManagementModule(
+      ensureRows: _initialization.ensureRows,
       repository: _shoppingRepository,
       lists: _lists,
       getActiveListId: () => _activeListId,
@@ -409,7 +411,19 @@ class UnifiedShoppingService
     await _firebaseSync.syncItemToFirebase(itemId, _lists);
   }
 
-  Future<void> initialize() async {
+  Future<void>? _opening;
+
+  Future<void> initialize() {
+    final active = _opening;
+    if (active != null) return active;
+    late final Future<void> operation;
+    operation = _initialize().whenComplete(() {
+      if (identical(_opening, operation)) _opening = null;
+    });
+    return _opening = operation;
+  }
+
+  Future<void> _initialize() async {
     final generation = _initialization.generation;
     _isLoading = true;
     _error = null;
@@ -421,7 +435,7 @@ class UnifiedShoppingService
       ]);
       if (!_initialization.isCurrent(generation)) return;
       _household.reinsert();
-      _startCollaborativeStream();
+      if (_collaborativeStreamSub == null) _startCollaborativeStream();
       _household.start();
     } catch (e) {
       // Record the error so _emitState can surface a ShoppingStateError when
@@ -440,16 +454,37 @@ class UnifiedShoppingService
     }
   }
 
+  Completer<void>? _firstShared;
+
+  Future<void> _connectShared() {
+    if (_collaborativeStreamSub != null) {
+      return _firstShared?.future ?? Future.value();
+    }
+    final ready = Completer<void>();
+    _firstShared = ready;
+    _startCollaborativeStream();
+    return ready.future;
+  }
+
+  void _finishOpening() {
+    final ready = _firstShared;
+    _firstShared = null;
+    ready?.complete();
+  }
+
   void _startCollaborativeStream() {
-    _collaborativeStreamSub?.cancel();
+    final generation = _initialization.generation;
     var streamedIds = <String>{};
     _collaborativeStreamSub = _shoppingRepository.collaborativeListsStream().listen(
       (collabLists) {
+        if (!_initialization.isCurrent(generation)) return;
         final openId = _activeListId;
         final openWasStreamed = streamedIds.contains(openId);
         streamedIds = {for (final list in collabLists) list.id};
         _lists.removeWhere((l) => l.isCollaborative);
         _lists.addAll(collabLists);
+        _finishOpening();
+        if (!_initialization.isInitialized) return;
         // Only a list an earlier snapshot held is known to be gone; one just
         // created may not have reached the stream yet.
         if (openId != null &&
@@ -462,7 +497,14 @@ class UnifiedShoppingService
         }
         notifyListeners();
       },
+      onDone: () {
+        if (!_initialization.isCurrent(generation)) return;
+        _collaborativeStreamSub = null;
+        _finishOpening();
+      },
       onError: (Object e, StackTrace _) {
+        if (!_initialization.isCurrent(generation)) return;
+        _finishOpening();
         AppLogger.error('Collaborative list stream error', e);
         // Surface to the UI when there is nothing cached to show. If personal
         // lists are already loaded, data wins over the stale error (see
@@ -530,14 +572,24 @@ class UnifiedShoppingService
   Future<PersonalMergeResult> applyPersonalMerge(
     String listId,
     PersonalMergeRequest request,
-  ) => _listManagement.applyPersonalMerge(listId, request);
+  ) async {
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      throw StateError('Shopping list unavailable');
+    }
+    return _listManagement.applyPersonalMerge(listId, request);
+  }
 
   /// BUT-2140: Ångra for [applyPersonalMerge]. Throws on failure.
   Future<void> undoPersonalMerge(
     String listId,
     List<String> addedIds,
     List<UnifiedShoppingItem> restore,
-  ) => _listManagement.undoPersonalMerge(listId, addedIds, restore);
+  ) async {
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      throw StateError('Shopping list unavailable');
+    }
+    await _listManagement.undoPersonalMerge(listId, addedIds, restore);
+  }
 
   /// BUT-1726: persist a membership change on a shared list — add, remove,
   /// change permission, leave.
@@ -709,6 +761,20 @@ class UnifiedShoppingService
     return await _listManagement.setActiveList(listId);
   }
 
+  bool _deferred(String id) => _lists.any((l) => l.id == id && !l.rowsLoaded);
+
+  /// Explicit previews and copying a previous list need the rows. A failed
+  /// read must never be treated as an empty list that can be shared.
+  Future<bool> loadRows(Iterable<String> ids) async {
+    final generation = _initialization.generation;
+    final results = await Future.wait(
+      ids.toSet().map(_initialization.ensureRows),
+    );
+    if (!_initialization.isCurrent(generation)) return false;
+    notifyListeners();
+    return !results.contains(false);
+  }
+
   String exportListAsText([String? listId]) {
     final targetListId = listId ?? activeListId;
     if (targetListId == null) return '';
@@ -759,8 +825,11 @@ class UnifiedShoppingService
     String? note,
     double? estimatedPrice,
     int? priority,
-  }) {
+  }) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return null;
+    }
     return _itemManagement.addItemToList(
       listId,
       name: name,
@@ -774,8 +843,11 @@ class UnifiedShoppingService
   }
 
   /// [toggleItemBought] on [listId].
-  Future<bool> toggleItemBoughtIn(String listId, String itemId) {
+  Future<bool> toggleItemBoughtIn(String listId, String itemId) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return _itemManagement.toggleItemBoughtIn(listId, itemId);
   }
 
@@ -790,8 +862,11 @@ class UnifiedShoppingService
     String? notes,
     double? estimatedPrice,
     int? priority,
-  }) {
+  }) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return _itemManagement.updateItemIn(
       listId,
       itemId: itemId,
@@ -806,20 +881,29 @@ class UnifiedShoppingService
   }
 
   /// [clearBoughtItems] on [listId].
-  Future<bool> clearBoughtItemsIn(String listId) {
+  Future<bool> clearBoughtItemsIn(String listId) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return _itemManagement.clearCompletedItemsIn(listId);
   }
 
   /// [uncheckAllItems] on [listId].
-  Future<bool> uncheckAllItemsIn(String listId) {
+  Future<bool> uncheckAllItemsIn(String listId) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return _itemManagement.uncheckAllItemsIn(listId);
   }
 
   /// Removes the rows [itemIds] names from [listId].
-  Future<bool> removeItemsFrom(String listId, List<String> itemIds) {
+  Future<bool> removeItemsFrom(String listId, List<String> itemIds) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return _itemManagement.removeItemsFrom(listId, itemIds);
   }
 
@@ -828,8 +912,11 @@ class UnifiedShoppingService
   Future<bool> restoreItemsTo(
     String listId,
     List<UnifiedShoppingItem> items,
-  ) {
+  ) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     return collaborativeLists.any((l) => l.id == listId)
         ? _collaborativeOps.restoreItems(listId: listId, items: items)
         : _itemManagement.restoreItemsTo(listId, items);
@@ -925,6 +1012,9 @@ class UnifiedShoppingService
     String source = 'manual',
   }) async {
     _beginMutation();
+    if (_deferred(listId) && !await _initialization.ensureRows(listId)) {
+      return false;
+    }
     final added = await _itemManagement.addItemsBatchTo(listId, items);
     if (added && items.isNotEmpty) {
       _getAnalyticsService?.call()?.shopping.logShoppingListItemAdded(
@@ -970,6 +1060,8 @@ class UnifiedShoppingService
 
   void resetForLogout() {
     _initialization.reset();
+    _finishOpening();
+    _opening = null;
     _isLoading = false;
     _collaborativeStreamSub?.cancel();
     _collaborativeStreamSub = null;
@@ -985,6 +1077,8 @@ class UnifiedShoppingService
   }
 
   void dispose() {
+    _initialization.reset();
+    _finishOpening();
     _collaborativeStreamSub?.cancel();
     _household.stop();
     stopFirebaseSync();

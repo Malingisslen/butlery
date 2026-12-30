@@ -169,7 +169,7 @@ class _ShoppingListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final detail = [
-      context.l10n.shoppingItemCount(list.items.length),
+      if (list.rowsLoaded) context.l10n.shoppingItemCount(list.items.length),
       if (list.isCollaborative) context.l10n.shoppingPermissionShared,
       if (list.isHousehold) context.l10n.shoppingHouseholdListShared,
     ].join(' · ');
@@ -212,12 +212,13 @@ class _ShoppingListCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(
-                      detail,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: cs.onSurfaceVariant,
+                    if (detail.isNotEmpty)
+                      Text(
+                        detail,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

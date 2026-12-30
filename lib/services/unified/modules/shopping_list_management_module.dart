@@ -16,6 +16,7 @@ class ShoppingListManagementModule {
   final String? Function() getCurrentUserId;
   final String? Function() getCurrentUserDisplayName;
   final Future<void> Function() saveActiveListId;
+  final Future<bool> Function(String id)? ensureRows;
 
   ShoppingListManagementModule({
     required this.repository,
@@ -26,6 +27,7 @@ class ShoppingListManagementModule {
     required this.getCurrentUserId,
     required this.getCurrentUserDisplayName,
     required this.saveActiveListId,
+    this.ensureRows,
   });
 
   Future<String?> createPersonalList(
@@ -149,6 +151,7 @@ class ShoppingListManagementModule {
   Future<bool> updateList(UnifiedShoppingList list) async {
     try {
       final previous = lists.where((l) => l.id == list.id).firstOrNull;
+      if (!list.rowsLoaded || previous?.rowsLoaded == false) return false;
 
       // Update in Firebase
       await repository.update(list);
@@ -337,6 +340,14 @@ class ShoppingListManagementModule {
   Future<void> openAnotherListIfOpen(String goneListId) async {
     if (getActiveListId() != goneListId) return;
     final next = lists.where((l) => l.id != goneListId).firstOrNull;
+    if (next != null && !next.rowsLoaded) {
+      final ready = await ensureRows?.call(next.id);
+      if (getActiveListId() != goneListId) return;
+      if (ready != true) {
+        setActiveListId(null);
+        return;
+      }
+    }
     setActiveListId(next?.id);
     if (next == null) return;
     try {
@@ -356,7 +367,11 @@ class ShoppingListManagementModule {
         return false;
       }
 
-      final oldList = lists[listIndex];
+      if (!lists[listIndex].rowsLoaded &&
+          await ensureRows?.call(listId) != true) {
+        return false;
+      }
+      final oldList = lists.firstWhere((list) => list.id == listId);
 
       // Update in Firebase
       await repository.update(oldList.copyWith(name: newName));
@@ -377,11 +392,18 @@ class ShoppingListManagementModule {
     }
   }
 
+  int _selection = 0;
   Future<bool> setActiveList(String listId) async {
+    final selection = ++_selection;
     try {
       // Find the list to set as active
       final listExists = lists.any((list) => list.id == listId);
       if (listExists) {
+        final list = lists.firstWhere((list) => list.id == listId);
+        if (!list.rowsLoaded && await ensureRows?.call(listId) != true) {
+          return false;
+        }
+        if (selection != _selection) return false;
         setActiveListId(listId);
 
         // Persist the active list ID to cache
@@ -400,6 +422,7 @@ class ShoppingListManagementModule {
     final matches = lists.where((l) => l.id == listId);
     if (matches.isEmpty) return '';
     final list = matches.first;
+    if (!list.rowsLoaded) return '';
 
     final buffer = StringBuffer();
     buffer.writeln('Inköpslista: ${list.name}');
