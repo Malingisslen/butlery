@@ -130,7 +130,6 @@ import {
 } from "../moderation/report-status";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
-const db = getFirestore();
 
 /** Re-auth window: ID token `auth_time` must be within this many seconds. */
 export const REAUTH_MAX_AGE_SECONDS = 5 * 60;
@@ -200,6 +199,7 @@ export const requestAccountDeletion = onCall<RequestAccountDeletionRequest>(
 
     const uid = request.auth.uid;
     const email = request.auth.token.email ?? "";
+    const db = getFirestore();
     const reason = await resolveDeletionReason(db, uid, request.data?.reason);
 
     const result = await runAccountDeletion(uid, email, reason);
@@ -269,7 +269,7 @@ export async function runAccountDeletion(
 ): Promise<RequestAccountDeletionResponse> {
   return runAccountDeletionWithDeps(
     {
-      db,
+      db: getFirestore(),
       auth: getAuth(),
       storage: getStorage(),
     },

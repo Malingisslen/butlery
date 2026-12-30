@@ -47,7 +47,6 @@ import { enforceRateLimit } from "../middleware/rate_limiter";
 import { isGuestCaller } from "../shared/caller-eligibility";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
-const db = getFirestore();
 
 /** ADR-0001. Kept in sync with `OnboardingViewModel.minAgeYears` (Dart) and
  *  `UserProfile`'s birthYear invariant. */
@@ -151,6 +150,7 @@ export const verifySignupAge = onCall<VerifySignupAgeRequest>(
     // Per-IP hourly cap — independent of uid, so a bot rotating fresh accounts
     // from one IP can't loop the audit write. Fail closed.
     const ip = request.rawRequest?.ip ?? "unknown";
+    const db = getFirestore();
     await enforceIpAuditCap(db, ip);
 
     return runVerifySignupAgeWithDeps(
@@ -360,7 +360,7 @@ export async function runVerifySignupAge(
   mode: VerifySignupAgeMode,
 ): Promise<VerifySignupAgeResponse> {
   return runVerifySignupAgeWithDeps(
-    { db, auth: getAuth() },
+    { db: getFirestore(), auth: getAuth() },
     uid,
     birthYear,
     mode,

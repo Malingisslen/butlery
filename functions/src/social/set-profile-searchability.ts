@@ -32,7 +32,6 @@ import { enforceRateLimit } from "../middleware/rate_limiter";
 import { hashUid } from "../shared/hash-uid";
 import { assertNotGuest } from "../shared/caller-eligibility";
 
-const db = getFirestore();
 
 export interface SetProfileSearchabilityRequest {
   /** Desired discoverability. `true` opts the caller into people-search. */
@@ -77,7 +76,7 @@ export const setProfileSearchability =
       // purely an abuse/retry-storm bound (mirrors verifySignupAge).
       await enforceRateLimit(uid, "setProfileSearchability");
 
-      return setProfileSearchabilityWithDeps(db, uid, searchable);
+      return setProfileSearchabilityWithDeps(getFirestore(), uid, searchable);
     },
   );
 

@@ -65,25 +65,25 @@ interface RetiredSchedule {
   availableMemoryMb: number | null;
 }
 
-/** The retired exports' declarations; every region was ["europe-west1"]. */
+/** Current cadence and runtime limits, pinned independently of the declarations. */
 const RETIRED_SCHEDULES: Record<string, RetiredSchedule> = {
   activateHouseholdRecipeAccess: { schedule: "0 3 * * 1", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: null },
-  cleanupDeletedIngredients: { schedule: "0 4 * * 1", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupDeletedIngredients: { schedule: "0 4 * * 1", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   cleanupExpiredDeepLinks: { schedule: "30 3 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
-  cleanupExpiredSocialRequests: { schedule: "0 4 * * 0", timeZone: "Europe/Stockholm", timeoutSeconds: null, availableMemoryMb: null },
-  cleanupInactiveGuests: { schedule: "every 60 minutes", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: 512 },
-  cleanupOldAuditLogs: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
-  cleanupOldNotifications: { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
-  cleanupOldRateLimits: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupExpiredSocialRequests: { schedule: "0 4 * * 0", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupInactiveGuests: { schedule: "40 2 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: 512 },
+  cleanupOldAuditLogs: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupOldNotifications: { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupOldRateLimits: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   cleanupOldSystemEvents: { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   cleanupSharedContentMetadata: { schedule: "0 4 * * 6", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   dailyAnalytics: { schedule: "0 6 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: 512 },
-  deliverScheduledNotifications: { schedule: "every 5 minutes", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
-  drainAggregations: { schedule: "every 1 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
+  deliverScheduledNotifications: { schedule: "every 5 minutes", timeZone: "UTC", timeoutSeconds: 240, availableMemoryMb: null },
+  drainAggregations: { schedule: "every 5 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
   purgeDormantFamilyData: { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300, availableMemoryMb: null },
-  purgeExpiredAuditLogs: { schedule: "0 5 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  purgeExpiredAuditLogs: { schedule: "0 5 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   runDueAccountDeletions: { schedule: "every 60 minutes", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: 512 },
-  suppressLowPerformers: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  suppressLowPerformers: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
   weeklyReports: { schedule: "0 8 * * 1", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
 };
 const RETIRED_REGION = ["europe-west1"];

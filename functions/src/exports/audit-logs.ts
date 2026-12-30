@@ -27,7 +27,6 @@ import { ADMIN_REMOVAL_AUDIT_OPERATION } from "../groups/remove-chat-group-membe
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 
-const db = getFirestore();
 
 /** Cap on entries returned per call. Sized so a single call fits the
  * default callable response budget; pagination handles deeper histories. */
@@ -119,7 +118,7 @@ export async function runExportAuditLogs(
   uid: string,
   req: ExportAuditLogsRequest
 ): Promise<ExportAuditLogsResponse> {
-  return runExportAuditLogsWithDb(db, uid, req);
+  return runExportAuditLogsWithDb(getFirestore(), uid, req);
 }
 
 /**

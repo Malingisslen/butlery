@@ -25,7 +25,6 @@ import { initializeAdminApp } from "./admin-init";
 
 initializeAdminApp();
 
-const db = getFirestore();
 
 const ALL_CONFIG_TYPES = ["allergens", "dietary", "cuisines", "properties", "display"];
 
@@ -52,6 +51,7 @@ if (unknownTypes.length > 0) {
 }
 
 async function seedTagConfigs() {
+  const db = getFirestore();
   console.log("🔄 Tag Config Seeding Tool");
   console.log("==================================================\n");
 

@@ -60,38 +60,6 @@
       "collectionGroup": "recipes",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "userId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "recipes",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "userId", "order": "ASCENDING" },
-        { "fieldPath": "lastCooked", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "recipes",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "isPublic", "order": "ASCENDING" },
-        { "fieldPath": "core.updatedAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "recipes",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "core.mealType", "order": "ASCENDING" },
-        { "fieldPath": "core.updatedAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "recipes",
-      "queryScope": "COLLECTION",
-      "fields": [
         { "fieldPath": "core.personalTagIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "core.updatedAt", "order": "DESCENDING" }
       ]
@@ -145,40 +113,6 @@
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "sentAt", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shared_recipes",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "sharedToUserIds", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "sharedAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shared_menus",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "sharedWith", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "sharedAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "friend_requests",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "toUserId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "sentAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "friend_requests",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "fromUserId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "sentAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -244,14 +178,6 @@
       "fields": [
         { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "timestamp", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shared_shopping_lists",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "collaborators", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "updatedAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -411,22 +337,6 @@
       "fields": [
         { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shared_personal_tags",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "sharedByUserId", "order": "ASCENDING" },
-        { "fieldPath": "sharedAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "shared_personal_tags",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "recipientUserIds", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "sharedAt", "order": "DESCENDING" }
       ]
     },
     {
@@ -773,11 +683,7 @@
       "collectionGroup": "pool_velocity_days",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "consent",
@@ -995,81 +901,51 @@
     {
       "collectionGroup": "audit_logs",
       "fieldPath": "expireAt",
-      "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "ttl": false,
+      "indexes": []
     },
     {
       "collectionGroup": "parsing_corrections",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "tag_overrides_log",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "feedback",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "ingredient_change_requests",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "ingredient_change_runs",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "parse_corrections_v2",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "signup_allowlist",
       "fieldPath": "expireAt",
       "ttl": true,
       "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
+        { "order": "ASCENDING", "queryScope": "COLLECTION" }
       ]
     },
     {
@@ -1077,180 +953,110 @@
       "fieldPath": "expireAt",
       "ttl": true,
       "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
+        { "order": "ASCENDING", "queryScope": "COLLECTION" }
       ]
     },
     {
       "collectionGroup": "erasures_in_progress",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "dismissals",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "engagements",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "ingredients",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "llm_response_samples",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "notification_delivery",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "notification_engagement",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "notification_history",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "parse_events",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "rate_limits",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "notification_send_events",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "scheduled_notifications",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "views",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "notification_opened_events",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "report_processing_markers",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "system_ip_audit_caps",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "activeUsers",
       "fieldPath": "expiresAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "likes",
@@ -1284,20 +1090,7 @@
       "collectionGroup": "votes",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        {
-          "order": "ASCENDING",
-          "queryScope": "COLLECTION"
-        },
-        {
-          "order": "DESCENDING",
-          "queryScope": "COLLECTION"
-        },
-        {
-          "arrayConfig": "CONTAINS",
-          "queryScope": "COLLECTION"
-        }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "poll_votes",
@@ -1319,101 +1112,61 @@
       "collectionGroup": "report_history",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "reports",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "report_evidence",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "moderation_decisions",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "moderation_appeals",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "overwritten_versions",
       "fieldPath": "expiresAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "trash",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "mfa_recovery_attempts",
       "fieldPath": "expiresAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "recipe_suggestions",
       "fieldPath": "expiresAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     },
     {
       "collectionGroup": "safe_search_scans",
       "fieldPath": "expireAt",
       "ttl": true,
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
-        { "order": "DESCENDING", "queryScope": "COLLECTION" },
-        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" }
-      ]
+      "indexes": []
     }
   ]
 }

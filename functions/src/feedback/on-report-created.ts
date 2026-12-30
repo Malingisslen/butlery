@@ -46,7 +46,6 @@ import { hashUid } from "../shared/hash-uid";
 import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { isCascadeEventExpired } from "../shared/with-timeout";
 
-const db = getFirestore();
 
 /** Marker TTL — aligns with the 180-day audit-log retention. */
 const MARKER_RETENTION_DAYS = 180;
@@ -360,6 +359,6 @@ export const onReportCreated = onDocumentCreated(
       status: report.status,
     });
 
-    await handleReport(db, { reportId, eventId: event.id, report });
+    await handleReport(getFirestore(), { reportId, eventId: event.id, report });
   },
 );

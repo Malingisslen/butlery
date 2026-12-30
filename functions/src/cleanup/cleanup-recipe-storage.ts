@@ -310,6 +310,37 @@ export async function onRecipeDeletedEvent(
   return firstError;
 }
 
+// The existing delete trigger stays deployed until the combined writer has
+// been verified in production. Its retirement must follow that deployment.
+export async function cleanupDeletedRecipe(
+  userId: string,
+  recipeId: string,
+  data: Record<string, unknown> | undefined,
+  deletedAtMs: number,
+  finishInvitations?: () => Promise<unknown>,
+): Promise<void> {
+  const db = getFirestore();
+  const bucket = getStorage().bucket();
+  const stepError = await onRecipeDeletedEvent(
+    {
+      db: db as unknown as CleanupDeps["db"],
+      bucket,
+      feed: db,
+      endInvitedSeats: finishInvitations ??
+        ((owner, recipe, last) => endSeatsOfDeletedRecipe(db, owner, recipe, last)),
+      refs: db as unknown as ReferenceCleanupDb,
+      dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
+      // A combined write already marks the household index, even on failure.
+      markHouseholdIndex: finishInvitations ? undefined :
+        (owner, recipe) => markRecipeDirty(db, owner, recipe),
+      dropParkedFields: (owner, recipe) =>
+        deleteParkedOwnerFields(db, bucket, owner, recipe, "onRecipeDeleted"),
+    },
+    userId, recipeId, data, deletedAtMs, Date.now(),
+  );
+  if (stepError !== null) throw stepError;
+}
+
 export const onRecipeDeleted = onDocumentDeleted(
   // Room for `MAX_REFERENCE_PAGES` of every collection, which the 60 s
   // default is not. retry:true ensures transient storage/Firestore failures
@@ -322,26 +353,9 @@ export const onRecipeDeleted = onDocumentDeleted(
     }
     const { userId, recipeId } = event.params;
     const deletedAtMs = Date.parse(event.time);
-    const db = getFirestore();
-    const bucket = getStorage().bucket();
-    const stepError = await onRecipeDeletedEvent(
-      {
-        db: db as unknown as CleanupDeps["db"],
-        bucket,
-        feed: db,
-        endInvitedSeats: (owner, recipe, last) => endSeatsOfDeletedRecipe(db, owner, recipe, last),
-        refs: db as unknown as ReferenceCleanupDb,
-        dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
-        markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),
-        dropParkedFields: (owner, recipe) =>
-          deleteParkedOwnerFields(db, bucket, owner, recipe, "onRecipeDeleted"),
-      },
-      userId,
-      recipeId,
-      event.data?.data(),
+    await cleanupDeletedRecipe(
+      userId, recipeId, event.data?.data(),
       Number.isFinite(deletedAtMs) ? deletedAtMs : Date.now(),
-      Date.now(),
     );
-    if (stepError !== null) throw stepError;
   },
 );

@@ -33,7 +33,6 @@ import {
 } from "../account/account-deletion-cascade";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
-const db = getFirestore();
 
 export const RATE_LIMIT_KEY = "exportSharedResidue";
 export const TOO_LARGE_ERROR_CODE = "shared-residue-too-large";
@@ -179,7 +178,7 @@ export const exportSharedResidue = onCall(
 export async function runExportSharedResidue(
   uid: string,
 ): Promise<ExportSharedResidueResponse> {
-  return runExportSharedResidueWithDb(db, uid);
+  return runExportSharedResidueWithDb(getFirestore(), uid);
 }
 
 /** Test seam — accepts an injected Firestore. */

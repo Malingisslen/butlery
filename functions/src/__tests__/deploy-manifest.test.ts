@@ -12,8 +12,7 @@
  * that call — every assertion would then read an unconfigured endpoint and pass
  * or fail for reasons unrelated to what ships. Not ONLY that call, though: some
  * gen2 exports pin their own region (`moderateUpload`,
- * `syncConversationLastMessage`, `purgeExpiredAuditLogs` and the `migrations/`
- * backfills), so a global region change moves every gen2 export except those,
+ * `syncConversationLastMessage`, `purgeExpiredAuditLogs`), so a global region change moves every gen2 export except those,
  * which are held by their own options objects.
  *
  * 1. REGION. `onSchedule`/`onDocument*`/`onCall` read `getGlobalOptions()`
@@ -152,6 +151,14 @@ function collectEndpoints(): Array<{ name: string; endpoint: Endpoint }> {
 }
 
 function testManifestIsReadable(): void {
+  const genaiLoaded = Object.keys(require.cache).some((file) =>
+    file.split("\\").join("/").includes("/@google/genai/"),
+  );
+  record("ordinary function registration leaves the Gemini SDK unloaded", !genaiLoaded);
+  record("retired migrations are not callable",
+    !("backfillRecipeCommentsDenorm" in entryPoint) &&
+    !("backfillCanonicalRatings" in entryPoint));
+
   const all = collectEndpoints();
   // A guard, not a formality — but no longer the only alarm: `gen2Endpoints()`
   // below reddens too when this list comes back empty. What this check adds is

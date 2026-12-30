@@ -9,20 +9,15 @@
  * Chapter V; both privacy policies name these regions).
  */
 
-import {
-  ApiError,
-  FinishReason,
-  GoogleGenAI,
-  ThinkingLevel,
-  Type,
-  type Content,
-  type GenerateContentConfig,
-  type GenerateContentResponse,
-  type Part,
-  type Schema,
+import type {
+  GoogleGenAI, Content, GenerateContentConfig, GenerateContentResponse, Part, Schema,
 } from "@google/genai";
 
-export { FinishReason, ThinkingLevel, Type };
+// CommonJS caches the module after the first actual recipe request. The
+// other functions only register their handlers and never need this SDK.
+export function geminiSdk(): typeof import("@google/genai") {
+  return require("@google/genai") as typeof import("@google/genai");
+}
 export type { Content, Part, Schema };
 
 export type GeminiClient = GoogleGenAI;
@@ -76,6 +71,7 @@ export function euHostFor(location: string): string {
  */
 export function createVertexClient(project: string, location: string): GeminiClient {
   const host = euHostFor(location);
+  const { GoogleGenAI } = geminiSdk();
   return new GoogleGenAI({
     vertexai: true,
     project,
@@ -130,6 +126,7 @@ export function isModelNotFoundError(error: unknown): boolean {
 
 /** Builds the error the library throws for a non-2xx answer (for tests). */
 export function geminiApiError(status: number, message: string): Error {
+  const { ApiError } = geminiSdk();
   return new ApiError({ status, message });
 }
 

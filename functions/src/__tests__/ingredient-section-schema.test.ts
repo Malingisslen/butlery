@@ -18,7 +18,7 @@
 
 import {
   parseRecipeResponse,
-  PHOTO_RECIPES_SCHEMA,
+  geminiSchemas,
   PROMPT_VERSION,
   RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
   RECIPE_EXTRACTION_SYSTEM_PROMPT,
@@ -235,7 +235,7 @@ const cases: UnitCase[] = [
   {
     name: "a photo answer must say the group of every ingredient, null included",
     fn: () => {
-      const recipe = PHOTO_RECIPES_SCHEMA.properties!.recipes.items!;
+      const recipe = geminiSchemas().PHOTO_RECIPES_SCHEMA.properties!.recipes.items!;
       const row = recipe.properties!.ingredients.items!;
       assert(row.required!.includes("section"), "section is required");
       assertEqual(row.properties!.section.nullable, true, "null is allowed");

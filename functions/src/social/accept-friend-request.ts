@@ -34,7 +34,6 @@ import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { enforceRateLimit } from "../middleware/rate_limiter";
 import { erasureUnderway } from "./hold-shares-on-block";
 
-const db = getFirestore();
 
 export interface AcceptFriendRequestRequest {
   /** Document id of the `social_requests` doc being accepted. */
@@ -64,7 +63,7 @@ export const acceptFriendRequest = onCall<AcceptFriendRequestRequest>(
       throw new HttpsError("invalid-argument", "requestId is required.");
     }
     await enforceRateLimit(request.auth.uid, "acceptFriendRequest");
-    return acceptFriendRequestWithDeps(db, request.auth.uid, requestId);
+    return acceptFriendRequestWithDeps(getFirestore(), request.auth.uid, requestId);
   },
 );
 

@@ -4,7 +4,7 @@
  */
 
 import { DocumentReference, DocumentSnapshot, FieldPath, FieldValue, Firestore, Query, QueryDocumentSnapshot, WriteBatch } from "firebase-admin/firestore";
-import { logger as v1Logger } from "firebase-functions/v1";
+import * as logger from "firebase-functions/logger";
 
 export const BATCH_LIMIT = 500;
 
@@ -136,7 +136,7 @@ export async function batchUpdateDocs(
  * `opts.bestEffort` (default false) controls failure behavior:
  *   - false (strict): a failed `batch.commit()` aborts the cascade and
  *     re-throws. Use when cascade is the only chance to converge.
- *   - true: a failed chunk calls `opts.onChunkFailure` (or logs a v1 warn
+ *   - true: a failed chunk calls `opts.onChunkFailure` (or logs a warning
  *     by default) and the next chunk proceeds. Idempotency makes a future
  *     retry safe. Use when partial cleanup beats total failure (GDPR
  *     deletion cascades, where the next user-delete event will retry).
@@ -190,7 +190,7 @@ export async function cascadeArrayRemove(
         if (opts.onChunkFailure) {
           opts.onChunkFailure(err);
         } else {
-          v1Logger.warn(
+          logger.warn(
             `cascadeArrayRemove: chunk commit failed (field=${field})`,
             { err }
           );
@@ -298,7 +298,7 @@ export async function commitInChunks<T>(
       try {
         await batch.commit();
       } catch (err) {
-        v1Logger.warn(`${opts.label}: chunk commit failed`, { err });
+        logger.warn(`${opts.label}: chunk commit failed`, { err });
       }
     }
     batch = database.batch();

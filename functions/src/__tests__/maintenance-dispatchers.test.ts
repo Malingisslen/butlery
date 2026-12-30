@@ -92,12 +92,9 @@ async function testRegistryMembership(): Promise<void> {
     "sweepErasureHolds",
     // Ends a kept report from an erased reporter.
     "sweepRetainedReporterReports",
-    "trackDayNRetention",
-    "computeFeatureRetention",
     // User-facing (win-back push) — ahead of the reporting tasks on purpose.
     "detectLapsedUsers",
     "importHealthSnapshot",
-    "recipeMethodSnapshot",
     "parsingCorrectionsSnapshot",
     "feedbackSnapshot",
     "opsSnapshot",
@@ -108,6 +105,9 @@ async function testRegistryMembership(): Promise<void> {
     "correlateNotificationEffectiveness",
   ];
   const actualDaily = DAILY_ANALYTICS_TASKS.map((t) => t.name);
+  record("no unbounded retention or recipe scans before launch",
+    ["trackDayNRetention", "computeFeatureRetention", "recipeMethodSnapshot"]
+      .every(name => !actualDaily.includes(name)));
   record(
     "DAILY_ANALYTICS_TASKS holds exactly the merged daily jobs, in order",
     JSON.stringify(actualDaily) === JSON.stringify(expectedDaily),
@@ -176,11 +176,10 @@ async function testProducerBeforeConsumer(): Promise<void> {
   // runs first" would stay green if someone deleted an entry from
   // SNAPSHOT_PRODUCER_TASKS — fewer producers to check is not fewer producers.
   record(
-    "SNAPSHOT_PRODUCER_TASKS names all five snapshot tasks",
+    "SNAPSHOT_PRODUCER_TASKS names all four active snapshot tasks",
     JSON.stringify(SNAPSHOT_PRODUCER_TASKS) ===
       JSON.stringify([
         "importHealthSnapshot",
-        "recipeMethodSnapshot",
         "parsingCorrectionsSnapshot",
         "feedbackSnapshot",
         "opsSnapshot",
@@ -236,13 +235,11 @@ async function testTimeoutBudgetsFitTheChain(): Promise<void> {
       ),
   );
 
-  // The two sweeps stop themselves at a 45 s wall clock, and the three scans
+  // The two sweeps stop themselves at a 45 s wall clock, and the reporting scans
   // have none.
   const fullBudget = [
     "sweepErasureHolds",
     "sweepRetainedReporterReports",
-    "trackDayNRetention",
-    "computeFeatureRetention",
     "correlateNotificationEffectiveness",
     "detectAnomalies",
   ];

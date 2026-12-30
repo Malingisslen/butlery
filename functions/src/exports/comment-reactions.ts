@@ -31,7 +31,6 @@ import {
 } from "../account/account-deletion-cascade";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
-const db = getFirestore();
 
 export const RATE_LIMIT_KEY = "exportCommentReactions";
 export const TOO_LARGE_ERROR_CODE = "comment-reactions-too-large";
@@ -88,7 +87,7 @@ export const exportCommentReactions = onCall(
   (request) =>
     handleExportCommentReactions(request, {
       rateLimit: (uid, operation) => enforceRateLimit(uid, operation),
-      run: (uid) => runExportCommentReactionsWithDb(db, uid),
+      run: (uid) => runExportCommentReactionsWithDb(getFirestore(), uid),
     }),
 );
 

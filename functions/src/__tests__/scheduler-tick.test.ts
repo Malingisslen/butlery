@@ -34,14 +34,14 @@ function weekOfSlots(): Date[] {
 
 function testEachTaskFiresAsOftenAsItsJob(): void {
   const expectedPerWeek: Record<string, number> = {
-    drainAggregations: 7 * 24 * 60,
+    drainAggregations: 7 * 24 * 12,
     deliverScheduledNotifications: 7 * 24 * 12,
-    cleanupInactiveGuests: 7 * 24,
+    cleanupInactiveGuests: 7,
     runDueAccountDeletions: 7 * 24,
     cleanupExpiredDeepLinks: 7,
     dailyAnalytics: 7,
   };
-  const slots = weekOfSlots();
+  const slots = weekOfSlots().filter((at) => at.getUTCMinutes() % 5 === 0);
   const wrong: string[] = [];
   for (const [name, when] of Object.entries(SCHEDULED_TASKS)) {
     const count = slots.filter((s) => isDue(when, s)).length;
@@ -80,9 +80,9 @@ function testExactTimesInWinter(): void {
   record("daily and weekly tasks fire at their job's time (winter)", wrong.length === 0,
     wrong.join("; "));
   record("an interval task fires at its production offset",
-    isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 52))
+    isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 55))
       && !isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 0))
-      && isDue(SCHEDULED_TASKS.cleanupInactiveGuests, at(20, 10, 38)));
+      && isDue(SCHEDULED_TASKS.cleanupInactiveGuests, at(20, 2, 40)));
 }
 
 function testStockholmFollowsSummerTime(): void {
@@ -152,7 +152,7 @@ async function testTick(): Promise<void> {
   let transient = 0;
   let ok = true;
   try {
-    await runSchedulerTick(new Date("2026-12-20T03:01:00Z"), {
+    await runSchedulerTick(new Date("2026-12-20T03:05:00Z"), {
       projectId: "p",
       sleep: async () => undefined,
       publish: async () => (++transient === 1 ? Promise.reject(new Error("net")) : 200),
@@ -160,7 +160,7 @@ async function testTick(): Promise<void> {
   } catch {
     ok = false;
   }
-  record("a publish that fails once and then succeeds does not fail the run", ok);
+  record("a publish that fails once and then succeeds does not fail the run", ok && transient === 3);
 }
 
 async function testRetryWindowAndFailureCause(): Promise<void> {
@@ -177,8 +177,8 @@ async function testRetryWindowAndFailureCause(): Promise<void> {
   process.stdout.write = capture as typeof process.stdout.write;
   let threw = false;
   try {
-    // Wednesday 12:01 UTC: only drainAggregations is due.
-    await runSchedulerTick(new Date("2026-12-23T12:01:00Z"), {
+    // Wednesday 12:05 UTC: the drain and notification tasks are due.
+    await runSchedulerTick(new Date("2026-12-23T12:05:00Z"), {
       projectId: "p",
       now: () => clock,
       sleep: async () => {
@@ -199,7 +199,7 @@ async function testRetryWindowAndFailureCause(): Promise<void> {
   }
   const failedLine = lines.find((l) => l.includes("scheduler.publish_failed")) ?? "";
   record("no retry starts once the retry window has passed, and the run still throws",
-    attempts === 1 && threw, `attempts=${attempts} threw=${threw}`);
+    attempts === 2 && threw, `attempts=${attempts} threw=${threw}`);
   record("a thrown publish logs the cause's name and code, never its message",
     failedLine.includes("TimeoutError") && failedLine.includes("ETIMEDOUT")
       && !failedLine.includes("secret request detail"),

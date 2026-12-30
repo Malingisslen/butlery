@@ -38,7 +38,6 @@ export {
 } from "./project";
 import { WEB_CALLABLE_ORIGINS } from "../../shared/web-origins";
 
-const db = getFirestore();
 
 export const RATE_LIMIT_KEY = "exportErasureResidue";
 
@@ -111,7 +110,7 @@ export const exportErasureResidue = onCall(
   (request) =>
     handleExportErasureResidue(request, {
       rateLimit: (uid, operation) => enforceRateLimit(uid, operation),
-      run: (uid) => runExportErasureResidueWithDb(db, uid),
+      run: (uid) => runExportErasureResidueWithDb(getFirestore(), uid),
     }),
 );
 
