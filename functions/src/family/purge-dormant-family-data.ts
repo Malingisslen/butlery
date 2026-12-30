@@ -398,6 +398,7 @@ async function processHousehold(
   });
   result.purged++;
   const purgedWhat = [
+    ...(allergies.length > 0 ? ["allergy shares"] : []),
     ...(childDocs.length > 0 ? [`${childDocs.length} family docs`] : []),
     ...(shares?.exists === true ? ["the list, pantry and meal boxes"] : []),
     ...(usualWeeks ? ["the usual weeks"] : []),
