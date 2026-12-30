@@ -118,6 +118,7 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
 
   /// BUT-2140: what each call handed over as the row's earlier copy.
   final List<UnifiedShoppingItem?> updateBefores = [];
+  UnifiedShoppingList? routedList;
   final List<UnifiedShoppingItem?> removedRows = [];
   final List<List<String>> removedBatches = [];
 
@@ -146,10 +147,12 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) async {
     if (throwOnUpdateItem != null) throw throwOnUpdateItem!;
     updatedItems.add(item);
     updateBefores.add(before);
+    routedList = knownList;
   }
 
   @override
@@ -1228,6 +1231,7 @@ void main() {
       activeListId = 'L';
 
       final module = buildModule();
+      final visible = lists.single;
       final future = module.toggleItemBought(item.id);
 
       // Synchronously after the call returns the unawaited future, the
@@ -1236,6 +1240,7 @@ void main() {
       expect(lists.first.items.single.bought, isTrue);
 
       await future;
+      expect(fakeRepo.routedList, same(visible));
     });
 
     /// Proves: repo failure ROLLS BACK to the original bought state.

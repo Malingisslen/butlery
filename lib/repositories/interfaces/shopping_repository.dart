@@ -120,10 +120,13 @@ abstract class ShoppingRepository extends Repository<UnifiedShoppingList> {
   /// personal list a content edit against it keeps [before]'s content as the
   /// row's `previous`; without it `previous` is left as stored. A shared list
   /// takes `previous` from the live row and ignores it.
+  /// [knownList] lets a check-off reuse the visible list for routing. Shared
+  /// updates always read the live document inside the transaction.
   Future<void> updateItem(
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   });
 
   /// BUT-1697: updates several existing items in ONE write. On a

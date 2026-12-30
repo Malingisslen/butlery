@@ -87,9 +87,10 @@ class HouseholdAwareShoppingRepository implements ShoppingRepository {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) =>
       _for(listId)?.update(item, before: before) ??
-      _own.updateItem(listId, item, before: before);
+      _own.updateItem(listId, item, before: before, knownList: knownList);
 
   @override
   Future<void> updateItemsBatch(

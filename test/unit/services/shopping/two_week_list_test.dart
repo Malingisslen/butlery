@@ -166,6 +166,30 @@ void main() {
   final onlyFirst = {..._only(both, _w53), _w01: <_Dish>[]};
 
   group('onion, 3 for week 53 and 3 for week 1', () {
+    for (final home in [0.0, 6.0]) {
+      test(
+        'an increase in a purchased pair of weeks leaves just the extra, with $home at home',
+        () {
+          final bought = _tick(_send(const [], both).after.single);
+          final more = {
+            ...both,
+            _w01: [_onion(DayOfWeek.tue, 7)],
+          };
+          final pantry = [if (home > 0) _home('gul lök', home)];
+          final next = _send([bought], more, pantry: pantry);
+          expect(_show(next.after), [
+            ('$_w53..$_w01', 6, true),
+            ('$_w53..$_w01', 4, false),
+          ]);
+          expect(_send(next.after, more, pantry: pantry).write.isEmpty, isTrue);
+          expect(
+            _send(next.after, both, pantry: pantry).write.remove.single.id,
+            next.after.last.id,
+          );
+        },
+      );
+    }
+
     test('nothing ticked is one row for both weeks', () {
       final sent = _send(const [], both);
       expect(_show(sent.after), [('$_w53..$_w01', 6, false)]);
@@ -433,7 +457,12 @@ void main() {
       rowsAtPreview: onList,
       options: _pantryOff,
     );
-    expect(next.write.isEmpty, isTrue);
+    expect(next.write.update, isEmpty);
+    expect(next.write.remove, isEmpty);
+    expect(_show(next.after), [
+      ('$_w53..$_w01', 6, true),
+      ('$_w53..$_w01', 1, false),
+    ]);
   });
 
   test('what is ticked on the other week list is not bought again', () {

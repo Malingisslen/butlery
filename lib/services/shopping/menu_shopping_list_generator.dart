@@ -303,12 +303,25 @@ class MenuShoppingListGenerator extends BaseService {
   }
 
   WeekListFollower? _follower;
+  WeekListFollower? _ownFollower;
 
   /// Kärnflöde 8B (i05): once the week menu has been written into a week's
   /// list, the list follows later saves of that week. A burst of edits
   /// becomes one sync ([WeekListFollower.defaultPause]). Called once, where
   /// the menu service is made.
-  void followMenuSaves(Stream<DateTime> savedWeeks) {
+  void followMenuSaves(
+    Stream<DateTime> savedWeeks, {
+    Stream<DateTime>? ownSaves,
+  }) {
+    if (ownSaves != null) {
+      _ownFollower ??= WeekListFollower(
+        savedWeeks: ownSaves,
+        sync: (week) => syncFollowedWeek(week, ownWeek: true),
+        groupOf: (week) =>
+            _writer.lists.sentWeeks([week], ownWeek: true)?.weeks.last ??
+            IsoWeekUtils.weekKeyOf(week),
+      );
+    }
     _follower ??= WeekListFollower(
       savedWeeks: savedWeeks,
       sync: syncFollowedWeek,
@@ -324,14 +337,17 @@ class MenuShoppingListGenerator extends BaseService {
   ///
   /// What it wrote is kept for the notice the list shows the next time it is
   /// opened ([takeFollowNotice]).
-  Future<MenuShoppingMergeReceipt?> syncFollowedWeek(DateTime week) async {
-    final list = _writer.weekList(week);
+  Future<MenuShoppingMergeReceipt?> syncFollowedWeek(
+    DateTime week, {
+    bool ownWeek = false,
+  }) async {
+    final list = _writer.weekList(week, ownWeek: ownWeek);
     if (list == null ||
         !WeekListReconciler.holdsRowsFrom(list, ShoppingRowOrigin.plan)) {
       return null;
     }
 
-    final source = await _readSource([week]);
+    final source = await _readSource([week], ownWeek: ownWeek);
     // A recipe that could not be read (not loaded yet, or deleted) would read
     // as a dish taken off the week, and its rows would come off unasked.
     if (source == null || source.unresolvedRecipes > 0) return null;
@@ -374,6 +390,8 @@ class MenuShoppingListGenerator extends BaseService {
   Future<void> onDispose() async {
     _disposed = true;
     _tripOverlays.clear();
+    await _ownFollower?.dispose();
+    _ownFollower = null;
     await _follower?.dispose();
     _follower = null;
   }

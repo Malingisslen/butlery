@@ -183,8 +183,7 @@ void main() {
       );
     });
 
-    test('i04: an amount, a name or a category the user changed is kept, and '
-        'nothing is added beside it', () {
+    test('i04: keep edits and add only uncovered increases', () {
       final byAmount = _written(
         'a',
         'mjölk',
@@ -211,7 +210,10 @@ void main() {
         ],
       );
 
-      expect(result.isEmpty, isTrue);
+      expect(result.update, isEmpty);
+      expect(result.remove, isEmpty);
+      expect(result.add.single.name, 'ost');
+      expect(result.add.single.amount, 6);
     });
 
     test('a renamed row still answers for its ingredient, so the ingredient '
@@ -248,8 +250,48 @@ void main() {
         [_written('keep', 'ägg', amount: 3, unit: '', bought: true)],
         [_item('new', 'ägg', amount: 5)],
       );
-      expect(bought.isEmpty, isTrue);
+      expect(bought.add.single.amount, 2);
+      expect(bought.update, isEmpty);
+      expect(bought.remove, isEmpty);
     });
+
+    for (final bought in [true, false]) {
+      test(
+        'an increase after ${bought ? "check-off" : "editing"} adds only the difference',
+        () {
+          final written = _written('old', 'mjölk', amount: 2, unit: 'dl');
+          final kept = bought
+              ? written.copyWith(bought: true)
+              : written.copyWith(note: 'laktosfri');
+          final next = _item('new', 'mjölk', amount: 6, unit: 'dl');
+          final result = run([kept], [next]);
+          final extra = result.add.single;
+          expect(extra.amount, 4);
+          expect(extra.bought, isFalse);
+          expect(WeekListReconciler.isUntouched(extra), isTrue);
+          expect(result.update, isEmpty);
+          expect(result.remove, isEmpty);
+
+          // A replay, a change to the need, then another purchase.
+          final both = [kept, extra];
+          expect(run(both, [next]).isEmpty, isTrue);
+          expect(run(both.reversed.toList(), [next]).isEmpty, isTrue);
+          final more = run(both, [next.copyWith(amount: 8)]);
+          expect(more.update.single.id, extra.id);
+          expect(more.update.single.amount, 6);
+          expect(more.add, isEmpty);
+          final twice = run(
+            [kept, extra.copyWith(bought: true)],
+            [next.copyWith(amount: 8)],
+          );
+          expect(twice.add.single.amount, 2);
+          expect(
+            run(both, [next.copyWith(amount: 1)]).remove.single.id,
+            extra.id,
+          );
+        },
+      );
+    }
 
     test('a bought row is never updated and never removed', () {
       final bought = _written(
@@ -266,7 +308,9 @@ void main() {
         [_item('n', 'mjölk', amount: 5, unit: 'dl')],
       );
 
-      expect(result.isEmpty, isTrue);
+      expect(result.update, isEmpty);
+      expect(result.remove, isEmpty);
+      expect(result.add.single.amount, 3);
     });
 
     test('a dish taken off the week: its untouched row comes off, a changed '

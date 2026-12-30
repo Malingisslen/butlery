@@ -1552,10 +1552,9 @@ service cloud.firestore {
         && request.resource.data.status in ['accepted', 'rejected', 'expired']
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'respondedAt', 'expiredAt'])
-        // A recipe invitation is accepted only through
-        // `acceptRecipeInvitation`; here it can be declined, once. The time is
-        // the server's: the 30 days a no is remembered count from it.
-        && (resource.data.type != 'recipeInvitation'
+        // Only the server can accept a list or recipe invitation. A client
+        // may decline once, with server time for the 30-day cooldown.
+        && (!(resource.data.type in ['recipeInvitation', 'listInvitation'])
           || (resource.data.status == 'pending'
             && request.resource.data.status == 'rejected'
             && request.resource.data.respondedAt == request.time

@@ -1703,6 +1703,34 @@ void main() {
       return list;
     }
 
+    test(
+      'Min resa follows the personal week even with a household list',
+      () async {
+        seedTwoRecipePlan();
+        when(() => menuService.readOwnWeek(any())).thenAnswer(
+          (_) async => _read(_plan(['r1'])),
+        );
+        final personal = seedList([
+          weekRow('old', 'kaffe', ShoppingRowOrigin.plan),
+        ]);
+        final household = UnifiedShoppingList(
+          id: UnifiedShoppingList.householdListId,
+          name: 'Hemma',
+          type: ListType.household,
+          ownerId: _testUserId,
+          ownerDisplayName: 'Test',
+        );
+        shoppingService.setShoppingState(
+          lists: [household, personal],
+          personalLists: [personal],
+        );
+        final receipt = await generator.syncFollowedWeek(_date, ownWeek: true);
+        expect(receipt?.listId, personal.id);
+        verify(() => menuService.readOwnWeek(any())).called(1);
+        verifyNever(() => menuService.readWeek(any()));
+      },
+    );
+
     test('a week without a list is left alone', () async {
       seedTwoRecipePlan();
       shoppingService.setShoppingState(lists: [], personalLists: []);

@@ -150,6 +150,10 @@ void main() {
         serverNeverAnswersYet();
         final saved = <DateTime>[];
         service.savedWeeks.listen(saved.add);
+        final own = <DateTime>[];
+        final shared = <DateTime>[];
+        service.savesForList(ownWeek: true).listen(own.add);
+        service.savesForList(ownWeek: false).listen(shared.add);
 
         service.saveRevisionQueued(_week('rev-1').nextRevision());
         async.elapse(queuedWritePatience - const Duration(milliseconds: 1));
@@ -157,6 +161,8 @@ void main() {
 
         async.elapse(const Duration(milliseconds: 1));
         expect(saved, [DateTime(2026, 10, 12)]);
+        expect(own, saved);
+        expect(shared, isEmpty);
       });
     });
 
