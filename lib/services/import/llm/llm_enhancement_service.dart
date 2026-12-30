@@ -474,7 +474,6 @@ class LlmEnhancementService extends BaseService {
           .map(RecipeIngredient.fromParsed)
           .toList(),
       instructions: extracted.instructions,
-      personalTagIds: extracted.tags,
       sourceUrl: extracted.source,
     );
   }

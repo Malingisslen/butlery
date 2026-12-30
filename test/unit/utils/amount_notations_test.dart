@@ -28,17 +28,18 @@ void main() {
       '2 ½': 2.5,
       '1½': 1.5,
       '0,5': 0.5,
-      '2-3': 2,
-      '2–3': 2,
-      '2—3': 2,
-      '2‒3': 2,
-      '2 - 3': 2,
-      '1/2-1': 0.5,
-      '1-1,5': 1,
-      '1½-2': 1.5,
-      '1 1/2-2': 1.5,
+      '2-3': 2.5,
+      '2–3': 2.5,
+      '2—3': 2.5,
+      '2‒3': 2.5,
+      '2 - 3': 2.5,
+      '1/2-1': 0.75,
+      '1-1,5': 1.25,
+      '1½-2': 1.75,
+      '1 1/2-2': 1.75,
       'ca 2': 2,
-      '2-ca 3': 2,
+      '2-ca 3': 2.5,
+      '1-1/2': 1.5,
     };
     for (final c in cases.entries) {
       test('"${c.key}" is stored as ${c.value}', () {
@@ -48,7 +49,6 @@ void main() {
 
     for (final unreadable in [
       '1/0',
-      '1-1/2',
       '1-2-3',
       'några',
       '2 x 400',
@@ -73,7 +73,7 @@ void main() {
     for (final c in lines.entries) {
       test('"${c.key}" keeps unit and both ends', () {
         final parsed = IngredientParser.parseIngredient(c.key);
-        expect(parsed.quantity, c.value.$1);
+        expect(parsed.quantity, (c.value.$1 + c.value.$2) / 2);
         expect(parsed.unit, 'dl');
         expect(parsed.name, 'grädde');
         final read = IngredientQuantity.read(c.key);
@@ -84,14 +84,14 @@ void main() {
 
   group('BUT-2685: scaling to double portions', () {
     const scaled = <String, String>{
-      '1 ½ - 2 msk olja': '3-4 msk olja',
-      '1 1/2-2 dl grädde': '3-4 dl grädde',
-      '½-1 tsk salt': '1-2 tsk salt',
-      '1/2-1 tsk salt': '1-2 tsk salt',
-      'ca 2-3 msk olja': 'ca 4-6 msk olja',
-      '2—3 msk olja': '4-6 msk olja',
-      '2-3dl grädde': '4-6dl grädde',
-      'ungef. 2-3 dl grädde': 'ungef. 4-6 dl grädde',
+      '1 ½ - 2 msk olja': '3 ½ msk olja',
+      '1 1/2-2 dl grädde': '3 ½ dl grädde',
+      '½-1 tsk salt': '1 ½ tsk salt',
+      '1/2-1 tsk salt': '1 ½ tsk salt',
+      'ca 2-3 msk olja': 'ca 5 msk olja',
+      '2—3 msk olja': '5 msk olja',
+      '2-3dl grädde': '5dl grädde',
+      'ungef. 2-3 dl grädde': 'ungef. 5 dl grädde',
     };
     for (final c in scaled.entries) {
       test(c.key, () {
@@ -101,6 +101,7 @@ void main() {
           amount: 1,
           unit: 'msk',
         );
+        expect(PortionScalerLogic.scaleEntries([entry], 4, 4, false), [c.key]);
         expect(PortionScalerLogic.scaleEntries([entry], 4, 8, false), [
           c.value,
         ]);

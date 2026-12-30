@@ -736,13 +736,13 @@ void main() {
       expect(parse('ev 2 tsk sambal oelek').quantity, 2.0);
     });
 
-    test('a range is read from its low end', () {
+    test('a range is read from its midpoint', () {
       final tomatoes = parse('2-3 tomater');
-      expect(tomatoes.quantity, 2.0);
+      expect(tomatoes.quantity, 2.5);
       expect(tomatoes.name, 'tomater');
 
       final trailing = parse('tomater 2-3 st');
-      expect(trailing.quantity, 2.0);
+      expect(trailing.quantity, 2.5);
       expect(trailing.name, 'tomater');
     });
 

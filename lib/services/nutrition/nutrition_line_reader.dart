@@ -32,7 +32,7 @@ class NutritionLineReader {
   NutritionLineReader._();
 
   static final _needsReading = RegExp(
-    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\s[àá]\s|styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|\sper\s(?:st|styck|stycke|skiva|bit)\b|[\d½¼¾⅓⅔]\s*[–—‒-]\s*[\d½¼¾⅓⅔]|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
+    r'\d\s+(?:to|till)\s+\d|\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\s[àá]\s|styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|\sper\s(?:st|styck|stycke|skiva|bit)\b|[\d½¼¾⅓⅔]\s*[–—‒-]\s*[\d½¼¾⅓⅔]|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
     caseSensitive: false,
   );
   // A cookbook page read by the camera can put a whole row of ingredients on
@@ -211,7 +211,9 @@ class NutritionLineReader {
     final shaped = NutritionLineShapes.amountShape(t, text);
     if (shaped != null) return shaped;
     t = NutritionLineShapes.amountFromParen(t);
-    t = t.replaceFirstMapped(_range, _midpoint);
+    t = QuantityParser.normalizeMixedFraction(
+      t,
+    ).replaceFirstMapped(_range, _midpoint);
 
     final citrus = _citrus.firstMatch(t);
     if (citrus != null) {
@@ -332,6 +334,10 @@ class NutritionLineReader {
       return sum;
     }
 
+    final midpoint = QuantityParser.midpoint(m[0]!);
+    if (midpoint != null) {
+      return midpoint.toString().replaceFirst(RegExp(r'\.0$'), '');
+    }
     final lo = total(m.group(1)!);
     final hi = total(m.group(2)!);
     if (lo == null || hi == null) return m.group(0)!;

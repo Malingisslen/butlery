@@ -1,3 +1,4 @@
+import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
 
 /// Result of preprocessing with metadata
@@ -62,7 +63,7 @@ class PreprocessingResult {
 }
 
 /// Preprocesses raw Swedish ingredient text before parsing.
-/// Removes approximations ("ca"), normalizes ranges to max value ("2-3" → "3"),
+/// Removes approximations ("ca"), uses the midpoint for calculation ("2-3" → "2.5"),
 /// removes optional markers ("ev"), instruction phrases ("till formen"), and parentheses.
 class IngredientPreprocessor {
   IngredientPreprocessor._();
@@ -207,43 +208,31 @@ class IngredientPreprocessor {
     return (text: result, modified: modified);
   }
 
-  /// Normalize ranges to maximum value ("3-5" → "5"), preserving min/max.
+  static final _range = RegExp(
+    '^${QuantityParser.amountPattern}${QuantityParser.rangeSeparator}'
+    '${QuantityParser.amountPattern}'
+    r'(?=\s|$)',
+    caseSensitive: false,
+  );
+
   static ({String text, bool modified, double? min, double? max})
   _normalizeRanges(String text, {bool keepRanges = false}) {
-    var modified = false;
-    var result = text;
-    double? rangeMin;
-    double? rangeMax;
-
-    final pattern1 = RegExp(
-      r'(\d+(?:\s+\d+/\d+)?(?:[,\.]\d+)?)\s*-\s*(\d+(?:\s+\d+/\d+)?(?:[,\.]\d+)?)',
+    final normalized = QuantityParser.normalizeMixedFraction(text);
+    final match = _range.firstMatch(normalized);
+    final bounds = match == null
+        ? null
+        : QuantityParser.readAmountRange(match[0]!);
+    if (match == null || bounds == null) {
+      return (text: normalized, modified: false, min: null, max: null);
+    }
+    final mid = bounds.low + (bounds.high - bounds.low) / 2;
+    final value = mid.toString().replaceFirst(RegExp(r'\.0$'), '');
+    return (
+      text: keepRanges ? text : '$value${normalized.substring(match.end)}',
+      modified: true,
+      min: bounds.low,
+      max: bounds.high,
     );
-
-    if (pattern1.hasMatch(result)) {
-      result = result.replaceAllMapped(pattern1, (match) {
-        final minStr = match.group(1)!;
-        final maxStr = match.group(2)!;
-        rangeMin ??= double.tryParse(minStr.replaceAll(',', '.'));
-        rangeMax ??= double.tryParse(maxStr.replaceAll(',', '.'));
-        modified = true;
-        return keepRanges ? '${minStr.trim()}-${maxStr.trim()}' : maxStr;
-      });
-    }
-
-    final pattern2 = RegExp(r'(\d+)-(\d+)');
-
-    if (!modified && pattern2.hasMatch(result)) {
-      result = result.replaceAllMapped(pattern2, (match) {
-        final minStr = match.group(1)!;
-        final maxStr = match.group(2)!;
-        rangeMin ??= double.tryParse(minStr);
-        rangeMax ??= double.tryParse(maxStr);
-        modified = true;
-        return keepRanges ? '$minStr-$maxStr' : maxStr;
-      });
-    }
-
-    return (text: result, modified: modified, min: rangeMin, max: rangeMax);
   }
 
   /// Remove optional markers (ev, eventuellt, valfritt).

@@ -319,8 +319,8 @@ void main() {
   });
 
   // BUT-444: structured-first scaling. The persisted amount is the source of
-  // truth — no string re-parse — and range quantities scale both endpoints
-  // instead of being coerced to 1.0 (the v1 "scales silently wrong" bug).
+  // truth. A legacy record can carry just one end of a range, so always
+  // scale that range from the original text.
   group('PortionScalerLogic.scaleEntries (BUT-444)', () {
     test(
       'structured entry scales via the persisted amount, not the string',
@@ -362,7 +362,7 @@ void main() {
       expect(result.single, '2 msk smör, rumstempererat');
     });
 
-    test('range "2-3 dl" doubles to "4-6 dl" (both endpoints)', () {
+    test('range "2-3 dl" doubles to "5 dl" (midpoint)', () {
       // Ranges have amount == null in the structured model; v1 coerced the
       // quantity to 1.0 and scaled from that — silently wrong.
       const entry = RecipeIngredient(
@@ -375,7 +375,7 @@ void main() {
         4,
         false,
       );
-      expect(result.single, '4-6 dl mjölk');
+      expect(result.single, '5 dl mjölk');
     });
 
     test('range scales fractionally with Swedish fraction formatting', () {
@@ -389,7 +389,7 @@ void main() {
         3,
         false,
       );
-      expect(result.single, '1 ½-3 vitlöksklyftor');
+      expect(result.single, '2 ¼ vitlöksklyftor');
     });
 
     test(
@@ -441,7 +441,7 @@ void main() {
         4,
         false,
       );
-      expect(result.single, '4-6 dl mjölk');
+      expect(result.single, '5 dl mjölk');
     });
 
     test('hyphenated ingredient names without quantities are not mangled by '
@@ -459,7 +459,7 @@ void main() {
 
   group('PortionScalerLogic — word ranges and English/Swedish plurals', () {
     test(
-      'scales both endpoints for English "to" and Swedish "till" ranges',
+      'scales the midpoint for English "to" and Swedish "till" ranges',
       () {
         expect(
           PortionScalerLogic.scaleIngredients(
@@ -479,21 +479,21 @@ void main() {
             false,
           ),
           const [
-            '1 to 1 ½ carrots',
-            '½ to 1 cups flour',
-            '1 to 1 ½ carrots',
-            '1-1 ½ carrots',
-            '1-1 ½ carrots',
-            '1 till 1 ½ morötter',
-            '¾ to 1 dl grädde',
-            '¼ till ½ tsk salt',
-            'ca 1 to 1 ½ msk olja',
+            '1 ¼ carrots',
+            '¾ cups flour',
+            '1 ¼ carrots',
+            '1 ¼ carrots',
+            '1 ¼ carrots',
+            '1 ¼ morötter',
+            '0,88 dl grädde',
+            '0,38 tsk salt',
+            'ca 1 ¼ msk olja',
           ],
         );
       },
     );
 
-    test('scales both endpoints for structured "to"/"till" range entries', () {
+    test('scales the midpoint for structured "to"/"till" range entries', () {
       const entries = [
         RecipeIngredient(
           amount: 2,
@@ -509,12 +509,12 @@ void main() {
         ),
       ];
       expect(PortionScalerLogic.scaleEntries(entries, 4, 2, false), const [
-        '1 to 1 ½ carrots',
-        '1 till 1 ½ morötter',
+        '1 ¼ carrots',
+        '1 ¼ morötter',
       ]);
       expect(PortionScalerLogic.scaleEntries(entries, 4, 8, false), const [
-        '4 to 6 carrots',
-        '4 till 6 morötter',
+        '5 carrots',
+        '5 morötter',
       ]);
     });
 
@@ -538,16 +538,14 @@ void main() {
           '1 tomatoes',
         ],
       );
-      // "1-1/2 cups" has to < from, so _leadingRange refuses it rather than
-      // emitting a bogus range like "½-¼ cups". (IngredientParser itself
-      // still parses the line as a pre-existing quirk — noted honestly.)
+      // A hyphenated mixed fraction has a single amount.
       final inverted = PortionScalerLogic.scaleIngredients(
         const ['1-1/2 cups'],
         4,
         2,
         false,
       );
-      expect(inverted.single, isNot(contains('-')));
+      expect(inverted.single.trim(), '¾ cups');
     });
 
     test('does not add Swedish plural endings to English or unknown words', () {

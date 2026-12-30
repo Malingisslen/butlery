@@ -28,13 +28,8 @@ class IngredientQuantity {
   double? get forShopping => max ?? min;
 
   static final RegExp _startsWithWordRe = RegExp(r'^\p{L}', unicode: true);
-  static final RegExp _rangeSplitRe = RegExp(
-    r'\s*['
-    '${QuantityParser.rangeDashes}'
-    r']\s*',
-  );
   static final RegExp _qualifierRe = RegExp(
-    r'^(?:ca|ev)\.?\s+',
+    r'^(?:ca\.?|cirka|ungefär|ungef\.|ev\.?)\s+',
     caseSensitive: false,
   );
   static final RegExp _digitRe = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]');
@@ -46,33 +41,25 @@ class IngredientQuantity {
     r'^\s*(?!(?:några|flera)\s)(?:[^\s\d½¼¾⅓⅔⅛⅜⅝⅞]+\s+)?(?:l|g|mg)(?:\s|$)',
     caseSensitive: false,
   );
-  static final RegExp _numberRe = RegExp(r'^\d+(?:[,.]\d+)?$');
-
   static IngredientQuantity read(String line) {
+    final written = IngredientParser.writtenAmount(line);
+    if (written != null) {
+      final range = QuantityParser.readAmountRange(
+        written.replaceFirst(_qualifierRe, ''),
+      );
+      if (range != null) {
+        return IngredientQuantity._(
+          range.low,
+          range.high,
+          approximate: _startsWithWordRe.hasMatch(written),
+        );
+      }
+    }
     final parsed = IngredientParser.parseIngredient(line);
     if (IngredientParser.statedQuantity(line, parsed.quantity) == null) {
       return unknown;
     }
-    final low = parsed.quantity;
-    final written = IngredientParser.writtenAmount(line);
-    if (written == null) return IngredientQuantity._(low, low);
-    final parts = written.split(_rangeSplitRe);
-    final high = parts.length > 1 ? _readAmount(parts.last) : null;
-    return IngredientQuantity._(
-      low,
-      high != null && high > low ? high : low,
-      approximate: _startsWithWordRe.hasMatch(written),
-    );
-  }
-
-  static double? _readAmount(String text) {
-    final amount = text.replaceFirst(_qualifierRe, '').trim();
-    final fraction = QuantityParser.parseAsciiFraction(amount);
-    if (fraction != null) return fraction;
-    if (_numberRe.hasMatch(amount) || QuantityParser.isFraction(amount)) {
-      return QuantityParser.parse(amount);
-    }
-    return null;
+    return IngredientQuantity._(parsed.quantity, parsed.quantity);
   }
 
   /// One recipe line as a shopping list counts it. A stored amount inside the

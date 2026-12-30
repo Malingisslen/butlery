@@ -4,7 +4,6 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -168,37 +167,16 @@ class FileImportViewModel extends BaseViewModel {
 
   static String _tagKey(String name) => name.trim().toLowerCase();
 
-  /// The file names tags in words; a recipe stores tag ids. Each name maps to
-  /// the user's tag of that name, ignoring case, and a new name becomes a new
-  /// tag. The tag list is read once; a name that cannot be a tag (too long,
-  /// reserved) is left off rather than failing the recipe.
+  /// Only resolve explicit file labels to existing tags owned by this user.
+  /// Unknown labels never create tags or become personal tag IDs.
   Future<Map<String, String>> _resolveTagNames(Iterable<String> names) async {
-    final wanted = {for (final n in names) _tagKey(n): n.trim()}..remove('');
-    if (wanted.isEmpty) return const {};
+    if (!names.any((name) => name.trim().isNotEmpty)) return const {};
     final tagService =
         _injectedTagService ?? ServiceLocator.tryGet<PersonalTagService>();
     if (tagService == null) return const {};
     try {
       final existing = await tagService.getAllTags();
-      final ids = {for (final t in existing) _tagKey(t.name): t.id};
-      var sortOrder = existing.fold(
-        -1,
-        (m, t) => t.sortOrder > m ? t.sortOrder : m,
-      );
-      for (final MapEntry(:key, value: name) in wanted.entries) {
-        if (ids.containsKey(key) || PersonalTag.validateName(name) != null) {
-          continue;
-        }
-        try {
-          final created = await tagService.createTag(
-            PersonalTag.create(name: name, sortOrder: ++sortOrder),
-          );
-          if (created != null) ids[key] = created.id;
-        } catch (e) {
-          AppLogger.warning('File import: a tag was not created: $e');
-        }
-      }
-      return ids;
+      return {for (final t in existing) _tagKey(t.name): t.id};
     } catch (e) {
       AppLogger.error('File import: tags could not be read', e);
       return const {};

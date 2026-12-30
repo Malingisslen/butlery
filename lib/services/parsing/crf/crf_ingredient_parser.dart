@@ -109,7 +109,8 @@ class CrfIngredientParser {
   // photo ("4 6 dl rödvin"); a second number no larger than twice the first
   // is the other end of the range, not part of the name.
   static final _spacedRange = RegExp(
-    r'^(\d{1,2})\s+(\d{1,2})(?=\s+\p{L})',
+    r'^(\d{1,2})\s+(\d{1,2})(?=\s+(?!(?:oz|ounces?|lb|lbs|pounds?|inch(?:es)?)\b)\p{L})',
+    caseSensitive: false,
     unicode: true,
   );
   static final _trailingComma = RegExp(r'(?<=\S)[\s,;]+$');

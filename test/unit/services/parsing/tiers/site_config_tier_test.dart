@@ -740,6 +740,11 @@ void main() {
     });
 
     /// Swedish "tim" hour abbreviation.
+    test('decimal hours keep the whole part and the fraction', () async {
+      expect(await timeFor('1,5 tim'), const Duration(minutes: 90));
+      expect(await timeFor('1.5 hours'), const Duration(minutes: 90));
+    });
+
     test('parses Swedish "1 tim 30 min" as 90 minutes', () async {
       expect(await timeFor('1 tim 30 min'), const Duration(minutes: 90));
     });

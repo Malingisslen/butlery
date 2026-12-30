@@ -308,42 +308,46 @@ void main() {
   });
 
   group('FileImportViewModel tag resolution', () {
-    test('proves tag names become the user\'s tag ids, new names are created '
-        'once, and a name too long to be a tag is dropped', () async {
-      final longName = 'x' * 51;
-      final tagService = _FakeTagService([
-        PersonalTag.create(name: 'Vegetariskt').copyWith(id: 't1'),
-      ]);
-      final recipeService = _FakeRecipeService();
-      final vm = FileImportViewModel(
-        importManager: _FakeImportManager(),
-        recipeService: recipeService,
-        tagService: tagService,
-      );
-      addTearDown(vm.dispose);
+    test(
+      'explicit file tags resolve to existing ids without creating new tags',
+      () async {
+        final longName = 'x' * 51;
+        final tagService = _FakeTagService([
+          PersonalTag.create(name: 'Vegetariskt').copyWith(id: 't1'),
+        ]);
+        final recipeService = _FakeRecipeService();
+        final vm = FileImportViewModel(
+          importManager: _FakeImportManager(),
+          recipeService: recipeService,
+          tagService: tagService,
+        );
+        addTearDown(vm.dispose);
 
-      await vm.importSelected([
-        RecipeFactory.build(
-          id: 'a',
-          title: 'A',
-          personalTagIds: ['vegetariskt', 'Snabbt', longName],
-        ),
-        RecipeFactory.build(
-          id: 'b',
-          title: 'B',
-          personalTagIds: ['SNABBT'],
-        ),
-      ]);
+        await vm.importSelected([
+          RecipeFactory.build(
+            id: 'a',
+            title: 'A',
+            personalTagIds: ['vegetariskt', 'Snabbt', longName],
+          ),
+          RecipeFactory.build(
+            id: 'b',
+            title: 'B',
+            personalTagIds: ['SNABBT'],
+          ),
+        ]);
 
-      expect(tagService.getAllTagsCalls, 1);
-      expect(tagService.createdTags, hasLength(1));
-      expect(tagService.createdTags.single.name.toLowerCase(), 'snabbt');
-      final snabbtId = tagService.createdTags.single.id;
-      expect(recipeService.created.map((r) => r.personalTagIds), [
-        unorderedEquals(['t1', snabbtId]),
-        [snabbtId],
-      ]);
-      expect(vm.importedCount, 2);
-    });
+        expect(tagService.getAllTagsCalls, 1);
+        expect(tagService.createdTags, isEmpty);
+        expect(
+          recipeService.created.map((r) => r.core.personalTags),
+          everyElement(isNull),
+        );
+        expect(recipeService.created.map((r) => r.personalTagIds), [
+          ['t1'],
+          <String>[],
+        ]);
+        expect(vm.importedCount, 2);
+      },
+    );
   });
 }
