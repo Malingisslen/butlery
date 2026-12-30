@@ -232,6 +232,12 @@ class RecipeConstraint {
   /// wish, so no check of what a dish must meet reads it.
   final bool cheap;
 
+  /// Free-text food/dish search terms (lowercase) for specific food words
+  /// that have no dedicated tag in the tag registry (e.g. "köttfärs", "korv",
+  /// "halloumi"). Matched deterministically in memory against recipe title and
+  /// ingredient lines — zero extra Firestore reads (BUT-2794).
+  final Set<String> searchTerms;
+
   const RecipeConstraint({
     required this.count,
     this.dietaryFree = const {},
@@ -244,6 +250,7 @@ class RecipeConstraint {
     this.isSoft = false,
     this.firm,
     this.cheap = false,
+    this.searchTerms = const {},
   });
 
   /// What a dish must meet even when the wish cannot be: [firm], and always
@@ -259,6 +266,7 @@ class RecipeConstraint {
           maxTimeMinutes: firm?.maxTimeMinutes,
           proteinCategory: firm?.proteinCategory,
           cheap: cheap,
+          searchTerms: firm?.searchTerms ?? const {},
         )
       : this;
 
@@ -284,6 +292,7 @@ class RecipeConstraint {
             ? (firm ?? RecipeConstraint(count: count)).withWeek(diets, minutes)
             : null,
         cheap: cheap,
+        searchTerms: searchTerms,
       );
 
   /// This constraint without a demand for any of [diets].
@@ -299,6 +308,7 @@ class RecipeConstraint {
     isSoft: isSoft,
     firm: firm?.withoutDiets(diets),
     cheap: cheap,
+    searchTerms: searchTerms,
   );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
@@ -313,6 +323,7 @@ class RecipeConstraint {
     isSoft: isSoft,
     firm: firm,
     cheap: cheap,
+    searchTerms: searchTerms,
   );
 
   /// This constraint with its demand for [tag] turned into [cheap].
@@ -330,6 +341,7 @@ class RecipeConstraint {
           isSoft: isSoft,
           firm: firm?.cheapAsWish(tag),
           cheap: true,
+          searchTerms: searchTerms,
         );
 
   bool get isUnconstrained =>
@@ -339,7 +351,8 @@ class RecipeConstraint {
       excludedTags.isEmpty &&
       requiredCuisines.isEmpty &&
       maxTimeMinutes == null &&
-      proteinCategory == null;
+      proteinCategory == null &&
+      searchTerms.isEmpty;
 }
 
 /// A recipe that should land on a specific weekday slot regardless of the

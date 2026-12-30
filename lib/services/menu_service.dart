@@ -26,6 +26,7 @@ import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/protein_category.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/usual_week.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/parser/trailing_allergy.dart';
@@ -710,6 +711,10 @@ class MenuService extends BaseService {
     // time constraint it now can.
     if (c.requiredTags.isNotEmpty &&
         (tr == null || !tr.hasAllTags(c.requiredTags))) {
+      return false;
+    }
+    if (c.searchTerms.isNotEmpty &&
+        !c.searchTerms.every((term) => recipeMatchesSearchTerm(r, term))) {
       return false;
     }
     // An untagged recipe can't be proven free of an excluded tag, so exclude

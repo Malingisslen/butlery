@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/count_reader.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
@@ -157,7 +158,9 @@ class _DishReader {
     for (final item in items) {
       final before = _understood.length;
       final read = _extract(item, 1);
-      if (read.requiredTags.isEmpty && read.requiredCuisines.isEmpty) {
+      if (read.requiredTags.isEmpty &&
+          read.requiredCuisines.isEmpty &&
+          read.searchTerms.isEmpty) {
         shared = _both(shared, read);
       } else if (!grows && dishes.length >= count) {
         _understood.length = before;
@@ -262,12 +265,15 @@ class _DishReader {
       count: o.count,
       dietaryFree: {
         for (final diet in o.dietaryFree)
-          if (!ruledOutBy(diet, c.requiredTags)) diet,
+          if (!ruledOutBy(diet, c.requiredTags) &&
+              !ruledOutBy(diet, c.searchTerms))
+            diet,
       },
       allergenFree: o.allergenFree,
       requiredTags: o.requiredTags,
       requiredCuisines: o.requiredCuisines,
       maxTimeMinutes: o.maxTimeMinutes,
+      searchTerms: o.searchTerms,
     );
     return _both(
       c,
@@ -295,6 +301,7 @@ class _DishReader {
       maxTimeMinutes: times.isEmpty ? null : times.reduce(math.min),
       isSoft: firm != null,
       firm: firm,
+      searchTerms: {...a.searchTerms, ...b.searchTerms},
     );
   }
 }
@@ -315,6 +322,7 @@ RecipeConstraint extractModifierSet(
   final allergenFree = <String>{};
   final requiredTags = <String>{};
   final requiredCuisines = <String>{};
+  final searchTerms = <String>{};
   int? maxTimeMinutes;
 
   final cuisines = lexicon.of(LexiconCategory.cuisineStems);
@@ -345,14 +353,20 @@ RecipeConstraint extractModifierSet(
     if (consumed.contains(i)) continue;
     final tok = tokens[i];
 
-    if (tok.startsWith('snabb') && maxTimeMinutes == null) {
-      maxTimeMinutes = 30;
-      understood.add(
-        const TraceEntry(
-          label: 'snabba (max 30 min)',
-          category: TraceCategory.time,
-        ),
-      );
+    // BUT-2794: When an explicit time limit ("under 45 min", "max 30 min") is
+    // already present in the same clause, let it govern instead of falling
+    // through to the 'snabblagat' theme tag (which requires <= 15 min and
+    // <= 6 ingredients). Standalone "snabba middagar" keeps max 30 min.
+    if (tok.startsWith('snabb')) {
+      if (maxTimeMinutes == null) {
+        maxTimeMinutes = 30;
+        understood.add(
+          const TraceEntry(
+            label: 'snabba (max 30 min)',
+            category: TraceCategory.time,
+          ),
+        );
+      }
       consumed.add(i);
       continue;
     }
@@ -392,6 +406,13 @@ RecipeConstraint extractModifierSet(
       consumed.add(i);
       continue;
     }
+    key = lookupFoodSearchTerm(tok);
+    if (key != null) {
+      searchTerms.add(key);
+      understood.add(TraceEntry(label: tok, category: TraceCategory.format));
+      consumed.add(i);
+      continue;
+    }
   }
 
   for (int i = 0; i < tokens.length; i++) {
@@ -410,5 +431,6 @@ RecipeConstraint extractModifierSet(
     requiredTags: requiredTags,
     requiredCuisines: requiredCuisines,
     maxTimeMinutes: maxTimeMinutes,
+    searchTerms: searchTerms,
   );
 }

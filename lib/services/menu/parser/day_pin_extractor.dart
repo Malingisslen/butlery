@@ -5,9 +5,12 @@ library;
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/wish_text.dart';
 
 const _l = r'(?<![a-zåäö0-9])';
 const _r = r'(?![a-zåäö0-9])';
@@ -115,6 +118,7 @@ String extractThingOnDayPins(
   final themes = lexicon.of(LexiconCategory.themeStems);
   final dietary = lexicon.of(LexiconCategory.dietaryStems);
   final cuisines = lexicon.of(LexiconCategory.cuisineStems);
+  final foldedAllergens = DeniedFood.allergenNouns(lexicon);
 
   // Each pattern: group 1 = day, group 2 = the thing; or swapped.
   final patterns = <(RegExp, bool, String)>[
@@ -171,15 +175,29 @@ String extractThingOnDayPins(
       final theme = themes[thing];
       final diet = dietary[thing];
       final cuisine = cuisines[thing];
-      if (format == null && theme == null && diet == null && cuisine == null) {
+      final searchTerm =
+          (format == null && theme == null && diet == null && cuisine == null)
+          ? lookupFoodSearchTerm(thing)
+          : null;
+      if (format == null &&
+          theme == null &&
+          diet == null &&
+          cuisine == null &&
+          searchTerm == null) {
         continue;
       }
       final before = result.substring(0, m.start);
-      // A word whose dish tag names an allergen asks for that allergen.
+      // A word whose dish tag names an allergen (or whose food carries an
+      // allergen, e.g. lax/torsk/räkor) asks for that allergen.
+      final namedAllergen = DeniedFood.allergenNamed(
+        WishText.fold(thing),
+        foldedAllergens,
+      );
       final isAllergen =
           nouns[thing] != null ||
           inflectedAllergenNoun(thing, lexicon) != null ||
-          nouns[format ?? theme] != null;
+          nouns[format ?? theme] != null ||
+          (namedAllergen != null && !DeniedFood.isNoAllergen(namedAllergen));
       if (isAllergen
           ? _anyNegationBefore(before, negations, lexicon)
           : _negatedBefore(before, negations)) {
@@ -197,6 +215,7 @@ String extractThingOnDayPins(
             requiredTags: {?format, ?theme, if (cheap != null) cheapTag},
             dietaryFree: {?diet},
             requiredCuisines: {?cuisine},
+            searchTerms: {?searchTerm},
             isSoft: endsWithPreference(before),
           ),
         ),

@@ -149,7 +149,9 @@ abstract final class FixedDayReader {
     excluded.addAll(whole.globalExcludedTags.difference(tags));
     for (final d in whole.trace.allergyDoubts) {
       // "Fisk, glutenfritt": the fish is the day's dish, and shown as that.
-      final isDish = tags.contains(d.phrase);
+      // Specific seafood/crustacean words like "räkor" in a list with an
+      // allergy word stay unclear so the fixed-day guard asks instead.
+      final isDish = d.phrase == 'fisk' && tags.contains(d.phrase);
       if (isDish || d.suggestedDiet != null) continue;
       if (!allergenFree.contains(d.suggestedAllergen)) unclear ??= d.phrase;
     }

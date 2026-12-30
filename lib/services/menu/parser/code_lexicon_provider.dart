@@ -467,12 +467,27 @@ class CodeLexiconProvider implements LexiconProvider {
     'macka': 'smörgås',
     'mackor': 'smörgås',
     'omelett': 'omelett',
+    'omeletter': 'omelett',
     'våffla': 'våffla',
     'våfflor': 'våffla',
     'vafflor': 'våffla',
     'curry': 'curry',
     'smoothie': 'smoothie',
     'smoothies': 'smoothie',
+    // Swedish base foods / proteins / carbs that map directly to real tags
+    // emitted by Phase1NutritionCalculator / TagPhase2Derived (BUT-2794).
+    // Allergen / refusal-guarded words ('skaldjur', 'nötkött', 'fläsk',
+    // 'fisk', 'lax', 'torsk', 'räkor', 'tofu') stay out of formatStems so
+    // negation & allergy-safety guards (global_extractor, unread_refusal,
+    // fish_wish) are never bypassed. Safe wishes go through fish_wish.dart.
+    'lamm': 'lamm',
+    'fläskkött': 'fläskkött',
+    'flaskkott': 'fläskkött',
+    'nudlar': 'noodle-dish',
+    'nudel': 'noodle-dish',
+    'nudler': 'noodle-dish',
+    'ris': 'rice-dish',
+    'potatis': 'potato-dish',
   };
 
   // Verb → required-tag (used in the second-pass sweep so "baka bröd" becomes

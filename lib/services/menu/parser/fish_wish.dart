@@ -6,15 +6,43 @@ library;
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 
-const _fishWords = {'fisk', 'fiskrätt', 'fiskrätter'};
+const _genericFishWords = {'fisk', 'fiskrätt', 'fiskrätter'};
+const _fishWords = {
+  ..._genericFishWords,
+  'lax',
+  'torsk',
+  'räkor',
+  'räka',
+  'rakor',
+  'raka',
+  'tofu',
+  'skaldjur',
+  'nötkött',
+  'notkott',
+  'fläsk',
+  'flask',
+};
 
 const _fishAsDish = Lexicon({
   LexiconCategory.formatStems: {
     'fisk': 'fisk',
     'fiskrätt': 'fisk',
     'fiskrätter': 'fisk',
+    'lax': 'lax',
+    'torsk': 'torsk',
+    'räkor': 'räkor',
+    'räka': 'räkor',
+    'rakor': 'räkor',
+    'raka': 'räkor',
+    'tofu': 'tofu',
+    'skaldjur': 'skaldjur',
+    'nötkött': 'nötkött',
+    'notkott': 'nötkött',
+    'fläsk': 'fläskkött',
+    'flask': 'fläskkött',
   },
 });
 
@@ -52,23 +80,26 @@ bool _isPlainWord(String word, Lexicon lexicon) =>
     (_glueWords.contains(word) ||
         word.startsWith('snabb') ||
         _digits.hasMatch(word) ||
+        lookupFoodSearchTerm(word) != null ||
         _plainCategories.any((c) => lexicon.of(c).containsKey(word)));
 
-/// Whether [prompt] holds one fish word and otherwise only plain words,
-/// commas and full stops.
+/// Whether [prompt] holds at least one fish/seafood dish word (at most one
+/// generic "fisk" word) and otherwise only plain words, commas and full stops.
 bool _isPlainFishWish(String prompt, Lexicon lexicon) {
   final typed = prompt.toLowerCase().replaceAll(_plainPhrases, ' ');
   if (!_onlyPlainCharacters.hasMatch(typed)) return false;
   var fish = 0;
+  var genericFish = 0;
   for (final word in typed.split(_wordSplit)) {
     if (word.isEmpty) continue;
     if (_fishWords.contains(word)) {
       fish++;
+      if (_genericFishWords.contains(word)) genericFish++;
     } else if (!_isPlainWord(word, lexicon)) {
       return false;
     }
   }
-  return fish == 1;
+  return fish >= 1 && genericFish <= 1;
 }
 
 Iterable<RecipeConstraint> _demands(ParsedMenuRequest r) => [
