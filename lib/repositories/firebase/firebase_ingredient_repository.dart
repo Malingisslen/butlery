@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart'
-    show compute, kIsWeb, visibleForTesting;
-import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
+import 'package:butlery/core/cache/ingredient_cache_file.dart'
+    if (dart.library.js_interop) 'package:butlery/core/cache/ingredient_cache_web.dart';
 
 import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/utils/text/compound_head.dart';
@@ -64,7 +63,7 @@ class FirebaseIngredientRepository
   static const _offlineRetry = Duration(minutes: 5);
 
   static const _deletedStatus = 'deleted';
-  static const _diskCacheFileName = 'ingredients_cache_v1.json';
+  final _disk = IngredientCache('ingredients_cache_v1.json');
   static const _diskCacheSchemaVersion = 1;
 
   /// Check structural rejection before disk recovery catches decoding errors.
@@ -496,41 +495,14 @@ class FirebaseIngredientRepository
     }
   }
 
-  Future<String?> _readDiskCacheRaw() async {
-    final injected = _readDiskCache;
-    if (injected != null) return injected();
-    if (kIsWeb) return null;
-    final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}/$_diskCacheFileName');
-    if (!await file.exists()) return null;
-    return file.readAsString();
-  }
+  Future<String?> _readDiskCacheRaw() => (_readDiskCache ?? _disk.read)();
 
-  Future<void> _writeDiskCacheRaw(String json) async {
-    final injected = _writeDiskCache;
-    if (injected != null) {
-      await injected(json);
-      return;
-    }
-    if (kIsWeb) return;
-    final dir = await getApplicationSupportDirectory();
-    final target = File('${dir.path}/$_diskCacheFileName');
-    final tmp = File('${dir.path}/$_diskCacheFileName.tmp');
-    await tmp.writeAsString(json, flush: true);
-    await tmp.rename(target.path);
-  }
+  Future<void> _writeDiskCacheRaw(String json) =>
+      (_writeDiskCache ?? _disk.write)(json);
 
   Future<void> _clearDiskCache() async {
     try {
-      final injected = _deleteDiskCache;
-      if (injected != null) {
-        await injected();
-        return;
-      }
-      if (kIsWeb) return;
-      final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/$_diskCacheFileName');
-      if (await file.exists()) await file.delete();
+      await (_deleteDiskCache ?? _disk.clear)();
     } catch (e) {
       AppLogger.warning('Failed to delete ingredient disk cache: $e');
     }
