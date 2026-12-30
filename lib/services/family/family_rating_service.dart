@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
+import 'package:butlery/repositories/firebase/modules/family_summary_module.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:butlery/core/base/base_service.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
+
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/family_rating.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -35,7 +35,7 @@ class FamilyRatingService extends BaseService {
   }) : _ratings = ratings,
        _recipeService = recipeService,
        _authRepository = authRepository,
-       _firestoreRepository = firestoreRepository;
+       _summary = FamilySummaryModule(firestoreRepository);
 
   @override
   String get serviceName => 'FamilyRatingService';
@@ -43,7 +43,7 @@ class FamilyRatingService extends BaseService {
   final FamilyRatingRepository _ratings;
   final UnifiedRecipeService _recipeService;
   final auth.AuthRepository _authRepository;
-  final FirestoreRepository _firestoreRepository;
+  final FamilySummaryModule _summary;
 
   /// Record [member]'s star verdict on [recipeId]. Upserts (latest-verdict-wins)
   /// and, for an adult self-rating on their own device, mirrors to the personal
@@ -150,41 +150,16 @@ class FamilyRatingService extends BaseService {
       final uid = _authRepository.currentUserId;
       if (uid == null) return;
 
-      final firestore = _firestoreRepository.firestore;
-      final recipeRef = firestore
-          .collection(FirestoreCollections.users)
-          .doc(uid)
-          .collection(FirestoreCollections.recipes)
-          .doc(recipeId);
-
-      FamilyRatingSummary? committed;
-      await firestore.runTransaction((txn) async {
-        // Conflict anchor: a concurrent denormalization writing this same
-        // recipe doc forces the transaction to retry and recompute from the
-        // authoritative rating store below.
-        final snap = await txn.get(recipeRef);
-        if (!snap.exists) return;
-
-        final ratings = await _ratings.getForRecipe(householdId, recipeId);
-        final summary = FamilyRatingSummary.fromRatings(recipeId, ratings);
-        committed = summary;
-
-        // Partial update — only the denormalized family fields, so a
-        // concurrent edit to any other recipe field is never clobbered.
-        txn.update(recipeRef, {
-          'core.familyAverage': summary.hasRatings
-              ? summary.familyAverage
-              : null,
-          'core.familyRatingCount': summary.hasRatings
-              ? summary.familyRatingCount
-              : null,
-          'core.familyLowest': summary.hasRatings ? summary.familyLowest : null,
-        });
-      });
+      final result = await _summary.update(
+        uid,
+        householdId,
+        recipeId,
+        _ratings,
+      );
 
       // Mirror the committed values onto the in-memory recipe so the card pill
       // refreshes without a reload (the prior updateRecipe path notified too).
-      final result = committed;
+
       if (result != null) {
         recipe.core.familyAverage = result.hasRatings
             ? result.familyAverage

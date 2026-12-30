@@ -101,6 +101,12 @@ class _GatedQuery extends Fake
   final Future<QuerySnapshot<Map<String, dynamic>>> _read;
 
   @override
+  Query<Map<String, dynamic>> limit(int count) {
+    expect(count, inInclusiveRange(1, 100));
+    return this;
+  }
+
+  @override
   Query<Map<String, dynamic>> where(
     Object field, {
     Object? isEqualTo,

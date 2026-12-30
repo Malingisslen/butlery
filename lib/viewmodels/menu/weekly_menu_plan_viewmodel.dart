@@ -84,6 +84,10 @@ part 'weekly_menu_plan_place_self.dart';
 part 'weekly_menu_plan_party_again.dart';
 part 'weekly_menu_plan_week_edit.dart';
 part 'weekly_menu_plan_week_pair.dart';
+part 'weekly_menu_plan_reads.dart';
+part 'weekly_menu_plan_writes.dart';
+part 'weekly_menu_plan_generation.dart';
+part 'weekly_menu_plan_overflow.dart';
 
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].
@@ -493,9 +497,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final resolve = _allergenScope;
     final guests =
         plan != null &&
-        DayOfWeek.values.any(
-          (day) => plan.needsOn(day).isNotEmpty,
-        );
+        DayOfWeek.values.any((day) => plan.needsOn(day).isNotEmpty);
     bool forGuests(Recipe recipe, DayOfWeek day, MealSlot slot) =>
         PartyNeedsVerdict.allows(plan, recipe, day, slot);
     if (resolve == null || !_allergenScopeOn()) {
@@ -1021,12 +1023,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }) => _writeLunchboxes(
     (plan) => _followed(
       plan,
-      _service.moveBox(
-        plan: plan,
-        from: from,
-        to: to,
-        takingBack: takingBack,
-      ),
+      _service.moveBox(plan: plan, from: from, to: to, takingBack: takingBack),
     ),
   );
 
@@ -1101,9 +1098,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// BUT-2546: saves a party edit ([PartyEdits], `withoutParty`) of the week on
   /// screen. False when [edit] changed nothing or the save was refused. Who
   /// may change the week is the caller's to check, as for a lunchbox.
-  Future<bool> editParty(
-    WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit,
-  ) => _shownWeek(edit, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
+  Future<bool> editParty(WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit) =>
+      _shownWeek(edit, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
 
   Future<bool> _shownWeek(
     WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit, {
@@ -1200,116 +1196,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     );
   }, errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed);
 
-  Future<bool> _writeWeek(
-    WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit, {
-    required String errorPrefix,
-    void Function()? onPublished,
-  }) async {
-    if (_readFailed) return false;
-    if (_warmEvenings() case final same? when !await same) return false;
-    final current = _plan;
-    if (current == null) return false;
-    final updated = edit(current);
-    if (identical(updated, current)) return false;
-    return _executeWrite(
-      () async {
-        if (isDisposed) return;
-        await _publishThenSave(updated, current, onPublished: onPublished);
-      },
-      errorPrefix: errorPrefix,
-    );
-  }
-
-  /// BUT-1975: `executeAsyncVoid` minus the loading flag, for WRITES.
-  ///
-  /// Reads own `isLoading`; writes must not, or an unacked write leaves the
-  /// calendar showing a spinner over a plan it already has. Error handling is
-  /// otherwise identical, so a refusal still reaches the user as its Swedish
-  /// prefix.
-  ///
-  /// [guarded] takes [_publishInFlight] here, and the operation releases it
-  /// itself once published.
-  Future<bool> _executeWrite(
-    Future<void> Function() operation, {
-    required String errorPrefix,
-    bool guarded = true,
-  }) async {
-    if (isDisposed) return false;
-    if (guarded) {
-      if (_publishInFlight) return false;
-      _publishInFlight = true;
-    }
-    clearError();
-    try {
-      await operation();
-      return true;
-    } on WeekPlanConflictException {
-      // BUT-2215: reported on [weekConflicts], never as this error (D-04).
-      return false;
-    } catch (e) {
-      AppLogger.error(errorPrefix, e);
-      if (!isDisposed) setError(errorPrefix);
-      return false;
-    } finally {
-      if (guarded) _publishInFlight = false;
-    }
-  }
-
-  /// BUT-1975/BUT-1965: put [updated] on screen now, persist after.
-  ///
-  /// Awaiting the save BEFORE assigning `_plan` is what made an offline edit
-  /// invisible. A failure rolls the calendar back
-  /// to [previous] and rethrows, so the caller's Swedish prefix still reaches
-  /// the user.
-  Future<void> _publishThenSave(
-    WeeklyMenuPlan updated,
-    WeeklyMenuPlan previous, {
-    bool settleEvenings = true,
-    void Function()? onPublished,
-  }) async {
-    // BUT-2215: the published copy is the one saved, so a second quick edit,
-    // offline too, names this copy's revId as its base. BUT-2483: a new
-    // dish's choices go on before it is shown, or the next save drops them.
-    // BUT-2540: the evenings are settled on the chosen week, since a dish
-    // cooked with a choice gives no leftovers.
-    final opened = _openedIn(updated);
-    final chosen = _choices.apply(updated, previous);
-    final settled = settleEvenings
-        ? _evenings.settle(before: previous, after: chosen, opened: opened)
-        : chosen;
-    final next =
-        (identical(settled, chosen) ? chosen : _choices.apply(settled, chosen))
-            .nextRevision();
-    _plan = next;
-    final endedPair = _endPairIfEmptied(next);
-    notifyListeners();
-    _refreshHouseholdChoices(next);
-    // Released HERE, not when the save acks. A guard held across the save
-    // lasts the whole outage and allows exactly one offline edit.
-    _publishInFlight = false;
-    onPublished?.call();
-    try {
-      await _conflicts.save(next, previous: previous);
-    } on WeekPlanConflictException catch (e) {
-      _lastLunchboxChange = null;
-      if (await _conflicts.onConflict(next, e)) return;
-      _putPairBack(endedPair);
-      rethrow;
-    } catch (_) {
-      _putPairBack(endedPair);
-      // Roll back only what is still on screen. The user may have navigated to
-      // another week, or a later edit may have superseded this one, while the
-      // refusal was in flight — restoring unconditionally would drag the
-      // calendar back to a week they had left.
-      if (!isDisposed && identical(_plan, next)) {
-        _plan = previous;
-        _lastLunchboxChange = null;
-        notifyListeners();
-      }
-      rethrow;
-    }
-  }
-
   /// Ångra after Fyll i resten or Börja planera om (BUT-2530): [rewind]'s
   /// week comes back whole, saved once against the week on screen so a box
   /// taken from the fridge or freezer is given back in the same batch. Once
@@ -1390,9 +1276,19 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// the screen: it is taken out while a suggestion is generated and when the
   /// view switches, and the week the user moved to must survive that
   /// (BUT-2670). Opens on this week when no week has been asked for.
-  Future<void> loadShownWeek() => loadWeek(
-    (_weekLoad == null ? null : _weekLoadStart) ?? currentWeekStart,
-  );
+  Future<void> loadShownWeek() =>
+      loadWeek((_weekLoad == null ? null : _weekLoadStart) ?? currentWeekStart);
+
+  Future<void> _runWeekRead(Future<void> Function() read) async {
+    await executeAsyncVoid(
+      read,
+      errorPrefix: AppLocale.current.weeklyMenuLoadError,
+    );
+  }
+
+  void _reportWeekError(String message) {
+    if (!isDisposed) setError(message);
+  }
 
   Future<void> _load(DateTime targetWeekStart) async {
     final load = _fetchWeek(targetWeekStart);
@@ -1430,76 +1326,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _recentlyPlacedLunchboxDays = const {};
     _placementOrder = const [];
     notifyListeners();
-  }
-
-  Future<void> _fetchWeek(DateTime weekStart) async {
-    _requestedWeekStart = weekStart;
-    final own = _tripView.holdsFor(weekStart);
-    // First, so a household week's read is answered by its listener.
-    if (own) {
-      _conflicts.showOwnWeek();
-    } else {
-      _conflicts.showWeek(weekStart);
-    }
-    // Someone's allergens may have changed since the scope was last read.
-    _allergenMarks?.invalidate();
-    // P5-U24: the first read of a week in this session also brings back the
-    // tray this device kept. Not awaited: the week never waits for it.
-    if (!_trayRestoreStarted) {
-      _trayRestoreStarted = true;
-      unawaited(restoreOverflowTray());
-    }
-    await executeAsyncVoid(
-      () async {
-        final WeeklyMenuPlanRead read;
-        bool superseded() =>
-            isDisposed ||
-            weekStart != _requestedWeekStart ||
-            own != _tripView.onTrip;
-        try {
-          read = own
-              ? await _service.readOwnWeek(weekStart)
-              : await _service.readWeek(weekStart);
-        } catch (e) {
-          // A superseded read that throws must not put its error over the
-          // week the user moved on to.
-          if (superseded()) {
-            AppLogger.warning('Stale week read failed: $e');
-            return;
-          }
-          rethrow;
-        }
-        // BUT-2275: a read of a week the user has already left must not land,
-        // nor one of the tab the user has left.
-        if (superseded()) return;
-        if (read.readFailed) {
-          // BUT-1939. `getWeek` spells a failed read as an EMPTY plan, which is
-          // indistinguishable from a week with nothing saved.
-          _plan = null;
-          _readFailed = true;
-          // The selection belongs to the week that just failed to load, so it
-          // must not survive into the next one.
-          _selectionMode = false;
-          _selectedEntryIds.clear();
-          setError(weeklyPlanReadFailedMessage);
-          return;
-        }
-        _readFailed = false;
-        final fetched = read.plan;
-        _plan = fetched;
-        _refreshHouseholdChoices(fetched);
-        _recentlyPlacedEntryIds = const {};
-        _dishWishes = _noDishWishes;
-        _recentlyPlacedLunchboxDays = const {};
-        _placementOrder = const [];
-        // A week (re)load is a fresh context — drop any in-progress
-        // selection so it can't apply to entries from a different week.
-        _selectionMode = false;
-        _selectedEntryIds.clear();
-        notifyListeners();
-      },
-      errorPrefix: AppLocale.current.weeklyMenuLoadError,
-    );
   }
 
   Future<void> nextWeek() async {
@@ -1556,354 +1382,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     ChoiceAdmitted? choiceAdmitted,
     Map<String, SuggestedSwap> dishSwaps = const {},
     DishWishPlacementResult? dishWishes,
-  }) async {
-    // A refused second tap returns null WITHOUT setting an error: on this
-    // surface `LoadingStateBuilder` ranks error above data, so a message here
-    // replaces the whole calendar — including the week the first tap just
-    // placed. The error state's own retry does not recover it either:
-    // `onErrorRetry` calls `loadWeek`, which short-circuits when the resident
-    // plan already matches that week, so it never reaches `clearError`.
-    // Silence is the lesser fault; making the refusal visible needs a channel
-    // the view can tell apart from failure, such as a sentinel result that
-    // is neither success nor null. BUT-1987.
-    if (_readFailed) {
-      _lastApplyLeftWeekUnchanged = true;
-      return null;
-    }
-    if (_applyInFlight) return null;
-    _applyInFlight = true;
-    // Suggested for an own week, or kept as a draft from one, and now placed on
-    // a household's.
-    if (_plan?.householdId != null) {
-      generated = OwnWeekLibrary.withoutInvited(generated);
-    }
-    // Min resa: the boxes go on the trip's days only, as the dishes do.
-    lunchboxDays = fillDaysOf(lunchboxDays);
-    _lastApplyLeftWeekUnchanged = true;
-    _lastStockLunchCount = 0;
-    _lastStockLunchReadFailed = false;
-    _lastLeftovers = LeftoverOutcome.none;
-    final leftoverWish = parsedRequest?.leftovers ?? LeftoverWish.none;
-    final placesEvenings =
-        _leftoverDinnersOn() &&
-        (leftoverWish.asksForSome || await _leftoverDinnersWanted());
-    // Read before anything is captured: the rollback state below must be the
-    // state the distribution actually builds on.
-    final dislikesByMember = await _readDislikesOrNone();
-    _dislikesByMember = dislikesByMember;
-    bool Function(Recipe, DayOfWeek, MealSlot)? allowedAt;
-    StockLunches stock = StockLunchFill.none;
-    final swapFill = SuggestedSwapFill(
-      dishSwaps,
-      householdId: _plan?.householdId,
-      on: _dishSwapsOn,
-      portions: _plan == null ? null : _portionHousehold?.latest(_plan!),
-    );
-    generated = swapFill.usable(generated);
-    try {
-      // The guard has to be judged on the week it is applied to: a week
-      // switch or a presence change during the read reads it again. The
-      // fridge and freezer boxes are planned on that same week, inside the
-      // loop, so nothing is awaited between the check and the write.
-      WeeklyMenuPlan? judged;
-      DateTime judgedWeek;
-      do {
-        judged = _plan;
-        judgedWeek = currentWeekStart;
-        // Judged with the wish's counts in, so guests it names widen the
-        // allergen check before a dish is placed, not after.
-        allowedAt = await _allowedAtFor(
-          _withWishCounts(judged, parsedRequest),
-          judgedWeek,
-        );
-        stock = await _stockLunchesFor(
-          lunchboxDays,
-          replaceExisting: replaceExisting,
-          dislikesByMember: dislikesByMember,
-          now: now ?? clock.now(),
-        );
-        await swapFill.ready(generated);
-      } while (!isDisposed &&
-          (!identical(_plan, judged) || currentWeekStart != judgedWeek));
-    } catch (e) {
-      // With the choice on the pool may hold dishes only some meals can
-      // take, so placing them unguarded is not an option.
-      AppLogger.warning('Meal allergen scope unreadable (${e.runtimeType})');
-      _applyInFlight = false;
-      notifyListeners();
-      return null;
-    }
-    if (isDisposed) return null;
-    _lastStockLunchReadFailed = stock.readFailed;
-    final previousPlan = _plan;
-    final previousTray = _tray;
-    final previousPlacedIds = _recentlyPlacedEntryIds;
-    final previousDishWishes = _dishWishes;
-    final previousDishWishesWeek = _dishWishesWeek;
-    final previousPlacedLunchboxDays = _recentlyPlacedLunchboxDays;
-    final previousOrder = _placementOrder;
-    final previousParsedRequest = _lastParsedRequest;
-    int? placedCount;
-    final ok = await _executeWrite(
-      () async {
-        final current = _withWishCounts(_plan, parsedRequest);
-        // The wish again: emptying the week takes its parties, and one asked
-        // for now is to stand before a dish is placed.
-        final emptied = replaceExisting && current != null
-            ? _withWishCounts(
-                _tripView
-                    .keepHiddenDays(
-                      current,
-                      current.withoutEntriesFromToday(now ?? clock.now()),
-                    )
-                    .withoutOrphanEvenings,
-                parsedRequest,
-              )
-            : current;
-        final base = emptied == null || stock.boxes.isEmpty
-            ? emptied
-            : emptied.copyWith(
-                // A lunch chosen meanwhile wins over a planned box.
-                lunchboxes: {
-                  for (final e in stock.boxes.entries)
-                    BoxSlots.lunch(e.key): e.value,
-                  ...emptied.lunchboxes,
-                },
-              );
-        final baseIds = base?.entries.map((e) => e.id).toSet() ?? const {};
-        final result = _service.distributeFromGeneratedMenu(
-          generated: swapFill.cooked(generated),
-          weekStart: currentWeekStart,
-          existing: base,
-          dislikes: _dislikesFor(base, dislikesByMember),
-          allowedAt: allowedAt,
-          now: now,
-          dayPins: parsedRequest?.dayPins ?? const [],
-          dinnerDays: parsedRequest?.dinnerDays,
-          fillDays: shownDays,
-        );
-        if (isDisposed) return;
-        // Assigned only once the distribution has actually produced a result:
-        // set before the guard is evaluated, a refused call would leave the
-        // header chips describing a distribution that never ran.
-        _lastParsedRequest = parsedRequest;
-        final placed =
-            dishWishes?.stampPlaced(result.plan, baseIds) ?? result.plan;
-        final newIds = placed.entries
-            .map((e) => e.id)
-            .where((id) => !baseIds.contains(id))
-            .toSet();
-        // Before the lunchboxes, which take the dish as it is cooked.
-        final distributed = swapFill.place(placed, newIds);
-        final leftovers = LeftoverLunchFill.place(
-          current == null ? distributed : _followed(current, distributed),
-          lunchboxDays: lunchboxDays,
-          newIds: newIds,
-          stock: stock,
-          dayPins: parsedRequest?.dayPins ?? const [],
-          allowedAt: allowedAt,
-          dislikesFor: (plan) => _dislikesFor(plan, dislikesByMember),
-          recipeFor: _recipeService.libraryRecipeById,
-          suitsLunchbox: _suitsLunchbox,
-          now: now ?? clock.now(),
-        );
-        final wish = {
-          ...?choiceAdmitted?.wishAllergens,
-          ...?parsedRequest?.globalAllergenAvoid,
-        };
-        final chosen = _choices.apply(
-          _withWishCounts(leftovers.plan, parsedRequest)!,
-          current,
-          wish: wish,
-        );
-        final admittedIds = choiceAdmitted?.recipeIds ?? const <String>{};
-        final held = _choices.keepChosen(
-          chosen,
-          current,
-          recipeIds: {...admittedIds, ...swapFill.ids},
-          wish: wish,
-        );
-        final sure = swapFill.keepFree(
-          held.plan,
-          newIds,
-          _recipeService.libraryRecipeById,
-        );
-        final tray = [
-          for (final r in result.overflow)
-            if (!admittedIds.contains(r.id) && !dishSwaps.containsKey(r.id)) r,
-        ];
-        final kept = held.removed.isEmpty && sure.removed.isEmpty
-            ? chosen
-            : _followed(chosen, sure.plan);
-        final (plan: withEvenings, outcome: evenings) = placesEvenings
-            ? _evenings.place(
-                kept,
-                newIds: newIds,
-                request: parsedRequest,
-                wish: leftoverWish,
-                wishedRecipeIds: dishWishes?.placedRecipeIds ?? const {},
-                hasOverflow: tray.isNotEmpty,
-                allowedAt: allowedAt,
-                dislikes: (week) => _dislikesFor(week, dislikesByMember),
-              )
-            : (plan: kept, outcome: LeftoverOutcome.none);
-        final placedIds = newIds.intersection({
-          for (final e in withEvenings.entries) e.id,
-        });
-        _evenings.forget();
-        _openedByFollow = null;
-        // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
-        // before assigning `_plan`, so offline the generated week was never
-        // rendered at all.
-        final next = withEvenings.nextRevision();
-        _plan = next;
-        _lastApplyLeftWeekUnchanged = false;
-        _setTray(
-          _OverflowTray(
-            recipes: List.unmodifiable(tray),
-            mealTypes: _mealTypesFor(result, generated),
-            reason: result.overflowReason,
-            total: placedIds.length + tray.length,
-          ),
-        );
-        _recentlyPlacedEntryIds = placedIds;
-        _dishWishes = dishWishes == null
-            ? _noDishWishes
-            : (
-                placed: dishWishes.countPlaced(next, baseIds),
-                waiting: dishWishes.waitingAfter(next, baseIds, {
-                  for (final dishes in generated.values)
-                    for (final r in dishes) r.id,
-                }),
-                unsuited: dishWishes.unsuitedTitles,
-                unchecked: dishWishes.uncheckedTitles,
-              );
-        _dishWishesWeek = next.weekStartDate;
-        _recentlyPlacedLunchboxDays = Set.unmodifiable({
-          ...stock.boxes.keys,
-          ...leftovers.days,
-        });
-        _lastStockLunchCount = stock.boxes.length;
-        _lastLeftovers = evenings;
-        _placementOrder = List.unmodifiable(placedIds);
-        placedCount = placedIds.length;
-        notifyListeners();
-        _publishInFlight = false;
-        // A caller's callback does UI work, and it sits inside the write
-        // closure: letting it throw would skip the save entirely.
-        try {
-          onPublished?.call(placedIds.length, previousPlan);
-        } catch (e) {
-          AppLogger.error('applyGeneratedMenu: onPublished threw', e);
-        }
-        void restoreApplyState() {
-          _setTray(previousTray);
-          _recentlyPlacedEntryIds = previousPlacedIds;
-          _dishWishes = previousDishWishes;
-          _dishWishesWeek = previousDishWishesWeek;
-          _recentlyPlacedLunchboxDays = previousPlacedLunchboxDays;
-          _lastStockLunchCount = 0;
-          _lastLeftovers = LeftoverOutcome.none;
-          _placementOrder = previousOrder;
-          _lastParsedRequest = previousParsedRequest;
-          _lastLunchboxChange = null;
-        }
-
-        try {
-          // With the week it replaces, so a fridge or freezer box placed
-          // here is taken in the same batch (BUT-2486 part 6).
-          await _conflicts.save(
-            next,
-            previous: previousPlan?.weekStartDate == next.weekStartDate
-                ? previousPlan
-                : null,
-          );
-        } on WeekPlanConflictException catch (e) {
-          // BUT-2215: caught here, before `_executeWrite`'s error handler, so
-          // BUT-2132's one message is not touched. The server's week goes on
-          // screen and the generated week waits behind "Behåll min"; a
-          // week that is merged instead keeps its tray.
-          final merges = _conflicts.merges(next, e);
-          if (!merges && !isDisposed && identical(_plan, next)) {
-            restoreApplyState();
-          }
-          if (await _conflicts.onConflict(next, e)) return;
-          // The other week is on screen: tray and badges name dishes not in it.
-          if (merges && !isDisposed) restoreApplyState();
-          rethrow;
-        } catch (_) {
-          // Every piece this method set, including the parsed request the
-          // header chips read — a refused distribution must not leave them
-          // describing a week that was rejected. Only while it is still the
-          // resident plan: the user may have moved on while the refusal was
-          // in flight.
-          if (!isDisposed && identical(_plan, next)) {
-            _plan = previousPlan;
-            restoreApplyState();
-            _lastApplyLeftWeekUnchanged = true;
-            notifyListeners();
-          }
-          rethrow;
-        }
-      },
-      // BUT-2132, Malin's call 2026-09-20: ONE message on every path. The
-      // rollback this method may or may not have performed is not in this
-      // line, because a message that names it is false wherever the undo was
-      // skipped — and that branch is reachable. P5-U15: the view adds "the
-      // week is unchanged" only when [lastApplyLeftWeekUnchanged] says so.
-      errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
-    );
-    _applyInFlight = false;
-    // BUT-1987: the footer reads this through `context.watch`, so the release
-    // has to be announced or the button never stops spinning.
-    if (!isDisposed) notifyListeners();
-    if (!ok) return null;
-    return placedCount;
-  }
-
-  WeeklyMenuPlan? _withWishCounts(
-    WeeklyMenuPlan? plan,
-    ParsedMenuRequest? request,
-  ) => plan == null
-      ? null
-      : WeeklyMenuPlanService.withWishCounts(
-          plan,
-          request?.eaterCounts ?? const [],
-          householdSize: _evenings.judge.householdSize(plan),
-        );
-
-  /// The fridge and freezer boxes a suggestion places on [days] (BUT-2486
-  /// part 6), planned on the week it will be built on. A week that changed
-  /// while the boxes were read gets none rather than a plan for another week.
-  Future<StockLunches> _stockLunchesFor(
-    Set<DayOfWeek> days, {
-    required bool replaceExisting,
-    required Map<String, Set<String>> dislikesByMember,
-    required DateTime now,
-  }) async {
-    final week = _plan;
-    if (days.isEmpty || week == null) return StockLunchFill.none;
-    final base = replaceExisting ? week.withoutEntriesFromToday(now) : week;
-    try {
-      final stock = await _stockLunchFill.plan(
-        week: base,
-        days: days,
-        now: now,
-        recipeFor: _recipeService.libraryRecipeById,
-        dislikes: _dislikesFor(base, dislikesByMember),
-      );
-      if (!identical(_plan, week)) return StockLunchFill.none;
-      return stock;
-    } catch (e) {
-      // Boxes are an extra: a fault here costs them, never the week.
-      AppLogger.warning('Stock lunches failed (${e.runtimeType})');
-      return (
-        boxes: const <DayOfWeek, Lunchbox>{},
-        readFailed: true,
-        prefs: null,
-      );
-    }
-  }
+  }) => _applyGeneratedMenu(
+    generated,
+    now: now,
+    parsedRequest: parsedRequest,
+    replaceExisting: replaceExisting,
+    lunchboxDays: lunchboxDays,
+    onPublished: onPublished,
+    choiceAdmitted: choiceAdmitted,
+    dishSwaps: dishSwaps,
+    dishWishes: dishWishes,
+  );
 
   /// Returns whether the entry was actually persisted. [assignFromOverflow]
   /// needs that answer: nothing but the tray itself repopulates the tray (the
@@ -1925,13 +1414,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       recipe: recipe,
     );
     if (identical(added, current)) return false;
-    return _executeWrite(
-      () async {
-        if (isDisposed) return;
-        await _publishThenSave(_followed(current, added), current);
-      },
-      errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
-    );
+    return _executeWrite(() async {
+      if (isDisposed) return;
+      await _publishThenSave(_followed(current, added), current);
+    }, errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed);
   }
 
   /// True only when the dish really moved and was published; a refused,
@@ -2015,9 +1501,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (current == null || !current.leftoverEvenings.containsKey(day)) {
       return null;
     }
-    final updated = edit(
-      current.withoutBox((day: day, slot: MealSlot.middag)),
-    );
+    final updated = edit(current.withoutBox((day: day, slot: MealSlot.middag)));
     WeekRewind? rewind;
     final ok = await _executeWrite(() async {
       if (isDisposed) return;
@@ -2048,22 +1532,19 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }) async {
     if (!_dishSwapsOn || swaps.isEmpty) return DishSwapOutcome.refused;
     var refused = false;
-    final saved = await _writeEntries(
-      (current) {
-        final next = EntryChoiceWriter.withSwaps(
-          back.isEmpty
-              ? current
-              : EntryChoiceWriter.withoutSwaps(current, entryId, rows: back),
-          entryId,
-          recipe,
-          swaps,
-          portionFor: portionFor,
-        );
-        refused = next == null;
-        return next ?? current;
-      },
-      errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
-    );
+    final saved = await _writeEntries((current) {
+      final next = EntryChoiceWriter.withSwaps(
+        back.isEmpty
+            ? current
+            : EntryChoiceWriter.withoutSwaps(current, entryId, rows: back),
+        entryId,
+        recipe,
+        swaps,
+        portionFor: portionFor,
+      );
+      refused = next == null;
+      return next ?? current;
+    }, errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed);
     if (refused) return DishSwapOutcome.refused;
     return saved ? DishSwapOutcome.saved : DishSwapOutcome.failed;
   }
@@ -2104,21 +1585,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     String entryId, {
     required Set<int> rows,
     required List<EntryVariant> before,
-  }) => _writeEntries(
-    (current) {
-      var next = EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows);
-      for (final v in before) {
-        if (v.kind == EntryVariantKind.unreadable ||
-            v.personId != null ||
-            !rows.contains(v.ingredientIndex)) {
-          continue;
-        }
-        next = _choices.withChoice(next, entryId, v);
+  }) => _writeEntries((current) {
+    var next = EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows);
+    for (final v in before) {
+      if (v.kind == EntryVariantKind.unreadable ||
+          v.personId != null ||
+          !rows.contains(v.ingredientIndex)) {
+        continue;
       }
-      return next;
-    },
-    errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
-  );
+      next = _choices.withChoice(next, entryId, v);
+    }
+    return next;
+  }, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
 
   /// What [recipe] was swapped for when it was cooked in the week before this
   /// one, for a box of last week's leftovers. One read, and only when such a
@@ -2238,66 +1716,62 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       return false;
     }
     final previousOverflow = _tray;
-    return _executeWrite(
-      () async {
-        final clearedPlan = _tripView
-            .keepHiddenDays(current, _service.clearWeek(current))
-            .withoutOrphanEvenings;
-        if (isDisposed) return;
-        // A clear only removes, so the same counts are the same week.
-        final cleared =
-            clearedPlan.entries.length == current.entries.length &&
-                clearedPlan.parties?.length == current.parties?.length
-            ? current
-            : clearedPlan.nextRevision();
-        // Snapshots read the PRE-clear values, so they are taken from `current`
-        // and `_overflow` before the assignments below.
-        _preClearEntries = List.unmodifiable(current.entries);
-        _preClearParties = current.parties;
-        _preClearOverflow = previousOverflow;
-        _preClearEvenings = {
-          for (final e in current.leftoverEvenings.entries)
-            if (!clearedPlan.leftoverEvenings.containsKey(e.key))
-              e.key: e.value,
-        };
-        _plan = cleared;
-        final endedPair = _clearedPair = _endPairIfEmptied(cleared);
-        _setTray(_OverflowTray.empty);
-        notifyListeners();
-        _publishInFlight = false;
-        if (identical(cleared, current)) return;
-        try {
-          await _conflicts.save(cleared);
-        } on WeekPlanConflictException catch (e) {
-          // A clear that is merged keeps its Ångra armed.
-          final merges = _conflicts.merges(cleared, e);
-          if (!merges && !isDisposed && identical(_plan, cleared)) {
-            _setTray(previousOverflow);
-            _preClearEntries = null;
-            _preClearOverflow = null;
-          }
-          if (await _conflicts.onConflict(cleared, e)) return;
-          _putPairBack(endedPair);
-          rethrow;
-        } catch (_) {
-          _putPairBack(endedPair);
-          // The clear was shown before it was persisted, so a refusal puts
-          // back all four pieces — plan, tray, and both halves of the undo
-          // window it armed. Leaving the snapshot would offer "Ångra" for a
-          // clear that never happened. Only if it is still the resident plan:
-          // the user may have moved on while the refusal was in flight.
-          if (!isDisposed && identical(_plan, cleared)) {
-            _plan = current;
-            _setTray(previousOverflow);
-            _preClearEntries = null;
-            _preClearOverflow = null;
-            notifyListeners();
-          }
-          rethrow;
+    return _executeWrite(() async {
+      final clearedPlan = _tripView
+          .keepHiddenDays(current, _service.clearWeek(current))
+          .withoutOrphanEvenings;
+      if (isDisposed) return;
+      // A clear only removes, so the same counts are the same week.
+      final cleared =
+          clearedPlan.entries.length == current.entries.length &&
+              clearedPlan.parties?.length == current.parties?.length
+          ? current
+          : clearedPlan.nextRevision();
+      // Snapshots read the PRE-clear values, so they are taken from `current`
+      // and `_overflow` before the assignments below.
+      _preClearEntries = List.unmodifiable(current.entries);
+      _preClearParties = current.parties;
+      _preClearOverflow = previousOverflow;
+      _preClearEvenings = {
+        for (final e in current.leftoverEvenings.entries)
+          if (!clearedPlan.leftoverEvenings.containsKey(e.key)) e.key: e.value,
+      };
+      _plan = cleared;
+      final endedPair = _clearedPair = _endPairIfEmptied(cleared);
+      _setTray(_OverflowTray.empty);
+      notifyListeners();
+      _publishInFlight = false;
+      if (identical(cleared, current)) return;
+      try {
+        await _conflicts.save(cleared);
+      } on WeekPlanConflictException catch (e) {
+        // A clear that is merged keeps its Ångra armed.
+        final merges = _conflicts.merges(cleared, e);
+        if (!merges && !isDisposed && identical(_plan, cleared)) {
+          _setTray(previousOverflow);
+          _preClearEntries = null;
+          _preClearOverflow = null;
         }
-      },
-      errorPrefix: AppLocale.current.weeklyMenuClearFailed,
-    );
+        if (await _conflicts.onConflict(cleared, e)) return;
+        _putPairBack(endedPair);
+        rethrow;
+      } catch (_) {
+        _putPairBack(endedPair);
+        // The clear was shown before it was persisted, so a refusal puts
+        // back all four pieces — plan, tray, and both halves of the undo
+        // window it armed. Leaving the snapshot would offer "Ångra" for a
+        // clear that never happened. Only if it is still the resident plan:
+        // the user may have moved on while the refusal was in flight.
+        if (!isDisposed && identical(_plan, cleared)) {
+          _plan = current;
+          _setTray(previousOverflow);
+          _preClearEntries = null;
+          _preClearOverflow = null;
+          notifyListeners();
+        }
+        rethrow;
+      }
+    }, errorPrefix: AppLocale.current.weeklyMenuClearFailed);
   }
 
   /// Restore the entries and overflow tray present before the last [clearWeek]
@@ -2324,49 +1798,44 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       return false;
     }
     final previousOverflow = _tray;
-    return _executeWrite(
-      () async {
-        final restored = back
-            .withEveningsBack(_preClearEvenings)
-            .nextRevision();
-        if (isDisposed) return;
-        _plan = restored;
-        final clearedPair = _clearedPair;
-        _clearedPair = null;
-        _putPairBack(clearedPair);
-        // Restore the tray too — clearWeek wiped it, so undo must bring it back
-        // or the overflow recipes vanish even though the user tapped "Ångra".
-        _setTray(overflowSnapshot ?? _OverflowTray.empty);
-        _preClearEntries = null;
-        _preClearOverflow = null;
-        notifyListeners();
-        _publishInFlight = false;
-        try {
-          await _conflicts.save(restored, undoing: snapshot);
-        } on WeekPlanConflictException catch (e) {
-          final merges = _conflicts.merges(restored, e);
-          if (!merges && !isDisposed && identical(_plan, restored)) {
-            _setTray(previousOverflow);
-          }
-          if (await _conflicts.onConflict(restored, e)) return;
-          rethrow;
-        } catch (_) {
-          // Shown before persisted, so a refusal puts the cleared week back
-          // AND re-arms the snapshot — otherwise the user has neither their
-          // week nor a second chance at "Ångra".
-          if (!isDisposed && identical(_plan, restored)) {
-            _plan = current;
-            _setTray(previousOverflow);
-            _preClearEntries = snapshot;
-            _preClearOverflow = overflowSnapshot;
-            _clearedPair = _endPairIfEmptied(current);
-            notifyListeners();
-          }
-          rethrow;
+    return _executeWrite(() async {
+      final restored = back.withEveningsBack(_preClearEvenings).nextRevision();
+      if (isDisposed) return;
+      _plan = restored;
+      final clearedPair = _clearedPair;
+      _clearedPair = null;
+      _putPairBack(clearedPair);
+      // Restore the tray too — clearWeek wiped it, so undo must bring it back
+      // or the overflow recipes vanish even though the user tapped "Ångra".
+      _setTray(overflowSnapshot ?? _OverflowTray.empty);
+      _preClearEntries = null;
+      _preClearOverflow = null;
+      notifyListeners();
+      _publishInFlight = false;
+      try {
+        await _conflicts.save(restored, undoing: snapshot);
+      } on WeekPlanConflictException catch (e) {
+        final merges = _conflicts.merges(restored, e);
+        if (!merges && !isDisposed && identical(_plan, restored)) {
+          _setTray(previousOverflow);
         }
-      },
-      errorPrefix: AppLocale.current.weeklyMenuUndoClearFailed,
-    );
+        if (await _conflicts.onConflict(restored, e)) return;
+        rethrow;
+      } catch (_) {
+        // Shown before persisted, so a refusal puts the cleared week back
+        // AND re-arms the snapshot — otherwise the user has neither their
+        // week nor a second chance at "Ångra".
+        if (!isDisposed && identical(_plan, restored)) {
+          _plan = current;
+          _setTray(previousOverflow);
+          _preClearEntries = snapshot;
+          _preClearOverflow = overflowSnapshot;
+          _clearedPair = _endPairIfEmptied(current);
+          notifyListeners();
+        }
+        rethrow;
+      }
+    }, errorPrefix: AppLocale.current.weeklyMenuUndoClearFailed);
   }
 
   /// The Ångra that was refused on a household week, once.
@@ -2409,10 +1878,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     return put != null && _changes(put, _plan!);
   }
 
-  PutBack? _putBackOf(
-    List<WeeklyMenuPlanEntry> entries,
-    WeekParties? parties,
-  ) {
+  PutBack? _putBackOf(List<WeeklyMenuPlanEntry> entries, WeekParties? parties) {
     final current = _plan;
     if (current == null || current.householdId == null) return null;
     final t = _tray;
@@ -2563,46 +2029,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required Recipe recipe,
     required DayOfWeek day,
     required MealSlot slot,
-  }) async {
-    // BUT-1986: prune at publish, and put the chip back if the save is
-    // refused. Waiting for the ack left the chip on screen through an offline
-    // outage, so the same recipe could be dropped into a second slot. The tray
-    // is the recipe's only remaining home — `_fetchWeek` does not repopulate
-    // it — so the restore is what keeps a refused save from losing it.
-    final before = _overflow;
-    final lineage = _tray.lineage;
-    final targetWeek = currentWeekStart;
-    final index = before.indexWhere((r) => r.id == recipe.id);
-    final pruned = before.where((r) => r.id != recipe.id).toList();
-    if (pruned.length != before.length) {
-      _overflow = pruned;
-      notifyListeners();
-    }
-    final saved = await assignRecipe(day: day, slot: slot, recipe: recipe);
-    if (isDisposed || saved) return;
-    // BUT-2125: restore into whatever tray is resident NOW, not only the one
-    // this drop pruned. The old identity test lost the recipe outright when a
-    // SECOND drop pruned its own chip first: the tray was then that drop's
-    // list, the test failed, and the recipe was in neither the tray nor the
-    // week. The conditions below all have to hold before it goes back:
-    //   - the chip was in the tray to begin with,
-    //   - the resident tray is the one the chip came from (BUT-2131): a
-    //     placement, a cleared week or a new generation retired it on purpose,
-    //   - the user is still on the week this drop targeted,
-    //   - the recipe is not already in the tray (a duplicate chip), and
-    //   - no entry on the resident week carries it, which is what a later
-    //     re-distribution that actually placed it would leave behind.
-    if (index < 0) return;
-    if (!identical(_tray.lineage, lineage)) return;
-    if (currentWeekStart != targetWeek) return;
-    if (_overflow.any((r) => r.id == recipe.id)) return;
-    final placed = _plan?.entries.any((e) => e.recipeId == recipe.id) ?? false;
-    if (placed) return;
-    final restored = List<Recipe>.of(_overflow);
-    restored.insert(index.clamp(0, restored.length), recipe);
-    _overflow = restored;
-    notifyListeners();
-  }
+  }) => _assignFromOverflow(recipe: recipe, day: day, slot: slot);
 
   /// Distributes the tray's recipes into the week after the one that had no
   /// room, the same way a generation is distributed (from Monday, occupied
@@ -2616,126 +2043,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// the tray, its reason included, stays as it is, so next week is still
   /// offered for the others; a dish that found no place there stays too
   /// and nothing is written (0).
-  Future<int?> placeOverflowInNextWeek({
-    String? recipeId,
-    DateTime? now,
-  }) async {
-    final reason = _tray.reason;
-    if (_tripView.onTrip ||
-        _overflow.isEmpty ||
-        reason == null ||
-        !reason.nextWeekOffered) {
-      return null;
-    }
-    if (recipeId != null && !_overflow.any((r) => r.id == recipeId)) {
-      return null;
-    }
-    if (!_nextWeekNotPassed(reason, now ?? clock.now())) return null;
-    if (_applyInFlight) return null;
-    _applyInFlight = true;
-    final target = reason.nextWeekStart;
-    final before = _tray;
-    final toPlace = [
-      for (final recipe in before.recipes)
-        if (recipeId == null || recipe.id == recipeId) recipe,
-    ];
-    int? moved;
-    _OverflowTray? oneDishPrev;
-    var oneDishRevision = -1;
-    void rollBack() {
-      if (oneDishPrev == null) return _setTray(before);
-      if (_trayRevision == oneDishRevision) return _setTray(oneDishPrev!);
-      final index = before.recipes.indexWhere((r) => r.id == recipeId);
-      _putBackTrayDish(before.recipes[index], index, before.lineage);
-    }
-
-    final ok = await _executeWrite(
-      () async {
-        final dislikesByMember = await _readDislikesOrNone();
-        final read = await _service.readWeek(target);
-        if (isDisposed) return;
-        if (read.readFailed) throw StateError(weeklyPlanReadFailedMessage);
-        final allowedAt = await _allowedAtFor(read.plan, target);
-        if (isDisposed) return;
-        final generated = <String, List<Recipe>>{};
-        for (final recipe in toPlace) {
-          final mealType = before.mealTypes[recipe.id] ?? recipe.mealType;
-          (generated[mealType] ??= []).add(recipe);
-        }
-        final result = _service.distributeFromGeneratedMenu(
-          generated: generated,
-          weekStart: target,
-          existing: read.plan,
-          now: now,
-          dislikes: _dislikesFor(read.plan, dislikesByMember),
-          allowedAt: allowedAt,
-        );
-        if (isDisposed) return;
-        final rest = result.overflow;
-        moved = toPlace.length - rest.length;
-        if (recipeId != null) {
-          if (moved == 0) return;
-          oneDishPrev = _tray;
-          _setTray(
-            _tray.withRecipes([
-              for (final recipe in _tray.recipes)
-                if (recipe.id != recipeId) recipe,
-            ]),
-          );
-          oneDishRevision = _trayRevision;
-        } else {
-          _setTray(
-            _OverflowTray(
-              recipes: List.unmodifiable(rest),
-              mealTypes: before.mealTypes,
-              reason: WeeklyMenuOverflowReason(
-                weekStart: target,
-                nextWeekOffered: false,
-                allergenBlocked:
-                    result.overflowReason?.allergenBlocked ?? false,
-              ),
-              total: before.total,
-              unresolvedIds: rest.isEmpty ? const [] : before.unresolvedIds,
-              lineage: before.lineage,
-            ),
-          );
-        }
-        final showsTarget = _plan?.weekStartDate == target;
-        final previousPlan = _plan;
-        final next = _choices.apply(result.plan, read.plan).nextRevision();
-        if (showsTarget) _plan = next;
-        notifyListeners();
-        try {
-          await _conflicts.save(next);
-        } on WeekPlanConflictException catch (e) {
-          if (_conflicts.merges(next, e) &&
-              await _conflicts.onConflict(next, e)) {
-            return;
-          }
-          if (!isDisposed) {
-            rollBack();
-            notifyListeners();
-          }
-          unawaited(_conflicts.onConflict(next, e));
-          rethrow;
-        } catch (_) {
-          if (!isDisposed) {
-            rollBack();
-            if (showsTarget && identical(_plan, next)) {
-              _plan = previousPlan;
-            }
-            notifyListeners();
-          }
-          rethrow;
-        }
-      },
-      errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
-      guarded: false,
-    );
-    _applyInFlight = false;
-    if (!isDisposed) notifyListeners();
-    return ok ? moved : null;
-  }
+  Future<int?> placeOverflowInNextWeek({String? recipeId, DateTime? now}) =>
+      _placeOverflowInNextWeek(recipeId: recipeId, now: now);
 
   /// Q5-01 = A (produktbeslut 2026-09-24): the tray's "Släng resten". The
   /// tray comes back quietly (P5-U24) and this is how it leaves without
@@ -3085,9 +2394,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       ),
       // A dish that becomes the main one is asked about whatever it was
       // before, a starter of the same party too.
-      also: {
-        if (current.makesPartyMain(entry, toDay, toSlot)) entry.id,
-      },
+      also: {if (current.makesPartyMain(entry, toDay, toSlot)) entry.id},
     );
   }
 
@@ -3136,97 +2443,4 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (!ok) return null;
     return moved;
   }
-}
-
-/// P5-U23/U24: the overflow tray's state. Immutable, so a rollback can put
-/// the whole tray back in one assignment.
-/// Q5-01: a tray that "Släng resten" took away, held for its Ångra.
-class OverflowTrayDiscard {
-  const OverflowTrayDiscard._(this._tray, this._revision);
-
-  final _OverflowTray _tray;
-
-  /// The tray's revision right after the discard.
-  final int _revision;
-
-  /// How many recipes the tray showed ("3 rätter slängdes ur brickan").
-  int get count => _tray.recipes.length;
-}
-
-/// What became of the dishes asked for next week in the latest suggestion.
-typedef _DishWishReceipt = ({
-  int placed,
-  List<String> waiting,
-  List<String> unsuited,
-  List<String> unchecked,
-});
-
-const _DishWishReceipt _noDishWishes = (
-  placed: 0,
-  waiting: [],
-  unsuited: [],
-  unchecked: [],
-);
-
-class _OverflowTray {
-  _OverflowTray({
-    required this.recipes,
-    this.mealTypes = const {},
-    this.reason,
-    this.total = 0,
-    this.unresolvedIds = const [],
-    Object? lineage,
-    this.displacedTitle,
-    this.placing = false,
-  }) : lineage = lineage ?? Object();
-
-  /// "Jag placerar själv" (Malin 2026-12-07): the tray holds a suggestion
-  /// the user places by hand, so the calendar lights the places it fits.
-  /// Not kept on the device.
-  final bool placing;
-
-  /// Brickan C: the week dish the latest "Ersätt" put in the tray, for the
-  /// tray's "… fick lämna veckan". Any other change to the tray drops it.
-  final String? displacedTitle;
-
-  /// A fresh empty tray. Each call starts a new [lineage], so an emptying
-  /// that retires the tray is never mistaken for a drop that pruned it.
-  static _OverflowTray get empty => _OverflowTray(recipes: const []);
-
-  /// BUT-2131: shared by every tray derived from one generation, placement
-  /// or restore, and by nothing else. A drop's refusal puts its chip back
-  /// only while the resident tray carries the lineage the chip came from.
-  final Object lineage;
-
-  /// P5-U24: kept ids the recipe list could not answer for yet. Hidden from
-  /// the tray, never dropped as "deleted" (see restoreOverflowTray).
-  final List<String> unresolvedIds;
-
-  final List<Recipe> recipes;
-  final Map<String, String> mealTypes;
-  final WeeklyMenuOverflowReason? reason;
-  final int total;
-
-  /// Emptying the visible tray empties it for good: pending ids go too.
-  _OverflowTray withRecipes(List<Recipe> next) => _OverflowTray(
-    recipes: List.unmodifiable(next),
-    mealTypes: mealTypes,
-    reason: reason,
-    total: total,
-    unresolvedIds: next.isEmpty ? const [] : unresolvedIds,
-    lineage: lineage,
-    placing: placing,
-  );
-
-  /// Dishes put back that had no free meal; [waiting] are ids whose recipe
-  /// this device cannot read yet.
-  _OverflowTray withAdded(List<Recipe> added, List<String> waiting) =>
-      _OverflowTray(
-        recipes: List.unmodifiable([...recipes, ...added]),
-        mealTypes: mealTypes,
-        reason: reason,
-        total: total + added.length,
-        unresolvedIds: List.unmodifiable([...unresolvedIds, ...waiting]),
-        lineage: lineage,
-      );
 }

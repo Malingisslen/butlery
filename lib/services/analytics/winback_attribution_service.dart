@@ -40,13 +40,14 @@
 /// to crashing a real-user-action event path.
 library;
 
+import 'package:butlery/repositories/firebase/modules/winback_module.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/base/base_service.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
+
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/repositories/firebase/startup_account_fields.dart';
+
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics/experiment_assignment.dart';
@@ -70,7 +71,7 @@ class _WinbackContext {
 class WinbackAttributionService extends BaseService {
   final AnalyticsService _analytics;
   final ExperimentAssignment _experimentAssignment;
-  final FirestoreRepository _firestoreRepository;
+  final WinbackModule _winback;
 
   /// Attribution window — server-side `detect-lapsed-users.ts` re-fires
   /// at most once per dormancy stage, so 7 days comfortably covers the
@@ -101,7 +102,7 @@ class WinbackAttributionService extends BaseService {
     required FirestoreRepository firestoreRepository,
   }) : _analytics = analytics,
        _experimentAssignment = experimentAssignment,
-       _firestoreRepository = firestoreRepository;
+       _winback = WinbackModule(firestoreRepository);
 
   @override
   String get serviceName => 'WinbackAttributionService';
@@ -157,15 +158,7 @@ class WinbackAttributionService extends BaseService {
   ) async {
     await executeServiceOperation<void>(
       () async {
-        final data = await StartupAccountFields.read(
-          firestore: _firestoreRepository.firestore,
-          userId: userId,
-          lastSignIn: lastSignIn,
-          reader: AccountReader.winback,
-          load: () async => (await _firestoreRepository.getDocument(
-            _userDocRef(userId),
-          )).data(),
-        );
+        final data = await _winback.read(userId, lastSignIn);
         if (generation != _generation || _attributedThisSession) return;
         _context = null;
 
@@ -263,25 +256,9 @@ class WinbackAttributionService extends BaseService {
   }
 
   /// Best-effort `FieldValue.delete()` on the four bridge fields.
-  /// Uses the `FirestoreRepository`-provided firestore handle (avoids
-  /// `FirebaseFirestore.instance` per `lib/repositories/CLAUDE.md`).
-  /// Single document write — DocumentReference comes from the repo;
-  /// the `update` call itself goes directly through the SDK.
   Future<void> _clearFields(String userId) async {
     _clearFieldsCallCount++;
-    final docRef = _userDocRef(userId);
-    await docRef.update(<String, Object?>{
-      'lastWinBackVariant': FieldValue.delete(),
-      'lastWinBackChannel': FieldValue.delete(),
-      'lastWinBackBucket': FieldValue.delete(),
-      'lastWinBackSentAt': FieldValue.delete(),
-    });
-  }
-
-  DocumentReference<Map<String, dynamic>> _userDocRef(String userId) {
-    return _firestoreRepository.firestore
-        .collection(FirestoreCollections.users)
-        .doc(userId);
+    await _winback.clear(userId);
   }
 
   /// Tolerant timestamp coercion — server writes `Timestamp`, but tests

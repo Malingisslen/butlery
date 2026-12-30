@@ -30,6 +30,8 @@ import 'package:butlery/viewmodels/friends/friends_selection_manager.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
+part 'friends_listeners.dart';
+
 /// Coordinates social relationship operations through service and manager delegation.
 class FriendsViewModel extends BaseViewModel {
   final UnifiedFriendsService _friendsService;
@@ -407,46 +409,6 @@ class FriendsViewModel extends BaseViewModel {
 
   /// Checks if a user is online
   bool isUserOnline(String userId) => _profileCacheManager.isUserOnline(userId);
-
-  // Private helper to load profiles
-  Future<void> _loadUserProfilesForRequests() async {
-    if (_isDisposed) return;
-
-    await _profileCacheManager.loadUserProfilesForRequests(
-      incomingRequests: incomingRequests,
-      sentRequests: sentRequests,
-    );
-  }
-
-  void _onSearchChanged() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
-
-  void _onProfileCacheChanged() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
-
-  void _onSelectionChanged() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
-
-  void _onFriendsServiceChanged() {
-    if (!_isDisposed) {
-      loadUserProfilesForRequests();
-    }
-  }
-
-  void _onUserServiceChanged() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
-  }
 
   /// Clear errors
   @override

@@ -314,6 +314,23 @@ void main() {
       );
     });
 
+    test('services leave collection queries and writes to repositories', () {
+      final direct = RegExp(
+        r'\.\s*(?:collection(?:Group)?|batch|runTransaction)\s*(?:<[^()]*>)?\s*\(',
+      );
+      final violations = <String>[];
+      for (final file in dartFiles) {
+        final path = relPathOf(file);
+        if (!path.startsWith('lib/services/')) continue;
+        final code = file
+            .readAsStringSync()
+            .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
+            .replaceAll(RegExp(r'//.*'), '');
+        if (direct.hasMatch(code)) violations.add(path);
+      }
+      expect(violations, isEmpty);
+    });
+
     // BUT-777: hardcoded `.collection('name')` string literals outside
     // repositories make refactoring collection names a multi-file hunt.
     // The repo layer pulls names from `lib/core/constants/firestore_collections.dart`;
@@ -328,12 +345,6 @@ void main() {
         'lib/core/bootstrap/firestore_bootstrap.dart',
         // Doc-comment example, not actual code — false positive.
         'lib/services/account/export/export_pagination_helper.dart',
-        // Follow-up: route through repositories or a Collections constant.
-        'lib/services/moderation/report_service.dart',
-        'lib/services/onboarding/onboarding_progress_service.dart',
-        'lib/services/realtime/resource_parser_module.dart',
-        'lib/services/unified/operations/modules/rating_statistics.dart',
-        'lib/services/unified/unified_menu_service.dart',
       };
 
       // Match `.collection('name')` and `.collection("name")` literals; the

@@ -11,6 +11,7 @@
 /// the same owner-only access pattern.
 library;
 
+import 'package:butlery/repositories/firebase/modules/onboarding_module.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
@@ -79,7 +80,7 @@ class OnboardingProgress {
 /// Routes the user to the next incomplete step. Caller maps the step to a
 /// concrete page index in `OnboardingViewModel`.
 class OnboardingProgressService {
-  final FirebaseFirestore _firestore;
+  final OnboardingModule _progress;
   final AnalyticsService? _analytics;
 
   /// Threshold after which we consider an in-progress onboarding "abandoned"
@@ -89,25 +90,16 @@ class OnboardingProgressService {
   OnboardingProgressService({
     required FirebaseFirestore firestore,
     AnalyticsService? analytics,
-  }) : _firestore = firestore,
+  }) : _progress = OnboardingModule(firestore),
        _analytics = analytics;
-
-  DocumentReference<Map<String, dynamic>> _progressDoc(String userId) {
-    return _firestore
-        .collection('users')
-        .doc(userId)
-        .collection('onboarding')
-        .doc('progress');
-  }
 
   /// Reads the current onboarding-progress snapshot. Returns an empty
   /// snapshot (`hasProgress == false`) if no document exists yet — never
   /// throws on missing-doc, since first-time users hit this path on launch.
   Future<OnboardingProgress> readProgress(String userId) async {
     try {
-      final snap = await _progressDoc(userId).get();
-      if (!snap.exists) return const OnboardingProgress();
-      final data = snap.data() ?? const <String, dynamic>{};
+      final data = await _progress.read(userId);
+      if (data == null) return const OnboardingProgress();
       final step = OnboardingStep.fromWireName(data['step'] as String?);
       DateTime? completedAt;
       final ts = data['completedAt'];
@@ -143,11 +135,7 @@ class OnboardingProgressService {
       // wall-clock from the same device is sufficient. Avoids the
       // `FieldValue.serverTimestamp()` / FakeFirebaseFirestore platform-
       // binding clash documented in `firebase_user_repository_test.dart`.
-      await _progressDoc(userId).set({
-        'step': step.wireName,
-        'completedAt': Timestamp.now(),
-        'completed': isFinalStep,
-      }, SetOptions(merge: true));
+      await _progress.save(userId, step.wireName, isFinalStep);
     } catch (e) {
       // Resume-state is best-effort; never block onboarding on a write failure.
       AppLogger.warning(
