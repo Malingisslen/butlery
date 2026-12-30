@@ -60,6 +60,20 @@ Future<void> copyPreviousListToEmptyList(
     );
     return;
   }
+  final pending = viewModel.lists.where((l) => !l.rowsLoaded);
+  if (pending.isNotEmpty) {
+    final ready = await ServiceLocator.get<UnifiedShoppingService>().loadRows(
+      pending.map((l) => l.id),
+    );
+    if (!context.mounted) return;
+    if (!ready) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.shoppingCouldNotLoadLists,
+      );
+      return;
+    }
+  }
   final candidates = previousListCandidates(
     viewModel.lists,
     list.id,

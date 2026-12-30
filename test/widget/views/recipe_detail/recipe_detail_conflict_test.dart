@@ -280,6 +280,12 @@ void main() {
       addTearDown(conflicts.close);
       keptVersions = [_kept(ownedRecipe.id)];
       await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
+      verifyNever(
+        () => overwritten.watch(
+          entity: any(named: 'entity'),
+          resourceId: any(named: 'resourceId'),
+        ),
+      );
       await openMore(tester);
 
       final l10n = AppLocalizations.of(
@@ -287,6 +293,12 @@ void main() {
       );
       expect(find.byKey(restoreRow), findsOneWidget);
       expect(find.text(l10n.overwrittenRestoreAction), findsOneWidget);
+      verify(
+        () => overwritten.watch(
+          entity: ConflictEntity.recipeOwn,
+          resourceId: ownedRecipe.id,
+        ),
+      ).called(1);
     });
 
     testWidgets('nothing kept, no row', (tester) async {
@@ -310,6 +322,12 @@ void main() {
       await openMore(tester);
 
       expect(find.byKey(restoreRow), findsNothing);
+      verifyNever(
+        () => overwritten.watch(
+          entity: any(named: 'entity'),
+          resourceId: any(named: 'resourceId'),
+        ),
+      );
     });
   });
 
@@ -450,6 +468,14 @@ void main() {
       },
     );
 
+    void shareOwnedRecipe() {
+      ownedRecipe = ownedRecipe.copyWith(type: RecipeType.shared);
+      recipeService.setRecipeState(
+        recipes: [ownedRecipe, friendRecipe],
+        isInitialized: true,
+      );
+    }
+
     testWidgets('the owner sees a waiting suggestion with "Se"', (
       tester,
     ) async {
@@ -462,6 +488,7 @@ void main() {
           suggesterId: _friendUserId,
         ),
       ];
+      shareOwnedRecipe();
       // The name comes from the suggester's id through the owner's friends,
       // never from text stored with the suggestion.
       (TestServiceLocator.get<UnifiedFriendsService>()
@@ -524,7 +551,14 @@ void main() {
       final emptyOwner = RecipeFactory.build(
         id: ownedRecipe.id,
         createdBy: _testUserId,
-        socialData: const RecipeSocialData(ownerId: ''),
+        socialData: const RecipeSocialData(
+          ownerId: '',
+          categoryIds: ['group-1'],
+        ),
+      );
+      recipeService.setRecipeState(
+        recipes: [emptyOwner, friendRecipe],
+        isInitialized: true,
       );
       await pumpView(tester, RecipeDetailView(recipe: emptyOwner));
       await tester.pump();
@@ -562,6 +596,7 @@ void main() {
     // The row counts the owner's waiting suggestion here, so a missing row
     // can only come from the mount condition.
     testWidgets('the owner gets the waiting row', (tester) async {
+      shareOwnedRecipe();
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
       toMe = [
@@ -615,7 +650,18 @@ void main() {
       expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
     });
 
+    testWidgets('an unshared private recipe starts no suggestions listener', (
+      tester,
+    ) async {
+      conflicts = StreamController<ConflictEvent>.broadcast();
+      addTearDown(conflicts.close);
+      await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
+      verifyNever(() => suggestions.watchPendingToMe(any()));
+      verifyNever(() => suggestions.watchMine(any()));
+    });
+
     testWidgets('nothing kept, no line', (tester) async {
+      shareOwnedRecipe();
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
       await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));

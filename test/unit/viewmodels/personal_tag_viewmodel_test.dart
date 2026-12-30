@@ -134,7 +134,28 @@ void main() {
       when(() => mockService.getAllGroups()).thenAnswer((_) async => []);
       when(
         () => mockService.watchTagsWithGroups(),
-      ).thenAnswer((_) => tagsStreamController.stream);
+      ).thenAnswer(
+        (_) => Stream.multi((events) {
+          final subscription = tagsStreamController.stream.listen(
+            events.add,
+            onError: events.addError,
+            onDone: events.close,
+          );
+          events.onCancel = subscription.cancel;
+          (mockService.getAllTags(), mockService.getAllGroups()).wait.then((
+            value,
+          ) {
+            final (tags, groups) = value;
+            events.add(
+              PersonalTagsWithGroups(
+                groups: groups,
+                tagsByGroup: {null: tags},
+                ungroupedTags: tags,
+              ),
+            );
+          }, onError: events.addError);
+        }),
+      );
 
       viewModel = PersonalTagViewModel(service: mockService);
     });
@@ -180,7 +201,50 @@ void main() {
         expect(viewModel.hasError, false);
       });
 
-      test('loads tags and groups at the same time', () async {
+      test(
+        'the first live result loads both lists without extra reads',
+        () async {
+          when(
+            () => mockService.watchTagsWithGroups(),
+          ).thenAnswer((_) => tagsStreamController.stream);
+          final initialized = viewModel.initialize();
+          await Future<void>.delayed(Duration.zero);
+          tagsStreamController.add(
+            PersonalTagsWithGroups(
+              groups: [testGroup],
+              tagsByGroup: {
+                'group-1': [testTag2],
+              },
+              ungroupedTags: const [],
+            ),
+          );
+          await initialized;
+          expect(viewModel.tags, [testTag2]);
+          expect(viewModel.groups, [testGroup]);
+          verifyNever(() => mockService.getAllGroups());
+          verifyNever(() => mockService.getAllTags());
+        },
+      );
+
+      test(
+        'closing before the first result releases all waiting callers',
+        () async {
+          when(
+            () => mockService.watchTagsWithGroups(),
+          ).thenAnswer((_) => tagsStreamController.stream);
+          final disposable = PersonalTagViewModel(service: mockService);
+          final waiting = [disposable.initialize(), disposable.initialize()];
+          await Future<void>.delayed(Duration.zero);
+          disposable.dispose();
+          await Future.wait(waiting);
+          expect(tagsStreamController.hasListener, isFalse);
+        },
+      );
+
+      test('a source without snapshots falls back to parallel reads', () async {
+        when(
+          () => mockService.watchTagsWithGroups(),
+        ).thenAnswer((_) => const Stream.empty());
         final tags = Completer<List<PersonalTag>>();
         when(() => mockService.getAllTags()).thenAnswer((_) => tags.future);
 

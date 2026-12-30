@@ -612,9 +612,13 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
         try {
           final userId = bootstrap.container.get<UserService>().currentUserId;
           if (userId != null && userId.isNotEmpty) {
+            final user = ServiceLocator.tryGet<AuthRepository>()?.currentUser;
             unawaited(
               bootstrap.container.get<WinbackAttributionService>().bootstrap(
                 userId: userId,
+                lastSignIn: user?.uid == userId
+                    ? user?.metadata.lastSignInTime
+                    : null,
               ),
             );
           }

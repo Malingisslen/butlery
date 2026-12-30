@@ -266,7 +266,7 @@ class RecipePantryWatcher {
     if (service == null || userId == null) return;
     try {
       _sub = service
-          .watchAll(userId)
+          .watchForRecipe(userId)
           .listen(
             (items) => _set(List.unmodifiable(items)),
             onError: (Object e) {

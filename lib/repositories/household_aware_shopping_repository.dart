@@ -11,7 +11,8 @@ import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 /// (del 4) go to the household's repository, everything else to the
 /// person's own, unchanged. The household list is no list document, so the
 /// list-level calls never reach it.
-class HouseholdAwareShoppingRepository implements ShoppingRepository {
+class HouseholdAwareShoppingRepository
+    implements ShoppingRepository, ShoppingListOpening {
   HouseholdAwareShoppingRepository({
     required ShoppingRepository own,
     required FirebaseHouseholdShoppingRepository? Function(String listId)
@@ -39,6 +40,20 @@ class HouseholdAwareShoppingRepository implements ShoppingRepository {
 
   @override
   Future<UnifiedShoppingList?> read(String id) => _own.read(id);
+
+  @override
+  Future<List<UnifiedShoppingList>>? readPersonalHeaders() {
+    final source = _own;
+    return source is ShoppingListOpening
+        ? (source as ShoppingListOpening).readPersonalHeaders()
+        : null;
+  }
+
+  @override
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id) {
+    _refuseHousehold(id);
+    return (_own as ShoppingListOpening).readPersonalItems(id);
+  }
 
   @override
   Future<List<UnifiedShoppingList>> readAll() => _own.readAll();

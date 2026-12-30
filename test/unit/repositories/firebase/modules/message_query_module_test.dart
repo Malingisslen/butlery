@@ -12,6 +12,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:butlery/models/messaging/message.dart';
@@ -483,6 +484,93 @@ void main() {
       );
       return List<String>.from((option as Map)['voterIds'] as List);
     }
+
+    test(
+      'live polls stay subscribed across messages and leave with the page',
+      () async {
+        final ref = FakeFirebaseFirestore().collection('messages');
+        await seedPollMessage(ref);
+        final opened = <String>[];
+        final closed = <String>[];
+        final module = MessageQueryModule(
+          messagesRef: ref,
+          voteSnapshots: (id) => Stream.multi((controller) {
+            opened.add(id);
+            final sub = ref
+                .doc(id)
+                .collection('poll_votes')
+                .snapshots()
+                .listen(
+                  controller.add,
+                  onError: controller.addError,
+                  onDone: controller.close,
+                );
+            controller.onCancel = () {
+              closed.add(id);
+              return sub.cancel();
+            };
+          }),
+        );
+        final pages = StreamIterator(
+          module.getConversationMessages(conversationId: _conversationId),
+        );
+        addTearDown(pages.cancel);
+        expect(await pages.moveNext(), isTrue);
+        expect(opened, ['poll-1']);
+        for (var i = 1; i <= 3; i++) {
+          await _seedMessage(
+            ref,
+            id: 'm$i',
+            content: 'text',
+            sentAt: DateTime.utc(2026, 1, 1, 10, i),
+          );
+          do {
+            expect(await pages.moveNext(), isTrue);
+          } while (pages.current.length != i + 1);
+        }
+        expect(opened, ['poll-1']);
+        expect(closed, isEmpty);
+        await seedPollMessage(
+          ref,
+          id: 'poll-2',
+          sentAt: DateTime.utc(2026, 1, 1, 11),
+        );
+        do {
+          expect(await pages.moveNext(), isTrue);
+        } while (pages.current.length != 5);
+        expect(opened, ['poll-1', 'poll-2']);
+        await castVote(ref, 'poll-1', 'viewer', ['opt-a']);
+        do {
+          expect(await pages.moveNext(), isTrue);
+        } while (votersFor(pages.current.first, 'opt-a').isEmpty);
+        expect(votersFor(pages.current.first, 'opt-a'), ['viewer']);
+        await ref.doc('poll-1').delete();
+        do {
+          expect(await pages.moveNext(), isTrue);
+        } while (pages.current.length != 4);
+        expect(closed, ['poll-1']);
+        await pages.cancel();
+        expect(closed, ['poll-1', 'poll-2']);
+      },
+    );
+
+    test('the first chat page waits for every visible poll', () async {
+      final ref = FakeFirebaseFirestore().collection('messages');
+      await seedPollMessage(ref);
+      await seedPollMessage(
+        ref,
+        id: 'poll-2',
+        sentAt: DateTime.utc(2026, 1, 1, 11),
+      );
+      await castVote(ref, 'poll-1', 'alice', ['opt-a']);
+      await castVote(ref, 'poll-2', 'bob', ['opt-a']);
+      final page = await MessageQueryModule(
+        messagesRef: ref,
+      ).getConversationMessages(conversationId: _conversationId).first;
+      expect(page.map((message) => message.id), ['poll-1', 'poll-2']);
+      expect(votersFor(page.first, 'opt-a'), ['alice']);
+      expect(votersFor(page.last, 'opt-a'), ['bob']);
+    });
 
     test('getMessage folds the subcollection into voterIds', () async {
       // This path is not cosmetic: `MessagingService.closePoll` reads the poll

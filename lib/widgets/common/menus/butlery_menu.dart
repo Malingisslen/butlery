@@ -97,13 +97,19 @@ Future<T?> showButleryMenuSheet<T>(
   BuildContext context, {
   required List<ButleryMenuChoice<T>> choices,
   required String semanticLabel,
+  Stream<List<ButleryMenuChoice<T>>>? updates,
 }) {
+  Widget content(List<ButleryMenuChoice<T>> rows) =>
+      _MenuSheet<T>(choices: rows, semanticLabel: semanticLabel);
   return showButlerySheet<T>(
     context: context,
-    builder: (_) => _MenuSheet<T>(
-      choices: choices,
-      semanticLabel: semanticLabel,
-    ),
+    builder: (_) => updates == null
+        ? content(choices)
+        : StreamBuilder<List<ButleryMenuChoice<T>>>(
+            stream: updates,
+            initialData: choices,
+            builder: (_, state) => content(state.data ?? choices),
+          ),
   );
 }
 
@@ -113,6 +119,7 @@ class ButleryMenu<T> extends StatelessWidget {
     required this.choices,
     required this.onSelected,
     required this.semanticLabel,
+    this.watchChoices,
     this.icon = ButleryIcons.moreVertical,
     this.iconColor,
     this.child,
@@ -123,6 +130,10 @@ class ButleryMenu<T> extends StatelessWidget {
   });
 
   final List<ButleryMenuChoice<T>> choices;
+  final Stream<List<ButleryMenuChoice<T>>> Function(
+    List<ButleryMenuChoice<T>> choices,
+  )?
+  watchChoices;
   final ValueChanged<T> onSelected;
 
   /// What the button opens, from l10n: "Fler val för receptet".
@@ -147,6 +158,7 @@ class ButleryMenu<T> extends StatelessWidget {
       context,
       choices: choices,
       semanticLabel: semanticLabel,
+      updates: watchChoices?.call(choices),
     );
     if (picked != null && context.mounted) onSelected(picked);
   }

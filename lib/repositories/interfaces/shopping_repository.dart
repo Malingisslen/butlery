@@ -3,6 +3,13 @@ import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 
+/// Optional low-read opening path. A wrapper returns null when its underlying
+/// repository only supports full reads.
+abstract interface class ShoppingListOpening {
+  Future<List<UnifiedShoppingList>>? readPersonalHeaders();
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id);
+}
+
 /// What a membership write is FOR, which decides which guard it is held to.
 ///
 /// BUT-1718: an add, a removal by the owner and a permission change are all

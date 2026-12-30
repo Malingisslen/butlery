@@ -330,6 +330,7 @@ void main() {
           menuTitle: 'Test Menu',
           menuSnapshot: {},
         );
+        when(() => mockMenuService.initialize()).thenAnswer((_) async {});
         when(() => mockMenuService.getMenuById(any())).thenReturn(testMenu);
       });
 
