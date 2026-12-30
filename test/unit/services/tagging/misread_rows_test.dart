@@ -223,12 +223,16 @@ void main() {
       expect(result.matched, isEmpty);
     });
 
-    test('"veganska hamburgare" is vegan, not free of soy or gluten', () async {
-      final (_, tags) = await read('4 veganska hamburgare');
-      expect(tags.dietaryStatus['vegansk'], TriState.free);
-      expect(tags.allergenStatus['soja'], isNot(TriState.free));
-      expect(tags.allergenStatus['gluten'], isNot(TriState.free));
-    });
+    test(
+      '"veganska hamburgare" is vegetarian, not free of soy, gluten, milk or vegan (veggie-burger 2/8 dairy/egg)',
+      () async {
+        final (_, tags) = await read('4 veganska hamburgare');
+        expect(tags.dietaryStatus['vegetarisk'], TriState.free);
+        expect(tags.dietaryStatus['vegansk'], TriState.unknown);
+        expect(tags.allergenStatus['soja'], isNot(TriState.free));
+        expect(tags.allergenStatus['gluten'], isNot(TriState.free));
+      },
+    );
   });
 
   group('a denied animal does not name the meat', () {
