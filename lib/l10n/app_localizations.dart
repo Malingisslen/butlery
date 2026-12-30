@@ -6089,7 +6089,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
+  /// **'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -28426,10 +28426,10 @@ abstract class AppLocalizations {
   /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
   String moreSearchNoResults(String query);
 
-  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  /// Mer del 2: value on the Samtycken row, how many of the four optional consents are on
   ///
   /// In sv, this message translates to:
-  /// **'{count} av 5 på'**
+  /// **'{count} av 4 på'**
   String settingsConsentsCount(int count);
 
   /// Mer del 2: value on the Notisinställningar row when notifications are allowed
@@ -31785,12 +31785,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Socialt'**
   String get consentSocial;
-
-  /// Spår 6, v60: what the social consent covers
-  ///
-  /// In sv, this message translates to:
-  /// **'Vänner, delade listor, kommentarer.'**
-  String get consentSocialDescription;
 
   /// Spår 6, v60: the line that says which version, when and on which device the consent was saved; device is empty or starts with ' · '
   ///

@@ -2586,7 +2586,7 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
+  "consentRevokeAllMessage": "We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
   "consentRevokeAll": "Revoke all",
   "consentAllRevoked": "The choices on this page have been withdrawn",
   "consentHouseholdAllergiesTitle": "Allergies in the household",
@@ -13509,9 +13509,9 @@
       }
     }
   },
-  "settingsConsentsCount": "{count} of 5 on",
+  "settingsConsentsCount": "{count} of 4 on",
   "@settingsConsentsCount": {
-    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "description": "Mer del 2: value on the Samtycken row, how many of the four optional consents are on",
     "placeholders": {
       "count": {
         "type": "int"
@@ -16299,10 +16299,6 @@
   "consentSocial": "Social",
   "@consentSocial": {
     "description": "Spår 6, v60: social-features consent switch"
-  },
-  "consentSocialDescription": "Friends, shared lists, comments.",
-  "@consentSocialDescription": {
-    "description": "Spår 6, v60: what the social consent covers"
   },
   "consentSavedVersion": "Saved version {version} · {date}{device}. We keep the version to be able to show what you said yes to, not just that you did.",
   "@consentSavedVersion": {

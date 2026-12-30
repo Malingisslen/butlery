@@ -3935,7 +3935,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
+      'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
 
   @override
   String get consentRevokeAll => 'Återkalla alla';
@@ -18393,7 +18393,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count av 5 på';
+    return '$count av 4 på';
   }
 
   @override
@@ -20598,9 +20598,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentSocial => 'Socialt';
-
-  @override
-  String get consentSocialDescription => 'Vänner, delade listor, kommentarer.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {

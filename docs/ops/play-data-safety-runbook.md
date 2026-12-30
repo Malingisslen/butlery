@@ -2,7 +2,7 @@
 
 **Status:** ACTIVE — copy-paste-ready answers for the Play Console Data Safety form (BUT-561).
 
-**Cross-reference:** `ios/Runner/PrivacyInfo.xcprivacy` (BUT-568), `assets/legal/privacy_policy_{en,sv}.md` v1.3.0, `docs/ops/backups.md` (Firestore region, BUT-819).
+**Cross-reference:** `ios/Runner/PrivacyInfo.xcprivacy` (BUT-568), `assets/legal/privacy_policy_{en,sv}.md` v1.97, `docs/ops/backups.md` (Firestore region, BUT-819).
 
 This document is the authoritative answer set. Whenever any of the cross-references change (new SDK, new collection, new region), update this file *first* and re-submit the form.
 
@@ -30,7 +30,7 @@ This document is the authoritative answer set. Whenever any of the cross-referen
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Account email, recipes, FCM tokens, analytics events, crash data — see Section 2. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | All Firebase SDK traffic is HTTPS/TLS. Vertex AI calls go through Cloud Functions (also TLS). No plaintext network calls in `lib/`. |
-| Do you provide a way for users to request that their data is deleted? | **Yes** | In-app: **Profile > Account Management > Delete account** (immediate, irreversible). Out-of-band: integritet@butlery.se **(re-verified 2026-08-25 — the address is `integritet@`, not `privacy@`; see `assets/legal/privacy_policy_sv.md:23`)**. Documented in privacy policy section 9.3. |
+| Do you provide a way for users to request that their data is deleted? | **Yes** | More → Privacy and data → Delete account permanently. Users are signed out and can sign back in for seven days to cancel or delete immediately. The external request page is https://legal.butlery.se/delete-account.html. |
 | Do you commit to following the [Play Families Policy](https://support.google.com/googleplay/android-developer/answer/9893335)? | **No** | Butlery's age floor is **15** (UGC + messaging). **(re-verified 2026-08-25 — was documented as 13+ / `birthYear > 2013`; that is stale.)** The gate is server-authoritative: `verifySignupAge` sets an `ageCompliant` custom claim, and `firestore.rules → isAgeCompliant()` requires `request.auth.token.ageCompliant == true`, failing CLOSED on a missing, false or stale claim (BUT-1386 / ADR-0002). Not a children's app. |
 
 ---
@@ -66,27 +66,9 @@ For each row below, in the Play Console **Data types** step:
 
 ### 2.3 Health and fitness
 
-**DECIDED 2026-10-07 — Malin: Yes.** Tick **Health info**: Collected, Shared = No, Optional, purpose App functionality. This matches the iOS manifest. The comparison below is what she chose between.
+**Health info** is collected, optional and used for app functionality. Mark **Shared** as **No**. This is Malin’s decision of 2026-10-07 and matches `NSPrivacyCollectedDataTypeHealthAndFitness` in the iOS declaration.
 
-The two stores are answered differently today, and that asymmetry is not yet a decision:
-
-- **iOS says YES.** `ios/Runner/PrivacyInfo.xcprivacy` declares
-  `NSPrivacyCollectedDataTypeHealthAndFitness` for the allergen + dietary-preference data the
-  user supplies at onboarding (BUT-811 / HIGH-LEGAL7). Apple's category is broad and explicitly
-  covers dietary data.
-- **This runbook has said NO** since it was written, on the argument that allergens are dietary
-  *preferences*, not health data under Play's narrower definition.
-
-Both readings are defensible; pick one when the form is actually filled in:
-
-| Answer | Argument for | Cost |
-|---|---|---|
-| **No** (keep current) | Play's definition is narrower than Apple's; the two forms are separate declarations and may legitimately differ. | The Play answer rests on our own interpretation, and a reviewer comparing the two store listings sees an inconsistency. |
-| **Yes** (match iOS) | Conservative — nobody can argue under-declaration, and the two listings agree. | Marks Butlery as collecting health data in the Play listing, which can pull in additional Play health-app policy requirements. |
-
-Whichever is chosen, record the decision here and in §8 so the next filing does not re-open it.
-
-**(re-verified 2026-08-25 — the restored file said a flat "None"; that contradicted the shipped iOS manifest, which is why the row is now explicitly open.)**
+Allergy and diet details support meal planning. Sharing with household members is a separate, explicit user action with named recipients described in the app. Check the [Google Play sharing exceptions](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) again if recipients, defaults or uses change.
 
 ### 2.4 Messages
 
@@ -105,25 +87,11 @@ Whichever is chosen, record the decision here and in §8 so the next filing does
 
 ### 2.6 Audio
 
-**None — tick No across the row. But the reason changed: voice input has SHIPPED.**
+**Audio files** are processed only on the device. Select **No** for collection and sharing.
 
-**(re-verified 2026-08-25 — the restored file said "voice control is post-beta (BUT-625)". That
-is false; the voice menu prompt is built and the microphone permission is live.)**
+When a user chooses dictation, `record` captures a temporary WAV. KB-Whisper transcribes it locally. The app attempts to remove the file on completion, failure and cancellation. The recording is excluded from backup. Submitted text is covered by the same declarations as typed input. See `lib/services/voice/voice_capture_service.dart` and section 5 of the policy.
 
-The answer is still "not collected", because the audio never leaves the device:
-
-- `record` captures a 16 kHz mono WAV to a temp file; `whisper_ggml_plus` (whisper.cpp FFI)
-  transcribes it **on-device**. No upload, no Firebase write, no third-party call.
-- `lib/services/voice/voice_capture_service.dart` deletes the WAV in a `finally` on **every**
-  exit path — success, cap-reached, error and explicit cancel — and deletes both candidate
-  paths where a stop can produce two.
-- `ios/Runner/Info.plist` carries `NSMicrophoneUsageDescription` with on-device-only wording;
-  Android declares `RECORD_AUDIO`.
-
-**Play Console:** the microphone still needs a **Permissions declaration** even though Data
-Safety says no audio collection. Use the wording already agreed in
-`docs/store-submission/STORE_SUBMISSION_CHECKLIST.md` (RECORD_AUDIO row) so the permission
-declaration, the Data Safety form and the privacy policy say the same thing.
+Check the microphone permission wording against `NSMicrophoneUsageDescription`, `RECORD_AUDIO` and the [submission checklist](../store-submission/STORE_SUBMISSION_CHECKLIST.md).
 
 **Apple:** no `NSPrivacyCollectedDataType` entry is required for audio, for the same reason —
 verify against Guideline 5.1.1 at submission. A typed-input fallback exists for permission denial.
@@ -158,8 +126,8 @@ verify against Guideline 5.1.1 at submission. A typed-input fallback exists for 
 
 | Play Console data type | Collected | Required | Purposes | Cross-ref |
 |---|---|---|---|---|
-| **Crash logs** | Yes (Firebase Crashlytics) | Required | App functionality, Analytics | `NSPrivacyCollectedDataTypeCrashData`. Anonymous (not linked to user) per privacy-info `Linked=false`. |
-| **Diagnostics** | Yes (Firebase Performance Monitoring traces) | Required | App functionality, Analytics | `NSPrivacyCollectedDataTypePerformanceData`. Anonymous. |
+| **Crash logs** | Yes (Firebase Crashlytics) | Optional | App functionality, Analytics | Only enabled after analytics consent. See `lib/main.dart` and `NSPrivacyCollectedDataTypeCrashData`. |
+| **Diagnostics** | Yes (Firebase Performance Monitoring traces) | Optional | App functionality, Analytics | Same consent gate. See `NSPrivacyCollectedDataTypePerformanceData`. |
 | **Other app performance data** | No | — | — | — |
 
 ### 2.13 Device or other IDs
@@ -221,7 +189,7 @@ Same answers regardless of data type — fill in the global section once.
 | Play Console question | Answer | Evidence |
 |---|---|---|
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | All Firebase SDKs use TLS. Cloud Functions endpoints HTTPS-only (App Check enforced). Local SQLCipher AES-256 at rest. |
-| Do you provide a way for users to request that their data is deleted? | **Yes — in-app** | Profile > Account Management > Delete account. Triggers `accountDeletionService` cascade across Firestore + Storage + Auth (privacy-policy §9.3). |
+| Do you provide a way for users to request that their data is deleted? | **Yes** | In-app and web requests. The seven-day cancellation window and retained records are described in §5. |
 | Has your app been independently validated against a global security standard? | **No** (leave unticked) | We're not MASA-validated. Not yet pursued. Future ticket if needed for store priority. |
 
 ---
@@ -230,10 +198,12 @@ Same answers regardless of data type — fill in the global section once.
 
 | Play Console question | Answer |
 |---|---|
-| External URL where users can request data deletion | `mailto:integritet@butlery.se` **(re-verified 2026-08-25 — was `privacy@`, which appears nowhere outside stale `build/` artefacts)** (acceptable per Play guidance for small apps). |
-| In-app account deletion | **Yes** — settings deep-link path: `Profile > Account Management > Delete account`. |
+| External URL where users can request data deletion | https://legal.butlery.se/delete-account.html (Swedish page at https://legal.butlery.se/radera-konto.html) |
+| In-app account deletion | **Yes**. More → Privacy and data → Delete account permanently. |
 
-No data-deletion page is hosted (404 when measured 2026-10-28), so there is no URL to enter. Use the `mailto:integritet@butlery.se` link — Play accepts email-based deletion requests for apps with in-app deletion already available. A deletion-page URL can be added later as a non-blocking update, once a page is hosted and returns 200.
+Both pages returned HTTP 200 on 2026-12-30. Users outside the app can email integritet@butlery.se from the account address for verification. Check both live pages against [Play's account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en) and the published policy before submitting.
+
+A request signs the user out. Signing back in within seven days lets them cancel or delete immediately. Otherwise the deletion process starts after seven days. Explain the exceptions in policy §8, including open reports (until closure, up to 180 days), consent audit records (730 days from the event, even after account deletion), other-session sign-out entries (90 days) and other audit entries (180 days).
 
 ---
 
@@ -261,7 +231,7 @@ Google rejects ~30% of Data Safety submissions on first try. Common reasons + ho
 | FCM tokens declared but Device ID not | §2.13 "Device or other IDs" is **Yes** (Firebase Installations ID). |
 | "Shared with third parties" left blank when it should be No | §3 — explicitly tick No, with rationale. |
 | Encryption-in-transit declared No | §4 first row — Yes (TLS via Firebase SDK). |
-| Account deletion missing | §1 "Do you provide a way for users to request that their data is deleted?" — Yes. §5 must point to either in-app flow or `integritet@butlery.se`. |
+| Account deletion missing | Confirm both the in-app path and a working web request URL in §5. |
 | Privacy policy URL doesn't load | Privacy policy is in `assets/legal/privacy_policy_en.md` — the hosted copy is `https://legal.butlery.se/privacy-en.html` (200 when measured 2026-10-28). **TODO before submission:** confirm it still returns 200 and matches the in-repo file. |
 
 ---
@@ -271,6 +241,7 @@ Google rejects ~30% of Data Safety submissions on first try. Common reasons + ho
 | Date | Submitter | Form version | Outcome | Notes |
 |---|---|---|---|---|
 | _(not yet submitted)_ | — | v1 | — | First submission pending — see §6. |
+| 2026-12-30 | Internal review | Policy 1.97 | Pending submission | Confirmed health classification, consent gates, local dictation and deletion routes. |
 
 ---
 

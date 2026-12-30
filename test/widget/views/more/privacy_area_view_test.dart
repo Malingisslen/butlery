@@ -152,7 +152,7 @@ void main() {
     expect(pushed, [Routes.settingsBlocked]);
   });
 
-  testWidgets('Samtycken shows how many of the five optional consents are on, '
+  testWidgets('Samtycken shows how many of the four optional consents are on, '
       'Blockerade personer how many are blocked', (tester) async {
     final consent = MockConsentService();
     when(consent.getUserConsent).thenAnswer(
@@ -180,7 +180,7 @@ void main() {
       matching: find.text(value),
     );
     expect(
-      valueOf(sv.settingsConsents, sv.settingsConsentsCount(2)),
+      valueOf(sv.settingsConsents, '1 av 4 på'),
       findsOneWidget,
     );
     expect(valueOf(sv.settingsBlockedPeople, '3'), findsOneWidget);
@@ -193,7 +193,7 @@ void main() {
   ) async {
     await pump(tester);
 
-    expect(find.textContaining(' av 5 på'), findsNothing);
+    expect(find.textContaining(' av 4 på'), findsNothing);
     expect(
       find.descendant(
         of: find.widgetWithText(ButleryListRow, sv.settingsBlockedPeople),
