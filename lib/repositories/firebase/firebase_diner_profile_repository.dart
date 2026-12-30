@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:clock/clock.dart';
+import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/models/audit_log.dart';
 import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -173,7 +174,7 @@ class FirebaseDinerProfileRepository
   Future<void> _replace(String id, DinerProfile? next) async {
     final uid = requireCurrentUserId();
     final ref = collection.doc(id);
-    await firestore.runTransaction((transaction) async {
+    await runTransactionWithNativeErrors<void>(firestore, (transaction) async {
       final snapshot = await transaction.get(ref);
       final stored = snapshot.exists ? fromFirestore(snapshot) : null;
       final allowed =
