@@ -130,7 +130,7 @@ class IngredientParser {
   static const String _dash = '[${QuantityParser.rangeDashes}]';
 
   static final RegExp _approximatelyRe = RegExp(
-    '^(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+(?=$_amount)',
+    '^(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?|about|approximately)\\s+(?=$_amount)',
     caseSensitive: false,
   );
 
@@ -145,7 +145,7 @@ class IngredientParser {
   );
 
   static final RegExp _writtenAmountPrefixRe = RegExp(
-    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+)?$_mixed'
+    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?|about|approximately)\\s+)?$_mixed'
     '(?:${QuantityParser.rangeSeparator}(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
     caseSensitive: false,
   );

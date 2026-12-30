@@ -29,7 +29,7 @@ class IngredientQuantity {
 
   static final RegExp _startsWithWordRe = RegExp(r'^\p{L}', unicode: true);
   static final RegExp _qualifierRe = RegExp(
-    r'^(?:ca\.?|cirka|ungefär|ungef\.|ev\.?)\s+',
+    r'^(?:ca\.?|cirka|ungefär|ungef\.|ev\.?|about|approximately)\s+',
     caseSensitive: false,
   );
   static final RegExp _digitRe = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]');
