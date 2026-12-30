@@ -234,7 +234,11 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   Future<void> loadGroupData() async {
     await executeAsync(() async {
       if (!_friendsService.isInitialized) {
-        await _friendsService.initialize();
+        try {
+          await _friendsService.initialize();
+        } catch (e) {
+          AppLogger.warning('Lazy friends initialize failed: $e');
+        }
       }
       final now = clock.now();
       if (_lastRefresh == null ||

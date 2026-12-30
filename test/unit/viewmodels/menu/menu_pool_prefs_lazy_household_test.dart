@@ -108,13 +108,25 @@ void main() {
       await household.ensureReady();
       expect(friends.initCalls, 1);
 
-      // Verify MenuPoolPrefs.resolveHousehold awaits ensureReady() and uses the
-      // household aggregate instead of falling back to singleUser.
+      // Verify MenuPoolPrefs.resolveHousehold awaits ensureFriendsReady() and
+      // uses the household aggregate instead of falling back to singleUser.
       final mockHousehold = _MockHouseholdService();
       var ready = false;
-      when(() => mockHousehold.ensureReady()).thenAnswer((_) async {
-        ready = true;
-      });
+      final lazyFriends = _LazyFriendsStub(categoriesOps);
+      when(() => categoriesOps.categoriesList).thenAnswer(
+        (_) => lazyFriends.initialized
+            ? [
+                FriendCategory(
+                  id: 'hh1',
+                  name: 'Hemma',
+                  ownerId: 'u1',
+                  friendUserIds: const ['u1', 'u2'],
+                  createdAt: DateTime.utc(2026, 1, 1),
+                  isHousehold: true,
+                ),
+              ]
+            : const [],
+      );
       when(() => mockHousehold.hasHousehold).thenAnswer((_) => ready);
       when(() => mockHousehold.aggregateAllergenPreferences()).thenAnswer(
         (_) async => const HouseholdAllergenAggregate.complete(
@@ -128,13 +140,20 @@ void main() {
       final di = DIContainer();
       await di.reset();
       di.container.registerSingleton<HouseholdService>(mockHousehold);
+      di.container.registerSingleton<FriendsReader>(lazyFriends);
+      di.container.registerSingleton<FriendsSession>(
+        _CallbackSession(() async {
+          await lazyFriends.initialize();
+          ready = true;
+        }),
+      );
       ServiceLocator.initialize(di);
 
       try {
         final (prefs, source) = await MenuPoolPrefs.resolveHousehold(
           userService,
         );
-        verify(() => mockHousehold.ensureReady()).called(1);
+        expect(lazyFriends.initCalls, 1);
         expect(source, MenuPrefSource.household);
         expect(prefs.trackedAllergens, contains('peanuts'));
       } finally {
@@ -142,4 +161,13 @@ void main() {
       }
     },
   );
+}
+
+class _CallbackSession extends Mock implements FriendsSession {
+  _CallbackSession(this._onInit);
+
+  final Future<void> Function() _onInit;
+
+  @override
+  Future<void> initialize() => _onInit();
 }

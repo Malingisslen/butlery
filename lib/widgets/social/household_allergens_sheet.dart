@@ -41,7 +41,7 @@ class _HouseholdAllergensSheetState extends State<HouseholdAllergensSheet> {
     final service = ServiceLocator.tryGet<HouseholdService>();
     _hasHousehold = service?.hasHousehold ?? false;
     if (!_hasHousehold && service != null) {
-      service.ensureReady().then((_) {
+      HouseholdService.ensureFriendsReady().then((_) {
         if (!mounted) return;
         final ready = service.hasHousehold;
         if (ready != _hasHousehold) {

@@ -41,7 +41,7 @@ class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
   Future<void> _ensureHouseholdAndSharing() async {
     final service = _householdService;
     if (service != null) {
-      await service.ensureReady();
+      await HouseholdService.ensureFriendsReady();
       if (mounted) setState(() {});
     }
     await _resolveSharing();

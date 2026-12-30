@@ -2,6 +2,8 @@
 
 // lib/views/social/friend_profile_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/saffron_round_button.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -55,9 +57,15 @@ class _FriendProfileViewState extends State<FriendProfileView> {
     super.initState();
     final friendsService = ServiceLocator.get<UnifiedFriendsService>();
     if (!friendsService.isInitialized) {
-      friendsService.initialize().catchError((Object e) {
+      try {
+        unawaited(
+          friendsService.initialize().catchError((Object e) {
+            AppLogger.warning('Lazy friends initialize failed: $e');
+          }),
+        );
+      } catch (e) {
         AppLogger.warning('Lazy friends initialize failed: $e');
-      });
+      }
     }
     _friendsViewModel = ServiceLocator.get<FriendsViewModel>();
   }

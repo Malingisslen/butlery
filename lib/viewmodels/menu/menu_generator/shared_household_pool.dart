@@ -39,7 +39,7 @@ abstract final class SharedHouseholdPool {
     // filter on and a household to union; otherwise nothing is shared in.
     final householdService = ServiceLocator.tryGet<HouseholdService>();
     if (user.useHouseholdAllergens && householdService != null) {
-      await householdService.ensureReady();
+      await HouseholdService.ensureFriendsReady();
     }
     if (!user.useHouseholdAllergens ||
         !(householdService?.hasHousehold ?? false)) {

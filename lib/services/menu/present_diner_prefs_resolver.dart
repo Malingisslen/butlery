@@ -144,7 +144,7 @@ class PresentDinerPrefsResolver {
     final home = await _rosterForAll();
     if (home == null) return null;
     final (:uid, :service, :roster) = home;
-    await service.ensureReady();
+    await HouseholdService.ensureFriendsReady();
     return {
       ...await service.allergenPreferencesByMember({
         uid,
@@ -277,7 +277,7 @@ class PresentDinerPrefsResolver {
   Future<PresentDinerPrefs> _unreadable(String uid) async {
     final householdService = _links.householdService();
     if (householdService != null) {
-      await householdService.ensureReady();
+      await HouseholdService.ensureFriendsReady();
     }
     final UserAllergenPreferences base;
     if (householdService == null) {

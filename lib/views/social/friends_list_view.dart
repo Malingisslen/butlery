@@ -2,6 +2,8 @@
 
 // lib/views/social/friends_list_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:provider/provider.dart';
@@ -45,9 +47,15 @@ class _FriendsListViewState extends State<FriendsListView> {
     super.initState();
     final friendsService = ServiceLocator.get<UnifiedFriendsService>();
     if (!friendsService.isInitialized) {
-      friendsService.initialize().catchError((Object e) {
+      try {
+        unawaited(
+          friendsService.initialize().catchError((Object e) {
+            AppLogger.warning('Lazy friends initialize failed: $e');
+          }),
+        );
+      } catch (e) {
         AppLogger.warning('Lazy friends initialize failed: $e');
-      });
+      }
     }
     _vm = ServiceLocator.get<FriendsViewModel>();
     _feedVm = ServiceLocator.get<ActivityFeedViewModel>();

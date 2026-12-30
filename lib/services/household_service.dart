@@ -1,6 +1,7 @@
 /// Household service for aggregating allergen preferences across household members.
 
 import 'package:butlery/core/base/base_service.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
@@ -44,6 +45,23 @@ class HouseholdService extends BaseService {
   final FriendsActions _friendsService;
   final UserService _userService;
   final HouseholdLinks _links;
+
+  /// Ensures the lazy friends/group roster has been loaded before reading
+  /// [hasHousehold] or [getHouseholdMemberIds] (BUT-2801).
+  ///
+  /// Static so existing `MockHouseholdService` doubles across tests never
+  /// throw on an unstubbed instance `Future<void>` method.
+  static Future<void> ensureFriendsReady() async {
+    final reader = ServiceLocator.tryGet<FriendsReader>();
+    if (reader != null && reader.isInitialized) return;
+    final session = ServiceLocator.tryGet<FriendsSession>();
+    if (session == null) return;
+    try {
+      await session.initialize();
+    } catch (e) {
+      AppLogger.warning('Lazy friends initialization failed: $e');
+    }
+  }
 
   /// Ensures the underlying friends/group roster has been loaded before
   /// reading [hasHousehold] or [getHouseholdMemberIds] (BUT-2801).
