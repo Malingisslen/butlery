@@ -12,9 +12,9 @@
 // This test reddens when one of those comes back into a file this track
 // cleaned.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package4_source.dart';
 
 /// Files whose progress this track moved to the plate line.
 const _plateLineFiles = [
@@ -65,20 +65,10 @@ const _inkSnackbarFiles = [
   'lib/widgets/tagging/tag_editor_sheet.dart',
 ];
 
-String _code(String path) => File(path)
-    .readAsStringSync()
-    .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
-    .replaceAll(RegExp(r'//.*'), '');
-
-List<String> _offenders(List<String> files, RegExp pattern) => [
-  for (final path in files)
-    if (pattern.hasMatch(_code(path))) path,
-];
-
 void main() {
   test('no spinner, sliding bar or pea pod in the cleaned files (B-18)', () {
     expect(
-      _offenders(
+      package4Offenders(
         _plateLineFiles,
         RegExp(
           r'\b(CircularProgressIndicator|LinearProgressIndicator|'
@@ -91,14 +81,16 @@ void main() {
   });
 
   test('week generation offers no "continue in the background" (D-03)', () {
-    final code = _code('lib/widgets/menu/veckomeny_selection_widgets.dart');
+    final code = package4Source(
+      'lib/widgets/menu/veckomeny_selection_widgets.dart',
+    );
     expect(code.contains('pea_loading_animation'), isFalse);
     expect(RegExp('[Bb]ackground').hasMatch(code), isFalse);
   });
 
   test('the views draw ButleryTopBar only (B-45)', () {
     expect(
-      _offenders(
+      package4Offenders(
         _topBarFiles,
         RegExp(
           r'\b(AdaptiveAppBar|ButleryHeader|MainViewHeader)\s*\(|'
@@ -111,7 +103,7 @@ void main() {
 
   test('views never build their own SnackBar (PQ-09 = A)', () {
     expect(
-      _offenders(_inkSnackbarFiles, RegExp(r'[^\w.]SnackBar\s*\(')),
+      package4Offenders(_inkSnackbarFiles, RegExp(r'[^\w.]SnackBar\s*\(')),
       isEmpty,
     );
   });
@@ -123,7 +115,7 @@ void main() {
       'lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart',
       'lib/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart',
     ]) {
-      final code = _code(path);
+      final code = package4Source(path);
       expect(
         code.contains('ButleryRadioRow<'),
         isTrue,

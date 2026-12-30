@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_theme.dart';
 
+import 'package4_source.dart';
+
 /// Files P4-U01 and P4-U02 moved to the plate line.
 const _plateLineFiles = [
   'lib/widgets/common/buttons/action_buttons.dart',
@@ -49,20 +51,10 @@ const _scaffoldFiles = [
   'lib/widgets/common/layout_components.dart',
 ];
 
-String _code(String path) => File(path)
-    .readAsStringSync()
-    .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
-    .replaceAll(RegExp(r'//.*'), '');
-
-List<String> _offenders(List<String> files, RegExp pattern) => [
-  for (final path in files)
-    if (pattern.hasMatch(_code(path))) path,
-];
-
 void main() {
   test('no spinner or sliding bar in the cleaned files (B-18)', () {
     expect(
-      _offenders(
+      package4Offenders(
         _plateLineFiles,
         RegExp(
           r'\b(CircularProgressIndicator|LinearProgressIndicator|'
@@ -75,7 +67,7 @@ void main() {
 
   test('a busy button never falls back to a generic loading word', () {
     expect(
-      _offenders([
+      package4Offenders([
         'lib/widgets/common/buttons/action_buttons.dart',
         'lib/widgets/common/dialogs/base_dialog.dart',
       ], RegExp(r'commonLoading|commonWorking')),
@@ -85,7 +77,7 @@ void main() {
 
   test('the shared scaffolds draw ButleryTopBar only (B-45)', () {
     expect(
-      _offenders(
+      package4Offenders(
         _scaffoldFiles,
         RegExp(r'\b(AdaptiveAppBar|ButleryHeader)\s*\(|[^\w.]AppBar\s*\('),
       ),
@@ -94,7 +86,7 @@ void main() {
   });
 
   test('no snackbar action says OK', () {
-    final code = _code('lib/core/utils/snackbar_utils.dart');
+    final code = package4Source('lib/core/utils/snackbar_utils.dart');
     expect(code.contains("'OK'"), isFalse);
     expect(code.contains('commonOk'), isFalse);
   });
@@ -102,7 +94,7 @@ void main() {
   group('package 4 census (P4-U18)', () {
     test('no spinner or pea pod anywhere in lib (B-18)', () {
       expect(
-        _offenders(
+        package4Offenders(
           _libFiles().where((f) => !_package7Components.contains(f)).toList(),
           _spinner,
         ),
@@ -112,7 +104,7 @@ void main() {
 
     test('views draw ButleryTopBar, never an old or bare bar (B-45)', () {
       expect(
-        _offenders(
+        package4Offenders(
           _libFiles().where((f) => f.startsWith('lib/views/')).toList(),
           RegExp(
             r'\b(AdaptiveAppBar|MainViewHeader|ButleryHeader)\s*\(|'
@@ -125,12 +117,12 @@ void main() {
 
     test('every loading state says what is fetched', () {
       expect(
-        _offenders(_libFiles(), RegExp(r'StateWidget\.loading\(\s*\)')),
+        package4Offenders(_libFiles(), RegExp(r'StateWidget\.loading\(\s*\)')),
         isEmpty,
       );
       // A generic word is not "what is being fetched".
       expect(
-        _offenders(
+        package4Offenders(
           _libFiles(),
           RegExp(
             _loadingSite + r'(commonLoading|loadingGeneric|dialogLoading)\b',
@@ -147,7 +139,7 @@ void main() {
       final site = RegExp(_loadingSite + r'(\w+)');
       final keys = <String>{
         for (final path in _libFiles())
-          for (final m in site.allMatches(_code(path))) m.group(3)!,
+          for (final m in site.allMatches(package4Source(path))) m.group(3)!,
       };
       expect(keys, isNotEmpty);
       expect([
@@ -168,7 +160,10 @@ void main() {
     test('a view file carries one hero style (Saffranshierarki, D4)', () {
       final many = [
         for (final path in _libFiles().where((f) => f.startsWith('lib/views/')))
-          if (RegExp(r'heroButtonStyle').allMatches(_code(path)).length > 1)
+          if (RegExp(
+                r'heroButtonStyle',
+              ).allMatches(package4Source(path)).length >
+              1)
             path,
       ];
       expect(many, everyElement(isIn(_exclusiveHeroFiles)));
@@ -176,7 +171,7 @@ void main() {
 
     test('no new ad-hoc snackbar colour', () {
       expect(
-        _offenders(
+        package4Offenders(
           _libFiles(),
           RegExp(
             r'SnackBar\s*\((?:(?!SnackBar\s*\()[\s\S]){0,600}?backgroundColor',

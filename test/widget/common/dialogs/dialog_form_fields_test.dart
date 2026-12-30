@@ -14,6 +14,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/moderation/content_filter_service.dart';
+import '../../../infrastructure/helpers/widget_test_app.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -1374,6 +1379,448 @@ void main() {
       );
       final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
       expect(tile.subtitle, isNull);
+    });
+  });
+  group('Field input, accessibility and validation', () {
+    testWidgets('enforces max length constraint', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: DialogFormFields.buildTextFormField(
+            controller: controller,
+            labelText: 'Kort text',
+            maxLength: 10,
+          ),
+        ),
+      );
+
+      expect(find.text('0/10'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), '12345');
+      await tester.pump();
+
+      expect(find.text('5/10'), findsOneWidget);
+    });
+
+    testWidgets('validates minimum length', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      final formKey = GlobalKey<FormState>();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Form(
+            key: formKey,
+            child: DialogFormFields.buildTextFormField(
+              controller: controller,
+              labelText: 'Namn',
+              minLength: 3,
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'AB');
+      formKey.currentState!.validate();
+      await tester.pump();
+
+      // Should show length validation error
+      expect(find.textContaining('minst 3'), findsOneWidget);
+    });
+
+    testWidgets('allows multiline input', (WidgetTester tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: DialogFormFields.buildTextFormField(
+            controller: controller,
+            labelText: 'Beskrivning',
+            maxLines: 5,
+          ),
+        ),
+      );
+
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Line 1\nLine 2\nLine 3',
+      );
+      await tester.pump();
+
+      expect(controller.text, equals('Line 1\nLine 2\nLine 3'));
+    });
+
+    testWidgets('applies custom validator', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      final formKey = GlobalKey<FormState>();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Form(
+            key: formKey,
+            child: DialogFormFields.buildTextFormField(
+              controller: controller,
+              labelText: 'Email',
+              customValidator: (value) {
+                if (value == null || !value.contains('@')) {
+                  return 'Ogiltig e-postadress';
+                }
+                return null;
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'invalid');
+      formKey.currentState!.validate();
+      await tester.pump();
+
+      expect(find.text('Ogiltig e-postadress'), findsOneWidget);
+    });
+
+    testWidgets('applies input formatters', (WidgetTester tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: DialogFormFields.buildTextFormField(
+            controller: controller,
+            labelText: 'Nummer',
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextFormField), 'abc123def');
+      await tester.pump();
+
+      expect(controller.text, equals('123'));
+    });
+
+    testWidgets('validates amount field min/max', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+      final formKey = GlobalKey<FormState>();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => Form(
+              key: formKey,
+              child: DialogFormFields.buildAmountField(
+                context: context,
+                controller: controller,
+                minValue: 1.0,
+                maxValue: 100.0,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextFormField), '0.5');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(find.textContaining('1'), findsWidgets);
+
+      await tester.enterText(find.byType(TextFormField), '150');
+      formKey.currentState!.validate();
+      await tester.pump();
+      expect(find.textContaining('100'), findsWidgets);
+    });
+
+    testWidgets('renders with icon and hint', (WidgetTester tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => DialogFormFields.buildPhoneField(
+              context: context,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.byIcon(ButleryIcons.smartphone), findsOneWidget);
+      expect(find.text('+46 70 123 45 67'), findsOneWidget);
+    });
+
+    testWidgets('filters non-phone characters', (WidgetTester tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => DialogFormFields.buildPhoneField(
+              context: context,
+              controller: controller,
+            ),
+          ),
+        ),
+      );
+
+      await tester.enterText(
+        find.byType(TextFormField),
+        'abc+46()70-123 45 67xyz',
+      );
+      await tester.pump();
+
+      expect(controller.text, equals('+46()70-123 45 67'));
+    });
+
+    testWidgets('accepts optional empty field', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      final formKey = GlobalKey<FormState>();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => Form(
+              key: formKey,
+              child: DialogFormFields.buildPhoneField(
+                context: context,
+                controller: controller,
+                required: false,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final isValid = formKey.currentState!.validate();
+      await tester.pump();
+
+      expect(isValid, isTrue);
+    });
+
+    testWidgets('disabled when enabled is false', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => DialogFormFields.buildPhoneField(
+              context: context,
+              controller: controller,
+              enabled: false,
+            ),
+          ),
+        ),
+      );
+
+      final textField = tester.widget<TextFormField>(
+        find.byType(TextFormField),
+      );
+      expect(textField.enabled, isFalse);
+    });
+
+    testWidgets('supports custom label and hint', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => DialogFormFields.buildPhoneField(
+              context: context,
+              controller: controller,
+              labelText: 'Mobilnummer',
+              hintText: '08-123 456 78',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Mobilnummer'), findsOneWidget);
+      expect(find.text('08-123 456 78'), findsOneWidget);
+    });
+
+    testWidgets('form fields have semantic labels', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: DialogFormFields.buildTextFormField(
+            controller: controller,
+            labelText: 'Anvandarnamn',
+          ),
+        ),
+      );
+
+      expect(find.text('Anvandarnamn'), findsOneWidget);
+    });
+
+    testWidgets('error messages are announced', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      final formKey = GlobalKey<FormState>();
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Form(
+            key: formKey,
+            child: DialogFormFields.buildTextFormField(
+              controller: controller,
+              labelText: 'Email',
+              customValidator: (value) => 'Felaktig e-post',
+            ),
+          ),
+        ),
+      );
+
+      formKey.currentState!.validate();
+      await tester.pump();
+
+      expect(find.text('Felaktig e-post'), findsOneWidget);
+    });
+
+    // BUT-517 follow-up: regression coverage for the contentFilter-bypass
+    // foot-gun. Before the fix, passing a `customValidator` silently dropped
+    // the profanity gate (`validator: customValidator ?? combine([...])`).
+    // After the fix, customValidator and contentFilter compose so a UGC field
+    // can never be opted out of moderation by mistake.
+    group('Content filter bypass prevention (BUT-517 follow-up)', () {
+      setUp(() {
+        // Both production ServiceLocator and TestServiceLocator share
+        // GetIt.instance, so registering directly on GetIt makes
+        // `ServiceLocator.tryGet<ContentFilterService>()` resolve.
+        ServiceLocator.initialize(DIContainer());
+        if (GetIt.instance.isRegistered<ContentFilterService>()) {
+          GetIt.instance.unregister<ContentFilterService>();
+        }
+        GetIt.instance.registerSingleton<ContentFilterService>(
+          ContentFilterService(),
+        );
+      });
+
+      tearDown(() {
+        if (GetIt.instance.isRegistered<ContentFilterService>()) {
+          GetIt.instance.unregister<ContentFilterService>();
+        }
+        ServiceLocator.reset();
+      });
+
+      testWidgets(
+        'profanity is rejected even when customValidator returns null',
+        (WidgetTester tester) async {
+          // The bug: a permissive customValidator used to short-circuit the
+          // entire chain — including the profanity gate. This test pins that
+          // contract: customValidator returning null must NOT bypass
+          // FormValidators.contentFilter.
+          final controller = TextEditingController();
+          final formKey = GlobalKey<FormState>();
+
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              child: Form(
+                key: formKey,
+                child: DialogFormFields.buildTextFormField(
+                  controller: controller,
+                  labelText: 'Beskrivning',
+                  customValidator: (_) => null,
+                ),
+              ),
+            ),
+          );
+
+          // 'fan' is a Swedish profanity token in ContentFilterService's list,
+          // matched as a standalone word by the word-boundary regex.
+          await tester.enterText(find.byType(TextFormField), 'vad fan');
+          formKey.currentState!.validate();
+          await tester.pump();
+
+          // The localized contentFilterWarning (Swedish locale is the test
+          // default in createLocalizedTestApp) must surface as the field error.
+          expect(
+            find.textContaining('olämpligt språk'),
+            findsOneWidget,
+            reason:
+                'contentFilter must run even when customValidator '
+                'returns null — otherwise UGC fields can be opted out of '
+                'moderation by passing a permissive customValidator.',
+          );
+        },
+      );
+
+      testWidgets(
+        'customValidator error wins on its own concern with clean input',
+        (WidgetTester tester) async {
+          // Compose order: customValidator runs FIRST so its domain-specific
+          // error (e.g. "must contain @") still surfaces ahead of length /
+          // required / contentFilter. Verifies the new order doesn't suppress
+          // legitimate customValidator errors.
+          final controller = TextEditingController();
+          final formKey = GlobalKey<FormState>();
+
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              child: Form(
+                key: formKey,
+                child: DialogFormFields.buildTextFormField(
+                  controller: controller,
+                  labelText: 'Email',
+                  customValidator: (value) {
+                    if (value == null || !value.contains('@')) {
+                      return 'Saknar @-tecken';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+            ),
+          );
+
+          await tester.enterText(find.byType(TextFormField), 'utan-snabel-a');
+          formKey.currentState!.validate();
+          await tester.pump();
+
+          expect(find.text('Saknar @-tecken'), findsOneWidget);
+        },
+      );
+
+      testWidgets('clean input passes when customValidator also passes', (
+        WidgetTester tester,
+      ) async {
+        // Round-trip sanity: when both customValidator and contentFilter are
+        // happy with the input, the field validates. Guards against the fix
+        // accidentally turning every form into a permanent error state.
+        final controller = TextEditingController();
+        final formKey = GlobalKey<FormState>();
+        bool? validatorReturn;
+
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Form(
+              key: formKey,
+              child: DialogFormFields.buildTextFormField(
+                controller: controller,
+                labelText: 'Beskrivning',
+                customValidator: (_) => null,
+              ),
+            ),
+          ),
+        );
+
+        await tester.enterText(
+          find.byType(TextFormField),
+          'En helt vanlig beskrivning',
+        );
+        validatorReturn = formKey.currentState!.validate();
+        await tester.pump();
+
+        expect(validatorReturn, isTrue);
+      });
     });
   });
 }

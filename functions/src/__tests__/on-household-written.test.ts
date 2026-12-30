@@ -89,6 +89,7 @@ class WeeksStore {
   readonly docs = new Map<string, Doc>();
   reads = 0;
   updates: { path: string; data: Doc }[] = [];
+  readonly householdSnapshots: Doc[] = [];
   /** Runs as a transaction starts: a client write that lands after the page read. */
   beforeTx: (() => void) | undefined;
 
@@ -128,6 +129,9 @@ class WeeksStore {
       else current[k] = JSON.parse(JSON.stringify(v));
     }
     this.updates.push({ path, data });
+    if (path === `households/${HID}`) {
+      this.householdSnapshots.push(JSON.parse(JSON.stringify(current)));
+    }
   }
 
   doc(path: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -658,6 +662,30 @@ const cases: UnitCase[] = [
       await handleHouseholdWritten(store.db, HID, household([A, B]), after);
 
       assertEqual(store.updates.filter((u) => u.path === hh).length, 2, "stamps and epoch once each, the retry writes nothing more");
+    },
+  },
+  {
+    name: "trigger: each household write after departure reaches a fixed point",
+    fn: async () => {
+      const store = new WeeksStore();
+      const hh = `households/${HID}`;
+      const left = household([A], {
+        pantryMergedBy: { [B]: "stamp" },
+        mealBoxesMergedBy: { [B]: "stamp" },
+      });
+      store.seed(hh, left);
+      await handleHouseholdWritten(store.db, HID, household([A, B]), left);
+      const events = [...store.householdSnapshots];
+      assertEqual(events.length, 2, "exercise the epoch and merge stamp writes");
+      const writes = store.updates.length;
+      const deletes = store.deletes.length;
+      let previous = left;
+      for (const next of events) {
+        await handleHouseholdWritten(store.db, HID, previous, next);
+        assertEqual(store.updates.length, writes, "a follow-up event cannot write again");
+        assertEqual(store.deletes.length, deletes, "no repeated cleanup");
+        previous = next;
+      }
     },
   },
   {

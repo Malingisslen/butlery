@@ -322,9 +322,15 @@ async function run(): Promise<void> {
     });
 
     await fire(gid);
-    const afterFirst = (await groupRef(gid).get()).data()!;
+    const first = await groupRef(gid).get();
+    const afterFirst = first.data()!;
     await fire(gid);
-    const afterSecond = (await groupRef(gid).get()).data()!;
+    const second = await groupRef(gid).get();
+    const afterSecond = second.data()!;
+    assert(
+      second.updateTime?.isEqual(first.updateTime!) === true,
+      "the whole group stays at the same revision after eviction",
+    );
 
     assert(
       !(afterFirst.memberIds as string[]).includes(minor),

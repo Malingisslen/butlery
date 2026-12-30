@@ -11,9 +11,9 @@
 // This test reddens when one of those comes back into a file this track
 // cleaned.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package4_source.dart';
 
 const _files = [
   'lib/admin_main.dart',
@@ -97,21 +97,11 @@ const _files = [
   'lib/widgets/social/report_content_dialog.dart',
 ];
 
-String _code(String path) => File(path)
-    .readAsStringSync()
-    .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
-    .replaceAll(RegExp(r'//.*'), '');
-
-List<String> _offenders(RegExp pattern) => [
-  for (final path in _files)
-    if (pattern.hasMatch(_code(path))) path,
-];
-
 /// Every `SnackBar(` whose own argument list sets a backgroundColor.
 List<String> _snackBarsWithBackground() {
   final out = <String>[];
   for (final path in _files) {
-    final code = _code(path);
+    final code = package4Source(path);
     for (final m in RegExp(r'(?<![\w.])SnackBar\(').allMatches(code)) {
       var depth = 0;
       var end = m.end;
@@ -137,7 +127,8 @@ List<String> _snackBarsWithBackground() {
 void main() {
   test('no spinner or sliding bar (B-18)', () {
     expect(
-      _offenders(
+      package4Offenders(
+        _files,
         RegExp(
           r'\b(CircularProgressIndicator|LinearProgressIndicator|'
           r'CupertinoActivityIndicator|LoadingIndicator)\s*\(',
@@ -148,12 +139,16 @@ void main() {
   });
 
   test('a page loading state says what it fetches', () {
-    expect(_offenders(RegExp(r'StateWidget\.loading\(\s*\)')), isEmpty);
+    expect(
+      package4Offenders(_files, RegExp(r'StateWidget\.loading\(\s*\)')),
+      isEmpty,
+    );
   });
 
   test('one top bar: ButleryTopBar only (B-45)', () {
     expect(
-      _offenders(
+      package4Offenders(
+        _files,
         RegExp(r'\b(AdaptiveAppBar|SliverAppBar)\s*\(|[^\w.]AppBar\s*\('),
       ),
       isEmpty,

@@ -9,7 +9,9 @@ void main() {
   group('formatCookingTime', () {
     test('< 60 minutes → "N min"', () {
       expect(TimeFormatUtils.formatCookingTime(0), '0 min');
+      expect(TimeFormatUtils.formatCookingTime(1), '1 min');
       expect(TimeFormatUtils.formatCookingTime(5), '5 min');
+      expect(TimeFormatUtils.formatCookingTime(30), '30 min');
       expect(TimeFormatUtils.formatCookingTime(59), '59 min');
     });
 
@@ -21,6 +23,8 @@ void main() {
 
     test('hours + remainder → "N h M min"', () {
       expect(TimeFormatUtils.formatCookingTime(75), '1 h 15 min');
+      expect(TimeFormatUtils.formatCookingTime(90), '1 h 30 min');
+      expect(TimeFormatUtils.formatCookingTime(121), '2 h 1 min');
       expect(TimeFormatUtils.formatCookingTime(125), '2 h 5 min');
     });
 

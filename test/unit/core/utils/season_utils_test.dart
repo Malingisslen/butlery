@@ -48,6 +48,18 @@ void main() {
       }
     });
 
+    test('each season starts on its first day', () {
+      for (final (month, before, after) in [
+        (3, 'vinter', 'vår'),
+        (6, 'vår', 'sommar'),
+        (9, 'sommar', 'höst'),
+        (12, 'höst', 'vinter'),
+      ]) {
+        expect(SeasonUtils.currentSeasonTag(DateTime(2026, month, 0)), before);
+        expect(SeasonUtils.currentSeasonTag(DateTime(2026, month, 1)), after);
+      }
+    });
+
     test('defaults to clock.now() when no arg', () {
       // Drive deterministically via withClock so this doesn't depend on
       // wall-clock when the suite runs.

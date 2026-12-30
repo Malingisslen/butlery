@@ -1,7 +1,6 @@
 /// Gap-filling tests for FirebaseUserRepository.
 ///
-/// Existing test/unit/repositories/firebase_user_repository_test.dart and
-/// firebase_user_repository_mock_test.dart cover permission validators.
+/// The existing FirebaseUserRepository tests cover permission validators.
 /// This file targets the still-uncovered methods that fake_cloud_firestore
 /// can reach:
 /// - saveProfile (writes public_profiles + settings)
