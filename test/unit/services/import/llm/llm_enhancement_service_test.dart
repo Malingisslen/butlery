@@ -389,6 +389,7 @@ void main() {
         estimatedCost: 0,
       );
       final result = await service.enhance(_partial()) as ImportSuccess;
+      expect(result.recipe.personalTagIds ?? const <String>[], isEmpty);
       return result.recipe.mealType;
     }
 

@@ -313,6 +313,20 @@ void main() {
         expect(formState.tags, equals(['test', 'recipe', '']));
       });
 
+      test('template labels do not turn into personal tags on save', () {
+        final imported = RecipeFactory.build(
+          title: 'Inte glutenfri',
+          personalTagIds: ['Glutenfri', 'Vegan'],
+        );
+        formState = RecipeFormState(initialRecipe: imported, isTemplate: true);
+        expect(formState.personalTagNamesForSync, isEmpty);
+        final saved = formState.createRecipe();
+        expect(saved.personalTagIds, isEmpty);
+        expect(saved.core.personalTags ?? const [], isEmpty);
+        formState.setPersonalTagNames(['my-real-tag']);
+        expect(formState.createRecipe().personalTagIds, ['my-real-tag']);
+      });
+
       test('should handle template mode correctly', () {
         // Arrange
         final recipe = RecipeFactory.build(

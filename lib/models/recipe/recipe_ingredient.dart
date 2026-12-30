@@ -12,7 +12,7 @@ import 'package:butlery/utils/text/quantity_parser.dart';
 /// recipes) or when it no longer matches the edited strings (see
 /// `Recipe.structuredIngredients`).
 class RecipeIngredient {
-  /// Parsed quantity; a range ("2-3") keeps its low end, and [raw] the range.
+  /// Parsed quantity; a range ("2-3") stores its midpoint, and [raw] the range.
   /// Null when the line states no number ("en nypa").
   final num? amount;
 
@@ -109,9 +109,7 @@ class RecipeIngredient {
   /// parsers hand over fractions and ranges as written ("1/2", "2-3").
   static num? _parseAmount(String? quantity) {
     if (quantity == null || quantity.isEmpty) return null;
-    final plain = num.tryParse(quantity.replaceAll(',', '.'));
-    if (plain != null) return plain;
-    return QuantityParser.readAmountRange(quantity)?.low;
+    return QuantityParser.midpoint(quantity);
   }
 
   /// Whether this entry carries usable quantity data (scaling/aggregation

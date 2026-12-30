@@ -3,7 +3,7 @@
 /// Tests Phase 0.9 preprocessing pipeline including:
 /// - Bullet/list marker removal
 /// - Approximation word removal (ca, cirka, drygt)
-/// - Range normalization to max value
+/// - Range normalization to midpoint
 /// - Instruction phrase removal (till formen)
 /// - Parentheses removal
 /// - PreprocessingResult flag correctness
@@ -192,15 +192,15 @@ void main() {
     });
 
     group('range normalization', () {
-      test('should normalize integer range to max value', () {
+      test('should normalize integer range to the midpoint', () {
         final result = IngredientPreprocessor.preprocess('3-5 dl grädde');
-        expect(result.cleaned, '5 dl grädde');
+        expect(result.cleaned, '4 dl grädde');
         expect(result.hadRange, isTrue);
       });
 
-      test('should normalize close range to max value', () {
+      test('should normalize close range to the midpoint', () {
         final result = IngredientPreprocessor.preprocess('2-3 msk socker');
-        expect(result.cleaned, '3 msk socker');
+        expect(result.cleaned, '2.5 msk socker');
         expect(result.hadRange, isTrue);
       });
 
@@ -412,7 +412,7 @@ void main() {
         final result = IngredientPreprocessor.preprocess(
           '\u2022 ca 3-5 dl grädde (vispgrädde)',
         );
-        expect(result.cleaned, '5 dl grädde');
+        expect(result.cleaned, '4 dl grädde');
         expect(result.hadBullet, isTrue);
         expect(result.hadApproximation, isTrue);
         expect(result.hadRange, isTrue);
@@ -485,9 +485,9 @@ void main() {
         '1 1/2 - 2 dl mjölk',
         keepRanges: true,
       ).cleaned,
-      '1 1/2-2 dl mjölk',
+      '1 1/2 - 2 dl mjölk',
     );
-    expect(IngredientPreprocessor.preprocess('6-8 ägg').cleaned, '8 ägg');
+    expect(IngredientPreprocessor.preprocess('6-8 ägg').cleaned, '7 ägg');
   });
 
   group('BUT-2609: words and parentheses that have to stay', () {

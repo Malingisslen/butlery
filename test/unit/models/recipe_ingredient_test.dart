@@ -44,7 +44,7 @@ void main() {
       expect(ing.amount, 1.5);
     });
 
-    test('reads halves, fractions and the low end of a range', () {
+    test('reads halves, fractions and the midpoint of a range', () {
       double? amountOf(String quantity) => RecipeIngredient.fromParsed(
         ParsedIngredient.structured(
           name: 'vaniljkräm',
@@ -57,12 +57,12 @@ void main() {
       expect(amountOf('2 ½'), 2.5);
       expect(amountOf('1,5'), 1.5);
       expect(amountOf('1/2'), 0.5);
-      expect(amountOf('½–1'), 0.5);
-      expect(amountOf('1–1½'), 1);
-      expect(amountOf('1-1 ½'), 1);
+      expect(amountOf('½–1'), 0.75);
+      expect(amountOf('1–1½'), 1.25);
+      expect(amountOf('1-1 ½'), 1.25);
     });
 
-    test('a range keeps its low end as amount and the range in raw', () {
+    test('a range keeps its midpoint as amount and the range in raw', () {
       final ing = RecipeIngredient.fromParsed(
         ParsedIngredient.structured(
           name: 'vitlöksklyftor',
@@ -70,7 +70,7 @@ void main() {
           quantity: '1-2',
         ),
       );
-      expect(ing.amount, 1);
+      expect(ing.amount, 1.5);
       expect(ing.raw, '1-2 vitlöksklyftor');
       expect(ing.isStructured, isTrue);
     });

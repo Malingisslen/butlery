@@ -180,7 +180,7 @@ class SmartUnitConverter {
         }
         break;
 
-      // Teskedar/matskedar → dl (ungefärliga konverteringar)
+      // Teskedar/matskedar → dl (5 ml per tsk och 15 ml per msk)
       case 'krm':
         if (quantity.abs() >= 5) {
           // 5 krm ≈ 1 tsk
@@ -190,8 +190,7 @@ class SmartUnitConverter {
 
       case 'tsk':
         if (quantity.abs() >= 15) {
-          // 15 tsk = 1 dl (fallback for large amounts)
-          return ConvertedMeasurement(quantity / 15, 'dl');
+          return ConvertedMeasurement(quantity / 20, 'dl');
         } else if (quantity.abs() >= 3) {
           // 3 tsk = 1 msk
           return ConvertedMeasurement(quantity / 3, 'msk');
@@ -200,8 +199,7 @@ class SmartUnitConverter {
 
       case 'msk':
         if (quantity.abs() >= 5) {
-          // 5 msk ≈ 1 dl
-          return ConvertedMeasurement(quantity / 5, 'dl');
+          return ConvertedMeasurement(quantity * 15 / 100, 'dl');
         }
         break;
     }
@@ -211,12 +209,16 @@ class SmartUnitConverter {
   }
 
   /// Checks if a conversion improves readability
-  static bool shouldConvert(double quantity, String unit) {
+  static bool shouldConvert(
+    double quantity,
+    String unit, {
+    bool convertToSwedish = true,
+  }) {
     final converted = convertToReadableUnit(quantity, unit);
 
     // Convert if the unit actually changed
     if (converted.unit != unit) {
-      // AMERIKANSKA → SVENSKA: konvertera ALLTID
+      // Respect the recipe's unit preference during readability promotion.
       final americanUnits = {
         'cup',
         'cups',
@@ -244,7 +246,7 @@ class SmartUnitConverter {
       };
 
       if (americanUnits.contains(unit.toLowerCase())) {
-        return true; // Konvertera alltid amerikanska enheter till svenska
+        return convertToSwedish;
       }
 
       // SVENSKA ENHETER: befintliga regler

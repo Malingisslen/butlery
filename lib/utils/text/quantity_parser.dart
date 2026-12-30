@@ -7,6 +7,26 @@ class QuantityParser {
   /// The dashes a range is written with, for a RegExp character class.
   static const rangeDashes = r'\-–—‒';
 
+  static const rangeSeparator =
+      r'(?:\s+(?:to|till)\s+|\s*['
+      '$rangeDashes'
+      r']\s*)';
+
+  static final _thousands = RegExp(r'^[1-9]\d{0,2}(?:,\d{3})+$');
+  static String _decimal(String text) => _thousands.hasMatch(text)
+      ? text.replaceAll(',', '')
+      : text.replaceAll(',', '.');
+
+  // A hyphen joins the whole number to a proper fraction in US recipes.
+  static final _mixedFraction = RegExp(r'^(\d+)-(\d+)/(\d+)(?=\s|$)');
+  static String normalizeMixedFraction(String text) =>
+      text.replaceFirstMapped(_mixedFraction, (m) {
+        final n = int.tryParse(m[2]!);
+        final d = int.tryParse(m[3]!);
+        if (n == null || d == null || n >= d) return m[0]!;
+        return '${m[1]} ${m[2]}/${m[3]}';
+      });
+
   static const _glyphClass = '[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒]';
 
   /// One amount as written: "2", "1,5", "1/2", "1 1/2", "½", "2 ½".
@@ -18,9 +38,8 @@ class QuantityParser {
   static final _amountOrRange = RegExp(
     r'^\s*(?:(?:ca|ev)\.?\s+)?'
     '($amountPattern)'
-    r'(?:\s*['
-    '$rangeDashes'
-    r']\s*(?:(?:ca|ev)\.?\s+)?'
+    '(?:$rangeSeparator'
+    r'(?:(?:ca|ev)\.?\s+)?'
     '($amountPattern))?'
     r'\s*$',
     caseSensitive: false,
@@ -36,21 +55,29 @@ class QuantityParser {
             ? null
             : RegExp(_glyphClass).hasMatch(amount)
             ? parse(amount)
-            : double.tryParse(amount.replaceAll(',', '.')));
+            : double.tryParse(_decimal(amount)));
     return value != null && value.isFinite ? value : null;
   }
 
   /// The low and high end of an amount or range ("1/2-1"), the same number
   /// twice for a single amount, null when [text] is anything else.
   static ({double low, double high})? readAmountRange(String text) {
-    final match = _amountOrRange.firstMatch(text);
+    final match = _amountOrRange.firstMatch(
+      normalizeMixedFraction(text.trim()),
+    );
     if (match == null) return null;
     final low = amountValue(match.group(1)!);
     final second = match.group(2);
     final high = second == null ? low : amountValue(second);
-    // "1-1/2" is one and a half written another way, not a range.
     if (low == null || high == null || high < low) return null;
     return (low: low, high: high);
+  }
+
+  /// Cooking, nutrition and scaling use the midpoint. Shopping reads the
+  /// original range separately so it can buy enough for either endpoint.
+  static double? midpoint(String text) {
+    final range = readAmountRange(text);
+    return range == null ? null : range.low + (range.high - range.low) / 2;
   }
 
   /// Parses ASCII fractions like "1/2", "3/4", "1 1/2" to decimal numbers.
@@ -62,7 +89,7 @@ class QuantityParser {
   ///
   /// Guards against division by zero and invalid formats.
   static double? parseAsciiFraction(String text) {
-    final trimmed = text.trim();
+    final trimmed = normalizeMixedFraction(text.trim());
 
     // Handle mixed fractions: "1 1/2" → 1.5
     final mixedPattern = RegExp(r'^(\d+)\s+(\d+)/(\d+)$');
@@ -151,6 +178,8 @@ class QuantityParser {
   /// Returns 1.0 for invalid input.
   static double parse(String qtyString) {
     final trimmed = qtyString.trim();
+    final fraction = parseAsciiFraction(trimmed);
+    if (fraction != null) return fraction;
 
     // Handle standalone Unicode fractions and "N fraction" mixed formats
     for (final entry in _unicodeFractions.entries) {
@@ -173,7 +202,7 @@ class QuantityParser {
     }
 
     // Standard parsing with comma → period for Swedish decimal format
-    final normalized = trimmed.replaceAll(',', '.');
+    final normalized = _decimal(trimmed);
     final parsed = double.tryParse(normalized);
 
     if (parsed == null) {

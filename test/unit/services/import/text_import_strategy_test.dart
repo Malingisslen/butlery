@@ -60,6 +60,13 @@ void main() {
         String needle,
       ) => list.firstWhere((e) => e.raw.toLowerCase().contains(needle));
 
+      test('importing a negated claim never assigns personal tags', () async {
+        final result = await strategy.import(
+          'Inte glutenfri kaka\nIngredienser:\n2 dl mjöl\n1 ägg\nGör så här:\nBlanda och grädda i 20 min.',
+        );
+        expect(result.recipe!.personalTagIds ?? const <String>[], isEmpty);
+      });
+
       test('captures "Deg:"/"Fyllning:" onto structured entries (both '
           'measurement-first and scored ingredients)', () async {
         const text =

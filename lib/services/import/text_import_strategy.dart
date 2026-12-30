@@ -2484,7 +2484,6 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         yieldText: yieldText,
         timeMinutes: timeMinutes,
         rating: rating,
-        personalTagIds: _extractTags(text),
         sourceUrl: AppLocale.current.textImportSourceUrl,
         createdAt: clock.now(),
         updatedAt: clock.now(),
@@ -3180,20 +3179,6 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // recipe that says nothing lands where the URL and file imports put
     // theirs; as 'Lunch' it was never picked for "7 middagar".
     return 'Middag';
-  }
-
-  List<String> _extractTags(String text) {
-    final tags = <String>[];
-    final lowerText = text.toLowerCase();
-
-    if (lowerText.contains('vegetarisk')) tags.add('Vegetarisk');
-    if (lowerText.contains('vegan')) tags.add('Vegan');
-    if (lowerText.contains('glutenfri')) tags.add('Glutenfri');
-    if (lowerText.contains('snabb')) tags.add('Snabb');
-    if (lowerText.contains('lätt')) tags.add('Lätt');
-    if (lowerText.contains('barn')) tags.add('Barnvänlig');
-
-    return tags;
   }
 }
 

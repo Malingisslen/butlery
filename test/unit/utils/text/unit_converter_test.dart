@@ -316,11 +316,11 @@ void main() {
 
         // 15+ tsk -> dl (fallback for large amounts)
         result = SmartUnitConverter.convertToReadableUnit(15.0, 'tsk');
-        expect(result.quantity, equals(1.0));
+        expect(result.quantity, equals(0.75));
         expect(result.unit, equals('dl'));
 
         result = SmartUnitConverter.convertToReadableUnit(30.0, 'tsk');
-        expect(result.quantity, equals(2.0));
+        expect(result.quantity, equals(1.5));
         expect(result.unit, equals('dl'));
       });
 
@@ -332,15 +332,15 @@ void main() {
 
         // 5+ msk -> dl
         result = SmartUnitConverter.convertToReadableUnit(5.0, 'msk');
-        expect(result.quantity, equals(1.0));
+        expect(result.quantity, equals(0.75));
         expect(result.unit, equals('dl'));
 
         result = SmartUnitConverter.convertToReadableUnit(10.0, 'msk');
-        expect(result.quantity, equals(2.0));
+        expect(result.quantity, equals(1.5));
         expect(result.unit, equals('dl'));
 
         result = SmartUnitConverter.convertToReadableUnit(15.0, 'msk');
-        expect(result.quantity, equals(3.0));
+        expect(result.quantity, equals(2.25));
         expect(result.unit, equals('dl'));
       });
     });
@@ -502,7 +502,7 @@ void main() {
 
         // Spoons: msk → dl
         result = SmartUnitConverter.convertToReadableUnit(-10.0, 'msk');
-        expect(result.quantity, equals(-2.0));
+        expect(result.quantity, equals(-1.5));
         expect(result.unit, equals('dl'));
 
         // krm → tsk

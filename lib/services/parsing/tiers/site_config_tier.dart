@@ -338,14 +338,17 @@ class SiteConfigTier extends ParsingTier with QualityScoring {
       caseSensitive: false,
     ).firstMatch(text);
     final hourMatch = RegExp(
-      r'(\d+)\s*(?:tim|h\b|hour)',
+      r'(\d+(?:[.,]\d+)?)\s*(?:tim|h\b|hour)',
       caseSensitive: false,
     ).firstMatch(text);
 
     var totalMinutes = 0;
 
     if (hourMatch != null) {
-      totalMinutes += (int.tryParse(hourMatch.group(1).orEmpty()) ?? 0) * 60;
+      final hours = double.tryParse(hourMatch.group(1)!.replaceAll(',', '.'));
+      if (hours != null && (hours * 60).isFinite) {
+        totalMinutes += (hours * 60).round();
+      }
     }
 
     if (minMatch != null) {

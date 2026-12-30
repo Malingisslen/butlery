@@ -367,7 +367,10 @@ class RecipeFormState extends ChangeNotifier {
     final instructions = recipe.instructions.isNotEmpty
         ? [...recipe.instructions, '']
         : [''];
-    final tags = recipe.personalTagIds?.isNotEmpty == true
+    // Only an edit or a copy of the viewer's own recipe can supply their
+    // personal tag IDs. Imported labels must never be saved as manual tags.
+    final ownTags = !isTemplate || _templateOwnerId != null;
+    final tags = ownTags && recipe.personalTagIds?.isNotEmpty == true
         ? [...recipe.personalTagIds!, '']
         : [''];
 

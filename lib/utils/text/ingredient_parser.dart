@@ -126,8 +126,7 @@ class IngredientParser {
 
   static const String _amount = r'(?:\d+(?:[,.]\d+)?(?:/\d+)?|[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗])';
 
-  static const String _mixed =
-      '(?:\\d+ \\d+/\\d+|\\d+ ?[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗]|$_amount)';
+  static const String _mixed = QuantityParser.amountPattern;
   static const String _dash = '[${QuantityParser.rangeDashes}]';
 
   static final RegExp _approximatelyRe = RegExp(
@@ -135,17 +134,19 @@ class IngredientParser {
     caseSensitive: false,
   );
 
-  /// "2-3 tomater" reads the low end, and "-3" stays out of the name.
+  /// Use the midpoint for cooking. The original amount is still available
+  /// to display and shopping through [writtenAmount].
   static final RegExp _rangeRe = RegExp(
-    '^($_mixed)\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed\\s',
+    '^$_mixed${QuantityParser.rangeSeparator}'
+    r'(?:(?:ca|ev)\.?\s+)?'
+    '$_mixed'
+    r'(?=\s|$)',
     caseSensitive: false,
   );
 
-  static final RegExp _rangeTailRe = RegExp('\\s*$_dash\\s*$_mixed\$');
-
   static final RegExp _writtenAmountPrefixRe = RegExp(
     '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+)?$_mixed'
-    '(?:\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
+    '(?:${QuantityParser.rangeSeparator}(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
     caseSensitive: false,
   );
 
@@ -156,15 +157,24 @@ class IngredientParser {
         .firstMatch(_normalizeWhitespace(line))
         ?.group(0);
     if (text == null ||
-        !RegExp('^\\p{L}|$_dash', unicode: true).hasMatch(text)) {
+        !RegExp(
+          r'^\p{L}|\s(?:to|till)\s|'
+          '$_dash',
+          unicode: true,
+          caseSensitive: false,
+        ).hasMatch(text)) {
       return null;
     }
     return text;
   }
 
-  static String _leadingAmountOnly(String ingredient) => ingredient
-      .replaceFirst(_approximatelyRe, '')
-      .replaceFirstMapped(_rangeRe, (m) => '${m[1]} ');
+  static String _leadingAmountOnly(String ingredient) =>
+      QuantityParser.normalizeMixedFraction(
+        ingredient.replaceFirst(_approximatelyRe, ''),
+      ).replaceFirstMapped(_rangeRe, (match) {
+        final mid = QuantityParser.midpoint(match[0]!);
+        return mid?.toString() ?? match[0]!;
+      });
 
   static final RegExp _startsWithAmountRe = RegExp('^$_amount(?:\\s|\$)');
   static final RegExp _wordAfterHyphenRe = RegExp(r'^[-–][A-Za-zÅÄÖåäö]');
@@ -188,12 +198,8 @@ class IngredientParser {
   static bool _canPrecedeUnit(String before) =>
       before.isEmpty || !before.contains(' ') || _amountOnlyRe.hasMatch(before);
 
-  // "1/2" is an amount too; parseQuantity does not read it. "2-3" is read
-  // from its low end.
-  static double _amountBeforeUnit(String text) {
-    final amount = text.trim().replaceFirst(_rangeTailRe, '');
-    return QuantityParser.parseAsciiFraction(amount) ?? parseQuantity(amount);
-  }
+  static double _amountBeforeUnit(String text) =>
+      QuantityParser.midpoint(text) ?? parseQuantity(text);
 
   /// Parses an ingredient string into structured components.
   static RegexParseResult parseIngredient(String rawIngredient) {
