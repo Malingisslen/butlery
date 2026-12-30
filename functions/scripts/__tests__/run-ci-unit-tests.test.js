@@ -148,11 +148,27 @@ test("no suites is a failure", () =>
 test("the build type-checks every test, since the suites do not", () => {
   const root = path.join(__dirname, "..", "..");
   const tsconfig = JSON.parse(fs.readFileSync(path.join(root, "tsconfig.json"), "utf8"));
-  assert.deepStrictEqual(tsconfig.include, ["src"]);
+  const check = JSON.parse(fs.readFileSync(path.join(root, "tsconfig.check.json"), "utf8"));
+  assert.deepStrictEqual(check.include, ["src"]);
+  assert.strictEqual(check.exclude, undefined);
+  assert.strictEqual(check.extends, "./tsconfig.json");
+  assert.strictEqual(check.compilerOptions, undefined);
+  assert.strictEqual(tsconfig.compilerOptions.strict, true);
+  assert.deepStrictEqual(tsconfig.include, ["src/index.ts", "src/**/*.d.ts"]);
   assert.strictEqual(tsconfig.exclude, undefined);
   assert.strictEqual(tsconfig.extends, undefined);
   const { build } = require(path.join(root, "package.json")).scripts;
-  assert.strictEqual(build, "tsc");
+  assert.strictEqual(build, "tsc --noEmit -p tsconfig.check.json && tsc -p tsconfig.json");
+  const ts = require("typescript");
+  const entries = (config) => ts.parseJsonConfigFileContent(config, ts.sys, root).fileNames;
+  const tests = ts.sys.readDirectory(path.join(root, "src"), [".ts"], [], ["**/*.test.ts"]);
+  const checked = new Set(entries(check));
+  const shipped = new Set(entries(tsconfig));
+  assert.ok(tests.length > 0);
+  for (const testFile of tests) {
+    assert.ok(checked.has(testFile), testFile);
+    assert.ok(!shipped.has(testFile), testFile);
+  }
 });
 
 test("a hung suite is stopped with its children and fails by name", () =>
