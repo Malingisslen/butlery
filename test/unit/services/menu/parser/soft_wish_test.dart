@@ -88,10 +88,18 @@ void main() {
     expect(pin.constraint.isSoft, isTrue);
   });
 
-  test('"helst lax" keeps lax among the words not understood', () {
+  test('"helst lax" reads as a soft wish for lax (BUT-2794)', () {
     final parsed = parse('helst lax');
+    final sub = parsed.slotRequests.single.subRequests.single;
+    expect(sub.isSoft, isTrue);
+    expect(sub.requiredTags, {'lax'});
+    expect(parsed.trace.notUnderstood, isEmpty);
+  });
+
+  test('"helst xyzflorb" keeps unknown words in notUnderstood', () {
+    final parsed = parse('helst xyzflorb');
     expect(parsed.slotRequests, isEmpty);
-    expect(parsed.trace.notUnderstood, ['lax']);
+    expect(parsed.trace.notUnderstood, ['xyzflorb']);
   });
 
   group('an allergen stays a demand whatever stands before it', () {

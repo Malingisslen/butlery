@@ -143,10 +143,25 @@ abstract final class ShoppingDietaryHints {
     );
   }
 
-  /// Per choice: "glutenfri" in the name says nothing about lactose.
+  /// Negation immediately before a free-from claim ("ej glutenfri",
+  /// "inte laktosfri", "icke mjölkfri", "not glutenfri", "non-glutenfri").
+  static final RegExp _negationBefore = RegExp(
+    r'(?:^|[^\p{L}])(?:ej|inte|icke|not|non)(?:[\s\-\u2013]+)$',
+    unicode: true,
+  );
+
+  /// Per choice: "glutenfri" in the name says nothing about lactose, and a
+  /// negated claim ("ej glutenfri", "inte laktosfri") never silences the hint.
   static bool _nameSaysFree(String lowerName, AllergenEntry entry) {
     final free = entry.freeTag;
-    return free != null && lowerName.contains(free);
+    if (free == null) return false;
+    var start = 0;
+    while (true) {
+      final at = lowerName.indexOf(free, start);
+      if (at < 0) return false;
+      if (!_negationBefore.hasMatch(lowerName.substring(0, at))) return true;
+      start = at + free.length;
+    }
   }
 
   /// `nötter` (tree nut OR peanut) next to a `jordnötter` hit would put two

@@ -41,6 +41,8 @@ import { logger } from "firebase-functions/logger";
 import { DocumentData, DocumentReference, DocumentSnapshot, FieldValue, Firestore, UpdateData, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { endInvitationsBetween } from "../recipes/end-invitations-between";
 import { SHARE_SENDER_FIELDS, isRecipeCopy, shareSender } from "./share-sender";
 import { accountExists, isUsableUidSegment } from "./sync-block-mirror";
@@ -388,6 +390,10 @@ export const holdSharesOnBlock = onDocumentWritten(
     timeoutSeconds: HOLD_TIMEOUT_SECONDS,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("holdSharesOnBlock", event.time);
+      return;
+    }
     await handleBlockEvent(
       getFirestore(),
       event.data?.before?.data(),

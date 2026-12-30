@@ -29,6 +29,8 @@ import {
   PhotoBucket,
   PhotoDeleteResult,
 } from "./storage-path-guard";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 // The app writes at most `CookSnap.maxPhotos` (5) album photos plus
 // `photoUrl` and `thumbnailUrl`; the rules do not bound `photoUrls`.
@@ -169,23 +171,30 @@ export async function onCookSnapDeletedEvent(
   db: FeedEventDb,
   snapId: string,
   data: Record<string, unknown> | undefined,
-): Promise<void> {
+): Promise<unknown> {
   // A Firestore failure must not keep the photos, so the feed half catches its
-  // own error.
+  // own error and returns it for the trigger wrapper to re-throw for retry.
+  let firstError: unknown = null;
   try {
     await handleCookSnapFeedEvents(db, snapId, data);
   } catch (e) {
+    firstError ??= e;
     logger.error("[onCookSnapDeleted] feed event cleanup failed", {
       snapId,
       error: (e as Error).message,
     });
   }
   await handleCookSnapDeleted(bucket, snapId, data);
+  return firstError;
 }
 
 export const onRecipeCommentDeleted = onDocumentDeleted(
-  "recipe_comments/{commentId}",
+  { document: "recipe_comments/{commentId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRecipeCommentDeleted", event.time);
+      return;
+    }
     await handleCommentDeleted(
       getStorage().bucket(),
       event.params.commentId,
@@ -195,13 +204,18 @@ export const onRecipeCommentDeleted = onDocumentDeleted(
 );
 
 export const onCookSnapDeleted = onDocumentDeleted(
-  "cook_snaps/{snapId}",
+  { document: "cook_snaps/{snapId}", retry: true },
   async (event) => {
-    await onCookSnapDeletedEvent(
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onCookSnapDeleted", event.time);
+      return;
+    }
+    const stepError = await onCookSnapDeletedEvent(
       getStorage().bucket(),
       getFirestore(),
       event.params.snapId,
       event.data?.data(),
     );
+    if (stepError !== null) throw stepError;
   },
 );

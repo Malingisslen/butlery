@@ -204,7 +204,7 @@ void main() {
       tester,
     ) async {
       await pumpSkrivSjalv(tester, 'Middag');
-      expect(offeredValues(tester), hasLength(6));
+      expect(offeredValues(tester), hasLength(8));
 
       tester
           .element(find.byType(ButleryDropdown<String>))
@@ -216,7 +216,7 @@ void main() {
       expect(mealTypeDropdown(tester).value, 'Huvudrätt');
       expect(
         offeredValues(tester),
-        hasLength(7),
+        hasLength(9),
         reason:
             'The list must widen on the rebuild. If it does not, the read was '
             'memoised and the control now disagrees with what will be saved.',
@@ -277,7 +277,7 @@ void main() {
       // rebuilds with a changed `initialValue` — but idempotently, since
       // `didChange` already set the same value. Only the external-write case
       // above exercises it with a value the list does not yet contain.
-      expect(offeredValues(tester), hasLength(6));
+      expect(offeredValues(tester), hasLength(8));
     });
 
     // EditRecipeView edits the same field through the same seam, so it needs

@@ -6,12 +6,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
 import 'package:butlery/views/auth_view.dart';
@@ -27,6 +29,8 @@ class _Auth extends MockAuthService {
   @override
   bool isProviderOffered(SignInProvider provider) => providers;
 }
+
+class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
 void main() {
   late _Auth service;
@@ -92,7 +96,8 @@ void main() {
     await pump(tester);
 
     expect(find.text('Ny här?'), findsOneWidget);
-    expect(find.text('Prova utan konto'), findsOneWidget);
+    // Hidden by default while closed-testing signup allowlist is active.
+    expect(find.text('Prova utan konto'), findsNothing);
     expect(nameField, findsNothing);
 
     await toggle(tester);
@@ -100,6 +105,24 @@ void main() {
     expect(find.text('Har du redan ett konto?'), findsOneWidget);
     expect(nameField, findsOneWidget);
   });
+
+  testWidgets(
+    'sign-in shows "Prova utan konto" when enable_guest_entry is on',
+    (
+      tester,
+    ) async {
+      final flags = _MockFeatureFlags();
+      when(
+        () => flags.isEnabled(FeatureFlags.enableGuestEntry),
+      ).thenReturn(true);
+      TestServiceLocator.registerMock<FeatureFlagService>(flags);
+
+      await pump(tester);
+
+      expect(find.text('Ny här?'), findsOneWidget);
+      expect(find.text('Prova utan konto'), findsOneWidget);
+    },
+  );
 
   testWidgets('with Google or Apple on offer the e-mail form is folded', (
     tester,

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
@@ -28,9 +29,11 @@ void main() {
       ),
     );
     handler = DeepLinkHandler()..reset();
+    AppShellReadiness.markReady('deep-link-user');
   });
 
   tearDown(() async {
+    AppShellReadiness.reset();
     await TestServiceLocator.reset();
     prod_locator.ServiceLocator.reset();
   });

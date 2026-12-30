@@ -573,6 +573,59 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 5,
     refillIntervalMs: 60000,
   },
+  // BUT-2800: unauthenticated sign-in failure telemetry, keyed by hashed IP.
+  logSignInFailure: {
+    maxTokens: 20,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+    dailyLimit: 100,
+  },
+  // BUT-2800: read-heavy Art. 15 audit-log export (paginated, so higher burst
+  // than single-doc exports).
+  exportAuditLogs: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 20,
+  },
+  // BUT-2800: Art. 15 MFA recovery-data export (matches other Art. 15 exports).
+  exportMfaRecoveryData: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 10,
+  },
+  // BUT-2800: notification open telemetry.
+  recordNotificationOpened: {
+    maxTokens: 30,
+    refillRate: 15,
+    refillIntervalMs: 60000,
+  },
+  // BUT-2800: friend and group-invitation accept (matches acceptListInvitation).
+  acceptFriendRequest: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+  },
+  acceptGroupInvitation: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+  },
+  // BUT-2800: account-deletion scheduling and cancellation write Firestore +
+  // Auth custom claims (+ session revocation on schedule).
+  scheduleAccountDeletion: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 10,
+  },
+  cancelAccountDeletion: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 20,
+  },
 
   // Default for unspecified operations
   default: {

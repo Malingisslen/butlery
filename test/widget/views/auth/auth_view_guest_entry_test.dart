@@ -11,6 +11,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/auth/guest_auth_service.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/guest/guest_start_coordinator.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
 import 'package:butlery/views/auth/guest_start_view.dart';
@@ -28,6 +29,8 @@ final _sv = AppLocalizationsSv();
 class _MockGuestAuth extends Mock implements GuestAuthService {}
 
 class _MockAge extends Mock implements AgeVerificationService {}
+
+class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
 void main() {
   late MockAuthService authService;
@@ -67,7 +70,38 @@ void main() {
   Widget app() =>
       createLocalizedTestApp(child: const AuthView(), wrapInScaffold: false);
 
-  testWidgets('"Prova utan konto" opens the guest start', (tester) async {
+  void enableGuestEntry(bool enabled) {
+    final flags = _MockFeatureFlags();
+    when(
+      () => flags.isEnabled(FeatureFlags.enableGuestEntry),
+    ).thenReturn(enabled);
+    TestServiceLocator.registerMock<FeatureFlagService>(flags);
+  }
+
+  testWidgets('"Prova utan konto" is hidden by default while the signup '
+      'allowlist is active (BUT-2782)', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    expect(find.text(_sv.guestTryWithoutAccount), findsNothing);
+    expect(find.byKey(GuestEntryButton.buttonKey), findsNothing);
+  });
+
+  testWidgets('"Prova utan konto" is hidden when enable_guest_entry is false', (
+    tester,
+  ) async {
+    enableGuestEntry(false);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    expect(find.text(_sv.guestTryWithoutAccount), findsNothing);
+    expect(find.byKey(GuestEntryButton.buttonKey), findsNothing);
+  });
+
+  testWidgets('"Prova utan konto" opens the guest start when enabled', (
+    tester,
+  ) async {
+    enableGuestEntry(true);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
 

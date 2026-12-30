@@ -25,6 +25,8 @@ import { dishPairsOf, weekMondayMs } from "./household-recipe-access";
 import { syncWeekGrants } from "./household-recipe-access-store";
 import { countCookedForOwners, newlyCooked } from "./household-week-cooked";
 import { isPersonAuth } from "../moderation/report-decision";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 /** The writer's uid when [auth] can be a person's own write, else null. */
 export function writerUid(
@@ -132,6 +134,10 @@ export const onHouseholdWeekWritten = onDocumentWrittenWithAuthContext(
     retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onHouseholdWeekWritten", event.time);
+      return;
+    }
     await handleHouseholdWeekWritten(
       getFirestore(),
       { householdId: event.params.householdId, weekKey: event.params.weekKey },

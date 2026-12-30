@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -60,9 +61,11 @@ void main() {
     );
     pushed = [];
     handler = DeepLinkHandler()..reset();
+    AppShellReadiness.markReady('deepLinkUser0123456789ab');
   });
 
   tearDown(() async {
+    AppShellReadiness.reset();
     await TestServiceLocator.reset();
     prod_locator.ServiceLocator.reset();
   });

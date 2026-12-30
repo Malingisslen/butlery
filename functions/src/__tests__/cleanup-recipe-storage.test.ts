@@ -691,6 +691,34 @@ async function main(): Promise<void> {
       !threw && errors.some((m) => m.includes("household grant cleanup failed")),
       `threw=${threw} errors=${errors}`);
   }
+  {
+    // BUT-2800: when handleRecipeDeleted throws (outcome === undefined),
+    // parked fields and household grant must NOT be dropped prematurely; the
+    // error is returned so the trigger retries.
+    const failingDb = {
+      doc: () => { throw new Error("transient firestore error"); },
+      collection: () => ({ where: () => ({ where: () => ({ where: () => ({ limit: () => ({ get: async () => { throw new Error("transient report query"); } }) }) }) }) }),
+    };
+    const { bucket } = world();
+    let droppedParked = false;
+    let droppedGrant = false;
+    const err = await onRecipeDeletedEvent(
+      {
+        db: failingDb,
+        bucket,
+        feed: NO_FEED,
+        refs: noRefs,
+        dropParkedFields: async () => { droppedParked = true; },
+        dropHouseholdGrant: async () => { droppedGrant = true; },
+      },
+      UID, RECIPE, recipeData, NOW, NOW,
+    );
+    check(
+      "BUT-2800: failed handleRecipeDeleted skips dropping parked fields/grant and returns error for retry",
+      !droppedParked && !droppedGrant && err instanceof Error,
+      `droppedParked=${droppedParked} droppedGrant=${droppedGrant} err=${String(err)}`,
+    );
+  }
 
   // ── guard ──
   check("own recipe photo passes", recipePhotoPath(url(PHOTO), UID) === PHOTO);

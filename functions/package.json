@@ -171,6 +171,8 @@
     "test:sign-in-failure": "ts-node src/__tests__/log-sign-in-failure.test.ts",
     "test:presence-cascade": "ts-node src/__tests__/presence-cascade.test.ts",
     "test:ocr-validation": "ts-node src/__tests__/ocr-validation.test.ts",
+    "test:url-safety": "ts-node src/__tests__/url-safety.test.ts",
+    "test:sync-admin-claim": "ts-node src/__tests__/sync-admin-claim.test.ts",
     "test:notification-payload": "ts-node src/__tests__/notification-payload.test.ts",
     "test:prompts-config": "ts-node src/__tests__/prompts-config.test.ts",
     "test:ocr-handwritten": "ts-node src/__tests__/ocr-handwritten-prompt.test.ts",

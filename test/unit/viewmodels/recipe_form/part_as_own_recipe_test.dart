@@ -5,6 +5,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
@@ -63,7 +64,7 @@ void main() {
       expect(created!.core.ingredients, ['5 dl mjölk', '4 äggulor']);
       expect(created!.core.instructions, ['Vispa']);
       expect(created!.core.createdBy, 'u1');
-      expect(created!.core.mealType, 'Dessert');
+      expect(created!.core.mealType, MealTypes.grundrecept);
     },
   );
 

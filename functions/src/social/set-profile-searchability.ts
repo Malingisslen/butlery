@@ -25,6 +25,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { enforceRateLimit } from "../middleware/rate_limiter";
@@ -47,6 +48,7 @@ export interface SetProfileSearchabilityResponse {
 export const setProfileSearchability =
   onCall<SetProfileSearchabilityRequest>(
     {
+      cors: WEB_CALLABLE_ORIGINS,
       // Defense-in-depth against a scripted (non-app) caller. Inert until App
       // Check is flipped to Enforce in the console — same posture as the other
       // user-facing social callables.

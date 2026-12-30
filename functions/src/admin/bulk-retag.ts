@@ -12,6 +12,7 @@
  */
 
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentSnapshot, FieldPath, FieldValue, Query, Transaction, getFirestore } from "firebase-admin/firestore";
 import { requireAdmin } from "../shared/require-admin";
@@ -234,6 +235,7 @@ interface BulkRetagResponse {
  * Callable function for admins to trigger bulk retagging.
  */
 export const bulkMarkForRetagging = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest<BulkRetagRequest>): Promise<BulkRetagResponse> => {
     // Verify admin access (check for admin custom claim)
     if (!request.auth) {
@@ -480,6 +482,7 @@ export const bulkMarkForRetagging = onCall(
  * of full documents. Uses pagination to handle large collections.
  */
 export const getRetagStatus = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest<{ userId?: string }>): Promise<{
     byVersion: { [version: string]: number };
     total: number;

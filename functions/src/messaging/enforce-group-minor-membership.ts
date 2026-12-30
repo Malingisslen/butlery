@@ -33,6 +33,8 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, Transaction, getFirestore } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { logSafeConversationId } from "../shared/log-safe-conversation-id";
 import { Collections } from "../shared/collections";
 import { cutGroupMenuPlanAccess } from "../groups/group-menu-access";
@@ -95,6 +97,10 @@ export const enforceGroupMinorMembership = onDocumentWritten(
   // no removals at all on the next pass.
   { document: "chat_groups/{groupId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("enforceGroupMinorMembership", event.time);
+      return;
+    }
     const before = event.data?.before;
     const after = event.data?.after;
     await enforceGroupMinorMembershipCore({

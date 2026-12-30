@@ -17,13 +17,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
 import 'package:butlery/core/bootstrap/retagging_start.dart';
+import 'package:butlery/services/cooking/active_allergens.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
@@ -526,16 +527,29 @@ class ContentModule implements DIModule {
       ),
     );
 
-    // BUT-202: substitution suggestions — user-scoped because it depends on
-    // IngredientLookupService (which is user-scoped via TaggingModule for the
-    // UserIngredientRepository override).
+    // BUT-202 / BUT-2785: substitution suggestions — user-scoped because it
+    // depends on IngredientLookupService. Combines the cook's own tracked
+    // allergens/diets with the household's diner profiles and valid shares
+    // cached in HouseholdChoiceSources so a child or household member is never
+    // offered an unsafe substitute, without redundant Firestore reads.
     container.registerLazySingleton<SubstitutionSuggestionService>(
       () => SubstitutionSuggestionService(
         lookupService: app<IngredientLookupService>(),
         safetyFilter: container<SubstitutionSafetyFilter>(),
-        avoided: () =>
-            ServiceLocator.tryGet<UserService>()?.allergenPreferences ??
-            UserAllergenPreferences.none,
+        avoided: () {
+          final profile =
+              ServiceLocator.tryGet<UserService>()?.currentUserProfile;
+          final own = profile?.allergenPreferences;
+          final cachedHousehold =
+              ServiceLocator.tryGet<HouseholdChoiceSources>()
+                  ?.latestActive
+                  ?.avoided;
+          return mergeActiveAllergens(own: own, household: cachedHousehold);
+        },
+        householdAvoided: () async =>
+            (await ServiceLocator.tryGet<HouseholdChoiceSources>()
+                    ?.ensureActive(includeNames: false))
+                ?.avoided,
       ),
     );
 

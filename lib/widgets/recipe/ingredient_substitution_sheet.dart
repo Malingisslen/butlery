@@ -8,6 +8,7 @@ import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -21,9 +22,14 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 class IngredientSubstitutionSheet extends StatefulWidget {
   final String ingredientName;
 
+  /// Party guest needs on the dish being viewed, so substitutes never break
+  /// what a guest cannot eat (BUT-2785).
+  final GuestNeeds? guestNeeds;
+
   const IngredientSubstitutionSheet({
     super.key,
     required this.ingredientName,
+    this.guestNeeds,
   });
 
   @override
@@ -35,10 +41,17 @@ class _IngredientSubstitutionSheetState
     extends State<IngredientSubstitutionSheet> {
   late Future<List<IngredientSubstitution>> _future;
 
-  Future<List<IngredientSubstitution>> _load() =>
-      ServiceLocator.get<SubstitutionSuggestionService>().suggestFor(
+  Future<List<IngredientSubstitution>> _load() {
+    final service = ServiceLocator.get<SubstitutionSuggestionService>();
+    final guestKeys = widget.guestNeeds?.keys ?? const <String>{};
+    if (guestKeys.isNotEmpty) {
+      return service.suggestForAvoided(
         widget.ingredientName,
+        guestNeeds: guestKeys,
       );
+    }
+    return service.suggestFor(widget.ingredientName);
+  }
 
   @override
   void initState() {

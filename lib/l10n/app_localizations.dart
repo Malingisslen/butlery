@@ -13424,6 +13424,30 @@ abstract class AppLocalizations {
   /// **'Kontot du började skapa tas bort. Inget sparas.'**
   String get onboardingAgeGateNothingSaved;
 
+  /// Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer födelseåret {year}?'**
+  String onboardingAgeGateConfirmYearTitle(int year);
+
+  /// Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du skrev {year}. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.'**
+  String onboardingAgeGateConfirmYearBody(int year);
+
+  /// Primary button in the under-15 birth-year confirmation dialog to return and fix a typo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra årtal'**
+  String get onboardingAgeGateChangeYear;
+
+  /// Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, jag är född {year}'**
+  String onboardingAgeGateConfirmYearContinue(int year);
+
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:
@@ -40596,6 +40620,12 @@ abstract class AppLocalizations {
   /// **'Allergener och kost'**
   String get tagAllergenDietSection;
 
+  /// Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)
+  ///
+  /// In sv, this message translates to:
+  /// **'Måltidstyp'**
+  String get tagMealTypeSection;
+
   /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
   ///
   /// In sv, this message translates to:
@@ -42203,6 +42233,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
   String get guestNeedsUnread;
+
+  /// cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets allergier: innehåller {allergens}'**
+  String cookingHouseholdAllergensContains(String allergens);
+
+  /// cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för hushållet: {allergens}'**
+  String cookingHouseholdAllergensUnchecked(String allergens);
 
   /// No description provided for @weekTemplateDietUnchecked.
   ///

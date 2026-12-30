@@ -21,6 +21,7 @@ import 'package:butlery/app/auth/terms_gate.dart';
 import 'package:butlery/app/startup_renewals.dart';
 import 'package:butlery/core/bootstrap/application_bootstrap.dart';
 import 'package:butlery/core/bootstrap/firebase_env.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
 import 'package:butlery/core/constants/routes.dart' as app_routes;
@@ -190,6 +191,14 @@ class ButleryApp extends StatefulWidget {
   /// startup that occurred when the first paint defaulted to system mode.
   final ThemeMode initialThemeMode;
 
+  /// True only once the signed-in user has passed sign-in, provider terms,
+  /// email verification, onboarding / age gate, and any blocking terms renewal.
+  @visibleForTesting
+  static bool canPromptClipboardRecipeUrl({
+    required bool termsBlocking,
+    required String? uid,
+  }) => !termsBlocking && AppShellReadiness.isReady(uid);
+
   @override
   State<ButleryApp> createState() => _ButleryAppState();
 }
@@ -358,9 +367,22 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     }
   }
 
+  bool _isReadyForClipboardPrompt() {
+    final uid =
+        ServiceLocator.tryGet<AuthRepository>()?.currentUser?.uid ??
+        ServiceLocator.tryGet<AuthService>()?.currentUser?.uid;
+    return ButleryApp.canPromptClipboardRecipeUrl(
+      termsBlocking: _termsGate.currentState?.isBlocking ?? false,
+      uid: uid,
+    );
+  }
+
   /// Check clipboard for recipe URLs on app resume.
   /// Shows a non-intrusive MaterialBanner if a URL is detected.
   Future<void> _checkClipboardForRecipeUrl() async {
+    // Never read the clipboard or push SmartImport before the user has cleared
+    // sign-in, terms, and the onboarding age gate (BUT-2782).
+    if (!_isReadyForClipboardPrompt()) return;
     try {
       // Only check if clipboard has strings (avoids iOS permission banner)
       if (!await Clipboard.hasStrings()) return;
@@ -375,20 +397,25 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
       final detection = _inputDetector.detect(text);
       if (!detection.isUrl) return;
 
+      if (!mounted || !_isReadyForClipboardPrompt()) return;
       _lastPromptedClipboardUrl = text;
 
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
+      final navContext = appNavigatorKey.currentContext ?? context;
+      if (!navContext.mounted) return;
+      final l10n = AppLocalizations.of(navContext);
 
-      final messenger = ScaffoldMessenger.maybeOf(context);
+      final messenger = ScaffoldMessenger.maybeOf(navContext);
       if (messenger == null) return;
 
       ClipboardUrlBanner.show(
         messenger,
         l10n,
         onUse: () {
-          if (!mounted) return;
-          Navigator.of(context).pushNamed(
+          if (!mounted || !_isReadyForClipboardPrompt()) return;
+          final navigator =
+              appNavigatorKey.currentState ??
+              (navContext.mounted ? Navigator.maybeOf(navContext) : null);
+          navigator?.pushNamed(
             app_routes.Routes.smartImport,
             arguments: text,
           );

@@ -19,6 +19,8 @@ import { logger } from "firebase-functions/logger";
 import { DocumentData, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { dailyDocRef, formatUtcDate } from "./daily-snapshots";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 // Kill switch: false makes the deployed trigger count nothing.
 export const ACQUISITION_COUNTER_ENABLED = true;
@@ -204,6 +206,10 @@ export async function countAcquisition(
 export const onAcquisitionCreated = onDocumentCreated(
   { document: "users/{uid}/acquisition/current", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onAcquisitionCreated", event.time);
+      return;
+    }
     if (!ACQUISITION_COUNTER_ENABLED) {
       logger.info("acquisition_counter", { outcome: "disabled" });
       return;

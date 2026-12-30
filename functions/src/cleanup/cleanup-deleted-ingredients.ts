@@ -9,6 +9,7 @@
  */
 
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { requireAdmin } from "../shared/require-admin";
@@ -167,6 +168,7 @@ async function countStaleRecipes(
  * Get deleted ingredient statistics (callable for admin dashboard)
  */
 export const getDeletedIngredientStats = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest) => {
     requireAdmin(request);
 

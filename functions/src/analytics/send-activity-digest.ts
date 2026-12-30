@@ -125,19 +125,20 @@ export async function runWeeklyActivityDigest(
               continue;
             }
 
-            // Count activity in past 7 days (parallel queries)
+            // Count activity in past 7 days via server-side aggregation so large
+            // accounts do not load full documents into memory or bill one read per doc.
             const q = digestActivityQueries(db, userId, sevenDaysAgo);
-            const [recipesSnapshot, commentsSnapshot, ratingsSnapshot, sharedSnapshot] =
+            const [recipesCount, commentsCount, ratingsCount, sharedCount] =
               await Promise.all([
-                q.recipes.get(),
-                q.comments.get(),
-                q.ratings.get(),
-                q.shares.get(),
+                q.recipes.count().get(),
+                q.comments.count().get(),
+                q.ratings.count().get(),
+                q.shares.count().get(),
               ]);
-            const newRecipeCount = recipesSnapshot.size;
-            const newCommentCount = commentsSnapshot.size;
-            const newRatingCount = ratingsSnapshot.size;
-            const newShareCount = sharedSnapshot.size;
+            const newRecipeCount = recipesCount.data().count;
+            const newCommentCount = commentsCount.data().count;
+            const newRatingCount = ratingsCount.data().count;
+            const newShareCount = sharedCount.data().count;
 
             if (
               newRecipeCount === 0 &&

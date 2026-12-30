@@ -302,7 +302,9 @@ void main() {
 
     test('a cleaned name joins the plain row', () {
       final row = _rows(['1 cup of butter', '50 g smör']).single;
-      expect((row.name, row.amount, row.unit), ('smör', 1, 'cup'));
+      expect(row.name, 'smör');
+      expect(row.unit, 'dl');
+      expect(row.amount, closeTo(2.37, 1e-9));
       expect(row.extraAmounts, [(amount: 50.0, unit: 'g')]);
     });
 
@@ -433,10 +435,11 @@ void main() {
       });
     }
 
-    test('a cup has no exact Swedish measure and stays a cup', () {
+    test('a cup converts to dl and merges with dl (BUT-2786)', () {
       final row = _rows(['1 cup flour', '2 dl vetemjöl']).single;
-      expect((row.amount, row.unit), (1, 'cup'));
-      expect(row.extraAmounts, [(amount: 2.0, unit: 'dl')]);
+      expect(row.unit, 'dl');
+      expect(row.amount, closeTo(4.37, 1e-9));
+      expect(row.extraAmounts, isEmpty);
     });
   });
 

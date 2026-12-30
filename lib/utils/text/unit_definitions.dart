@@ -134,7 +134,8 @@ class UnitDefinitions {
 
   /// Multiplier to the family's base unit, and that base unit, for units
   /// that convert (volume to ml, weight to g). Spoons use their standard ml
-  /// equivalence.
+  /// equivalence; US volume and weight measures match `SmartUnitConverter` so
+  /// mixed-system recipes merge and deduct instead of landing in extraAmounts.
   static const Map<String, (double, String)> _baseFactors = {
     'l': (1000.0, 'ml'),
     'dl': (100.0, 'ml'),
@@ -143,10 +144,14 @@ class UnitDefinitions {
     'msk': (15.0, 'ml'),
     'tsk': (5.0, 'ml'),
     'krm': (1.0, 'ml'),
+    'cup': (237.0, 'ml'),
+    'fl oz': (29.6, 'ml'),
     'kg': (1000.0, 'g'),
     'hg': (100.0, 'g'),
     'g': (1.0, 'g'),
     'mg': (0.001, 'g'),
+    'lb': (454.0, 'g'),
+    'oz': (28.3, 'g'),
   };
 
   /// Null for a unit with no convertible family ("st", "klyfta", unknown).

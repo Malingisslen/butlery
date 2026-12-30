@@ -3,13 +3,18 @@
 library;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/menu/dislike_vocabulary.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/plain_words.dart';
+import 'package:butlery/services/search/refusal_words.dart';
 import 'package:butlery/services/search/wish_text.dart';
+import 'package:butlery/services/tagging/config/reserved_tags.dart';
 
 String extractDayFormatPins(
   String working,
@@ -34,15 +39,23 @@ String extractDayFormatPins(
     );
     for (final match in pattern.allMatches(result).toList()) {
       final next = match.group(1)!;
-      // Cascading lookup: format → dietary → cuisine → theme
+      // Cascading lookup: format → dietary → cuisine → theme → searchTerm
       final formatTag = formats[next];
       final dietaryTag = dietary[next];
       final cuisineTag = cuisines[next];
       final themeTag = themes[next];
+      final searchTerm =
+          (formatTag == null &&
+              dietaryTag == null &&
+              cuisineTag == null &&
+              themeTag == null)
+          ? lookupFoodSearchTerm(next)
+          : null;
       if (formatTag == null &&
           dietaryTag == null &&
           cuisineTag == null &&
-          themeTag == null) {
+          themeTag == null &&
+          searchTerm == null) {
         continue;
       }
 
@@ -59,6 +72,7 @@ String extractDayFormatPins(
             },
             dietaryFree: {?dietaryTag},
             requiredCuisines: {?cuisineTag},
+            searchTerms: {?searchTerm},
             isSoft: endsWithPreference(result.substring(0, match.start)),
           ),
         ),
@@ -216,6 +230,22 @@ const _verbsInNegation = {'ha', 'äta'};
 // The words that join a list like "och" ("allergisk mot nötter samt fisk").
 const _andWords = ['och', 'samt', 'plus'];
 
+/// Appliance / cooking-method nouns used in negations ("utan ugn",
+/// "utan mikro", "utan grill") mapped directly to the real tagger tags so
+/// they never depend on positive-wish vocabulary (BUT-2794).
+const _negatedMethodTags = {
+  'ugn': 'ugnsbakad',
+  'ugnen': 'ugnsbakad',
+  'grill': 'grillad',
+  'grillen': 'grillad',
+  'mikro': 'microugn',
+  'micro': 'microugn',
+  'mikrougn': 'microugn',
+  'microugn': 'microugn',
+  'mikrovågsugn': 'microugn',
+  'mikrovagsugn': 'microugn',
+};
+
 String extractAllergenNegations(
   String working,
   Lexicon lexicon,
@@ -230,8 +260,18 @@ String extractAllergenNegations(
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
   final formats = lexicon.of(LexiconCategory.formatStems);
   final themes = lexicon.of(LexiconCategory.themeStems);
+  final cuisines = lexicon.of(LexiconCategory.cuisineStems);
   final endsList = _endsList(lexicon);
   final folded = DeniedFood.allergenNouns(lexicon);
+
+  bool isKnownFoodOrTag(String tok) {
+    if (ReservedTags.isReserved(tok)) return true;
+    if (DislikeVocabulary.keys.contains(tok)) return true;
+    final foldedTok = WishText.fold(tok);
+    return PlainWords.made.contains(foldedTok) ||
+        RefusalWords.isFood(foldedTok, folded) ||
+        RefusalWords.isNamed(foldedTok);
+  }
 
   var result = working;
   for (final neg in negs) {
@@ -286,13 +326,14 @@ String extractAllergenNegations(
             backRefPronouns.contains(tok)) {
           break;
         }
-        // Check allergen nouns first, then format/theme tags
+        // Check allergen nouns first, then format/theme/cuisine/method tags
         final nounKey = nouns[tok] ?? inflectedAllergenNoun(tok, lexicon);
         final freeKey = nounKey == null ? allergenFreeKey(tok, lexicon) : null;
         final allergenKey =
             nounKey ?? freeKey ?? allergyCompoundKey(tok, lexicon);
-        final formatKey = formats[tok];
+        final formatKey = formats[tok] ?? _negatedMethodTags[tok];
         final themeKey = themes[tok];
+        final cuisineKey = cuisines[tok];
         if (allergenKey == null && sep != null && endsList(tok, sep)) break;
         // "utan fisk, nötfritt": after a comma the free-word starts a wish
         // of its own and is read there.
@@ -320,24 +361,34 @@ String extractAllergenNegations(
               category: TraceCategory.allergen,
             ),
           );
-        } else if (formatKey != null || themeKey != null) {
-          final tag = formatKey ?? themeKey!;
+        } else if (formatKey != null ||
+            themeKey != null ||
+            cuisineKey != null) {
+          final tag = formatKey ?? themeKey ?? cuisineKey!;
+          final named = DeniedFood.allergenNamed(WishText.fold(tok), folded);
+          final isAllergen = named != null && !DeniedFood.isNoAllergen(named);
           excludeTags.add(tag);
+          if (isAllergen) avoid.add(named);
           refusedSpans?.add((
             token: tok,
-            allergen: null,
+            allergen: isAllergen ? named : null,
             start: cursor,
             end: cursor + tok.length,
           ));
           understood.add(
             TraceEntry(
               label: 'inget $tok',
-              category: TraceCategory.format,
+              category: isAllergen
+                  ? TraceCategory.allergen
+                  : cuisineKey != null && formatKey == null && themeKey == null
+                  ? TraceCategory.cuisine
+                  : TraceCategory.format,
             ),
           );
         } else {
-          // Not a known tag — capture as raw ingredient exclusion word.
-          // Min 3 chars to avoid false positives on short prepositions.
+          // Not a known lexicon tag — allow only real tags or known
+          // ingredient/food words into globalExcludedTags so unknown words
+          // never get a fake green confirmation chip (BUT-2794).
           const minIngredientWordLength = 3;
           if (tok.length < minIngredientWordLength) break;
           // "utan räkfritt", "utan lök, räkfritt": an allergy-shaped word
@@ -351,25 +402,42 @@ String extractAllergenNegations(
               AllergyDoubt(phrase: '$neg $tok', suggestedAllergen: near),
             );
           }
-          excludeTags.add(tok);
           // "utan räkor" keeps scampi and crab out too, as on an empty day.
           final named = DeniedFood.allergenNamed(WishText.fold(tok), folded);
           final isAllergen = named != null && !DeniedFood.isNoAllergen(named);
-          if (isAllergen) avoid.add(named);
+          final known = isAllergen || isKnownFoodOrTag(tok);
+          if (known) {
+            excludeTags.add(tok);
+            if (isAllergen) avoid.add(named);
+            understood.add(
+              TraceEntry(
+                label: 'inget $tok',
+                category: isAllergen
+                    ? TraceCategory.allergen
+                    : TraceCategory.format,
+              ),
+            );
+          } else if (doubts != null &&
+              (neg.contains('allerg') ||
+                  neg.contains('intoler') ||
+                  neg.contains('överkänslig') ||
+                  neg.contains('overkanslig')) &&
+              !doubts.any((d) => d.phrase == '$neg $tok')) {
+            // An unknown word in an allergy list ("allergic to lactose and
+            // fish") must ask instead of being silently dropped, without
+            // adding a fake green chip (BUT-2794 / BUT-2750).
+            doubts.add(AllergyDoubt(phrase: '$neg $tok'));
+          }
+          // Always record the span so downstream safety checks (misspelled
+          // risk foods, back-reference pronouns, trailing allergy) still see
+          // it, and keep walking the list so an unknown word before an
+          // allergen ("utan vegna, nötter") never drops the allergen.
           refusedSpans?.add((
             token: tok,
             allergen: isAllergen ? named : null,
             start: cursor,
             end: cursor + tok.length,
           ));
-          understood.add(
-            TraceEntry(
-              label: 'inget $tok',
-              category: isAllergen
-                  ? TraceCategory.allergen
-                  : TraceCategory.format,
-            ),
-          );
         }
         found = true;
         cursor += tok.length;
@@ -390,7 +458,8 @@ String extractAllergenNegations(
           cursor = after + 1;
         } else if (allergenKey == null &&
             formatKey == null &&
-            themeKey == null) {
+            themeKey == null &&
+            cuisineKey == null) {
           // "utan rökt lax och fisk": the next word is part of "rökt lax",
           // and the list goes on to the fish after it.
           sep = ' ';

@@ -8597,6 +8597,24 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot du började skapa tas bort. Inget sparas.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Stämmer födelseåret $year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'Du skrev $year. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Ändra årtal';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Ja, jag är född $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'Vad du inte tål';
 
   @override
@@ -26753,6 +26771,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagAllergenDietSection => 'Allergener och kost';
 
   @override
+  String get tagMealTypeSection => 'Måltidstyp';
+
+  @override
   String get tagOnlyThisRecipe => 'Gäller bara det här receptet.';
 
   @override
@@ -27904,6 +27925,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get guestNeedsUnread =>
       'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
+
+  @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Hushållets allergier: innehåller $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Ej kontrollerat för hushållet: $allergens';
+  }
 
   @override
   String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';

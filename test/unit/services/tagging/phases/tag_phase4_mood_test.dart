@@ -11,6 +11,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
 import 'package:butlery/services/tagging/phases/tag_phase2_derived.dart';
@@ -37,9 +38,14 @@ void main() {
     Set<String> p3Tags = const {},
     int timeMinutes = 30,
     String title = 'Vardagsmat',
+    String mealType = 'Middag',
   }) {
     final a = p1(tags: p1Tags);
-    final recipe = RecipeFactory.build(title: title, timeMinutes: timeMinutes);
+    final recipe = RecipeFactory.build(
+      title: title,
+      timeMinutes: timeMinutes,
+      mealType: mealType,
+    );
     return phase4.calculate(a, p2(a), p3(a, tags: p3Tags), recipe);
   }
 
@@ -62,6 +68,41 @@ void main() {
       final r = run(p1Tags: {'gryta'}, timeMinutes: 90);
       expect(r.tags, contains('söndagsmiddag'));
     });
+
+    test(
+      'vardagsmiddag and middagsbjudning are never added to non-dinner meal types (BUT-2793)',
+      () {
+        for (final type in [
+          MealTypes.dessert,
+          MealTypes.fika,
+          MealTypes.frukost,
+          MealTypes.mellanmal,
+          MealTypes.tillbehor,
+          MealTypes.grundrecept,
+          'Efterrätt',
+          'Kakor',
+          'Sås',
+          'Side dish',
+        ]) {
+          final quick = run(
+            p1Tags: {'under-45-min'},
+            p3Tags: {'enkel'},
+            mealType: type,
+          );
+          expect(
+            quick.tags,
+            isNot(contains('vardagsmiddag')),
+            reason: '$type should not get vardagsmiddag',
+          );
+          final fancy = run(p3Tags: {'avancerad'}, mealType: type);
+          expect(
+            fancy.tags,
+            isNot(contains('middagsbjudning')),
+            reason: '$type should not get middagsbjudning',
+          );
+        }
+      },
+    );
   });
 
   group('mood (tag-based)', () {

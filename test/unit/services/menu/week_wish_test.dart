@@ -112,9 +112,8 @@ void main() {
       expect(joins('snabbt', slowVeg(), asked: true), isTrue);
     });
 
-    test('an unlabelled dish does, as when the week was made, unless a left '
-        'out ingredient stands in it', () {
-      expect(joins('utan nötter', untagged(['1 paprika'])), isTrue);
+    test('an unlabelled dish does not join under "utan nötter" (BUT-2794)', () {
+      expect(joins('utan nötter', untagged(['1 paprika'])), isFalse);
       expect(
         joins('utan nötter, utan mandel', untagged(['1 dl mandel'])),
         isFalse,
@@ -200,8 +199,8 @@ void main() {
       expect(stays('3 middagar, 2 nötfria luncher', cashewWok()), isTrue);
     });
 
-    test('an unlabelled dish stays under "utan nötter", as in the week', () {
-      expect(stays('utan nötter', wishRecipe('u', tagged: false)), isTrue);
+    test('an unlabelled dish does not stay under "utan nötter" (BUT-2794)', () {
+      expect(stays('utan nötter', wishRecipe('u', tagged: false)), isFalse);
     });
   });
 

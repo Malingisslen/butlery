@@ -11,6 +11,7 @@
  */
 
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { DecodedIdToken } from "firebase-admin/auth";
@@ -262,6 +263,7 @@ const SITE_CONFIGS: SiteConfigData[] = [
  * Uses merge: true to preserve existing successCount/failureCount.
  */
 export const seedSiteConfigs = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest) => {
     // Require authentication
     if (!request.auth) {
@@ -320,6 +322,7 @@ export const seedSiteConfigs = onCall(
  * Returns success/failure rates for each configured site.
  */
 export const getSiteConfigStats = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest) => {
     requireAdmin(request);
 

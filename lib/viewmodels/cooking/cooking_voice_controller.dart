@@ -259,7 +259,15 @@ class CookingVoiceController extends ChangeNotifier with DisposalGuardMixin {
       case SubstitutionQuery(:final ingredient):
         // The service resolves the raw span itself (canonical-ID lookup with
         // the tagging spine's fuzzy tolerance) and never throws.
-        final suggestions = await _substitutions.suggestFor(ingredient);
+        final extraAvoided = _cookingVm.householdAllergens;
+        final guestNeeds = _cookingVm.guestNeedsKeys;
+        final suggestions = (extraAvoided != null || guestNeeds.isNotEmpty)
+            ? await _substitutions.suggestForAvoided(
+                ingredient,
+                extraAvoided: extraAvoided,
+                guestNeeds: guestNeeds,
+              )
+            : await _substitutions.suggestFor(ingredient);
         if (isDisposed) return;
         if (suggestions.isEmpty) {
           await _speakThenWindow(

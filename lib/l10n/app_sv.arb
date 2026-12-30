@@ -5703,6 +5703,37 @@
   "onboardingAgeGateParentTitle": "En vuxen kan skapa kontot",
   "onboardingAgeGateParentBody": "En förälder skapar ett eget konto och lägger till dig som matgäst i hushållet. Då planeras maten med dig i räkningen.",
   "onboardingAgeGateNothingSaved": "Kontot du började skapa tas bort. Inget sparas.",
+  "onboardingAgeGateConfirmYearTitle": "Stämmer födelseåret {year}?",
+  "@onboardingAgeGateConfirmYearTitle": {
+    "description": "Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateConfirmYearBody": "Du skrev {year}. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.",
+  "@onboardingAgeGateConfirmYearBody": {
+    "description": "Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateChangeYear": "Ändra årtal",
+  "@onboardingAgeGateChangeYear": {
+    "description": "Primary button in the under-15 birth-year confirmation dialog to return and fix a typo."
+  },
+  "onboardingAgeGateConfirmYearContinue": "Ja, jag är född {year}",
+  "@onboardingAgeGateConfirmYearContinue": {
+    "description": "Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingWelcomeQuestionAllergens": "Vad du inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
   "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
@@ -22479,6 +22510,10 @@
   "@tagAllergenDietSection": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
   },
+  "tagMealTypeSection": "Måltidstyp",
+  "@tagMealTypeSection": {
+    "description": "Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)"
+  },
   "tagOnlyThisRecipe": "Gäller bara det här receptet.",
   "@tagOnlyThisRecipe": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
@@ -23303,6 +23338,10 @@
   "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
   "guestNeedsUnread": "Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.",
   "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
+  "cookingHouseholdAllergensContains": "Hushållets allergier: innehåller {allergens}",
+  "@cookingHouseholdAllergensContains": {"description": "cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person", "placeholders": {"allergens": {"type": "String"}}},
+  "cookingHouseholdAllergensUnchecked": "Ej kontrollerat för hushållet: {allergens}",
+  "@cookingHouseholdAllergensUnchecked": {"description": "cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked", "placeholders": {"allergens": {"type": "String"}}},
   "weekTemplateDietUnchecked": "Kosten ej kontrollerad",
   "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "Fler vanliga veckor",

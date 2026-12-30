@@ -24,6 +24,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, Transaction, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -110,7 +111,7 @@ export function authorizeDeparture(
 }
 
 export const removeChatGroupMember = onCall<RemoveChatGroupMemberRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<RemoveChatGroupMemberResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

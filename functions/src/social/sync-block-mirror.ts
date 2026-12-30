@@ -33,6 +33,8 @@
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import { logger } from "firebase-functions/logger";
 import { DocumentData, DocumentReference, FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
@@ -558,6 +560,10 @@ export const syncBlockMirror = onDocumentWritten(
     retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("syncBlockMirror", event.time);
+      return;
+    }
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
     const blockedId = blockedIdFromEvent(before, after);

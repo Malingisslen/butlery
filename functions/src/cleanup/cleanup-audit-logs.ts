@@ -13,6 +13,7 @@
  */
 
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { batchDeleteDocs } from "../shared/batch-delete";
@@ -82,6 +83,7 @@ export async function cleanupOldAuditLogsJob(): Promise<void> {
  * - Logs by resource type
  */
 export const getAuditLogStats = onCall(
+  { cors: WEB_CALLABLE_ORIGINS },
   async (request: CallableRequest) => {
     requireAdmin(request);
 

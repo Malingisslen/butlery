@@ -42,6 +42,22 @@ class _BirthYearFieldState extends State<BirthYearField> {
   );
 
   @override
+  void didUpdateWidget(covariant BirthYearField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Keep the controller in sync when the parent resets or sets the year
+    // programmatically (e.g. "Change year" after an under-15 typo), without
+    // wiping a partially typed entry whose plausible year is already null.
+    if (widget.selected != oldWidget.selected &&
+        _plausibleYear(_controller.text) != widget.selected) {
+      final next = widget.selected == null ? '' : '${widget.selected}';
+      _controller.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

@@ -6,6 +6,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu_service.dart';
 
 class DayPinPlacementResult {
@@ -87,7 +88,10 @@ abstract final class DayPinPlacement {
                 !consumed.contains(r.id) &&
                 (pin.constraint.requiredTags.isEmpty ||
                     (r.tagResult?.hasAllTags(pin.constraint.requiredTags) ??
-                        false)),
+                        false)) &&
+                pin.constraint.searchTerms.every(
+                  (t) => recipeMatchesSearchTerm(r, t),
+                ),
           )
           .firstOrNull;
       if (match == null) continue;

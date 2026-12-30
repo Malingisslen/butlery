@@ -8696,6 +8696,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Is $year your birth year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'You entered $year. You need to be 15 or older to have your own account. If that was a mistake, you can change the year now; otherwise the account you started creating will be deleted.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Change year';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Yes, I was born in $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override
@@ -27018,6 +27036,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagAllergenDietSection => 'Allergens and diet';
 
   @override
+  String get tagMealTypeSection => 'Meal type';
+
+  @override
   String get tagOnlyThisRecipe => 'Applies to this recipe only.';
 
   @override
@@ -28173,6 +28194,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guestNeedsUnread =>
       'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
+
+  @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Household allergies: contains $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Not checked for the household: $allergens';
+  }
 
   @override
   String get weekTemplateDietUnchecked => 'Diet not checked';

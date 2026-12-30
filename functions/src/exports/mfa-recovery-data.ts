@@ -14,6 +14,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { BACKUP_CODES_COLLECTION } from "../account/mfa-backup-codes";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 
 export interface MfaRecoveryDataExport {
   /** Whether the account has a set of backup codes at all. */
@@ -70,6 +71,7 @@ export const exportMfaRecoveryData = onCall(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");
     }
+    await enforceRateLimit(request.auth.uid, "exportMfaRecoveryData");
     return runExportMfaRecoveryData(getFirestore(), request.auth.uid);
   },
 );

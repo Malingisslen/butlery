@@ -204,6 +204,12 @@ void main() {
           'soy',
         },
         'grönsaksfond': {'contains-gluten', 'contains-lactose', 'dairy', 'soy'},
+        'vegetarisk-fond': {
+          'contains-gluten',
+          'contains-lactose',
+          'dairy',
+          'soy',
+        },
         'vegetable-soup': {'egg', 'mustard', 'soy'},
         'curry-paste-yellow': {'fish', 'soy'},
         'goulash-soup': {'egg', 'mustard', 'soy'},
@@ -496,7 +502,17 @@ void main() {
 
     for (final (line, free, open) in [
       ('50 g margarin', ['mjölk', 'laktos', 'soja', 'gluten'], <String>[]),
-      ('10 pepparkakor', ['soja', 'mjölk'], []),
+      ('10 pepparkakor', ['soja'], ['mjölk', 'laktos']),
+      (
+        '2 msk massaman currypasta',
+        ['fisk', 'soja'],
+        [
+          'jordnötter',
+          'trädnötter',
+          'nötter',
+          'kräftdjur',
+        ],
+      ),
       ('1 msk taco krydda', ['gluten', 'mjölk', 'soja'], []),
       ('1 msk curry', ['selleri', 'senap'], []),
       ('2 msk chilisås', ['gluten', 'soja', 'selleri'], []),

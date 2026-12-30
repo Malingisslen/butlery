@@ -141,8 +141,8 @@ class TagPhase3Complex {
       'brunoise',
       'mirepoix',
       'chiffonade',
-      // Wrapping/folding
-      'rulla',
+      // Wrapping/folding ('rulla' excluded: simple dishes like Chokladbollar
+      // and köttbullar say "rulla bollar" and are not advanced, BUT-2793)
       'vira',
       'vik in',
     ];

@@ -7,6 +7,7 @@ import 'package:butlery/services/tagging/config/dietary_config.dart'
     as static_dietary;
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// Dietary status calculation for Phase 1.
 class Phase1DietaryCalculator {
@@ -68,6 +69,12 @@ class Phase1DietaryCalculator {
       excludedByKey: excludedByKey,
     );
     _withholdFreeOnUnsaidAnimal(
+      lookup: lookup,
+      status: status,
+      decisions: decisions,
+      excludedByKey: excludedByKey,
+    );
+    _withholdFreeOnUnknownMake(
       lookup: lookup,
       status: status,
       decisions: decisions,
@@ -156,6 +163,37 @@ class Phase1DietaryCalculator {
           key: key,
           result: TriState.unknown,
           reason: UnsaidAnimal.reason,
+          triggeringIngredients: rows,
+        ),
+      );
+    }
+  }
+
+  /// Bought products where more than 1 in 5 Swedish products carry an excluded
+  /// property (e.g. egg, dairy, fish, shellfish) cannot prove a diet FREE
+  /// (`UsualMake.openFor`, mirroring `Phase1AllergenCalculator`).
+  static void _withholdFreeOnUnknownMake({
+    required IngredientLookupResult lookup,
+    required Map<String, TriState> status,
+    required List<TagDecision> decisions,
+    required Map<String, List<String>> excludedByKey,
+  }) {
+    for (final entry in excludedByKey.entries) {
+      final key = entry.key;
+      if (status[key] != TriState.free) continue;
+      final rows = lookup.matched
+          .where((i) => UsualMake.openFor(i).any(entry.value.contains))
+          .map((i) => i.swedish)
+          .toList();
+      if (rows.isEmpty) continue;
+
+      status[key] = TriState.unknown;
+      decisions.removeWhere((d) => d.type == 'dietary' && d.key == key);
+      decisions.add(
+        TagDecision.dietary(
+          key: key,
+          result: TriState.unknown,
+          reason: 'Bought product of unknown make - contents vary by brand',
           triggeringIngredients: rows,
         ),
       );

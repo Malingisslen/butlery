@@ -145,7 +145,10 @@ class WishSlips {
     final unread = _openWords(wish);
     return {
       for (final word in WishText.tokens(prompt.toLowerCase()))
-        if (unread.contains(word) || _isGuessed(word)) word,
+        if (unread.contains(word) ||
+            _isGuessed(word) ||
+            (!_isInLexicon(word) && isRefused(word, prompt)))
+          word,
     };
   }
 
@@ -356,6 +359,7 @@ class WishSlips {
       after.dietaryFree.containsAll(before.dietaryFree) &&
       after.allergenFree.containsAll(before.allergenFree) &&
       after.requiredTags.containsAll(before.requiredTags) &&
+      after.searchTerms.containsAll(before.searchTerms) &&
       (before.isSoft || !after.isSoft);
 
   static Set<String> _demandsOf(ParsedMenuRequest wish) => {

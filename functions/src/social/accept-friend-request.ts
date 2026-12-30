@@ -30,6 +30,8 @@ import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 import { erasureUnderway } from "./hold-shares-on-block";
 
 const db = getFirestore();
@@ -49,6 +51,7 @@ export const acceptFriendRequest = onCall<AcceptFriendRequestRequest>(
   {
     // BUT-760: user-facing social callable — App Check defense-in-depth.
     // Inert until App Check is flipped to Enforce in the console.
+    cors: WEB_CALLABLE_ORIGINS,
     enforceAppCheck: true,
   },
   async (request): Promise<AcceptFriendRequestResponse> => {
@@ -60,6 +63,7 @@ export const acceptFriendRequest = onCall<AcceptFriendRequestRequest>(
     if (typeof requestId !== "string" || requestId.length === 0) {
       throw new HttpsError("invalid-argument", "requestId is required.");
     }
+    await enforceRateLimit(request.auth.uid, "acceptFriendRequest");
     return acceptFriendRequestWithDeps(db, request.auth.uid, requestId);
   },
 );

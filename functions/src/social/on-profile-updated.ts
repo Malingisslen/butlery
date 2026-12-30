@@ -32,23 +32,51 @@ import {
 } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
 import { SHARE_SENDER_FIELDS } from "./share-sender";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 const getDb = () => getFirestore();
 
 export const onProfileUpdated = onDocumentUpdated(
-  { document: `${Collections.publicProfiles}/{userId}`, timeoutSeconds: 540 },
+  { document: `${Collections.publicProfiles}/{userId}`, retry: true, timeoutSeconds: 540 },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onProfileUpdated", event.time);
+      return;
+    }
     const userId = event.params.userId;
     const before = event.data!.before.data();
     const after = event.data!.after.data();
 
+    const oldName = before.displayName as string | undefined;
+    const newName = after.displayName as string | undefined;
+    const oldAvatar = before.avatarUrl as string | undefined;
+    const newAvatar = after.avatarUrl as string | undefined;
+
+    if (oldName === newName && oldAvatar === newAvatar) {
+      return;
+    }
+
+    // Re-read the live profile before fanning out so a late retry can never
+    // overwrite a newer displayName or avatarUrl with stale event data.
+    const db = getDb();
+    const liveSnap = await db.collection(Collections.publicProfiles).doc(userId).get();
+    if (!liveSnap.exists) return;
+    const live = liveSnap.data() ?? {};
+    if (
+      (live.displayName as string | undefined) !== newName ||
+      (live.avatarUrl as string | undefined) !== newAvatar
+    ) {
+      return;
+    }
+
     await propagateProfileUpdate(
-      getDb(),
+      db,
       userId,
-      before.displayName as string | undefined,
-      after.displayName as string | undefined,
-      before.avatarUrl as string | undefined,
-      after.avatarUrl as string | undefined
+      oldName,
+      newName,
+      oldAvatar,
+      newAvatar
     );
   }
 );

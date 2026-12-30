@@ -212,7 +212,9 @@ void main() {
         expect(RecipeFormState.mealTypes, contains('Dessert'));
         expect(RecipeFormState.mealTypes, contains('Mellanmål'));
         expect(RecipeFormState.mealTypes, contains('Fika'));
-        expect(RecipeFormState.mealTypes.length, equals(6));
+        expect(RecipeFormState.mealTypes, contains('Tillbehör'));
+        expect(RecipeFormState.mealTypes, contains('Grundrecept'));
+        expect(RecipeFormState.mealTypes.length, equals(8));
       });
 
       test('should have correct maximum images constant', () {

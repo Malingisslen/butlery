@@ -5,6 +5,7 @@ import 'package:collection/collection.dart' show IterableExtension;
 
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
 
@@ -17,6 +18,8 @@ class ShownSwap {
     required this.original,
     required this.originalRow,
     this.onPortion = false,
+    this.isChoice = false,
+    this.otherOriginals = const [],
     this.share,
   });
 
@@ -26,12 +29,19 @@ class ShownSwap {
   /// The whole row as it is cooked.
   final String row;
 
-  /// The food the recipe names; the first one of a choice.
+  /// The food the recipe names; the first non-chosen alternative for a choice.
   final String original;
   final String originalRow;
 
   /// Only on some portions; the others eat [original].
   final bool onPortion;
+
+  /// Chosen from a choice line ("smör eller margarin") rather than a row swap.
+  final bool isChoice;
+
+  /// Any further non-chosen alternatives on a multi-alternative choice line, so
+  /// steps naming them are matched too.
+  final List<String> otherOriginals;
 
   /// Whose portion, when [onPortion] and the household has been read.
   final PortionShare? share;
@@ -72,10 +82,50 @@ abstract final class ShownSwaps {
     ];
   }
 
-  /// [of] and [onPortions] together, in row order.
-  static List<ShownSwap> all(Recipe recipe, List<EntryVariant> variants) => [
+  /// The week's active chosen alternatives (`EntryVariant.choice`) on [recipe],
+  /// in row order, for step reminders. Rows already replaced by a whole-dish
+  /// swap are skipped so the swap wins.
+  static List<ShownSwap> choices(Recipe recipe, List<EntryVariant> variants) {
+    final cooked = SwappedRows.shown(recipe, variants);
+    final picks = EntryChoices.picksToCook(cooked, variants);
+    if (picks.isEmpty) return const [];
+    final indices = picks.keys.toList()..sort();
+    return [
+      for (final index in indices)
+        () {
+          final chosen = picks[index]!;
+          final written = recipe.core.ingredients[index];
+          final line = EntryChoices.lineAt(cooked, index);
+          final others = <String>[
+            for (final alt in line?.alternatives ?? const [])
+              if (alt.name != chosen) alt.name,
+          ];
+          final original =
+              others.firstOrNull ?? foodNameOfLine(written) ?? written;
+          return ShownSwap(
+            index: index,
+            name: chosen,
+            row: chosen,
+            original: original,
+            originalRow: written,
+            isChoice: true,
+            otherOriginals: others.length > 1 ? others.sublist(1) : const [],
+          );
+        }(),
+    ];
+  }
+
+  /// [of] and [onPortions] together, in row order. With [includeChoices], the
+  /// week's active [EntryVariant.choice] picks are included too (for cooking
+  /// step reminders).
+  static List<ShownSwap> all(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    bool includeChoices = false,
+  }) => [
     ...of(recipe, variants),
     ...onPortions(recipe, variants),
+    if (includeChoices) ...choices(recipe, variants),
   ]..sort((a, b) => a.index.compareTo(b.index));
 
   static ShownSwap _shown(
@@ -120,7 +170,9 @@ abstract final class ShownSwaps {
       for (final said in words)
         [
           for (final swap in swaps)
-            if (_names(said, swap.original)) swap,
+            if (_names(said, swap.original) ||
+                swap.otherOriginals.any((other) => _names(said, other)))
+              swap,
         ],
     ];
     return (

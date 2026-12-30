@@ -30,6 +30,7 @@ import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
+import 'package:butlery/services/search/denied_food.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
@@ -319,8 +320,14 @@ class MenuConstraintParser {
 
     final settled = weekWide.settle({
       for (final slot in slotRequests)
-        for (final sub in slot.subRequests) ...sub.requiredTags,
-      for (final pin in dayPins) ...pin.constraint.requiredTags,
+        for (final sub in slot.subRequests) ...[
+          ...sub.requiredTags,
+          ...sub.searchTerms,
+        ],
+      for (final pin in dayPins) ...[
+        ...pin.constraint.requiredTags,
+        ...pin.constraint.searchTerms,
+      ],
       for (final entry in notUnderstood)
         for (final m in _wordsRe.allMatches(entry)) m.group(0)!,
     });
@@ -341,6 +348,10 @@ class MenuConstraintParser {
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     String unread(String said) =>
         withoutReadFree(said, lexicon, globalAllergenAvoid);
+    final refusedWords = {
+      ...globalExcludedTags,
+      for (final s in refusedSpans) s.token,
+    };
     addUnreadRefusals(
       unread(withoutThrift),
       notUnderstood.map(unread).where((part) => part.isNotEmpty).toList(),
@@ -348,7 +359,7 @@ class MenuConstraintParser {
       allergyDoubts,
       afterNo: guard.saidNoBefore,
       keepsOut: globalAllergenAvoid.isNotEmpty,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
     );
     final safeSlots = [
       for (final slot in merged)
@@ -376,7 +387,7 @@ class MenuConstraintParser {
       lexicon,
       allergyDoubts,
       keptOut: globalAllergenAvoid,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
     );
     final resolvedTrailing = resolveTrailingAllergy(
       originalPrompt: typed,
@@ -560,6 +571,9 @@ class _NegatedAllergenGuard {
   }
 
   final Lexicon _lexicon;
+  late final Map<String, String> _foldedNouns = DeniedFood.allergenNouns(
+    _lexicon,
+  );
 
   // Allergen -> the first word after a negation that asks for it.
   final _phrases = <String, String>{};
@@ -579,8 +593,12 @@ class _NegatedAllergenGuard {
 
   String? _allergenOfTag(String? tag) {
     if (tag == null) return null;
-    return _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
+    final direct =
+        _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
         inflectedAllergenNoun(tag, _lexicon);
+    if (direct != null) return direct;
+    final named = DeniedFood.allergenNamed(WishText.fold(tag), _foldedNouns);
+    return named != null && !DeniedFood.isNoAllergen(named) ? named : null;
   }
 
   // The allergen a word names, itself or through the dish tag it reads as.
@@ -614,6 +632,8 @@ class _NegatedAllergenGuard {
       proteinCategory: c.proteinCategory,
       isSoft: c.isSoft,
       firm: firm,
+      cheap: c.cheap,
+      searchTerms: c.searchTerms,
     );
   }
 
@@ -623,7 +643,8 @@ class _NegatedAllergenGuard {
     if (identical(c, pin.constraint)) return pin;
     if (c.requiredTags.isEmpty &&
         c.requiredCuisines.isEmpty &&
-        c.dietaryFree.isEmpty) {
+        c.dietaryFree.isEmpty &&
+        c.searchTerms.isEmpty) {
       return null;
     }
     return DayPin(
