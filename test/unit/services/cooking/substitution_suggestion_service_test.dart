@@ -20,6 +20,9 @@ void main() {
     String line, {
     Set<String> allergens = const {},
     Set<String> diets = const {},
+    Set<String> householdAllergens = const {},
+    Set<String> householdDiets = const {},
+    Set<String> guestNeeds = const {},
   }) async {
     final lookup = IngredientLookupService(
       ingredientRepository: registry,
@@ -32,8 +35,17 @@ void main() {
         trackedAllergens: allergens,
         trackedDietary: diets,
       ),
+      householdAvoided: householdAllergens.isEmpty && householdDiets.isEmpty
+          ? null
+          : () async => UserAllergenPreferences(
+              trackedAllergens: householdAllergens,
+              trackedDietary: householdDiets,
+            ),
     );
-    return [for (final s in await service.suggestFor(line)) s.name];
+    final list = guestNeeds.isEmpty
+        ? await service.suggestFor(line)
+        : await service.suggestForAvoided(line, guestNeeds: guestNeeds);
+    return [for (final s in list) s.name];
   }
 
   test('offers at most three, the best first', () async {
@@ -77,4 +89,40 @@ void main() {
     expect(await offered('1 msk zhoug'), isEmpty);
     expect(await offered('  '), isEmpty);
   });
+
+  test(
+    'never offers a substitute a household child or shared member avoids '
+    '(BUT-2785)',
+    () async {
+      // Cook has no allergies, child/household avoids gluten: havregrädde must
+      // be filtered out.
+      expect(
+        await offered('2 dl grädde', householdAllergens: {'gluten'}),
+        isNot(contains('havregrädde')),
+      );
+      // Cook avoids soja, child avoids ägg: both are respected together.
+      expect(
+        await offered(
+          '500 g nötfärs',
+          allergens: {'soja'},
+          householdAllergens: {'ägg'},
+        ),
+        ['ärtproteinfärs', 'linser', 'kycklingfärs'],
+      );
+    },
+  );
+
+  test(
+    'never offers a substitute that breaks party guest needs (BUT-2785)',
+    () async {
+      expect(
+        await offered('2 dl grädde', guestNeeds: {'gluten'}),
+        isNot(contains('havregrädde')),
+      );
+      expect(
+        await offered('500 g nötfärs', guestNeeds: {'vegansk'}),
+        ['sojafärs', 'ärtproteinfärs', 'linser'],
+      );
+    },
+  );
 }

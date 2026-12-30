@@ -9,8 +9,13 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show weekShoppingRequest;
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/cooking/active_allergens.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
@@ -55,7 +60,15 @@ mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     final menuVm = context.read<MenuViewModel>();
     final source = isLiveMenu
-        ? MenuShoppingListGenerator.sourceForMenu(menuVm.menu, clock.now())
+        ? MenuShoppingListGenerator.sourceForMenu(
+            menuVm.menu,
+            clock.now(),
+            variantsByRecipe: {
+              for (final MapEntry(:key, :value) in menuVm.dishSwaps.entries)
+                key: value.variants,
+            },
+            avoided: _activeMenuAvoided(),
+          )
         : await planVm.shoppingSource();
     if (!mounted) return;
     if (source == null) {
@@ -115,6 +128,14 @@ mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
       onUndo: () => unawaited(undoShoppingMerge(planVm, receipt)),
     );
   }
+
+  UserAllergenPreferences _activeMenuAvoided() => mergeActiveAllergens(
+    own: ServiceLocator.tryGet<OwnProfileReader>()
+        ?.currentUserProfile
+        ?.allergenPreferences,
+    household:
+        ServiceLocator.tryGet<HouseholdChoiceSources>()?.latestActive?.avoided,
+  );
 
   /// Ångra failed: says so, and that the rows are still on the list.
   Future<void> undoShoppingMerge(

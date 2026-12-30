@@ -6,7 +6,9 @@ library;
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
+import 'package:butlery/utils/text/ingredient_quantity.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/widgets/common/input/portion_scaler_logic.dart';
 
@@ -32,15 +34,15 @@ abstract final class PortionLines {
   }) => _split(recipe, variants, portions, portions / (recipe.portions ?? 1));
 
   /// [recipe] as it is bought when it is cooked in [portions]: its whole-dish
-  /// swaps in place and each split row one row for each food, still in the
-  /// amounts of the recipe's own portions. For lists only, never judged or
-  /// saved.
+  /// swaps and chosen alternatives in place and each split row one row for each
+  /// food, still in the amounts of the recipe's own portions. For lists only,
+  /// never judged or saved.
   static Recipe toBuy(
     Recipe recipe,
     List<EntryVariant> variants, {
     required int portions,
   }) {
-    final cooked = SwappedRows.shown(recipe, variants);
+    final cooked = _applyChoices(SwappedRows.shown(recipe, variants), variants);
     final split = _split(recipe, variants, portions, 1);
     if (split.isEmpty) return cooked;
     final entries = [
@@ -60,6 +62,52 @@ abstract final class PortionLines {
     );
   }
 
+  /// Replaces each valid [EntryVariant.choice] line on [cooked] with the chosen
+  /// alternative while keeping the line's amount, unit and section. Swapped
+  /// rows already replaced by [SwappedRows.shown] no longer match their choice
+  /// hash and stay untouched.
+  static Recipe _applyChoices(Recipe cooked, List<EntryVariant> variants) {
+    final chosen = {
+      for (final v in EntryChoices.current(cooked, variants))
+        v.ingredientIndex: v.chosen,
+    };
+    if (chosen.isEmpty) return cooked;
+    final entries = [
+      for (final (i, entry) in cooked.structuredIngredients.indexed)
+        if (chosen[i] case final pick?) _withChoice(entry, pick) else entry,
+    ];
+    return cooked.copyWith(
+      ingredients: [for (final e in entries) e.raw],
+      structuredIngredients: entries,
+      ingredientsNormalized: null,
+    );
+  }
+
+  static RecipeIngredient _withChoice(RecipeIngredient entry, String chosen) {
+    final line = IngredientQuantity.shoppingLine(entry);
+    final amount = line.amount;
+    final unit = line.unit;
+    final raw = amount == null
+        ? chosen
+        : [
+            _formatAmount(amount),
+            if (unit.isNotEmpty) unit,
+            chosen,
+          ].join(' ');
+    return RecipeIngredient(
+      raw: raw,
+      name: chosen,
+      amount: amount,
+      unit: unit.isEmpty ? null : unit,
+      section: entry.section,
+    );
+  }
+
+  static String _formatAmount(double amount) {
+    if (amount == amount.roundToDouble()) return amount.round().toString();
+    return amount.toString().replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
   static Map<int, List<PortionLine>> _split(
     Recipe recipe,
     List<EntryVariant> variants,
@@ -71,7 +119,10 @@ abstract final class PortionLines {
       SwappedRows.unreadAsOne(recipe, variants, portions),
       portions,
     );
-    final rest = SwappedRows.shown(recipe, shared).structuredIngredients;
+    final rest = _applyChoices(
+      SwappedRows.shown(recipe, shared),
+      shared,
+    ).structuredIngredients;
     final byRow = <int, List<({String food, PortionShare share})>>{};
     for (final v in SwappedRows.portionsIn(recipe, shared)) {
       final share = v.share;

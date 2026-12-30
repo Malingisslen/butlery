@@ -42204,6 +42204,18 @@ abstract class AppLocalizations {
   /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
   String get guestNeedsUnread;
 
+  /// cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets allergier: innehåller {allergens}'**
+  String cookingHouseholdAllergensContains(String allergens);
+
+  /// cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för hushållet: {allergens}'**
+  String cookingHouseholdAllergensUnchecked(String allergens);
+
   /// No description provided for @weekTemplateDietUnchecked.
   ///
   /// In sv, this message translates to:

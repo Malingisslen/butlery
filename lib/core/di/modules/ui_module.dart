@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 
 // All ViewModels
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -287,14 +288,20 @@ class UIModule implements DIModule {
         ),
       );
 
+      container.registerLazySingleton<HouseholdChoiceSources>(
+        () => HouseholdChoiceSources(),
+      );
+
       container.registerLazySingleton<PortionHouseholdReader>(
         () => PortionHouseholdReader(
           ownProfile: () => container<UserService>().currentUserProfile,
+          sources: container<HouseholdChoiceSources>(),
         ),
       );
 
       container.registerFactory<WeeklyMenuPlanViewModel>(
         () => WeeklyMenuPlanViewModel(
+          householdChoices: container<HouseholdChoiceSources>(),
           portionHousehold: container<PortionHouseholdReader>(),
           service: container<WeeklyMenuPlanService>(),
           revisions: container<WeeklyMenuPlanService>().revisions,

@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/shopping/menu_shopping_generation_result.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_writer.dart';
@@ -175,8 +177,15 @@ class MenuShoppingListGenerator extends BaseService {
   /// [week] falls in.
   static MenuShoppingSource sourceForMenu(
     Map<String, List<Recipe>> menu,
-    DateTime week,
-  ) => MenuShoppingSourceReader.sourceForMenu(menu, week);
+    DateTime week, {
+    Map<String, List<EntryVariant>> variantsByRecipe = const {},
+    UserAllergenPreferences? avoided,
+  }) => MenuShoppingSourceReader.sourceForMenu(
+    menu,
+    week,
+    variantsByRecipe: variantsByRecipe,
+    avoided: avoided,
+  );
 
   /// Reads the signed-in user's pantry. A failed or slow read gives
   /// [MenuShoppingPantry.unavailable]: the list is then made without pantry
