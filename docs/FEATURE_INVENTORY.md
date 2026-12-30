@@ -539,9 +539,9 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### IMP-07: Social-media URL extraction (Instagram/TikTok/YouTube)
 - **Entry:** `/smartImport` via `ImportManager.autoImport`.
 - **User story:** As a user, I want to pull recipe text out of an Instagram/TikTok/YouTube post so that I can import recipes that live inside social posts.
-- **Expected behavior:** Detects platform, selects a strategy, returns extracted text + metadata. YouTube has a tiered strategy (video-ID → metadata → transcript → LLM), falling back to user-assisted import with the transcript, then a manual-screenshot state.
-- **Edge cases:** Failure carries a `reason` for analytics; YouTube with no transcript → manual fallback; paywalled posts → extraction error.
-- **Test coverage:** Partial — `youtube_import_strategy_test.dart` covers YouTube; `social_media_extractor_test.dart` covers the facade, `extraction_manager_test.dart` the strategy dispatch, and `platform_detector_test.dart` platform detection. Instagram/TikTok live-network scraping is still not exercised end-to-end.
+- **Expected behavior:** A public post can supply a caption and a suggested image. For YouTube, use the video description and retain the source link when continuing from a screenshot.
+- **Edge cases:** When YouTube cannot be reached, offer retry and a screenshot. Close a missing or private video. When the description has no recipe, show screenshot instructions.
+- **Test coverage:** `youtube_import_strategy_test.dart` checks the strategy and `smart_import_link_journey_test.dart` covers retry, source preservation and missing videos. Public sites are not contacted by these tests.
 
 #### IMP-08: File import (CSV/Excel)
 - **Entry:** `/fileImport`.

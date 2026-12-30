@@ -131,18 +131,19 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-90 | BUT-2543: bild av veckan via delningsmenyn | Linear BUT-2543, Malins beslut (intervju 6 dec 2026) | BYGGT | lib/widgets/menu/week_share_image.dart, lib/views/veckomeny_view/veckomeny_share_image_sheet.dart; Linear Done | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-91 | Push från servern, bara i mobilappen (inte på webben) | plan Utanför; Malin 2026-12-20, kort i tråden "Gör decemberplanen till löfteslista per vy" | BYGGT | Servern hoppar över tokens med platform web (functions/src/shared/fcm-tokens.ts, test functions/src/__tests__/fcm-tokens.test.ts); webbygget begär inget tillstånd och sparar ingen token (fcm_token_manager.dart, fcm_service.dart, tester i test/unit/services/notifications). Kräver deploy av functions. | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-92 | "Dela veckan" rörs inte (underlagets ord "död kod" stämde inte för "Dela veckan") | underlag 2543 | BYGGT | "Dela veckan" är en menyrad i `lib/views/veckomeny_view/veckomeny_root_actions.dart` (`menuSave`), kontrollerat 2026-12-25 |
-
-## Summering
-
-Antal per status (räknat i tabellen):
-- BYGGT: 52 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
-- DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- EJ BYGGT: 14 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 7 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- SKIPPAD: 3 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- Totalt: 92 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-93 | "Inte i kväll" FLYTTAR kvällens middag till en annan dag när planerna ändrats; knappen sitter bredvid Byt rätt och ersätter den inte | Malin 2026-12-21 "Nej, bygg dem" | BYGGT | Knappen `hem-not-tonight` på Ikväll-kortet, `HemDinnerMover.moveTonight`, test `hem_not_tonight_test.dart` (dold när kvällens rätt redan är lagad, `hem_section_test.dart`); flaggan `enable_not_tonight` på i koden (Malin 2026-12-21 "Bygg dem, sedan slå på") | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-94 | "allt i skafferiet" på startskärmens förslag visas när allt receptet behöver finns hemma: en vara som saknas, räcker för lite eller har passerat datum säger nej; går mängden inte att jämföra räknas varan som hemma; färskt som köptes för mer än 14 dagar sedan räknas som saknat (BUT-2491, 2026-12-24); vatten krävs inte; laktosfritt och vanligt håller isär | Standard vald i BUT-2638, 2026-12-22, berättas för Malin i tråden; inget eget beslut av henne | BYGGT | `RecipePantryCheck.allAtHome` i `lib/services/shopping/recipe_pantry_check.dart`, samma avdrag som receptsidans knapp; inga nya Firestore-läsningar. Test `recipe_pantry_check_test.dart`, `hem_viewmodel_test.dart`, `hem_section_test.dart`. Inte provat på telefon | <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
 | S-95 | Kvällens kort visar varmrätten och raden "Bjudning · 3 rätter · 8 äter", som öppnar bjudningens sida | but-2546/plan.md, Malin 2026-12-26 "Ja, bygg så" | BYGGT | `hem_tonight_card.dart`, `hem_party.dart`, `hem_party_opener.dart`; test `hem_party_test.dart`. Raden säger också "En rätt passar inte alla" eller "En rätt är inte kontrollerad" när någon av rätterna inte passar gästernas krav; provet på Android-emulator 2026-12-27 visade att varningen saknades, och rättningen är inte provad där. Saknar bjudningen varmrätt, också när "Inte i kväll" flyttat eller strukit den, står samma rad för sig ovanför kortet med "Ikväll" först, och kortet visar nästa planerade middag, ett förslag eller inget (BUT-2761, 2026-12-27; platsen är vald i bygget, inte av Malin). Varningen räknar med dagens lunch, Övrigt och matlådor (V-291, V-292); antalet rätter är bara bjudningens. `golden:hem_party` |
 | S-96 | Hem föreslår aldrig en rätt som inte säkert klarar bjudningens krav | but-2546/plan.md, Malin 2026-12-26 "Ja, bygg så" | BYGGT | `hem_viewmodel.dart`; en egen flytt i "Inte i kväll" till en bjudning utan varmrätt frågar om gästerna som veckan gör (`hem_not_tonight.dart`), och Ångra och Ändra lämnar bjudningen på sin dag; byter Ändra eller Ångra plats på två middagar gäller frågan även rätten som då blir bjudningens varmrätt, och en kväll med rester går inte att byta dit; test `party_needs_paths_test.dart`, `hem_party_test.dart` |
 | S-97 | Har man inga egna recept visar Hem ändå kvällens middag, bjudningen och Ångra efter "Inte i kväll" när hushållets vecka har något att visa | koordinatorns beslut 2026-12-27, inte Malins. Vänder ett tidigare designval som bara stod i koden: ingen plan när biblioteket är tomt | BYGGT | `_hasPlan` i `lib/views/hem/hem_section.dart`; test `hem_party_test.dart` ("no recipes of one's own"), `hem_section_test.dart`. Receptet finns inte i telefonen, så kortet visar rättens namn utan "Börja laga", och en bjudning med krav säger "En rätt är inte kontrollerad". Medan veckan läses, om den inte går att läsa och när den är tom ser Hem ut som förut. Inte provat i körande app. Raden gäller utan flagga; bara bjudningen ligger bakom `enable_party_dinner` |
+
+## Summering
+
+Tabellens 97 löften fördelar sig så här den 30 december 2026.
+
+- BYGGT: 90
+- DELVIS: 0
+- EJ BYGGT: 0
+- EJ BEVISAT: 1
+- SKIPPAD: 6
+- Totalt: 97
