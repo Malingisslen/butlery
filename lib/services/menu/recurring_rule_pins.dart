@@ -125,7 +125,7 @@ abstract final class RecurringRulePins {
       final own = pin.constraint.withoutDiets(diets);
       final fitting = recipes.where(
         (r) =>
-            fitsMealSlot(r.mealType, pin.mealType) &&
+            fitsMealSlotForRecipe(r, pin.mealType) &&
             MenuService.matchesConstraint(r, own),
       );
       return fitting.isNotEmpty &&
