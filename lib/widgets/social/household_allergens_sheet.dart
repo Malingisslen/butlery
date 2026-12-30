@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/utils/logger.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/views/settings/widgets/household_allergen_sharing_tile.d
 import 'package:butlery/views/settings/widgets/meal_allergen_scope_tile.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/household_service.dart';
 
@@ -41,13 +43,19 @@ class _HouseholdAllergensSheetState extends State<HouseholdAllergensSheet> {
     final service = ServiceLocator.tryGet<HouseholdService>();
     _hasHousehold = service?.hasHousehold ?? false;
     if (!_hasHousehold && service != null) {
-      HouseholdService.ensureFriendsReady().then((_) {
-        if (!mounted) return;
-        final ready = service.hasHousehold;
-        if (ready != _hasHousehold) {
-          setState(() => _hasHousehold = ready);
-        }
-      });
+      ensureHouseholdFriendsReady()
+          .catchError((Object error) {
+            AppLogger.warning(
+              'Household roster unavailable (${error.runtimeType})',
+            );
+          })
+          .then((_) {
+            if (!mounted) return;
+            final ready = service.hasHousehold;
+            if (ready != _hasHousehold) {
+              setState(() => _hasHousehold = ready);
+            }
+          });
     }
   }
 

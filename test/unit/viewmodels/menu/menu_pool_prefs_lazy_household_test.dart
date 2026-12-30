@@ -108,7 +108,7 @@ void main() {
       await household.ensureReady();
       expect(friends.initCalls, 1);
 
-      // Verify MenuPoolPrefs.resolveHousehold awaits ensureFriendsReady() and
+      // Verify MenuPoolPrefs.resolveHousehold awaits the session and
       // uses the household aggregate instead of falling back to singleUser.
       final mockHousehold = _MockHouseholdService();
       var ready = false;

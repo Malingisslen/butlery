@@ -1,6 +1,7 @@
 // The household allergy row on Mitt hushåll: one row that opens the sheet with
 // the allergy switches and says how many of them are on.
 import 'package:flutter/material.dart';
+import 'package:butlery/core/utils/logger.dart';
 
 import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -41,7 +42,11 @@ class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
   Future<void> _ensureHouseholdAndSharing() async {
     final service = _householdService;
     if (service != null) {
-      await HouseholdService.ensureFriendsReady();
+      await ensureHouseholdFriendsReady().catchError((Object error) {
+        AppLogger.warning(
+          'Household roster unavailable (${error.runtimeType})',
+        );
+      });
       if (mounted) setState(() {});
     }
     await _resolveSharing();

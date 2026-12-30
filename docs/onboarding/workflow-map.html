@@ -3777,7 +3777,7 @@
         {
           "from": "vm-menu-generator",
           "to": "svc-household",
-          "payload": "getAggregatedAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
+          "payload": "Invänta vängrupperna innan hushållet kontrolleras (BUT-2801). aggregateAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
           "transport": "method call",
           "verified": true
         },
@@ -7894,7 +7894,7 @@
         {
           "from": "v-friend-profile",
           "to": "vm-friends",
-          "payload": "getFriendshipStatus/getMutualFriends — samma FriendsViewModel-instans som vänlistan",
+          "payload": "Vänprofilen och vänlistan startar vid behov en gemensam laddning av vänner (BUT-2801). getFriendshipStatus/getMutualFriends använder samma FriendsViewModel-instans som vänlistan",
           "transport": "method call",
           "verified": true
         },
@@ -9523,7 +9523,7 @@
         {
           "from": "repo-ingredient",
           "to": "ds-ingredients",
-          "payload": "sökningen körs I MINNET mot den cachade ingrediens-collectionen (~5,6k dok); Firestore läses bara för att fylla/uppdatera cachen — sedan BUT-1475 hämtar en bakgrundsrefresh bara dok med updatedAt > baslinjen (stale-while-revalidate, 1 h TTL), inte hela collectionen per session",
+          "payload": "Sökningen körs i minnet. Vid start återställs en giltig lokal kopia och bara ändringar efter senaste updatedAt hämtas. Saknad eller skadad kopia ger en full läsning. Efter en timme hämtas ändringar i bakgrunden (BUT-1475, BUT-2801).",
           "transport": "firestore-read",
           "verified": true,
           "status": "live"

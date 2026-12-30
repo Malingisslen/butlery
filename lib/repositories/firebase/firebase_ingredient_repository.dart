@@ -355,8 +355,8 @@ class FirebaseIngredientRepository
 
   Future<void> _doLoadCache({bool allowDiskCache = true}) async {
     if (allowDiskCache) {
-      final hydrated = await _hydrateFromDisk();
-      if (hydrated && _maxUpdatedAt != null) {
+      _maxUpdatedAt = await _hydrateFromDisk();
+      if (_maxUpdatedAt != null) {
         await _deltaRefreshOrFull(fromColdHydration: true);
         return;
       }
@@ -419,16 +419,23 @@ class FirebaseIngredientRepository
     }
   }
 
-  /// Hydrates [_cache], lookup indexes, and [_maxUpdatedAt] from disk.
-  /// Returns `true` when a valid, schema-matching cache with at least one
-  /// ingredient was loaded. Corrupt or outdated caches are ignored safely.
-  Future<bool> _hydrateFromDisk() async {
+  /// Returns the delta baseline only after the whole cache is validated.
+  /// A missing or unreadable cache requires a full server read.
+  Future<Timestamp?> _hydrateFromDisk() async {
     try {
       final raw = await _readDiskCacheRaw();
-      if (raw == null || raw.isEmpty) return false;
+      if (raw == null || raw.isEmpty) return null;
       final decoded = await compute(_decodeIngredientDiskCache, raw);
-      if (decoded == null) return false;
+      if (decoded == null) return null;
 
+      final baseline = Timestamp(
+        decoded.maxUpdatedAtSeconds,
+        decoded.maxUpdatedAtNanoseconds,
+      );
+      final readAt = decoded.readAtMs;
+      final lastRead = readAt == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(readAt, isUtc: true);
       // Parse every item into a local list BEFORE mutating _cache so a corrupt
       // entry never leaves the repository half-hydrated on offline fallback.
       final parsed = <IngredientData>[];
@@ -449,24 +456,16 @@ class FirebaseIngredientRepository
       for (final ingredient in parsed) {
         _addToCache(ingredient);
       }
-      _maxUpdatedAt = Timestamp(
-        decoded.maxUpdatedAtSeconds,
-        decoded.maxUpdatedAtNanoseconds,
-      );
-      if (decoded.readAtMs != null) {
-        _raiseReadAt(
-          DateTime.fromMillisecondsSinceEpoch(decoded.readAtMs!, isUtc: true),
-        );
-      }
+      _raiseReadAt(lastRead);
       AppLogger.info(
         'Ingredient cache hydrated from disk: ${_cache.length} ingredients',
       );
-      return true;
+      return baseline;
     } catch (e) {
       AppLogger.warning(
         'Ingredient disk cache unavailable or corrupt; falling back to Firestore: $e',
       );
-      return false;
+      return null;
     }
   }
 
@@ -1191,8 +1190,10 @@ _IngredientDiskPayload? _decodeIngredientDiskCache(String raw) {
   for (final entry in itemsRaw) {
     if (entry is Map<String, dynamic>) {
       items.add(entry);
-    } else if (entry is Map) {
-      items.add(Map<String, dynamic>.from(entry));
+    } else {
+      // Skipping a corrupt item while trusting the high-water mark could
+      // hide an allergen until the ingredient is edited again.
+      return null;
     }
   }
   if (items.isEmpty) return null;
