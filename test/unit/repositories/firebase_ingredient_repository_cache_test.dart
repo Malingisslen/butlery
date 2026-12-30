@@ -197,6 +197,32 @@ void main() {
         );
         await first.loadCache();
         final raw = await persisted.future;
+        expect(FirebaseIngredientRepository.hasValidSnapshotShape(raw), isTrue);
+        for (final field in [
+          'maxUpdatedAtSeconds',
+          'maxUpdatedAtNanoseconds',
+          'items',
+        ]) {
+          final damaged = jsonDecode(raw) as Map<String, dynamic>;
+          damaged[field] = 'invalid';
+          final invalid = jsonEncode(damaged);
+          expect(
+            FirebaseIngredientRepository.hasValidSnapshotShape(invalid),
+            isFalse,
+            reason: field,
+          );
+          final fallback = FirebaseIngredientRepository(
+            firestore: firestore,
+            readDiskCache: () async => invalid,
+            writeDiskCache: (_) async {},
+          );
+          await fallback.loadCache();
+          expect(
+            (await fallback.findByName('mjölk'))?.properties,
+            contains('contains-milk'),
+            reason: field,
+          );
+        }
         final next = FirebaseIngredientRepository(
           firestore: FakeFirebaseFirestore(),
           readDiskCache: () async => raw,

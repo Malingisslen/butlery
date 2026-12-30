@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart' show compute, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show compute, kIsWeb, visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:butlery/services/tagging/describing_words.dart';
@@ -65,6 +66,11 @@ class FirebaseIngredientRepository
   static const _deletedStatus = 'deleted';
   static const _diskCacheFileName = 'ingredients_cache_v1.json';
   static const _diskCacheSchemaVersion = 1;
+
+  /// Check structural rejection before disk recovery catches decoding errors.
+  @visibleForTesting
+  static bool hasValidSnapshotShape(String raw) =>
+      _decodeIngredientDiskCache(raw) != null;
 
   /// Optional injected disk-cache hooks (primarily for unit tests).
   final Future<String?> Function()? _readDiskCache;
