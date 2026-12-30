@@ -19,6 +19,11 @@ const _fishWords = {
   'rakor',
   'raka',
   'tofu',
+  'skaldjur',
+  'nötkött',
+  'notkott',
+  'fläsk',
+  'flask',
 };
 
 const _fishAsDish = Lexicon({
@@ -33,6 +38,11 @@ const _fishAsDish = Lexicon({
     'rakor': 'räkor',
     'raka': 'räkor',
     'tofu': 'tofu',
+    'skaldjur': 'skaldjur',
+    'nötkött': 'nötkött',
+    'notkott': 'nötkött',
+    'fläsk': 'fläskkött',
+    'flask': 'fläskkött',
   },
 });
 

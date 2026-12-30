@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/dislike_vocabulary.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/trailing_allergy.dart';
@@ -38,15 +39,23 @@ String extractDayFormatPins(
     );
     for (final match in pattern.allMatches(result).toList()) {
       final next = match.group(1)!;
-      // Cascading lookup: format → dietary → cuisine → theme
+      // Cascading lookup: format → dietary → cuisine → theme → searchTerm
       final formatTag = formats[next];
       final dietaryTag = dietary[next];
       final cuisineTag = cuisines[next];
       final themeTag = themes[next];
+      final searchTerm =
+          (formatTag == null &&
+              dietaryTag == null &&
+              cuisineTag == null &&
+              themeTag == null)
+          ? lookupFoodSearchTerm(next)
+          : null;
       if (formatTag == null &&
           dietaryTag == null &&
           cuisineTag == null &&
-          themeTag == null) {
+          themeTag == null &&
+          searchTerm == null) {
         continue;
       }
 
@@ -63,6 +72,7 @@ String extractDayFormatPins(
             },
             dietaryFree: {?dietaryTag},
             requiredCuisines: {?cuisineTag},
+            searchTerms: {?searchTerm},
             isSoft: endsWithPreference(result.substring(0, match.start)),
           ),
         ),

@@ -47,6 +47,9 @@ void main() {
         'lax': 'lax',
         'torsk': 'torsk',
         'räkor': 'räkor',
+        'skaldjur': 'skaldjur',
+        'nötkött': 'nötkött',
+        'fläsk': 'fläskkött',
         'lamm': 'lamm',
         'tofu': 'tofu',
         'fläskkött': 'fläskkött',
@@ -74,6 +77,13 @@ void main() {
         ('köttfärs', 'köttfärs'),
         ('korv', 'korv'),
         ('halloumi', 'halloumi'),
+        ('kikärtor', 'kikärt'),
+        ('avokado', 'avokado'),
+        ('blomkål', 'blomkål'),
+        ('sötpotatis', 'sötpotatis'),
+        ('sparris', 'sparris'),
+        ('zucchini', 'zucchini'),
+        ('aubergine', 'aubergine'),
       ]) {
         final r = MenuConstraintParser.parse('något med $word', lex);
         expect(r.trace.notUnderstood, isEmpty, reason: word);
@@ -193,6 +203,39 @@ void main() {
       final r = MenuConstraintParser.parse('snabba middagar', lex);
       expect(r.trace.notUnderstood, isEmpty);
       expect(r.weekMaxTimeMinutes, 30);
+    });
+
+    test('"snabba middagar under 45 min" (no count) keeps 45 min', () {
+      final r = MenuConstraintParser.parse('snabba middagar under 45 min', lex);
+      expect(r.trace.notUnderstood, isEmpty);
+      expect(r.weekMaxTimeMinutes, 45);
+      expect(
+        r.trace.understood.any((e) => e.label == 'snabba (max 30 min)'),
+        isFalse,
+      );
+    });
+
+    test('day-first pin and week-wide diet respect searchTerms & meat', () {
+      final mon = MenuConstraintParser.parse('måndag halloumi', lex);
+      expect(mon.dayPins.single.weekdayIndex, 1);
+      expect(mon.dayPins.single.constraint.searchTerms, {'halloumi'});
+      expect(mon.trace.notUnderstood, isEmpty);
+
+      final veg = MenuConstraintParser.parse('halloumi vegetariskt', lex);
+      expect(veg.trace.notUnderstood, isEmpty);
+      expect(
+        veg.slotRequests
+            .expand((s) => s.subRequests)
+            .expand((c) => c.searchTerms),
+        contains('halloumi'),
+      );
+
+      final pork = MenuConstraintParser.parse(
+        'fläskkött och vegetariskt',
+        lex,
+      );
+      expect(pork.globalDietaryRequire, isEmpty);
+      expect(pork.trace.notUnderstood, isEmpty);
     });
 
     test(

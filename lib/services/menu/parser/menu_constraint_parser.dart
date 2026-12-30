@@ -30,6 +30,7 @@ import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
+import 'package:butlery/services/search/denied_food.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
@@ -570,6 +571,9 @@ class _NegatedAllergenGuard {
   }
 
   final Lexicon _lexicon;
+  late final Map<String, String> _foldedNouns = DeniedFood.allergenNouns(
+    _lexicon,
+  );
 
   // Allergen -> the first word after a negation that asks for it.
   final _phrases = <String, String>{};
@@ -589,8 +593,12 @@ class _NegatedAllergenGuard {
 
   String? _allergenOfTag(String? tag) {
     if (tag == null) return null;
-    return _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
+    final direct =
+        _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
         inflectedAllergenNoun(tag, _lexicon);
+    if (direct != null) return direct;
+    final named = DeniedFood.allergenNamed(WishText.fold(tag), _foldedNouns);
+    return named != null && !DeniedFood.isNoAllergen(named) ? named : null;
   }
 
   // The allergen a word names, itself or through the dish tag it reads as.

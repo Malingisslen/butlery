@@ -4,6 +4,7 @@ library;
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 
@@ -76,9 +77,11 @@ class WeekWide {
 typedef _WeekLook = ({Set<String> diets, int? maxTimeMinutes, int? dishes});
 
 const _meatWords = {
-  'kött', 'köttet', 'köttfärs', 'köttbullar', 'kyckling', 'biff', 'biffar', //
-  'hamburgare', 'korv', 'fläsk', 'fläskfilé', 'bacon', 'skinka', 'kotletter',
-  'lamm', 'nötkött', 'schnitzel', 'pulled', 'kebab',
+  'kött', 'köttet', 'köttfärs', 'köttfärssås', 'köttbullar', 'kyckling', //
+  'biff', 'biffar', 'hamburgare', 'korv', 'falukorv', 'prinskorv', 'fläsk',
+  'fläskkött', 'fläskfilé', 'bacon', 'skinka', 'kotletter', 'lamm', 'nötkött',
+  'entrecote', 'bolognese', 'stroganoff', 'gulasch', 'schnitzel', 'pulled',
+  'kebab',
 };
 const _fishWords = {'fisk', 'fiskrätt', 'lax', 'torsk', 'räkor', 'skaldjur'};
 
@@ -150,14 +153,18 @@ bool takeWeekLook(
       afterLook = true;
       continue;
     }
+    // BUT-2794: When an explicit time limit ("under 45 min") is already
+    // present, let it govern instead of clamping down to 30 min.
     if (tok.startsWith('snabb')) {
-      if (minutes == null || minutes > 30) minutes = 30;
-      entries.add(
-        const TraceEntry(
-          label: 'snabba (max 30 min)',
-          category: TraceCategory.time,
-        ),
-      );
+      if (minutes == null) {
+        minutes = 30;
+        entries.add(
+          const TraceEntry(
+            label: 'snabba (max 30 min)',
+            category: TraceCategory.time,
+          ),
+        );
+      }
       afterLook = true;
       continue;
     }
@@ -238,7 +245,8 @@ bool _namesDish(String tok, Lexicon lexicon) =>
     allergenFreeKey(tok, lexicon) != null ||
     lexiconLookup(tok, lexicon.of(LexiconCategory.cuisineStems)) != null ||
     lexiconLookup(tok, lexicon.of(LexiconCategory.formatStems)) != null ||
-    lexiconLookup(tok, lexicon.of(LexiconCategory.themeStems)) != null;
+    lexiconLookup(tok, lexicon.of(LexiconCategory.themeStems)) != null ||
+    lookupFoodSearchTerm(tok) != null;
 
 /// [fragment] without its week-wide parts, which go to [weekWide]: a time
 /// limit ("max 20 min") and allergy-free words ("nötfritt").
