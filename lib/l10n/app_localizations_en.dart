@@ -3991,7 +3991,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
+      'We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
@@ -18555,7 +18555,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count of 5 on';
+    return '$count of 4 on';
   }
 
   @override
@@ -20779,9 +20779,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentSocial => 'Social';
-
-  @override
-  String get consentSocialDescription => 'Friends, shared lists, comments.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {

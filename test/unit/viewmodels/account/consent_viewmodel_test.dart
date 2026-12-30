@@ -360,7 +360,6 @@ void main() {
         // Set some consent values
         viewModel.setAnalytics(true);
         viewModel.setMarketing(false);
-        viewModel.setSocialFeatures(true);
         viewModel.setPushNotifications(false);
 
         // Act
@@ -379,7 +378,7 @@ void main() {
         final savedPurposes = captured[0] as ConsentPurposes;
         expect(savedPurposes.analytics, true);
         expect(savedPurposes.marketing, false);
-        expect(savedPurposes.socialFeatures, true);
+        expect(savedPurposes.socialFeatures, false);
         expect(savedPurposes.pushNotifications, false);
         expect(
           savedPurposes.essentialServices,
@@ -508,16 +507,31 @@ void main() {
         expect(viewModel.marketing, true);
       });
 
-      test('should toggle social features consent', () {
-        // Arrange
-        expect(viewModel.socialFeatures, false);
-
-        // Act
-        viewModel.setSocialFeatures(true);
-
-        // Assert
-        expect(viewModel.socialFeatures, true);
-      });
+      test(
+        'bulk changes preserve a legacy social receipt without regranting it',
+        () async {
+          when(
+            () => mockConsentService.readConsent(refresh: true),
+          ).thenAnswer((_) async => testUserConsent);
+          when(
+            () => mockConsentService.needsConsentRenewal(),
+          ).thenAnswer((_) async => false);
+          when(
+            () => mockConsentService.saveConsent(any()),
+          ).thenAnswer((_) async => true);
+          await viewModel.loadConsent();
+          viewModel.rejectAll();
+          expect(viewModel.socialFeatures, isTrue);
+          await viewModel.saveConsent();
+          final saved =
+              verify(
+                    () => mockConsentService.saveConsent(captureAny()),
+                  ).captured.single
+                  as ConsentPurposes;
+          expect(saved.socialFeatures, isTrue);
+          expect(saved.analytics, isFalse);
+        },
+      );
 
       test('should toggle push notifications consent', () {
         // Arrange
@@ -534,7 +548,6 @@ void main() {
         // Act - Set multiple consents
         viewModel.setAnalytics(true);
         viewModel.setMarketing(true);
-        viewModel.setSocialFeatures(false);
         viewModel.setPushNotifications(true);
 
         // Assert
@@ -575,8 +588,8 @@ void main() {
         );
         expect(
           viewModel.socialFeatures,
-          true,
-          reason: 'Social features should be accepted',
+          false,
+          reason: 'The retired purpose cannot be granted by accept all',
         );
         expect(
           viewModel.pushNotifications,
@@ -655,7 +668,7 @@ void main() {
 
         expect(savedPurposes.analytics, true);
         expect(savedPurposes.marketing, true);
-        expect(savedPurposes.socialFeatures, true);
+        expect(savedPurposes.socialFeatures, false);
         expect(savedPurposes.pushNotifications, true);
       });
     });

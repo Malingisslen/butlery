@@ -52,7 +52,6 @@ class _PrivacyAreaViewState extends State<PrivacyAreaView> {
         _consentsOn = [
           purposes.analytics,
           purposes.marketing,
-          purposes.socialFeatures,
           purposes.pushNotifications,
           purposes.aiProcessing,
         ].where((on) => on).length;
