@@ -43,6 +43,12 @@ class _FriendsListViewState extends State<FriendsListView> {
   @override
   void initState() {
     super.initState();
+    final friendsService = ServiceLocator.get<UnifiedFriendsService>();
+    if (!friendsService.isInitialized) {
+      friendsService.initialize().catchError((Object e) {
+        AppLogger.warning('Lazy friends initialize failed: $e');
+      });
+    }
     _vm = ServiceLocator.get<FriendsViewModel>();
     _feedVm = ServiceLocator.get<ActivityFeedViewModel>();
     _feedVm.loadFeed();

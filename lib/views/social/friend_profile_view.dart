@@ -17,6 +17,7 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/widgets/social/block_user_action.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
+import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/views/messaging/chat_view/chat_view_facade.dart';
@@ -52,6 +53,12 @@ class _FriendProfileViewState extends State<FriendProfileView> {
   @override
   void initState() {
     super.initState();
+    final friendsService = ServiceLocator.tryGet<UnifiedFriendsService>();
+    if (friendsService != null && !friendsService.isInitialized) {
+      friendsService.initialize().catchError((Object e) {
+        AppLogger.warning('Lazy friends initialize failed: $e');
+      });
+    }
     _friendsViewModel = ServiceLocator.get<FriendsViewModel>();
   }
 

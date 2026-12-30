@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
+import 'package:path_provider/path_provider.dart';
 
 import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/utils/text/compound_head.dart';
@@ -59,6 +63,13 @@ class FirebaseIngredientRepository
   static const _offlineRetry = Duration(minutes: 5);
 
   static const _deletedStatus = 'deleted';
+  static const _diskCacheFileName = 'ingredients_cache_v1.json';
+  static const _diskCacheSchemaVersion = 1;
+
+  /// Optional injected disk-cache hooks (primarily for unit tests).
+  final Future<String?> Function()? _readDiskCache;
+  final Future<void> Function(String json)? _writeDiskCache;
+  final Future<void> Function()? _deleteDiskCache;
 
   /// In-flight refresh so concurrent callers coalesce to one fetch.
   Future<void>? _inFlightLoad;
@@ -81,9 +92,15 @@ class FirebaseIngredientRepository
     FirebaseFirestore? firestore,
     Duration? cacheTtl,
     DateTime Function()? now,
+    Future<String?> Function()? readDiskCache,
+    Future<void> Function(String json)? writeDiskCache,
+    Future<void> Function()? deleteDiskCache,
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
        cacheTtl = cacheTtl ?? const Duration(hours: 1),
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _readDiskCache = readDiskCache,
+       _writeDiskCache = writeDiskCache,
+       _deleteDiskCache = deleteDiskCache;
 
   /// Adds a listener to be notified when the ingredient cache is invalidated.
   ///
@@ -222,17 +239,22 @@ class FirebaseIngredientRepository
   ///
   /// A removed ingredient comes through as one with status `deleted`, 30 days
   /// before its document goes; a delta cannot see a document that is gone.
-  Future<void> _deltaRefreshOrFull() async {
+  Future<void> _deltaRefreshOrFull({bool fromColdHydration = false}) async {
     final baseline = _maxUpdatedAt;
     if (baseline == null) {
-      await _doLoadCache();
+      await _doFullLoadFromFirestore();
       return;
     }
     try {
       final snapshot = await _collection
           .where('updatedAt', isGreaterThan: baseline)
           .get();
-      if (snapshot.metadata.isFromCache) return;
+      if (snapshot.metadata.isFromCache) {
+        if (fromColdHydration) {
+          _cacheLoadedAt = _now().subtract(cacheTtl - _offlineRetry);
+        }
+        return;
+      }
       _serverReads++;
       if (snapshot.docs.isEmpty) {
         // Nothing changed since the last load — restamp freshness so the TTL
@@ -261,8 +283,12 @@ class FirebaseIngredientRepository
       AppLogger.info(
         'Ingredient cache delta refresh: ${snapshot.docs.length} changed doc(s)',
       );
+      unawaited(_persistToDisk());
       _notifyCacheInvalidated();
     } catch (e, stack) {
+      if (fromColdHydration) {
+        _cacheLoadedAt = _now().subtract(cacheTtl - _offlineRetry);
+      }
       AppLogger.error(
         'Ingredient delta refresh failed; serving stale cache: $e',
         stack,
@@ -312,7 +338,7 @@ class FirebaseIngredientRepository
       }
     }
 
-    final future = _doLoadCache();
+    final future = _doLoadCache(allowDiskCache: !forceReload);
     _inFlightLoad = future;
     _inFlightIsFull = true;
     try {
@@ -323,7 +349,18 @@ class FirebaseIngredientRepository
     }
   }
 
-  Future<void> _doLoadCache() async {
+  Future<void> _doLoadCache({bool allowDiskCache = true}) async {
+    if (allowDiskCache) {
+      final hydrated = await _hydrateFromDisk();
+      if (hydrated && _maxUpdatedAt != null) {
+        await _deltaRefreshOrFull(fromColdHydration: true);
+        return;
+      }
+    }
+    await _doFullLoadFromFirestore();
+  }
+
+  Future<void> _doFullLoadFromFirestore() async {
     AppLogger.info('Loading ingredient cache...');
     final stopwatch = Stopwatch()..start();
     try {
@@ -357,6 +394,7 @@ class FirebaseIngredientRepository
         _maxUpdatedAt = maxTs;
         _raiseReadAt(maxTs?.toDate());
         _cacheLoadedAt = _now();
+        unawaited(_persistToDisk());
         if (reloaded) _notifyCacheInvalidated();
       }
       stopwatch.stop();
@@ -374,6 +412,106 @@ class FirebaseIngredientRepository
       // `_cache.clear()` runs only after `.get()` succeeds. Lookups degrade to
       // empty results rather than throwing.
       AppLogger.error('Failed to load ingredient cache: $e', stack);
+    }
+  }
+
+  /// Hydrates [_cache], lookup indexes, and [_maxUpdatedAt] from disk.
+  /// Returns `true` when a valid, schema-matching cache with at least one
+  /// ingredient was loaded. Corrupt or outdated caches are ignored safely.
+  Future<bool> _hydrateFromDisk() async {
+    try {
+      final raw = await _readDiskCacheRaw();
+      if (raw == null || raw.isEmpty) return false;
+      final decoded = await compute(_decodeIngredientDiskCache, raw);
+      if (decoded == null) return false;
+
+      _cache.clear();
+      _swedishNameIndex.clear();
+      _englishNameIndex.clear();
+      _aliasIndex.clear();
+      _compoundNames.clear();
+      _idsByKey.clear();
+      _riskNames = null;
+      for (final map in decoded.items) {
+        final ingredient = IngredientData.fromMap(map);
+        if (ingredient.status != _deletedStatus) {
+          _addToCache(ingredient);
+        }
+      }
+      _maxUpdatedAt = Timestamp(
+        decoded.maxUpdatedAtSeconds,
+        decoded.maxUpdatedAtNanoseconds,
+      );
+      if (decoded.readAtMs != null) {
+        _raiseReadAt(
+          DateTime.fromMillisecondsSinceEpoch(decoded.readAtMs!, isUtc: true),
+        );
+      }
+      AppLogger.info(
+        'Ingredient cache hydrated from disk: ${_cache.length} ingredients',
+      );
+      return true;
+    } catch (e) {
+      AppLogger.warning(
+        'Ingredient disk cache unavailable or corrupt; falling back to Firestore: $e',
+      );
+      return false;
+    }
+  }
+
+  Future<void> _persistToDisk() async {
+    final maxTs = _maxUpdatedAt;
+    if (maxTs == null || _cache.isEmpty) return;
+    try {
+      final items = _cache.values.map(_ingredientToDiskJson).toList();
+      final payload = _IngredientDiskPayload(
+        maxUpdatedAtSeconds: maxTs.seconds,
+        maxUpdatedAtNanoseconds: maxTs.nanoseconds,
+        readAtMs: _readAt?.toUtc().millisecondsSinceEpoch,
+        items: items,
+      );
+      final encoded = await compute(_encodeIngredientDiskCache, payload);
+      await _writeDiskCacheRaw(encoded);
+    } catch (e) {
+      AppLogger.warning('Failed to persist ingredient disk cache: $e');
+    }
+  }
+
+  Future<String?> _readDiskCacheRaw() async {
+    final injected = _readDiskCache;
+    if (injected != null) return injected();
+    if (kIsWeb) return null;
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/$_diskCacheFileName');
+    if (!await file.exists()) return null;
+    return file.readAsString();
+  }
+
+  Future<void> _writeDiskCacheRaw(String json) async {
+    final injected = _writeDiskCache;
+    if (injected != null) {
+      await injected(json);
+      return;
+    }
+    if (kIsWeb) return;
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/$_diskCacheFileName');
+    await file.writeAsString(json, flush: true);
+  }
+
+  Future<void> _clearDiskCache() async {
+    try {
+      final injected = _deleteDiskCache;
+      if (injected != null) {
+        await injected();
+        return;
+      }
+      if (kIsWeb) return;
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}/$_diskCacheFileName');
+      if (await file.exists()) await file.delete();
+    } catch (e) {
+      AppLogger.warning('Failed to delete ingredient disk cache: $e');
     }
   }
 
@@ -963,10 +1101,89 @@ class FirebaseIngredientRepository
     _cacheLoadedAt = null;
     _maxUpdatedAt = null;
     _readAt = null;
+    unawaited(_clearDiskCache());
   }
 
   /// Disposes resources.
   void dispose() {
     _onCacheInvalidatedListeners.clear();
   }
+}
+
+class _IngredientDiskPayload {
+  final int maxUpdatedAtSeconds;
+  final int maxUpdatedAtNanoseconds;
+  final int? readAtMs;
+  final List<Map<String, dynamic>> items;
+
+  const _IngredientDiskPayload({
+    required this.maxUpdatedAtSeconds,
+    required this.maxUpdatedAtNanoseconds,
+    required this.readAtMs,
+    required this.items,
+  });
+}
+
+Map<String, dynamic> _ingredientToDiskJson(IngredientData i) => {
+  'id': i.id,
+  'swedish': i.swedish,
+  'english': i.english,
+  'group': i.group,
+  'properties': i.properties.toList(),
+  'aliasesSv': i.aliasesSv,
+  'aliasesEn': i.aliasesEn,
+  'searchTerms': i.searchTerms,
+  'status': i.status,
+  if (i.createdAt != null) 'createdAt': i.createdAt!.toUtc().toIso8601String(),
+  if (i.updatedAt != null) 'updatedAt': i.updatedAt!.toUtc().toIso8601String(),
+  if (i.seasonAvailability.isNotEmpty)
+    'seasonAvailability': i.seasonAvailability,
+  if (i.priceCategory != null) 'priceCategory': i.priceCategory,
+  if (i.carbonFootprintCategory != null)
+    'carbonFootprintCategory': i.carbonFootprintCategory,
+  if (i.notesSv != null) 'notesSv': i.notesSv,
+  if (i.notesEn != null) 'notesEn': i.notesEn,
+  if (i.typicalStorage != null) 'typicalStorage': i.typicalStorage,
+  if (i.typicalUnit != null) 'typicalUnit': i.typicalUnit,
+  if (i.avgPriceSek != null) 'avgPriceSek': i.avgPriceSek,
+  'isCompoundName': i.isCompoundName,
+  if (i.learnedAliasesSv.isNotEmpty) 'learnedAliasesSv': i.learnedAliasesSv,
+};
+
+String _encodeIngredientDiskCache(_IngredientDiskPayload payload) =>
+    jsonEncode({
+      'version': FirebaseIngredientRepository._diskCacheSchemaVersion,
+      'maxUpdatedAtSeconds': payload.maxUpdatedAtSeconds,
+      'maxUpdatedAtNanoseconds': payload.maxUpdatedAtNanoseconds,
+      if (payload.readAtMs != null) 'readAtMs': payload.readAtMs,
+      'items': payload.items,
+    });
+
+_IngredientDiskPayload? _decodeIngredientDiskCache(String raw) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map<String, dynamic>) return null;
+  if (decoded['version'] !=
+      FirebaseIngredientRepository._diskCacheSchemaVersion) {
+    return null;
+  }
+  final seconds = decoded['maxUpdatedAtSeconds'];
+  final nanos = decoded['maxUpdatedAtNanoseconds'];
+  final itemsRaw = decoded['items'];
+  if (seconds is! int || nanos is! int || itemsRaw is! List) return null;
+  final items = <Map<String, dynamic>>[];
+  for (final entry in itemsRaw) {
+    if (entry is Map<String, dynamic>) {
+      items.add(entry);
+    } else if (entry is Map) {
+      items.add(Map<String, dynamic>.from(entry));
+    }
+  }
+  if (items.isEmpty) return null;
+  final readAtMs = decoded['readAtMs'];
+  return _IngredientDiskPayload(
+    maxUpdatedAtSeconds: seconds,
+    maxUpdatedAtNanoseconds: nanos,
+    readAtMs: readAtMs is int ? readAtMs : null,
+    items: items,
+  );
 }
