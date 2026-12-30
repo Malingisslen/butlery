@@ -130,6 +130,12 @@ DurationMatch? parseSwedishDurationMatch(String line) {
   while (scale > Duration.microsecondsPerSecond) {
     final join = _join.matchAsPrefix(line, end);
     if (join == null) break;
+    // A fractional unit already includes the smaller unit. A bare next
+    // value can belong to a different label on the same extracted line.
+    // Only an explicit "och"/"and" extends such a duration.
+    if (duration.inMicroseconds % scale != 0 && join[0]!.trim().isEmpty) {
+      break;
+    }
     final next = _durationPattern.matchAsPrefix(line, join.end);
     if (next == null) break;
     final nextScale = _unitScale(next[2]!);

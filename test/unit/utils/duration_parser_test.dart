@@ -23,6 +23,7 @@ void main() {
       ('1 hour 20 minutes and 30 seconds', 4830),
       ('2 mins 10 secs', 130),
       ('1 hr and 15 min', 4500),
+      ('1.5 hours and 20 minutes', 6600),
       ('5 to 8 minutes', 480),
     ]) {
       test(phrase, () {
@@ -32,6 +33,12 @@ void main() {
         expect(source.substring(match.start, match.end), phrase);
       });
     }
+    test('a bare second value does not extend a fractional timer', () {
+      const phrase = '1.5 hours 20 minutes';
+      final match = parseSwedishDurationMatch(phrase)!;
+      expect(match.duration, const Duration(minutes: 90));
+      expect(phrase.substring(match.start, match.end), '1.5 hours');
+    });
     test('never read the denominator or an out-of-range compound', () {
       for (final phrase in [
         '1/0 timme',
