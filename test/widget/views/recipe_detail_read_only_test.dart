@@ -26,6 +26,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/models/shared_recipe.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -140,6 +141,9 @@ void main() {
     );
 
     recipeService = MockUnifiedRecipeService();
+    when(
+      () => recipeService.watchSentInvitations(any()),
+    ).thenAnswer((_) => Stream.value(const SentRecipeInvitations()));
     recipeService.setRecipeState(
       recipes: [ownedRecipe, friendRecipe],
       isInitialized: true,
@@ -759,7 +763,7 @@ void main() {
       final pantry = _MockPantryService();
       final auth = _MockAuthRepository();
       when(() => auth.currentUserId).thenReturn(_testUserId);
-      when(() => pantry.watchAll(_testUserId)).thenAnswer(
+      when(() => pantry.watchForRecipe(_testUserId)).thenAnswer(
         (_) => Stream.value([
           PantryItem(
             id: 'p-agg',
@@ -796,7 +800,7 @@ void main() {
       final pantry = _MockPantryService();
       final auth = _MockAuthRepository();
       when(() => auth.currentUserId).thenReturn(_testUserId);
-      when(() => pantry.watchAll(_testUserId)).thenAnswer(
+      when(() => pantry.watchForRecipe(_testUserId)).thenAnswer(
         (_) => Stream.value([
           for (final (name, unit) in rows)
             PantryItem(

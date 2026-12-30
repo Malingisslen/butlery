@@ -23,6 +23,7 @@ import 'dart:async';
 import 'package:butlery/models/profile_field.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserMetadata;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -36,6 +37,17 @@ import 'package:butlery/repositories/interfaces/user_repository.dart'
     show AllergenListChangedException;
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+
+class _SignedInUser extends FakeUser {
+  _SignedInUser({required super.uid});
+  @override
+  UserMetadata get metadata => _SignInMetadata();
+}
+
+class _SignInMetadata extends Fake implements UserMetadata {
+  @override
+  DateTime get lastSignInTime => DateTime.utc(2026, 12, 30);
+}
 
 class _MockFirestore extends Mock implements FirebaseFirestore {}
 
@@ -61,7 +73,7 @@ FirebaseUserRepository _repo(
 }) {
   final mockAuth = FakeAuthRepository();
   mockAuth.setAuthState(
-    user: FakeUser(uid: authedUserId),
+    user: _SignedInUser(uid: authedUserId),
     userId: authedUserId,
     isAuthenticated: true,
   );

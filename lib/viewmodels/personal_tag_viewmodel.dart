@@ -137,15 +137,20 @@ class PersonalTagViewModel extends ChangeNotifier
     _loadFailed = false;
 
     try {
-      final (tags, groups) = await (
-        _service.getAllTags(),
-        _service.getAllGroups(),
-      ).wait;
-      _tags = tags;
-      _groups = groups;
-      _invalidateUnusedTagsCache();
-
-      _watchTagsWithGroups();
+      if (_isDisposed) return;
+      final received = await _watchTagsWithGroups();
+      if (_isDisposed) return;
+      if (!received) {
+        // A non-streaming source can close before producing a snapshot.
+        final (tags, groups) = await (
+          _service.getAllTags(),
+          _service.getAllGroups(),
+        ).wait;
+        if (_isDisposed) return;
+        _tags = tags;
+        _groups = groups;
+        _invalidateUnusedTagsCache();
+      }
 
       _retryAttempts = 0;
       setLoading(false);
@@ -155,6 +160,7 @@ class PersonalTagViewModel extends ChangeNotifier
         '${_tags.length} tags, ${_groups.length} groups',
       );
     } catch (e, stack) {
+      if (_isDisposed) return;
       AppLogger.error('Failed to initialize PersonalTagViewModel', stack);
 
       if (!isDisposed && _retryAttempts < _maxRetryAttempts) {
@@ -174,20 +180,50 @@ class PersonalTagViewModel extends ChangeNotifier
     }
   }
 
-  void _watchTagsWithGroups() {
-    _tagsWithGroupsSubscription?.cancel();
+  Completer<bool>? _firstResult;
+
+  Future<bool> _watchTagsWithGroups() async {
+    final previous = _tagsWithGroupsSubscription;
+    _tagsWithGroupsSubscription = null;
+    if (previous != null) await previous.cancel();
+    if (_isDisposed) return false;
+    final first = _firstResult = Completer<bool>();
     _tagsWithGroupsSubscription = _service.watchTagsWithGroups().listen(
       (data) {
+        if (_isDisposed) return;
         _tags = data.tagsByGroup.values.expand((t) => t).toList();
         _groups = data.groups;
         _invalidateUnusedTagsCache();
-        _safeNotifyListeners();
+        if (!first.isCompleted) {
+          first.complete(true);
+        } else {
+          _safeNotifyListeners();
+        }
       },
-      onError: (e) {
-        AppLogger.error('Tags/groups stream error: $e');
+      onError: (Object error, StackTrace stack) {
+        if (_isDisposed) return;
+        if (!first.isCompleted) {
+          first.completeError(error, stack);
+          return;
+        }
+        AppLogger.error('Tags/groups stream error: $error');
         setError(AppLocale.current.errorTagUpdateFailed);
       },
+      onDone: () {
+        _tagsWithGroupsSubscription = null;
+        if (!first.isCompleted) first.complete(false);
+      },
     );
+    try {
+      return await first.future;
+    } catch (_) {
+      final failed = _tagsWithGroupsSubscription;
+      _tagsWithGroupsSubscription = null;
+      if (failed != null) await failed.cancel();
+      rethrow;
+    } finally {
+      _firstResult = null;
+    }
   }
 
   /// Creates a new personal tag.
@@ -796,6 +832,8 @@ class PersonalTagViewModel extends ChangeNotifier
   @override
   void dispose() {
     _isDisposed = true;
+    final first = _firstResult;
+    if (first != null && !first.isCompleted) first.complete(false);
     _tagsWithGroupsSubscription?.cancel();
     cancelAllOperations();
     super.dispose();

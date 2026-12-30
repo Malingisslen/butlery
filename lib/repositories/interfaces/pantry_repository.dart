@@ -1,6 +1,13 @@
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 
+/// A session-scoped preview for menu scoring and recipes. Full live reads
+/// remain available for shopping and refreshes.
+abstract interface class PantryPreview implements PantryRepository {
+  Stream<List<PantryItem>> watchPreview(String userId);
+  void refreshPantry();
+}
+
 /// Repository interface for the user's pantry ("skafferi") subcollection.
 ///
 /// All methods are user-scoped; the [userId] parameter is explicit so that
