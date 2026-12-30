@@ -346,9 +346,9 @@ class VeckomenyBody extends StatelessWidget {
                             ),
                           )
                         : realtimeMenuId == null &&
+                              !viewModel.hasError &&
                               (viewMode == VeckomenyViewMode.kalender ||
                                   !(viewModel.hasMenu ||
-                                      viewModel.hasError ||
                                       viewModel.noMatchOutcome != null))
                         ? SingleChildScrollView(
                             // BUT-1611: per-meal "who's home" lives inside the

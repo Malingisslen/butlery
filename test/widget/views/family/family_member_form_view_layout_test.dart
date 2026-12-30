@@ -576,6 +576,24 @@ void main() {
       expect(consent.style?.fontWeight, FontWeight.w400);
     });
 
+    testWidgets('the first saved allergy of a child explains usually free', (
+      tester,
+    ) async {
+      final child = diner('v2').copyWith(
+        allergenPreferences: UserAllergenPreferences(
+          trackedAllergens: const {},
+          trackedDietary: const {'vegetarisk'},
+        ),
+      );
+      await open(tester, child);
+      await tapText(tester, 'Ägg');
+      final saved = await save(tester);
+      expect(saved.allergenPreferences?.trackedAllergens, {'ägg'});
+      expect(find.text(sv.allergenUsuallyTitle), findsOneWidget);
+      await tapText(tester, sv.allergenUsuallyUnderstood);
+      expect(find.text(sv.allergenUsuallyTitle), findsNothing);
+    });
+
     testWidgets('a stored diet is ticked and survives another edit', (
       tester,
     ) async {
