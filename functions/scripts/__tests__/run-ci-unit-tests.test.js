@@ -154,7 +154,9 @@ test("the build type-checks every test, since the suites do not", () => {
   assert.strictEqual(check.extends, "./tsconfig.json");
   assert.strictEqual(check.compilerOptions, undefined);
   assert.strictEqual(tsconfig.compilerOptions.strict, true);
-  assert.deepStrictEqual(tsconfig.include, ["src/index.ts", "src/**/*.d.ts"]);
+  assert.ok(tsconfig.include.includes("src/index.ts"));
+  assert.ok(tsconfig.include.includes("src/**/*.d.ts"));
+  assert.ok(tsconfig.include.every((entry) => entry === "src/**/*.d.ts" || !entry.includes("*")));
   assert.strictEqual(tsconfig.exclude, undefined);
   assert.strictEqual(tsconfig.extends, undefined);
   const { build } = require(path.join(root, "package.json")).scripts;
@@ -164,10 +166,23 @@ test("the build type-checks every test, since the suites do not", () => {
   const tests = ts.sys.readDirectory(path.join(root, "src"), [".ts"], [], ["**/*.test.ts"]);
   const checked = new Set(entries(check));
   const shipped = new Set(entries(tsconfig));
+  // Admin scripts also use a few shared libraries. A previous local build
+  // can hide missing output files, so compare against the compiler graph.
+  const runtime = ts.getParsedCommandLineOfConfigFile(path.join(root, "tsconfig.json"), {}, ts.sys);
+  const files = ts.createProgram(runtime.fileNames, runtime.options).getSourceFiles();
+  const modules = new Set(files.map((file) => path.resolve(file.fileName)));
+  const scripts = path.join(root, "scripts");
+  for (const script of fs.readdirSync(scripts).filter((name) => name.endsWith(".js"))) {
+    const source = fs.readFileSync(path.join(scripts, script), "utf8");
+    for (const [, name] of source.matchAll(/require\(["']\.\.\/lib\/([\w/-]+)["']\)/g)) {
+      assert.ok(modules.has(path.join(root, "src", name + ".ts")), script + " needs " + name);
+    }
+  }
   assert.ok(tests.length > 0);
   for (const testFile of tests) {
     assert.ok(checked.has(testFile), testFile);
     assert.ok(!shipped.has(testFile), testFile);
+    assert.ok(!modules.has(path.resolve(testFile)), testFile);
   }
 });
 

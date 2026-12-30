@@ -79,4 +79,4 @@ jobs:
             BASE="HEAD^"
           fi
           echo "Diffing against base: $BASE"
-          node lib/ci/prompt-changelog-guard-cli.js "$BASE"
+          ./node_modules/.bin/ts-node src/ci/prompt-changelog-guard-cli.ts "$BASE"
