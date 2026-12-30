@@ -155,6 +155,23 @@ void main() {
       expect(find.text(context.l10n.onboardingDoneRedirect), findsOneWidget);
     });
 
+    testWidgets('starter recipes alone do not promise a sample week', (
+      tester,
+    ) async {
+      final vm = _SetupVm(OnboardingSetupPhase.done, recipes: 6);
+      addTearDown(vm.dispose);
+      await tester.pumpWidget(app(vm));
+      await tester.pumpAndSettle();
+      final l10n = tester.element(find.byType(OnboardingSetupPage)).l10n;
+      expect(
+        find.text(l10n.onboardingSetupRecipesDone('six', 6)),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.onboardingSetupWeekFailed), findsOneWidget);
+      expect(find.text(l10n.onboardingDoneBody('six', 6)), findsNothing);
+      expect(find.text(l10n.onboardingDoneBody('zero', 0)), findsOneWidget);
+    });
+
     testWidgets('recipes that could not be laid out are said so, not hidden', (
       tester,
     ) async {

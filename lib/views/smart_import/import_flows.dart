@@ -185,13 +185,23 @@ abstract final class LinkImportFlow {
     required VoidCallback onRetry,
     required ValueChanged<String> onPasteText,
     required VoidCallback onSaved,
+    ValueChanged<String>? onPickScreenshot,
+    VoidCallback? onDismiss,
   }) {
+    void pick(String url) {
+      if (onPickScreenshot != null) {
+        onPickScreenshot(url);
+      } else {
+        openPhotoImport(context, videoUrl: url);
+      }
+    }
+
     final post = viewModel.postWithoutRecipe;
     if (post != null) {
       return PostWithoutRecipePage(
         url: post.url,
         site: post.site,
-        onPickScreenshot: () => openPhotoImport(context, videoUrl: post.url),
+        onPickScreenshot: () => pick(post.url),
         onPasteText: () => onPasteText(post.url),
         onOpenPost: () => unawaited(_openPost(context, post.url)),
         onSaveForLater: () =>
@@ -202,16 +212,15 @@ abstract final class LinkImportFlow {
     if (videoUrl != null) {
       return YouTubeScreenshotHelp(
         videoUrl: videoUrl,
-        onPickScreenshot: () => openPhotoImport(context, videoUrl: videoUrl),
+        onPickScreenshot: () => pick(videoUrl),
       );
     }
     return switch (viewModel.failureCode) {
       ImportErrorCode.videoNotFound => YouTubeImportError.videoMissing(
-        onAction: () => Navigator.of(context).maybePop(),
+        onAction: onDismiss ?? () => Navigator.of(context).maybePop(),
       ),
       ImportErrorCode.youtubeUnavailable => YouTubeImportError.unavailable(
-        onPickScreenshot: () =>
-            openPhotoImport(context, videoUrl: viewModel.input.trim()),
+        onPickScreenshot: () => pick(viewModel.input.trim()),
         onAction: onRetry,
       ),
       _ => null,
@@ -387,24 +396,27 @@ abstract final class LinkImportFlow {
       return;
     }
 
-    final recipe = await showAssistedImportDialog(
-      context: context,
-      extractedText: helpResult.extractedText,
-      suggestedTitle: helpResult.suggestedTitle,
-      thumbnailUrl: helpResult.thumbnailUrl,
-      sourceUrl: helpResult.sourceUrl,
-      // The needs-help fallback fires from the URL/video/social pipeline: a
-      // present sourceUrl means a URL-origin import; its absence means the
-      // extracted text came from a non-URL strategy (e.g. pasted text).
-      source: helpResult.sourceUrl != null
-          ? ImportSource.url
-          : ImportSource.text,
-      preDetectedIngredientLines: helpResult.likelyIngredientLines,
-    );
-
+    final recipe = await finishByHand(context, helpResult);
     if (!context.mounted || recipe == null) return;
     await saveAssisted(context, viewModel, recipe);
   }
+
+  /// In onboarding the result goes to the form before any save.
+  static Future<Recipe?> finishByHand(
+    BuildContext context,
+    ImportNeedsUserHelp helpResult,
+  ) => showAssistedImportDialog(
+    context: context,
+    extractedText: helpResult.extractedText,
+    suggestedTitle: helpResult.suggestedTitle,
+    thumbnailUrl: helpResult.thumbnailUrl,
+    sourceUrl: helpResult.sourceUrl,
+    // The needs-help fallback fires from the URL/video/social pipeline: a
+    // present sourceUrl means a URL-origin import; its absence means the
+    // extracted text came from a non-URL strategy (e.g. pasted text).
+    source: helpResult.sourceUrl != null ? ImportSource.url : ImportSource.text,
+    preDetectedIngredientLines: helpResult.likelyIngredientLines,
+  );
 
   /// Saves an assisted import. A refused save is a failure snackbar whose
   /// Försök igen saves the same recipe again (P5-U06;
@@ -453,8 +465,9 @@ abstract final class LinkImportFlow {
 
   static Future<void> showNeedsScreenshotDialog(
     BuildContext context,
-    ImportNeedsUserHelp helpResult,
-  ) async {
+    ImportNeedsUserHelp helpResult, {
+    VoidCallback? onPhoto,
+  }) async {
     final action = await showButleryDialog<String>(
       context: context,
       builder: (dialogContext) => ButleryDialog.confirm(
@@ -468,7 +481,11 @@ abstract final class LinkImportFlow {
 
     if (!context.mounted || action != 'photo') return;
 
-    openPhotoImport(context);
+    if (onPhoto != null) {
+      onPhoto();
+    } else {
+      openPhotoImport(context);
+    }
   }
 
   static Future<void> showRateLimitDialog(

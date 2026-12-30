@@ -43,7 +43,9 @@ class OnboardingSetupPage extends StatelessWidget {
             title: done ? l10n.onboardingDoneTitle : l10n.onboardingSetupTitle,
             description: done
                 ? l10n.onboardingDoneBody(
-                    onboardingCountKey(vm.starterRecipeCount),
+                    onboardingCountKey(
+                      vm.weekSeeded ? vm.starterRecipeCount : 0,
+                    ),
                     vm.starterRecipeCount,
                   )
                 : l10n.onboardingSetupBody,

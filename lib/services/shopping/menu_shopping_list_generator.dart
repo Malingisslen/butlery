@@ -96,8 +96,11 @@ class MenuShoppingListGenerator extends BaseService {
 
   /// Kept for the onboarding sample week: the week's rows replace the week's
   /// recipe rows, with every other switch at its drawn default.
-  Future<MenuShoppingGenerationResult?> generateForWeek(DateTime date) async {
-    final source = await _readSource([date]);
+  Future<MenuShoppingGenerationResult?> generateForWeek(
+    DateTime date, {
+    List<DateTime> alsoWeeks = const [],
+  }) async {
+    final source = await _readSource([date, ...alsoWeeks]);
     if (source == null) return null;
     if (source.isEmpty) return MenuShoppingGenerationResult.nothingToGenerate;
     final pantry = await readPantry();
