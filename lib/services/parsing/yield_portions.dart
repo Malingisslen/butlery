@@ -187,7 +187,7 @@ bool _countsThings(RegExpMatch match, String text) {
       (after.group(2) != null || !_sizes.contains(first));
 }
 
-final _portionsLabel = RegExp(r'^(?:portioner?|servings?)\s*:');
+final _portionsLabel = RegExp(r'^(?:portioner?|servings?|yields?)\s*:');
 final _madeAfterNumber = RegExp(
   r'^\s*([a-zåäöé-]{3,})(?:\s+([a-zåäöé-]{2,}))?[\s.]*$',
 );
@@ -431,6 +431,14 @@ const _notThings =
 final _statedPortions = [
   RegExp('portioner?\\s*:\\s*$_range$_notThings'),
   RegExp('servings?\\s*:\\s*$_range$_notThings'),
+  RegExp(
+    '(?:^|[^a-zåäö])yields?\\s*:\\s*(?:$_about\\s+)?$_range\\s*'
+    '(?:(?:to|-)\\s*\\d+\\s*)?servings?(?![a-zåäö])',
+  ),
+  RegExp(
+    '(?:^|[^a-zåäö])serves\\s*:?\\s*(?:$_about\\s+)?$_range$_notThings',
+  ),
+  RegExp('$_range\\s*(?:(?:to|-)\\s*\\d+\\s*)?servings?(?![a-zåäö])'),
   RegExp('$_range\\s*port(?:ion[a-zåäö]*)?(?![a-zåäö])'),
   // A unit after the number, so a shop offer ("betala för 2") is not a yield.
   RegExp('för\\s*$_range\\s*(?:$_persons|port)'),

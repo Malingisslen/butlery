@@ -262,10 +262,18 @@ class IngredientParser {
         final afterUnit = words.skip(i + 1);
 
         // "creme fraiche naturell, 2 dl": the amount closes the line, as on
-        // Instagram, so the words before it are the name.
+        // Instagram, so the words before it are the name. Never fire on a
+        // cutting phrase like "cut into 4 slices" or "skuren i 4 skivor".
         if (afterUnit.isEmpty &&
             i >= 2 &&
-            !_startsWithAmountRe.hasMatch(ingredient)) {
+            !_startsWithAmountRe.hasMatch(ingredient) &&
+            !const {
+              'into',
+              'in',
+              'i',
+              'to',
+              'of',
+            }.contains(lowerWords[i - 2])) {
           final amount = words[i - 1];
           if (_writtenAmountRe.hasMatch(amount[0])) {
             final name = words
@@ -283,7 +291,14 @@ class IngredientParser {
         // "2 avokador, i bitar", "7 gula lökar (ca 900 g)", "rödlök i
         // skivor": a unit that does not follow the amount describes the
         // ingredient, and is not what it is measured in.
+        // Also keep the spice "2 whole cloves" intact when "clove(s)" ends
+        // the line without naming garlic.
         if (i >= headEnd || !_canPrecedeUnit(beforeUnit.join(' '))) continue;
+        if (afterUnit.isEmpty &&
+            (lowerWords[i] == 'clove' || lowerWords[i] == 'cloves') &&
+            !beforeUnit.any((w) => w.toLowerCase() == 'garlic')) {
+          continue;
+        }
 
         // "6 tunna skivor rökt lax": the size word belongs to the name.
         final amountWords = beforeUnit.toList();

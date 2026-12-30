@@ -11,7 +11,8 @@ class YieldLayout {
   YieldLayout._();
 
   static final _yieldLine = RegExp(
-    r'^(?:till\s+|för\s+)?\d+(?:\s*[-–]\s*\d+)?\s*(?:portioner|portion|personer|port)\b',
+    r'^(?:(?:till\s+|för\s+)?\d+(?:\s*[-–]\s*\d+)?\s*(?:portioner|portion|personer|port|servings?)|'
+    r'(?:serves|yields?)\s*:?\s*\d+(?:\s*[-–]\s*\d+)?(?:\s*servings?)?)\b',
     caseSensitive: false,
   );
 

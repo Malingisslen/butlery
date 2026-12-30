@@ -125,11 +125,44 @@ class DeniedFood {
     return !title.any(_titleNo.contains) && title.any(isIt);
   }
 
-  static final _free = RegExp(r'.{3,}fri(tt|a)?$');
+  static final _free = RegExp(r'.{3,}(?:fri(?:tt|a)?|free)$');
 
-  static String? knownDislike(String word) => DislikeVocabulary.keys
-      .where((key) => stem(WishText.fold(key)) == stem(word))
-      .firstOrNull;
+  static String? knownDislike(String word) {
+    final s = stem(word);
+    return _englishDislikes[word] ??
+        _englishDislikes[s] ??
+        DislikeVocabulary.keys
+            .where((key) => stem(WishText.fold(key)) == s)
+            .firstOrNull;
+  }
+
+  static const _englishDislikes = {
+    'onion': 'lök',
+    'onions': 'lök',
+    'shallot': 'lök',
+    'shallots': 'lök',
+    'scallion': 'lök',
+    'scallions': 'lök',
+    'leek': 'lök',
+    'leeks': 'lök',
+    'garlic': 'vitlök',
+    'mushroom': 'svamp',
+    'mushrooms': 'svamp',
+    'cilantro': 'koriander',
+    'coriander': 'koriander',
+    'olive': 'oliver',
+    'olives': 'oliver',
+    'tomato': 'tomat',
+    'tomatoes': 'tomat',
+    'eggplant': 'aubergine',
+    'beet': 'rödbetor',
+    'beets': 'rödbetor',
+    'beetroot': 'rödbetor',
+    'raisin': 'russin',
+    'raisins': 'russin',
+    'herring': 'inlagd sill',
+    'liver': 'lever',
+  };
 
   /// [word] without its ending, and the other shapes the same word takes:
   /// "mandlar" is "mandel", "morötter" is "morot", "peston" is "pesto",
@@ -146,8 +179,54 @@ class DeniedFood {
         '${root.substring(0, root.length - 2)}l',
       if (root.endsWith('ott')) root.substring(0, root.length - 1),
       ?RegExp(r'^(.{4,})nott?$').firstMatch(root)?.group(1),
+      ...?_englishSynonyms[root],
+      ...?_englishSynonyms[word],
     ];
   }
+
+  /// Swedish stems → English food stems so "utan kyckling" / "utan spenat"
+  /// also filters English ingredient lines.
+  static const _englishSynonyms = {
+    'kyckling': ['chicken'],
+    'lax': ['salmon'],
+    'flask': ['pork'],
+    'notkott': ['beef'],
+    'ost': ['cheese'],
+    'smor': ['butter'],
+    'gradd': ['cream'],
+    'mjolk': ['milk'],
+    'agg': ['egg'],
+    'potatis': ['potato'],
+    'morot': ['carrot'],
+    'morott': ['carrot'],
+    'spenat': ['spinach'],
+    'bon': ['bean'],
+    'lins': ['lentil'],
+    'ingefar': ['ginger'],
+    'gurk': ['cucumber'],
+    'maj': ['corn'],
+    'art': ['pea'],
+    'kal': ['cabbage'],
+    'torsk': ['cod'],
+    'tonfisk': ['tuna'],
+    'skink': ['ham'],
+    'korv': ['sausage'],
+    'rak': ['shrimp', 'prawn'],
+    'kott': ['meat'],
+    'fisk': ['fish'],
+    'ris': ['rice'],
+    'kanel': ['cinnamon'],
+    'appl': ['apple'],
+    'banan': ['banana'],
+    'persilj': ['parsley'],
+    'basilik': ['basil'],
+    'timjan': ['thyme'],
+    'rosmarin': ['rosemary'],
+    'selleri': ['celery'],
+    'senap': ['mustard'],
+    'sesam': ['sesame'],
+    'soj': ['soy', 'soya'],
+  };
 
   static String _withoutE(String word) =>
       word.endsWith('e') ? word.substring(0, word.length - 1) : word;
@@ -180,6 +259,9 @@ class DeniedFood {
     'komjolk': 'mjölk',
     'milk': 'mjölk',
     'dairy': 'mjölk',
+    'lactose': 'laktos',
+    'whey': 'mjölk',
+    'casein': 'mjölk',
     'kasein': 'mjölk',
     'vassle': 'mjölk',
     'egg': 'ägg',
@@ -189,6 +271,10 @@ class DeniedFood {
     'spannmal': 'gluten',
     'korn': 'gluten',
     'wheat': 'gluten',
+    'barley': 'gluten',
+    'rye': 'gluten',
+    'spelt': 'gluten',
+    'semolina': 'gluten',
     'rak': 'kräftdjur',
     'scampi': 'kräftdjur',
     'kraft': 'kräftdjur',
@@ -198,28 +284,56 @@ class DeniedFood {
     'havskraft': 'kräftdjur',
     'shrimp': 'kräftdjur',
     'prawn': 'kräftdjur',
+    'lobster': 'kräftdjur',
+    'crab': 'kräftdjur',
+    'crayfish': 'kräftdjur',
+    'crustacean': 'kräftdjur',
     'shellfish': 'skaldjur',
     'fish': 'fisk',
     'nuts': 'nötter',
     'peanut': 'jordnötter',
+    'soy': 'soja',
+    'soya': 'soja',
+    'celery': 'selleri',
+    'celeriac': 'selleri',
+    'mustard': 'senap',
+    'sesame': 'sesam',
+    'tahini': 'sesam',
+    'lupin': 'lupin',
+    'sulfite': 'sulfiter',
+    'sulphite': 'sulfiter',
     'mussl': 'blötdjur',
     'mussel': 'blötdjur',
+    'clam': 'blötdjur',
+    'oyster': 'blötdjur',
+    'scallop': 'blötdjur',
+    'squid': 'blötdjur',
+    'octopus': 'blötdjur',
+    'calamari': 'blötdjur',
+    'mollus': 'blötdjur',
     'blamussl': 'blötdjur',
     'pilgrimsmussl': 'blötdjur',
     'ostron': 'blötdjur',
     'blackfisk': 'blötdjur',
     'mandel': 'trädnötter',
     'mandl': 'trädnötter',
+    'almond': 'trädnötter',
     'marsipan': 'trädnötter',
     'cashew': 'trädnötter',
     'valnot': 'trädnötter',
+    'walnut': 'trädnötter',
     'hasselnot': 'trädnötter',
+    'hazelnut': 'trädnötter',
     'pistage': 'trädnötter',
     'pistasch': 'trädnötter',
+    'pistachio': 'trädnötter',
     'pekan': 'trädnötter',
+    'pecan': 'trädnötter',
     'paranot': 'trädnötter',
     'macadamia': 'trädnötter',
     'pinjenot': 'trädnötter',
+    'pinenut': 'trädnötter',
+    'treenut': 'trädnötter',
   };
 
   static const _beef = ['notkott', 'notfars', 'notkrea', 'notfile'];
@@ -230,5 +344,14 @@ class DeniedFood {
 
   static bool isNoAllergen(String key) => _notAllergens.contains(key);
 
-  static const _titleNo = {'utan', 'inte', 'ej', 'inga', 'ingen', 'inget'};
+  static const _titleNo = {
+    'utan',
+    'inte',
+    'ej',
+    'inga',
+    'ingen',
+    'inget',
+    'without',
+    'no',
+  };
 }

@@ -51,8 +51,8 @@ brussels-sprouts,brysselkål,food,327,Brysselkål,-,,påse:500,,,brysselkålspla
 buckwheat,bovete,food,825,Bovete hela el. krossade korn,-,80,,,,,v1,v1,
 buckwheat-flour,bovetemjöl,food,1930,Bovetemjöl,-,60,,,,,v1,v1,
 bulgur,bulgur,food,829,Bulgur,-,65,port:65,,,,v1,v1,
-butter,smör,food,29,Smör fett 80%,-,95,paket:500;klick:10,1 msk,,svensk smör,v1,v1,
-butter-unsalted,osaltat smör,food,29,Smör fett 80%,-,95,paket:500;klick:10,1 msk,,,v1,v1,
+butter,smör,food,29,Smör fett 80%,-,95,paket:500;klick:10;stick:113,1 msk,,svensk smör,v1,v1,
+butter-unsalted,osaltat smör,food,29,Smör fett 80%,-,95,paket:500;klick:10;stick:113,1 msk,,,v1,v1,
 cabbage-red,rödkål,food,355,Rödkål,-,,huvud:1000,,,,v1,v1,
 cabbage-white,vitkål,food,370,Vitkål,-,35,huvud:1000;st:1000,,,,v1,v1,
 camembert,camembert,food,81,Vitmögelost camembert fett ca 22%,-,,st:250,,,,v1,v1,
@@ -352,7 +352,7 @@ tempeh,tempeh,food,7027,Tempeh,-,,paket:200,,,,v1,v1,
 teriyaki-sauce,teriyakisås,food,2012,Teriyakisås,-,110,,,,,v1,v1,
 thai-basil-fresh,färsk thaibasilika,food,379,Basilika färsk,-,6,kruka:30;knippe:25,1 msk,1,,v1,v1,
 thyme-fresh,färsk timjan,negligible,,,-,,,,,timjan,v1,v1,
-tofu,tofu,food,905,Tofu fast,-,,paket:200,,,,v1,v1,
+tofu,tofu,food,905,Tofu fast,-,,paket:200;skiva:25,,,,v1,v1,
 tomato,tomat,food,364,Tomat,-,60,st:100,,,plommontomater,v1,v1,
 tomato-cherry,körsbärstomat,food,4937,Tomat körsbärstomat röd,-,,st:12;näve:60;paket:250,,,,v1,v1,
 tomato-juice,tomatjuice,food,408,Tomatjuice konserv. drickf.,-,100,,,,,v1,v1,
@@ -574,7 +574,7 @@ brie-triple-cream,trippelgräddbrie,food,92,Vitmögelost brie fett ca 38%,-,,,,,
 burrata,burrata,food,2255,Ost mozzarella fett 18%,-,,st:125,,,,butlery,agent,närmaste: mozzarella; burrata är fetare
 butter-clarified,klarat smör,food,7269,Klarnat smör ghee,-,90,,,,,butlery,agent,
 butter-goat,getsmör,food,29,Smör fett 80%,-,95,,,,,butlery,agent,närmaste: Smör fett 80%
-butter-salted,saltat smör,food,29,Smör fett 80%,-,95,,,,,butlery,agent,
+butter-salted,saltat smör,food,29,Smör fett 80%,-,95,stick:113,,,,butlery,agent,
 butter-whipped,vispat smör,food,29,Smör fett 80%,-,,,,,,butlery,agent,"närmaste: Smör fett 80%; vispat är luftigare, ingen volymvikt"
 buttermilk,kärnmjölk,food,120,"Lättfil fett 0,5% berikad",-,100,,,,,butlery,agent,"närmaste: Lättfil 0,5%"
 buttermilk-powder,kärnmjölkspulver,food,118,Mjölkpulver fett 1%,pulver,,,,,,butlery,agent,närmaste: Mjölkpulver fett 1%
@@ -869,7 +869,7 @@ veggie-sausage,vegetarisk korv,food,6888,Korv veg. sojaprotein kylvara el. frysv
 veggie-schnitzel,vegetarisk schnitzel,food,6279,Soja- och veteprotein schnitzel kylvara el. frysvara,-,,st:100,,,,butlery,agent,närmaste: Soja- och veteprotein schnitzel
 chana-dal,chana dal,food,881,Kikärtor torkade,torkad,80,,,,,butlery,agent,närmaste: Kikärtor torkade
 falafel,falafel,food,2064,Falafel kikärtskroketter frysvara,-,,,,,,butlery,agent,närmaste: Falafel kikärtskroketter frysvara
-fast-tofu,fast tofu,food,905,Tofu fast,-,,paket:250,,,,butlery,agent,
+fast-tofu,fast tofu,food,905,Tofu fast,-,,paket:250;skiva:25,,,,butlery,agent,
 marinerad-tempeh,marinerad tempeh,food,7027,Tempeh,-,,paket:200,,,,butlery,agent,"närmaste: Tempeh, marinad kan ge något högre energi"
 pinto-bönor,pinto bönor,food,877,Kidney bönor torkade,torkad,80,,,,,butlery,agent,närmaste: Kidney bönor torkade
 quorn,quorn,food,538,Mykoprotein färs bitar filé kylvara el. frysvara,-,,,,,,butlery,agent,närmaste: Mykoprotein färs bitar filé

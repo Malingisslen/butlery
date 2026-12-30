@@ -39,7 +39,14 @@ class NutritionCalculator {
 
   /// Amounts too small to count that say no more than "a little" (Malin
   /// 2026-12-16); "en skvätt" stays something the household can fill in.
-  static const pinchUnits = {'nypa', 'nypor', 'aning'};
+  static const pinchUnits = {
+    'nypa',
+    'nypor',
+    'aning',
+    'pinch',
+    'pinches',
+    'dash',
+  };
 
   /// The portions the curated usual amounts and an all-recipes amount are
   /// written for.
@@ -473,8 +480,12 @@ class NutritionCalculator {
 
   static final _digit = RegExp(r'\d');
 
-  // "5 vitlöksklyftor" counts cloves, not heads, whichever parser read it.
-  static final _clove = RegExp(r'vitlöksklyft', caseSensitive: false);
+  // "5 vitlöksklyftor" / "2 garlic cloves" counts cloves, not heads, whichever
+  // parser read it.
+  static final _clove = RegExp(
+    r'vitlöksklyft|garlic\s+cloves?',
+    caseSensitive: false,
+  );
   static final _cube = RegExp(
     r'^[\wåäö]+buljongtärning(ar)?$',
     caseSensitive: false,
@@ -482,7 +493,19 @@ class NutritionCalculator {
 
   static bool _isPackage(String? unit) {
     final u = unit?.trim().toLowerCase();
-    return u != null && (u == 'paket' || u == 'pkt' || u.startsWith('förp'));
+    return u != null &&
+        (u == 'paket' ||
+            u == 'pkt' ||
+            u.startsWith('förp') ||
+            u == 'package' ||
+            u == 'packages' ||
+            u == 'pkg' ||
+            u == 'pack' ||
+            u == 'packs' ||
+            u == 'can' ||
+            u == 'cans' ||
+            u == 'tin' ||
+            u == 'tins');
   }
 
   static bool _isPieces(String? unit) =>

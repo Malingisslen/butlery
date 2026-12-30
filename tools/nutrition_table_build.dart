@@ -83,6 +83,30 @@ const preparationWords = {
   'grillad',
   'rostad',
   'rostade',
+  // English preparation words so an English alias that only says how a food
+  // is prepared never names a food.
+  'chopped',
+  'diced',
+  'sliced',
+  'minced',
+  'grated',
+  'shredded',
+  'crushed',
+  'ground',
+  'cooked',
+  'boiled',
+  'fried',
+  'drained',
+  'peeled',
+  'fresh',
+  'frozen',
+  'smoked',
+  'dried',
+  'grilled',
+  'roasted',
+  'melted',
+  'softened',
+  'raw',
 };
 // The app's own split of `aliases_sv` (see tools/ingredient_snapshot.dart).
 final aliasSeparator = RegExp(r';|,(?!\d)');
@@ -134,8 +158,19 @@ String groupOf(String path) => path.trim();
 
 /// Every dictionary name and alias by group, for the nearest-relative match:
 /// a name two groups claim is left out, so it can never vouch for a match.
+/// Swedish names are registered first so an English name can never shadow or
+/// null out a Swedish group.
 Map<String, List<String>> groupNames(
-  Iterable<({String swedish, List<String> aliases, String group})> entries,
+  Iterable<
+    ({
+      String swedish,
+      List<String> aliases,
+      String english,
+      List<String> aliasesEn,
+      String group,
+    })
+  >
+  entries,
 ) {
   final byName = <String, String?>{};
   for (final e in entries) {
@@ -143,6 +178,17 @@ Map<String, List<String>> groupNames(
     for (final name in [e.swedish, ...e.aliases]) {
       final key = NutritionKey.lookupKey(name);
       if (key.isEmpty) continue;
+      byName[key] = byName.containsKey(key) && byName[key] != e.group
+          ? null
+          : e.group;
+    }
+  }
+  final swedishClaimed = byName.keys.toSet();
+  for (final e in entries) {
+    if (e.group.isEmpty) continue;
+    for (final name in [e.english, ...e.aliasesEn]) {
+      final key = NutritionKey.lookupKey(name);
+      if (key.isEmpty || swedishClaimed.contains(key)) continue;
       byName[key] = byName.containsKey(key) && byName[key] != e.group
           ? null
           : e.group;
@@ -172,28 +218,47 @@ BuildResult buildNutritionTable({
       (f as Map<String, dynamic>)['id'] as int: f['name'] as String,
   };
 
-  final dict = <String, ({String swedish, List<String> aliases, String group})>{
-    for (final r in parseCsv(ingredientsCsv))
-      if (r['id']!.trim().isNotEmpty)
-        r['id']!.trim(): (
-          swedish: r['swedish']!.trim(),
-          aliases: splitNames(r['aliases_sv']!, aliasSeparator),
-          group: groupOf(r['group']!),
-        ),
-  };
+  final dict =
+      <
+        String,
+        ({
+          String swedish,
+          List<String> aliases,
+          String english,
+          List<String> aliasesEn,
+          String group,
+        })
+      >{
+        for (final r in parseCsv(ingredientsCsv))
+          if (r['id']!.trim().isNotEmpty)
+            r['id']!.trim(): (
+              swedish: r['swedish']!.trim(),
+              aliases: splitNames(r['aliases_sv']!, aliasSeparator),
+              english: (r['english'] ?? '').trim(),
+              aliasesEn: splitNames(r['aliases_en'] ?? '', aliasSeparator),
+              group: groupOf(r['group']!),
+            ),
+      };
 
   // key (normalised) -> entry; value maps are compared as JSON text.
+  // Priority: Swedish canonical (A) > extra_names (B) > aliases_sv (C) >
+  // English canonical (D) > aliases_en (E). Swedish always wins on collision.
   final tierA = <String, Map<String, dynamic>>{};
   final tierAOwner = <String, String>{};
   final tierB = <String, ({String target, Map<String, dynamic> entry})>{};
   final tierC = <String, ({String target, Map<String, dynamic> entry})>{};
+  final tierD = <String, ({String target, Map<String, dynamic> entry})>{};
+  final tierE = <String, ({String target, Map<String, dynamic> entry})>{};
   final negAB = <String>{};
   final negC = <String>{};
+  final negD = <String>{};
 
   final rows = parseCsv(nutritionCsv);
   var used = 0;
   final pendingB = <(String rowLabel, String key, String target)>[];
   final pendingC = <(String rowLabel, String key, String target)>[];
+  final pendingD = <(String rowLabel, String key, String target)>[];
+  final pendingE = <(String rowLabel, String key, String target)>[];
 
   for (var i = 0; i < rows.length; i++) {
     final r = rows[i];
@@ -238,12 +303,20 @@ BuildResult buildNutritionTable({
     final dictAliases = id.isEmpty
         ? const <String>[]
         : [for (final a in dict[id]!.aliases) NutritionKey.lookupKey(a)];
+    final dictEnglish = id.isEmpty
+        ? ''
+        : NutritionKey.lookupKey(dict[id]!.english);
+    final dictAliasesEn = id.isEmpty
+        ? const <String>[]
+        : [for (final a in dict[id]!.aliasesEn) NutritionKey.lookupKey(a)];
 
     if (kind != 'food') {
       negAB
         ..add(key)
         ..addAll(extra);
       negC.addAll(dictAliases);
+      if (dictEnglish.isNotEmpty) negD.add(dictEnglish);
+      negD.addAll(dictAliasesEn.where((k) => k.isNotEmpty));
       continue;
     }
 
@@ -312,6 +385,12 @@ BuildResult buildNutritionTable({
     for (final a in dictAliases) {
       pendingC.add((label, a, key));
     }
+    if (dictEnglish.isNotEmpty) {
+      pendingD.add((label, dictEnglish, key));
+    }
+    for (final a in dictAliasesEn) {
+      if (a.isNotEmpty) pendingE.add((label, a, key));
+    }
   }
 
   for (final (label, key, target) in pendingB) {
@@ -354,10 +433,41 @@ BuildResult buildNutritionTable({
       );
     }
   }
+  for (final (_, key, target) in pendingD) {
+    if (key.isEmpty ||
+        key == target ||
+        tierA.containsKey(key) ||
+        tierB.containsKey(key) ||
+        tierC.containsKey(key) ||
+        negAB.contains(key) ||
+        negC.contains(key) ||
+        preparationWords.contains(key)) {
+      continue;
+    }
+    final entry = tierA[target]!;
+    tierD.putIfAbsent(key, () => (target: target, entry: entry));
+  }
+  for (final (_, key, target) in pendingE) {
+    if (key.isEmpty ||
+        key == target ||
+        tierA.containsKey(key) ||
+        tierB.containsKey(key) ||
+        tierC.containsKey(key) ||
+        tierD.containsKey(key) ||
+        negAB.contains(key) ||
+        negC.contains(key) ||
+        preparationWords.contains(key)) {
+      continue;
+    }
+    final entry = tierA[target]!;
+    tierE.putIfAbsent(key, () => (target: target, entry: entry));
+  }
 
   final aliases = <String, String>{
     for (final e in tierB.entries) e.key: e.value.target,
     for (final e in tierC.entries) e.key: e.value.target,
+    for (final e in tierD.entries) e.key: e.value.target,
+    for (final e in tierE.entries) e.key: e.value.target,
   };
   // A name with a food is counted, never skipped; keep the two sets apart.
   final foodKeys = {...tierA.keys, ...aliases.keys};
@@ -369,6 +479,7 @@ BuildResult buildNutritionTable({
   final negligible = {
     ...negAB,
     ...negC,
+    ...negD,
   }.where((k) => !foodKeys.contains(k)).toList()..sort();
   final json = <String, dynamic>{
     'version': 2,
