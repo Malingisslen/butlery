@@ -12,9 +12,17 @@ abstract final class RegistryLine {
   );
   static bool isHeading(String raw) => _heading.hasMatch(raw.trim());
 
+  // A bare plural can otherwise match the end of "duck eggs". Only
+  // translate a complete counted name. Leave species and additions intact.
+  static final _eggs = RegExp(
+    r'^(\s*(?:\d+\s+)?)(large )?eggs(?=\s*(?:,|$))',
+    caseSensitive: false,
+  );
+
   static final _names = RegExp(
     r'(^|[\s,(])((?:rimmat\s+)?bogfläsk|stek av älg|broccoli florets?|'
     r'(?:crushed )?red pepper flakes|krusmynta|baby potatoes|'
+    r'toasted sesame oil|white and black sesame seeds|'
     r'(?:(?:fish sauce|fisksås)\s*)?\(nam pla\))(?=$|[\s,.;)])',
     caseSensitive: false,
   );
@@ -27,7 +35,12 @@ abstract final class RegistryLine {
   );
 
   static String forLookup(String raw) {
-    final text = raw.replaceFirst(_prep, '');
+    final text = raw
+        .replaceFirst(_prep, '')
+        .replaceFirstMapped(
+          _eggs,
+          (m) => m[1]! + (m[2] == null ? 'egg' : 'större ägg'),
+        );
     return text.replaceAllMapped(_names, (m) {
       final food = switch (m[2]!.toLowerCase()) {
         'stek av älg' => 'älgstek',
@@ -35,6 +48,8 @@ abstract final class RegistryLine {
         'red pepper flakes' || 'crushed red pepper flakes' => 'chiliflakes',
         'krusmynta' => 'mynta',
         'baby potatoes' => 'potatis',
+        'toasted sesame oil' => 'sesamolja',
+        'white and black sesame seeds' => 'sesame seeds',
         final word when word.endsWith('bogfläsk') => 'fläskbog',
         _ => 'fisksås',
       };

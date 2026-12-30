@@ -29,6 +29,28 @@ void main() {
     ),
   );
 
+  test('plural eggs and sesame colours name the right food', () async {
+    for (final (row, id) in const [
+      ('2 eggs', 'egg-chicken'),
+      ('2 large eggs', 'större-ägg'),
+      ('2 duck eggs', 'egg-duck'),
+      ('toasted sesame oil', 'sesame-oil'),
+      ('white and black sesame seeds', 'sesame-seeds'),
+    ]) {
+      final result = await service.lookupFromRaw([row]);
+      expect(result.matched.map((m) => m.id), [id], reason: row);
+      expect(result.unmatched, isEmpty, reason: row);
+    }
+    expect(
+      (await tags(['2 large eggs'])).allergenStatus['ägg'],
+      TriState.contains,
+    );
+    expect(
+      (await tags(['white and black sesame seeds'])).allergenStatus['sesam'],
+      TriState.contains,
+    );
+  });
+
   test('pork shoulder is not lamb, even brined', () async {
     final t = await tags(['250 g rimmat bogfläsk', '2 morötter']);
     expect(t.hasTag('fläskkött'), isTrue);

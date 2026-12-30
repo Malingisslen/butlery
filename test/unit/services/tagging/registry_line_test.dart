@@ -5,6 +5,11 @@ void main() {
   test('each recognised spelling resolves independently', () {
     for (final (raw, expected) in const [
       ('broccoli floret', 'broccoli'),
+      ('eggs', 'egg'),
+      ('2 eggs, beaten', '2 egg, beaten'),
+      ('2 large eggs', '2 större ägg'),
+      ('toasted sesame oil', 'sesamolja'),
+      ('white and black sesame seeds', 'sesame seeds'),
       ('broccoli florets', 'broccoli'),
       ('red pepper flakes', 'chiliflakes'),
       ('crushed red pepper flakes', 'chiliflakes'),
@@ -26,6 +31,9 @@ void main() {
       'peas, rinsed in milk',
     );
     expect(RegistryLine.forLookup('gelé'), 'gelé');
+    expect(RegistryLine.forLookup('2 duck eggs'), '2 duck eggs');
+    expect(RegistryLine.forLookup('2 eggs with milk'), '2 eggs with milk');
+    expect(RegistryLine.forLookup('2 LARGE EGGS, milk'), '2 större ägg, milk');
     expect(RegistryLine.forLookup('bogfläsksås'), 'bogfläsksås');
   });
 
