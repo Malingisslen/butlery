@@ -1,16 +1,20 @@
 /**
- * BUT-773: Firestore rules tests for the `/realtime_menus/{menuId}/votes/{voteId}`
- * subcollection. Without these tests, the absence of an explicit rule block
- * silently fell through to default-deny, which obscured the missing rule
- * (clients failed without an obvious cause) and made future rule edits
- * untestable for this path.
+ * BUT-2799: Firestore rules tests for retired and read-only legacy collections
+ * (replaces the pre-retirement BUT-773/BUT-2017 realtime_menus write tests).
  *
- * Each test name states the behavior it proves. If a test fails, either the
- * rule changed or the design intent changed — decide which.
+ * Verified in `lib/` before closing:
+ *   - `realtime_menus`: top-level read stays open for owner/participants until
+ *     UnifiedMenuService drops its legacy startup query (BUT-2802); all writes
+ *     and all subcollections (`presence`, `votes`) are closed.
+ *   - `notification_batches`: owner read stays open for Art. 15 export in
+ *     FirebaseDataExportRepository; all client writes are closed.
+ *   - `user_shared_shopping_lists`, `ingredient_substitutions`,
+ *     `notification_metrics`: 0 active client readers/writers in `lib/` —
+ *     closed completely (default deny).
+ *   - `user_shared_menus`: still actively written by
+ *     SocialMenuOperations.shareMenuWithFriends — stays open with block gate.
  *
- * Prerequisite: Firestore emulator must be running locally
- * (`firebase emulators:start --only firestore --project demo-test`).
- *
+ * Prerequisite: Firestore emulator running (`127.0.0.1:8080`).
  * Run with: npx ts-node src/__tests__/realtime-menus-rules.test.ts
  */
 
@@ -22,10 +26,8 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
+import { serverTimestamp } from "firebase/firestore";
 
-// MUTATION-PROBE SEAM (same contract as poll-votes-rules.test.ts): both values
-// are overridable so a probe can point this suite at a MUTATED COPY of
-// firestore.rules under a FRESH projectId without touching the real file.
 const PROJECT_ID = process.env.PROBE_PROJECT_ID ?? "butlery-rules-rt-menus";
 const RULES_PATH =
   process.env.PROBE_RULES_PATH ??
@@ -34,6 +36,7 @@ const RULES_PATH =
 const OWNER_UID = "rt-menu-owner";
 const PARTICIPANT_UID = "rt-menu-participant";
 const STRANGER_UID = "rt-menu-stranger";
+const BLOCKED_UID = "rt-menu-blocked";
 const MENU_ID = "rt-menu-1";
 
 let env: RulesTestEnvironment;
@@ -44,15 +47,11 @@ async function setup(): Promise<void> {
     projectId: PROJECT_ID,
     firestore: { rules, host: "127.0.0.1", port: 8080 },
   });
-  // Suites share one long-lived emulator; fixed doc ids left by an earlier
-  // run turn a create-only `set` into a denied update.
   await env.clearFirestore();
 
-  // Seed a realtime menu with owner + participant. The votes subcollection
-  // rule reads this parent doc via isRealtimeParticipant('realtime_menus', menuId)
-  // to authorize voters.
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`realtime_menus/${MENU_ID}`).set({
+    const db = ctx.firestore();
+    await db.doc(`realtime_menus/${MENU_ID}`).set({
       ownerId: OWNER_UID,
       participants: [
         { userId: OWNER_UID, joinedAt: new Date() },
@@ -60,6 +59,38 @@ async function setup(): Promise<void> {
       ],
       participantIds: [OWNER_UID, PARTICIPANT_UID],
       createdAt: new Date(),
+    });
+    await db.doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`).set({
+      userId: OWNER_UID,
+      choice: "soup",
+      createdAt: new Date(),
+    });
+    await db.doc(`realtime_menus/${MENU_ID}/presence/${OWNER_UID}`).set({
+      isActive: true,
+    });
+    await db.doc(`notification_batches/b1`).set({
+      userId: OWNER_UID,
+      batchKey: "b1",
+      notifications: [],
+      count: 0,
+      scheduledFor: new Date(),
+    });
+    await db.doc(`user_shared_shopping_lists/${OWNER_UID}/received_lists/l1`).set({
+      sharedByUserId: PARTICIPANT_UID,
+      listId: "l1",
+      sharedAt: new Date(),
+    });
+    await db.doc(`ingredient_substitutions/sub-1`).set({
+      from: "butter",
+      to: "oil",
+    });
+    await db.doc(`notification_metrics/2026-12-29`).set({
+      sent: 10,
+    });
+    await db.doc(`blocks/${OWNER_UID}_${BLOCKED_UID}`).set({
+      blockerId: OWNER_UID,
+      blockedId: BLOCKED_UID,
+      blockedAt: new Date().toISOString(),
     });
   });
 }
@@ -74,361 +105,152 @@ function test(name: string, fn: TestFn): void {
   tests.push({ name, fn });
 }
 
-// Test 1: a participant can create their own vote (doc id == their uid).
-// This is the primary happy-path the rule must allow.
-test(
-  "BUT-773: participant can create vote with doc id == own uid",
-  async () => {
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertSucceeds(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .set({
-          userId: PARTICIPANT_UID,
-          choice: "tacos",
-          createdAt: new Date(),
-        })
-    );
-  }
-);
+// ----- realtime_menus: read-only top-level; writes + subcollections closed -----
 
-// Test 2: a non-participant cannot vote. Without this gate, anyone with the
-// menuId could spam the votes subcollection — the parent menu's read rule
-// already protects the menu doc, but votes need the same gate independently.
-test(
-  "BUT-773: non-participant cannot create a vote",
-  async () => {
-    const ctx = env.authenticatedContext(STRANGER_UID);
-    await assertFails(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${STRANGER_UID}`)
-        .set({
-          userId: STRANGER_UID,
-          choice: "tacos",
-          createdAt: new Date(),
-        })
-    );
-  }
-);
+test("BUT-2799: realtime_menus top-level read still works for owner and participant (UnifiedMenuService)", async () => {
+  await assertSucceeds(
+    env.authenticatedContext(OWNER_UID).firestore().doc(`realtime_menus/${MENU_ID}`).get()
+  );
+  await assertSucceeds(
+    env.authenticatedContext(PARTICIPANT_UID).firestore().doc(`realtime_menus/${MENU_ID}`).get()
+  );
+  await assertFails(
+    env.authenticatedContext(STRANGER_UID).firestore().doc(`realtime_menus/${MENU_ID}`).get()
+  );
+});
 
-// Test 3: a user cannot vote on behalf of another user. The doc-id-as-uid
-// convention is what makes the per-user-one-vote constraint rules-enforceable;
-// allowing arbitrary doc ids would let anyone register multiple votes by
-// picking different doc ids.
-test(
-  "BUT-773: participant cannot create a vote with someone else's uid as doc id",
-  async () => {
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertFails(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`) // wrong id
-        .set({
-          userId: PARTICIPANT_UID,
-          choice: "pizza",
-          createdAt: new Date(),
-        })
-    );
-  }
-);
-
-// BUT-2118: `votes` is also the collection id of live-menu ballots, which the
-// account erasure finds by collection group on `userId`. A legacy vote naming
-// someone else would sit in that person's erasure for good.
-test(
-  "BUT-2118: a legacy vote whose userId names someone else is refused",
-  async () => {
-    // Test 1 left this document behind; a create is what is being tested.
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .delete();
-    });
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertFails(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .set({ userId: OWNER_UID, choice: "tacos", createdAt: new Date() })
-    );
-  }
-);
-
-test(
-  "BUT-2118: a legacy vote without userId is still allowed",
-  async () => {
-    // Test 1 left this document behind; a create is what is being tested.
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .delete();
-    });
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertSucceeds(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .set({ choice: "tacos", createdAt: new Date() })
-    );
-  }
-);
-
-// Test 4: vote owner can update their own vote (re-vote / change choice).
-// Realtime menus are collaborative; the UI lets users change their vote
-// while the menu is open.
-test(
-  "BUT-773: vote owner can update own vote",
-  async () => {
-    // Seed an existing vote by the owner.
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .set({
-          userId: OWNER_UID,
-          choice: "burger",
-          createdAt: new Date(),
-        });
-    });
-    const ctx = env.authenticatedContext(OWNER_UID);
-    await assertSucceeds(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .update({ choice: "salad" })
-    );
-  }
-);
-
-// Test 5: vote owner can delete their own vote.
-test(
-  "BUT-773: vote owner can delete own vote",
-  async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .set({
-          userId: PARTICIPANT_UID,
-          choice: "ramen",
-          createdAt: new Date(),
-        });
-    });
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertSucceeds(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .delete()
-    );
-  }
-);
-
-// Test 6: participants can read votes (collaborative awareness — every
-// participant sees the running tally). Strangers cannot. This is the read
-// gate that protects vote PII (which user voted what).
-test(
-  "BUT-773: participant can read votes; stranger cannot",
-  async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .set({
-          userId: OWNER_UID,
-          choice: "soup",
-          createdAt: new Date(),
-        });
-    });
-    const partCtx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertSucceeds(
-      partCtx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .get()
-    );
-    const strangerCtx = env.authenticatedContext(STRANGER_UID);
-    await assertFails(
-      strangerCtx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .get()
-    );
-  }
-);
-
-// Test 8 (gap fill): a participant cannot delete another participant's vote.
-// Per-user-one-vote integrity hinges on the deletion gate too — without
-// coverage on the deny path, a regression that broadened delete to "any
-// participant" would let one voter erase others' votes silently.
-test(
-  "BUT-773 (gap): participant cannot delete another voter's vote",
-  async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .set({
-          userId: OWNER_UID,
-          choice: "x",
-          createdAt: new Date(),
-        });
-    });
-    // PARTICIPANT tries to delete OWNER's vote — must be denied.
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertFails(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`)
-        .delete()
-    );
-  }
-);
-
-// Test 7: vote with a `userId` field that doesn't match the doc id is
-// rejected. Defence in depth — the doc-id check alone covers the new path,
-// but a legacy / migration script writing a vote with a foreign userId
-// inside the body should not be silently accepted on update.
-test(
-  "BUT-773: update rejected when stored userId disagrees with auth uid",
-  async () => {
-    // Seed a vote whose body contains a different userId than the doc id.
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .set({
-          userId: STRANGER_UID,  // mismatched on purpose
-          choice: "old",
-          createdAt: new Date(),
-        });
-    });
-    const ctx = env.authenticatedContext(PARTICIPANT_UID);
-    await assertFails(
-      ctx
-        .firestore()
-        .doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`)
-        .update({ choice: "new" })
-    );
-  }
-);
-
-// ============================================================================
-// BUT-2017: the menu vote is a ballot surface, and blocking reaches it
-// ============================================================================
-//
-// `poll_votes` got this gate in BUT-1917; the household menu vote is the
-// second, identical surface. The voter's own `users/{uid}/block_mirror/current`
-// (Admin-SDK-written) is crossed with the menu's `participantIds`. Fail-open on
-// a missing mirror and one-directional, both by BUT-1917's decisions.
-
-const BLOCKED_UID = "rt-menu-blocked";
-const MENU_BLOCK_ID = "rt-menu-block-1";
-
-async function seedMirror(uid: string, blockers: string[]): Promise<void> {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`users/${uid}/block_mirror/current`).set({
-      blockedByUserIds: blockers,
-      sourceRev: 1,
-      truncated: false,
-    });
-  });
-}
-
-async function deleteMirror(uid: string): Promise<void> {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`users/${uid}/block_mirror/current`).delete();
-  });
-}
-
-async function seedBlockMenu(): Promise<void> {
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`realtime_menus/${MENU_BLOCK_ID}`).set({
+test("BUT-2799: realtime_menus create, update and delete are denied for everyone", async () => {
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  const partDb = env.authenticatedContext(PARTICIPANT_UID).firestore();
+  await assertFails(
+    ownerDb.doc("realtime_menus/new-menu").set({
       ownerId: OWNER_UID,
-      participants: [
-        { userId: OWNER_UID, joinedAt: new Date() },
-        { userId: BLOCKED_UID, joinedAt: new Date() },
-      ],
-      participantIds: [OWNER_UID, BLOCKED_UID],
+      participants: [],
+      participantIds: [OWNER_UID],
       createdAt: new Date(),
-    });
+    })
+  );
+  await assertFails(ownerDb.doc(`realtime_menus/${MENU_ID}`).update({ title: "Edited" }));
+  await assertFails(partDb.doc(`realtime_menus/${MENU_ID}`).update({ title: "Edited" }));
+  await assertFails(ownerDb.doc(`realtime_menus/${MENU_ID}`).delete());
+});
+
+test("BUT-2799: realtime_menus/votes writes and cross-user reads are denied, and presence is completely closed", async () => {
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  const partDb = env.authenticatedContext(PARTICIPANT_UID).firestore();
+  // Cross-user read is denied (only own-vote read survives via the Art. 15
+  // collection-group rule `/{path=**}/votes/{voteId}` for userId == auth.uid).
+  await assertFails(partDb.doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`).get());
+  await assertFails(
+    partDb.doc(`realtime_menus/${MENU_ID}/votes/${PARTICIPANT_UID}`).set({
+      userId: PARTICIPANT_UID,
+      choice: "tacos",
+      createdAt: new Date(),
+    })
+  );
+  await assertFails(
+    ownerDb.doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`).update({ choice: "salad" })
+  );
+  await assertFails(ownerDb.doc(`realtime_menus/${MENU_ID}/votes/${OWNER_UID}`).delete());
+  await assertFails(ownerDb.doc(`realtime_menus/${MENU_ID}/presence/${OWNER_UID}`).get());
+  await assertFails(
+    ownerDb.doc(`realtime_menus/${MENU_ID}/presence/${OWNER_UID}`).set({ isActive: true })
+  );
+});
+
+// ----- notification_batches: owner read open (GDPR export), writes closed -----
+
+test("BUT-2799: notification_batches allows owner read only and denies all writes", async () => {
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  const strangerDb = env.authenticatedContext(STRANGER_UID).firestore();
+  await assertSucceeds(ownerDb.doc("notification_batches/b1").get());
+  await assertFails(strangerDb.doc("notification_batches/b1").get());
+  await assertFails(
+    ownerDb.doc("notification_batches/b2").set({
+      userId: OWNER_UID,
+      batchKey: "b2",
+      notifications: [],
+      count: 0,
+      lastUpdated: new Date(),
+      createdAt: new Date(),
+      scheduledFor: new Date(),
+    })
+  );
+  await assertFails(ownerDb.doc("notification_batches/b1").update({ count: 1 }));
+  await assertFails(ownerDb.doc("notification_batches/b1").delete());
+});
+
+// ----- Completely retired collections: default deny -----
+
+test("BUT-2799: user_shared_shopping_lists is completely closed (read and write)", async () => {
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  const partDb = env.authenticatedContext(PARTICIPANT_UID).firestore();
+  await assertFails(
+    ownerDb.doc(`user_shared_shopping_lists/${OWNER_UID}/received_lists/l1`).get()
+  );
+  await assertFails(
+    ownerDb.doc(`user_shared_shopping_lists/${OWNER_UID}/received_lists/l1`).delete()
+  );
+  await assertFails(
+    partDb.doc(`user_shared_shopping_lists/${OWNER_UID}/received_lists/l2`).set({
+      sharedByUserId: PARTICIPANT_UID,
+      listId: "l2",
+      sharedAt: new Date(),
+    })
+  );
+});
+
+test("BUT-2799: ingredient_substitutions and notification_metrics are completely closed", async () => {
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  await assertFails(ownerDb.doc("ingredient_substitutions/sub-1").get());
+  await assertFails(ownerDb.doc("ingredient_substitutions/sub-2").set({ from: "a", to: "b" }));
+  await assertFails(ownerDb.doc("notification_metrics/2026-12-29").get());
+  await assertFails(ownerDb.doc("notification_metrics/2026-12-30").set({ sent: 1 }));
+});
+
+// ----- user_shared_menus: active menu sharing stays open with block gate -----
+
+test("BUT-2799: user_shared_menus allows non-blocked sender and denies blocked sender", async () => {
+  const okDb = env.authenticatedContext(PARTICIPANT_UID).firestore();
+  const okBatch = okDb.batch();
+  okBatch.set(okDb.doc(`user_shared_menus/${OWNER_UID}/received_menus/m-ok`), {
+    sharedByUserId: PARTICIPANT_UID,
+    menuId: "m-ok",
+    sharedAt: serverTimestamp(),
   });
-}
+  okBatch.set(
+    okDb.doc(`users/${PARTICIPANT_UID}/rate_limits/received_menu`),
+    {
+      lastWrite: serverTimestamp(),
+      expireAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      lastDocId: "m-ok",
+    },
+    { merge: true }
+  );
+  await assertSucceeds(okBatch.commit());
 
-function castVote(uid: string, choice: string): Promise<void> {
-  return env
-    .authenticatedContext(uid)
-    .firestore()
-    .doc(`realtime_menus/${MENU_BLOCK_ID}/votes/${uid}`)
-    .set({ userId: uid, choice, createdAt: new Date() });
-}
-
-// V1: DENY — the owner has blocked this participant; their vote is refused.
-test("BUT-2017: a participant blocked by someone on the menu cannot create a vote", async () => {
-  await seedBlockMenu();
-  await seedMirror(BLOCKED_UID, [OWNER_UID]);
-  try {
-    await assertFails(castVote(BLOCKED_UID, "tacos"));
-  } finally {
-    await deleteMirror(BLOCKED_UID);
-  }
-});
-
-// V2: ALLOW (control) — same voter, same menu, same payload; the mirror names
-// somebody who is not on this menu.
-test("BUT-2017: a participant whose blocker is not on the menu can vote (control)", async () => {
-  await seedBlockMenu();
-  await seedMirror(BLOCKED_UID, [STRANGER_UID]);
-  try {
-    await assertSucceeds(castVote(BLOCKED_UID, "tacos"));
-  } finally {
-    await deleteMirror(BLOCKED_UID);
-  }
-});
-
-// V3: DENY — the gate is on UPDATE too: a vote cast before the block cannot
-// be steered afterwards. V2 left the row in place, so this write is an update.
-test("BUT-2017: a blocked participant cannot update the vote they cast before the block", async () => {
-  await seedBlockMenu();
-  await seedMirror(BLOCKED_UID, [OWNER_UID]);
-  try {
-    await assertFails(
-      env
-        .authenticatedContext(BLOCKED_UID)
-        .firestore()
-        .doc(`realtime_menus/${MENU_BLOCK_ID}/votes/${BLOCKED_UID}`)
-        .update({ choice: "pizza" })
-    );
-  } finally {
-    await deleteMirror(BLOCKED_UID);
-  }
-});
-
-// V4: ALLOW — no mirror document fails open (BUT-1917).
-test("BUT-2017: a voter with no mirror document is allowed (fail-open, BUT-1917)", async () => {
-  await seedBlockMenu();
-  await deleteMirror(BLOCKED_UID);
-  await assertSucceeds(castVote(BLOCKED_UID, "pasta"));
-});
-
-// V5: ALLOW — the blocker votes normally (one-directional).
-test("BUT-2017: the blocker can still vote on the shared menu (one-directional)", async () => {
-  await seedBlockMenu();
-  await seedMirror(BLOCKED_UID, [OWNER_UID]);
-  try {
-    await assertSucceeds(castVote(OWNER_UID, "soppa"));
-  } finally {
-    await deleteMirror(BLOCKED_UID);
-  }
+  const blockedDb = env.authenticatedContext(BLOCKED_UID).firestore();
+  const blockedBatch = blockedDb.batch();
+  blockedBatch.set(blockedDb.doc(`user_shared_menus/${OWNER_UID}/received_menus/m-blk`), {
+    sharedByUserId: BLOCKED_UID,
+    menuId: "m-blk",
+    sharedAt: serverTimestamp(),
+  });
+  blockedBatch.set(
+    blockedDb.doc(`users/${BLOCKED_UID}/rate_limits/received_menu`),
+    {
+      lastWrite: serverTimestamp(),
+      expireAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+      lastDocId: "m-blk",
+    },
+    { merge: true }
+  );
+  await assertFails(blockedBatch.commit());
 });
 
 async function run(): Promise<void> {
-  console.log("BUT-773: realtime_menus/votes rules tests\n");
-  console.log("==========================================\n");
+  console.log("BUT-2799: legacy & retired collections rules tests\n");
+  console.log("==================================================\n");
   await setup();
   let failed = 0;
   for (const t of tests) {

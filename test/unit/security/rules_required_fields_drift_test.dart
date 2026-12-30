@@ -265,7 +265,9 @@ final _requiredLists = <_Required>[
 /// Required lists in `firestore.rules` that no entry above compares, because no
 /// writer key set exists for them yet. A new one, or a removed one, moves the
 /// total and fails the census below.
-const _unguardedRequiredLists = 33;
+/// BUT-2799: retired realtime_menus and user_shared_shopping_lists creates
+/// removed two unguarded hasRequiredFields lists (33 -> 31).
+const _unguardedRequiredLists = 31;
 
 Set<String> _requiredAfter(String rules, _Required entry) {
   final block = rulesBlock(rules, entry.anchor);

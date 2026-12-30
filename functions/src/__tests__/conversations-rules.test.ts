@@ -3037,6 +3037,120 @@ test("BUT-2294: a placeholder's other updates stay as before (an edit that leave
   );
 });
 
+// ============================================================================
+// BUT-2799: Group chat deletion restricted to group admin / creator
+// ============================================================================
+
+test("BUT-2799: either participant can delete a 1:1 DM, but a stranger cannot", async () => {
+  const dmA = `direct_del-a-${RUN}_del-b-${RUN}`;
+  const dmB = `direct_del-c-${RUN}_del-d-${RUN}`;
+  const a = `del-a-${RUN}`;
+  const b = `del-b-${RUN}`;
+  const c = `del-c-${RUN}`;
+  const d = `del-d-${RUN}`;
+  const stranger = `del-stranger-${RUN}`;
+
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`conversations/${dmA}`).set({
+      participantIds: [a, b],
+      isGroup: false,
+      metadata: { creatorId: a },
+      createdAt: new Date(),
+    });
+    await ctx.firestore().doc(`conversations/${dmB}`).set({
+      participantIds: [c, d],
+      isGroup: false,
+      metadata: { creatorId: c },
+      createdAt: new Date(),
+    });
+  });
+
+  await assertFails(env.authenticatedContext(stranger).firestore().doc(`conversations/${dmA}`).delete());
+  await assertSucceeds(env.authenticatedContext(b).firestore().doc(`conversations/${dmA}`).delete());
+  await assertSucceeds(env.authenticatedContext(c).firestore().doc(`conversations/${dmB}`).delete());
+});
+
+test("BUT-2799: ordinary group member cannot delete a chat_groups-backed group chat; admin can", async () => {
+  const groupId = `del-grp-${RUN}`;
+  const adminUid = `del-admin-${RUN}`;
+  const memberUid = `del-member-${RUN}`;
+  const thirdUid = `del-third-${RUN}`;
+
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`chat_groups/${groupId}`).set({
+      name: "Familjen",
+      memberIds: [adminUid, memberUid, thirdUid],
+      adminIds: [adminUid],
+      createdBy: adminUid,
+      createdAt: new Date(),
+    });
+    await ctx.firestore().doc(`conversations/${groupId}`).set({
+      groupId,
+      isGroup: true,
+      participantIds: [adminUid, memberUid, thirdUid],
+      metadata: { creatorId: adminUid },
+      createdAt: new Date(),
+    });
+  });
+
+  // Ordinary member cannot delete.
+  await assertFails(
+    env.authenticatedContext(memberUid).firestore().doc(`conversations/${groupId}`).delete()
+  );
+  // Ordinary member cannot flip isGroup to false to bypass group delete protection.
+  await assertFails(
+    env.authenticatedContext(memberUid).firestore().doc(`conversations/${groupId}`).update({
+      isGroup: false,
+    })
+  );
+  // Group admin (who is a participant) can delete.
+  await assertSucceeds(
+    env.authenticatedContext(adminUid).firestore().doc(`conversations/${groupId}`).delete()
+  );
+});
+
+test("BUT-2799: legacy group chat without chat_groups doc allows only metadata.creatorId to delete", async () => {
+  const legacyId = `del-legacy-grp-${RUN}`;
+  const creatorUid = `del-leg-creator-${RUN}`;
+  const memberUid = `del-leg-member-${RUN}`;
+  const thirdUid = `del-leg-third-${RUN}`;
+
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`conversations/${legacyId}`).set({
+      isGroup: true,
+      participantIds: [creatorUid, memberUid, thirdUid],
+      metadata: { creatorId: creatorUid },
+      createdAt: new Date(),
+    });
+  });
+
+  await assertFails(
+    env.authenticatedContext(memberUid).firestore().doc(`conversations/${legacyId}`).delete()
+  );
+  await assertSucceeds(
+    env.authenticatedContext(creatorUid).firestore().doc(`conversations/${legacyId}`).delete()
+  );
+});
+
+test("BUT-2799: legacy group chat with null metadata fails closed on delete", async () => {
+  const orphanId = `del-legacy-null-${RUN}`;
+  const memberUid = `del-null-member-${RUN}`;
+  const otherUid = `del-null-other-${RUN}`;
+
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`conversations/${orphanId}`).set({
+      isGroup: true,
+      participantIds: [memberUid, otherUid],
+      metadata: null,
+      createdAt: new Date(),
+    });
+  });
+
+  await assertFails(
+    env.authenticatedContext(memberUid).firestore().doc(`conversations/${orphanId}`).delete()
+  );
+});
+
 async function run(): Promise<void> {
   console.log(
     "conversations rules tests — minor-DM gate (BUT-674), creator binding " +

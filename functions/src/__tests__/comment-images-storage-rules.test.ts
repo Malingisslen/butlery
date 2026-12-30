@@ -172,6 +172,86 @@ test("comment_images: the author can list their own comment_images folder", asyn
   }
 });
 
+// ============================================================================
+// BUT-2799: Anonymous guest accounts cannot upload images to any Storage path
+// ============================================================================
+
+const GUEST_UID = "guest-uploader-uid";
+const GUEST_CLAIMS = {
+  firebase: { sign_in_provider: "anonymous" as const, identities: {} },
+};
+
+test("BUT-2799: anonymous guest cannot upload to users/{uid}/comment_images/", async () => {
+  const guestCtx = env.authenticatedContext(GUEST_UID, GUEST_CLAIMS);
+  await assertFails(
+    uploadBytes(
+      ref(guestCtx.storage(), `users/${GUEST_UID}/comment_images/g1.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+});
+
+test("BUT-2799: anonymous guest cannot upload to users/{uid}/recipes/ or avatars/; full account can", async () => {
+  const guestCtx = env.authenticatedContext(GUEST_UID, GUEST_CLAIMS);
+  await assertFails(
+    uploadBytes(
+      ref(guestCtx.storage(), `users/${GUEST_UID}/recipes/g1.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+  await assertFails(
+    uploadBytes(
+      ref(guestCtx.storage(), `users/${GUEST_UID}/avatars/a1.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+  // Control: full non-anonymous account can upload to its own recipes/ path.
+  const fullCtx = env.authenticatedContext(AUTHOR_UID);
+  await assertSucceeds(
+    uploadBytes(
+      ref(fullCtx.storage(), `users/${AUTHOR_UID}/recipes/ok.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+});
+
+test("BUT-2799: anonymous guest cannot upload to feedback/{uid}/; full account can", async () => {
+  const guestCtx = env.authenticatedContext(GUEST_UID, GUEST_CLAIMS);
+  await assertFails(
+    uploadBytes(
+      ref(guestCtx.storage(), `feedback/${GUEST_UID}/shot.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+  const fullCtx = env.authenticatedContext(AUTHOR_UID);
+  await assertSucceeds(
+    uploadBytes(
+      ref(fullCtx.storage(), `feedback/${AUTHOR_UID}/shot.jpg`),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+});
+
+test("BUT-2799: anonymous guest cannot upload to corpus/ even with admin claim", async () => {
+  const guestAdminCtx = env.authenticatedContext(GUEST_UID, {
+    ...GUEST_CLAIMS,
+    admin: true,
+  });
+  await assertFails(
+    uploadBytes(
+      ref(guestAdminCtx.storage(), "corpus/book-1/page1.jpg"),
+      IMAGE_BYTES,
+      IMAGE_META
+    )
+  );
+});
+
 async function run(): Promise<void> {
   console.log("comment images storage rules tests (BUT-1049)");
   console.log("=============================================\n");

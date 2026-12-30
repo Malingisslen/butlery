@@ -38,6 +38,8 @@ import {
 } from "./safe-search";
 import { chooseReportId, fileImageDecision, newImageReportId } from "./image-decision";
 import { defaultPushDeps, Notice, pushNotices } from "../moderation/moderation-notices";
+import { isCascadeEventExpired } from "../shared/with-timeout";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 
 // First few bytes of supported formats. Source:
 // - JPEG:  FF D8 FF
@@ -219,6 +221,8 @@ export interface ModerateUploadDeps {
   /** Seams: the unit suite's Firestore fake has no `reports`; the emulator suite runs the real ones. */
   chooseCase?: typeof chooseReportId;
   fileDecision?: typeof fileImageDecision;
+  /** Event emission time from CloudEvents, used to bound retries. */
+  eventTime?: string;
 }
 
 /**
@@ -280,23 +284,23 @@ async function quarantine(
       });
       return false;
     }
-    logger.error("[moderateUpload] quarantine copy failed; image left in place", {
+    logger.error("[moderateUpload] quarantine copy failed; will retry", {
       bucket: args.bucket,
       errorCode,
     });
-    return false;
+    throw err;
   }
   // Copy before delete: a failed delete leaves a visible image plus evidence,
   // a delete without the copy would leave nothing to restore on appeal.
   try {
     await source.delete({ ignoreNotFound: true });
   } catch (err) {
-    logger.error("[moderateUpload] quarantined original could not be deleted", {
+    logger.error("[moderateUpload] quarantined original could not be deleted; will retry", {
       bucket: args.bucket,
       errorCode: errorCodeOf(err),
     });
     await detach();
-    return false;
+    throw err;
   }
 
   await db.collection("audit_logs").add({
@@ -320,6 +324,13 @@ export async function handleFinalizedObject(
   obj: StorageEvent["data"],
   deps: ModerateUploadDeps
 ): Promise<void> {
+  // With retry: true, abandon events past the retry age window so a
+  // deterministic failure cannot spin for the full 7-day Eventarc horizon.
+  if (isCascadeEventExpired(deps.eventTime)) {
+    logCascadeAbandoned("moderateUpload", deps.eventTime);
+    return;
+  }
+
   const name = obj.name;
   if (!name) return; // pathologically empty event; nothing to act on.
 
@@ -390,14 +401,13 @@ export async function handleFinalizedObject(
       });
       return;
     }
-    logger.error("[moderateUpload] failed to read head bytes", {
+    logger.error("[moderateUpload] failed to read head bytes; will retry", {
       bucket: bucketName,
       errorCode,
     });
-    // Fail open — don't punish the user for a transient Admin SDK glitch.
-    // The Storage rule already enforced the contentType allow-list at
-    // write time, so the worst case here is a missing CF audit row.
-    return;
+    // Fail closed via retry: throw so Eventarc retries transient Storage/SDK
+    // read errors instead of silently leaving an unverified object live.
+    throw err;
   }
 
   const detected = detectFormat(head);
@@ -485,6 +495,7 @@ export const moderateUpload = onObjectFinalized(
     region: "europe-west1",
     memory: "256MiB",
     timeoutSeconds: 60,
+    retry: true,
   },
   async (event: StorageEvent) =>
     handleFinalizedObject(event.data, {
@@ -492,5 +503,6 @@ export const moderateUpload = onObjectFinalized(
       bucket: (name) => getStorage().bucket(name),
       annotate: visionAnnotate,
       push: (notices) => pushNotices(notices, defaultPushDeps(getFirestore())),
+      eventTime: event.time,
     })
 );

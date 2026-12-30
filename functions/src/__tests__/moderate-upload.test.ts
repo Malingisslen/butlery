@@ -36,10 +36,14 @@ const {
   detectFormat,
   resolveUploaderUid,
   handleFinalizedObject,
+  moderateUpload,
 } = require("../storage/moderate-upload");
 import { hashUid } from "../shared/hash-uid";
 import { ERASURE_MARKER_WINDOW_MS } from "../social/hold-shares-on-block";
 import { accountExists } from "../social/sync-block-mirror";
+import { CASCADE_MAX_EVENT_AGE_MS } from "../shared/with-timeout";
+import { CASCADE_ABANDONED_LOG } from "../shared/cascade-abandoned";
+import { printedErrorLines } from "./_printed-error-lines";
 
 interface TestCase {
   name: string;
@@ -230,6 +234,7 @@ function harness(opts: {
             get: async () => ({ exists: false, get: () => undefined }),
             create: async () => undefined,
             set: async () => undefined,
+            delete: async () => undefined,
           }),
         };
       }
@@ -508,7 +513,13 @@ test("BUT-818 step 2: no decision when the image could not be moved, or was clea
       };
     },
   });
-  await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  let threw = false;
+  try {
+    await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  } catch {
+    threw = true;
+  }
+  assertEqual(threw, true, "transient quarantine copy error rethrows for retry");
   assertEqual(h.decisions.length, 0, "image left in place, so no decision");
 });
 
@@ -540,7 +551,13 @@ test("BUT-818 step 2: an original that cannot be deleted files no decision, and 
         };
     },
   });
-  await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  let threw = false;
+  try {
+    await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  } catch {
+    threw = true;
+  }
+  assertEqual(threw, true, "transient original delete error rethrows for retry");
   assertEqual(h.decisions.length, 0, "the owner is not told about a still-visible image");
   assertEqual(
     JSON.stringify(h.metadataSets.at(-1)),
@@ -566,7 +583,13 @@ test("BUT-818 step 2: a copy whose token could not be stripped leaves the case, 
       };
     },
   });
-  await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  let threw = false;
+  try {
+    await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  } catch {
+    threw = true;
+  }
+  assertEqual(threw, true, "transient token strip error rethrows for retry");
   assertEqual(h.decisions.length, 0, "no decision");
   assertEqual(h.deletes.length, 0, "original left in place");
   assertEqual(
@@ -587,6 +610,81 @@ test("BUT-818: an ops/ file the server wrote is left alone", async () => {
   const h = harness({});
   await handleFinalizedObject({ bucket: "b", name: "ops/resets/r1.json", contentType: "application/json" }, h.deps);
   assertEqual(h.deletes.length + h.downloads.length + h.audits.length, 0, "untouched");
+});
+
+// ----- BUT-2799: retry: true, fail-closed head/Vision errors, and event-age guard -----
+
+test("BUT-2799: moderateUpload trigger declares retry: true", () => {
+  assertEqual(moderateUpload.__endpoint?.eventTrigger?.retry, true, "retry enabled on trigger");
+});
+
+test("BUT-2799: head-bytes transient read error throws for retry; 404 returns cleanly", async () => {
+  const transient = harness({});
+  const b1 = (transient.deps.bucket as () => { file(n: string): Record<string, unknown> })();
+  transient.deps.bucket = () => ({
+    file(n: string) {
+      return {
+        ...b1.file(n),
+        async download() {
+          throw Object.assign(new Error("unavailable"), { code: 503 });
+        },
+      };
+    },
+  });
+  let threw503 = false;
+  try {
+    await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), transient.deps);
+  } catch (err) {
+    threw503 = (err as { code?: unknown }).code === 503;
+  }
+  assertEqual(threw503, true, "503 head read must throw for retry");
+
+  const missing = harness({});
+  const b2 = (missing.deps.bucket as () => { file(n: string): Record<string, unknown> })();
+  missing.deps.bucket = () => ({
+    file(n: string) {
+      return {
+        ...b2.file(n),
+        async download() {
+          throw Object.assign(new Error("not found"), { code: 404 });
+        },
+      };
+    },
+  });
+  await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/gone.jpg`), missing.deps);
+  assertEqual(missing.annotateCalls.length, 0, "404 returns without calling Vision");
+});
+
+test("BUT-2799: transient Vision failure throws for retry instead of failing open", async () => {
+  const h = harness({});
+  h.deps.annotate = async () => {
+    throw Object.assign(new Error("vision 503"), { code: 14 });
+  };
+  let threw = false;
+  try {
+    await handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), h.deps);
+  } catch (err) {
+    threw = (err as { code?: unknown }).code === 14;
+  }
+  assertEqual(threw, true, "Vision 14 must throw for retry");
+});
+
+test("BUT-2799: expired retry event is abandoned via logCascadeAbandoned without downloading", async () => {
+  const h = harness({});
+  const oldTime = new Date(Date.now() - CASCADE_MAX_EVENT_AGE_MS - 60_000).toISOString();
+  const { lines } = await printedErrorLines(() =>
+    handleFinalizedObject(jpegAt(`users/${LIVE}/recipes/r.jpg`), {
+      ...h.deps,
+      eventTime: oldTime,
+    })
+  );
+  assertEqual(h.downloads.length, 0, "expired event must not download");
+  assertEqual(h.annotateCalls.length, 0, "expired event must not call Vision");
+  assertEqual(
+    JSON.stringify(lines),
+    JSON.stringify([{ severity: "ERROR", message: CASCADE_ABANDONED_LOG, cascade: "moderateUpload", eventTime: oldTime }]),
+    "emits cascade.abandoned alert line with no uid/path"
+  );
 });
 
 async function run(): Promise<void> {

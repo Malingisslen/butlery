@@ -8,11 +8,18 @@
  * scanned the next time those bytes arrive.
  */
 
-import { DocumentReference, FieldValue, Firestore } from "firebase-admin/firestore";
+import { DocumentReference, FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 
 /** Server-only; firestore.rules' default deny keeps clients out. */
 export const SAFE_SEARCH_SCANS = "safe_search_scans";
+
+/** Retention window for cached SafeSearch verdicts and appeal overrides (180 days). */
+export const SAFE_SEARCH_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+
+function safeSearchExpireAt(): Timestamp {
+  return Timestamp.fromMillis(Date.now() + SAFE_SEARCH_TTL_MS);
+}
 
 const LIKELIHOODS = [
   "UNKNOWN",
@@ -154,6 +161,7 @@ export async function overrideVerdict(
       explicit: false,
       overriddenBy: APPEAL_OVERRIDE,
       overriddenAt: FieldValue.serverTimestamp(),
+      expireAt: safeSearchExpireAt(),
     },
     { merge: true },
   );
@@ -176,9 +184,12 @@ async function waitForVerdict(
     if (!leaseIsLive(snap)) {
       try {
         if (snap.exists) {
-          await ref.update({ leaseAt: Date.now() }, { lastUpdateTime: snap.updateTime });
+          await ref.update(
+            { leaseAt: Date.now(), expireAt: safeSearchExpireAt() },
+            { lastUpdateTime: snap.updateTime }
+          );
         } else {
-          await ref.create({ leaseAt: Date.now() });
+          await ref.create({ leaseAt: Date.now(), expireAt: safeSearchExpireAt() });
         }
         return { verdict: null, claimed: true };
       } catch (err) {
@@ -193,7 +204,12 @@ async function waitForVerdict(
   return { verdict: null, claimed: false };
 }
 
-/** Null when Vision could not be asked; the caller lets the image stand. */
+/**
+ * Scans the object once, reusing the cached verdict when present.
+ * Returns null only when the object was already deleted (404 / NOT_FOUND) or
+ * when running against the Storage emulator (which Vision cannot fetch).
+ * Real Vision errors release the lease and rethrow so the trigger retries.
+ */
 export async function scanOnce(input: ScanInput, deps: ScanDeps): Promise<ScanResult | null> {
   const key = scanKey(input.md5Hash, input.crc32c, input.size);
   const ref = key ? deps.db.collection(SAFE_SEARCH_SCANS).doc(key) : null;
@@ -217,16 +233,30 @@ export async function scanOnce(input: ScanInput, deps: ScanDeps): Promise<ScanRe
   try {
     scores = await deps.annotate(`gs://${input.bucketName}/${input.name}`);
   } catch (err) {
-    // The object path carries the uploader's uid; log the code only.
-    logger.error("[safeSearch] Vision call failed; image left unscanned", {
-      bucket: input.bucketName,
-      errorCode: codeOf(err),
-    });
     if (ref && claimed) {
-      // Release the claim so the next arrival of these bytes scans at once.
+      // Release the claim so the retry (or next arrival) scans immediately.
       await ref.delete().catch(() => undefined);
     }
-    return null;
+    const errCode = codeOf(err);
+    if (errCode === "emulator") {
+      logger.info("[safeSearch] skipping Vision in Storage emulator", {
+        bucket: input.bucketName,
+      });
+      return null;
+    }
+    // Object deleted before Vision fetched it (HTTP 404 or gRPC NOT_FOUND=5).
+    if (errCode === 404 || errCode === "404" || errCode === 5) {
+      logger.info("[safeSearch] object deleted before Vision scan", {
+        bucket: input.bucketName,
+      });
+      return null;
+    }
+    // The object path carries the uploader's uid; log the code only.
+    logger.error("[safeSearch] Vision call failed; rethrowing for retry", {
+      bucket: input.bucketName,
+      errorCode: errCode,
+    });
+    throw err;
   }
 
   const explicit = isExplicit(scores);
@@ -236,6 +266,7 @@ export async function scanOnce(input: ScanInput, deps: ScanDeps): Promise<ScanRe
         ...scores,
         explicit,
         scannedAt: FieldValue.serverTimestamp(),
+        expireAt: safeSearchExpireAt(),
       });
     } catch (err) {
       logger.warn("[safeSearch] cache write failed; verdict still applied", {

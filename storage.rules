@@ -20,6 +20,13 @@ service firebase.storage {
       ];
     }
 
+    // BUT-2799: anonymous guest accounts are not permitted to upload images.
+    // Matches `isGuest()` in firestore.rules and `assertNotGuest` in functions.
+    function isGuest() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     // Helper function to check file size (in MB)
     function isWithinSizeLimit(maxSizeMB) {
       return request.resource.size < maxSizeMB * 1024 * 1024;
@@ -31,6 +38,7 @@ service firebase.storage {
     // through the `/users/{userId}/{allPaths=**}` wildcard below.
     match /users/{authorId}/comment_images/{imageId} {
       allow write: if request.auth != null
+        && !isGuest()
         && request.auth.uid == authorId
         && isValidImage()
         && isWithinSizeLimit(10);
@@ -45,8 +53,9 @@ service firebase.storage {
       allow read: if request.auth != null && request.auth.uid == userId;
 
       // Write access with size and type validation
-      // Max 10 MB for recipe images, must be image format
+      // Max 10 MB for recipe images, must be image format, full account only
       allow write: if request.auth != null
+        && !isGuest()
         && request.auth.uid == userId
         && isValidImage()
         && isWithinSizeLimit(10);
@@ -73,6 +82,7 @@ service firebase.storage {
         && (request.auth.uid == userId
             || request.auth.token.admin == true);
       allow write: if request.auth != null
+        && !isGuest()
         && request.auth.uid == userId
         && isValidImage()
         && isWithinSizeLimit(10);
@@ -85,7 +95,7 @@ service firebase.storage {
     // as for feedback/ above) can list, read, upload or delete. Clients read
     // the bytes through these rules; a download URL would bypass them.
     function isCorpusAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      return request.auth != null && !isGuest() && request.auth.token.admin == true;
     }
 
     match /corpus/{allPaths=**} {
