@@ -403,6 +403,16 @@ String extractAllergenNegations(
                     : TraceCategory.format,
               ),
             );
+          } else if (doubts != null &&
+              (neg.contains('allerg') ||
+                  neg.contains('intoler') ||
+                  neg.contains('överkänslig') ||
+                  neg.contains('overkanslig')) &&
+              !doubts.any((d) => d.phrase == '$neg $tok')) {
+            // An unknown word in an allergy list ("allergic to lactose and
+            // fish") must ask instead of being silently dropped, without
+            // adding a fake green chip (BUT-2794 / BUT-2750).
+            doubts.add(AllergyDoubt(phrase: '$neg $tok'));
           }
           // Always record the span so downstream safety checks (misspelled
           // risk foods, back-reference pronouns, trailing allergy) still see
