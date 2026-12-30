@@ -68,7 +68,7 @@ void main() {
       false,
     );
     expect(lines[0], contains('1 dl'));
-    expect(lines[1], '1-1 ½ dl vatten');
+    expect(lines[1], '1 ¼ dl vatten');
     expect(lines[2], 'salt');
   });
 }
