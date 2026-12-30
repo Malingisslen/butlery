@@ -12,6 +12,7 @@ import 'package:butlery/services/tagging/household_lookup_reader.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
+import 'package:butlery/services/tagging/registry_line.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:butlery/services/tagging/unshown_food.dart';
@@ -29,12 +30,14 @@ IngredientLineRead readIngredientLine(
   Set<String>? additionalKnown,
   Set<String>? joins,
 }) {
+  if (RegistryLine.isHeading(raw)) return (raw: raw, names: [], choice: null);
+  final text = RegistryLine.forLookup(raw);
   final read = IngredientLineParts.read(
-    raw,
+    text,
     additionalKnown: additionalKnown,
     joins: joins,
   );
-  return (raw: raw, names: read.names, choice: read.choice);
+  return (raw: text, names: read.names, choice: read.choice);
 }
 
 /// What a match can hold that some allergen or diet verdict reads.
@@ -164,6 +167,21 @@ IngredientLookupResult certifiedLookup(
   final household = HouseholdLookupReader(meanings, foods);
   final lines = <IngredientLine>[];
   for (final read in reads) {
+    // Keep the original line number for household choices and weights.
+    if (read.names.isEmpty && RegistryLine.isHeading(read.raw)) {
+      lines.add(
+        household.take(
+          read.raw,
+          const IngredientLine(
+            names: [],
+            ingredients: [],
+            known: true,
+          ),
+          merged: false,
+        ),
+      );
+      continue;
+    }
     final merged = MergedRow.isMerged(read.raw);
     if (merged) unmatched.add(read.raw.trim());
     final judgedParts = [

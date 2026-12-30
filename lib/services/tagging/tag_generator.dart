@@ -137,7 +137,9 @@ typedef ConfigBackedPhases = ({
 /// back free-from on the rule path too (BUT-2609).
 /// 2.4.44: vardagsmiddag and middagsbjudning only on dinner meal types, and
 /// "rulla" no longer marks simple dishes as avancerad (BUT-2793).
-const String kTagGeneratorVersion = '2.4.44';
+/// 2.4.45: distinguish pork, game and preparation text, ignore pure section
+/// headings and year-round entries when choosing seasons.
+const String kTagGeneratorVersion = '2.4.45';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
