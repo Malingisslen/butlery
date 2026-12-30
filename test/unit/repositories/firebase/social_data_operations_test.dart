@@ -202,4 +202,42 @@ void main() {
       expect(await actions.removeContent(complaint), isFalse);
     },
   );
+
+  test(
+    'hiding a profile updates the owner and records the decision together',
+    () async {
+      final row = db.collection(FirestoreCollections.reports).doc('r');
+      final profiles = db.collection(FirestoreCollections.publicProfiles);
+      final owner = profiles.doc('owner');
+      await row.set({'status': 'new'});
+      await owner.set({'isHidden': false});
+      await profiles.doc('author').set({'isHidden': false});
+      final actions = ReportTakedowns(store);
+      expect(await actions.hideProfile(report(ContentType.profile)), isTrue);
+      final hidden = (await owner.get()).data()!;
+      expect(hidden['isHidden'], isTrue);
+      expect(hidden['hiddenAt'], isNotNull);
+      expect((await row.get()).data()?['moderatorAction'], 'profile_hidden');
+      expect((await profiles.doc('author').get()).data()?['isHidden'], isFalse);
+    },
+  );
+
+  test('an absent dish id or malformed menu never records success', () async {
+    final actions = ReportTakedowns(store);
+    final row = db.collection(FirestoreCollections.reports).doc('r');
+    final menu = db.collection(FirestoreCollections.sharedContent).doc('item');
+    await row.set({'status': 'new'});
+    for (final id in <String?>[null, '']) {
+      expect(
+        await actions.removeContent(report(ContentType.menuDish, dishId: id)),
+        isFalse,
+      );
+    }
+    final complaint = report(ContentType.menuDish, dishId: 'one');
+    expect(await actions.removeContent(complaint), isFalse);
+    await menu.set({'menuSnapshot': 'invalid'});
+    expect(await actions.removeContent(complaint), isFalse);
+    expect((await menu.get()).data(), {'menuSnapshot': 'invalid'});
+    expect((await row.get()).data(), {'status': 'new'});
+  });
 }
