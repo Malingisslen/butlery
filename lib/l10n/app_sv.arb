@@ -2592,7 +2592,7 @@
   "consentPushNotificationsDescription": "Systemets tillåtelse styrs separat, i inställningarna.",
   "consentSaved": "Samtycken har sparats",
   "consentRevokeAllTitle": "Återkalla alla valfria samtycken?",
-  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.",
+  "consentRevokeAllMessage": "Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.",
   "consentRevokeAll": "Återkalla alla",
   "consentAllRevoked": "Valen på den här sidan har återkallats",
   "consentHouseholdAllergiesTitle": "Allergier i hushållet",
@@ -14061,9 +14061,9 @@
       }
     }
   },
-  "settingsConsentsCount": "{count} av 5 på",
+  "settingsConsentsCount": "{count} av 4 på",
   "@settingsConsentsCount": {
-    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "description": "Mer del 2: value on the Samtycken row, how many of the four optional consents are on",
     "placeholders": {
       "count": {
         "type": "int"
@@ -16852,10 +16852,6 @@
   "consentSocial": "Socialt",
   "@consentSocial": {
     "description": "Spår 6, v60: social-features consent switch"
-  },
-  "consentSocialDescription": "Vänner, delade listor, kommentarer.",
-  "@consentSocialDescription": {
-    "description": "Spår 6, v60: what the social consent covers"
   },
   "consentSavedVersion": "Sparat version {version} · {date}{device}. Vi behåller versionen för att kunna visa vad du sa ja till, inte bara att du gjorde det.",
   "@consentSavedVersion": {

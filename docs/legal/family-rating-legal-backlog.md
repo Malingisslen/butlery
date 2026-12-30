@@ -46,7 +46,7 @@ explicitly cover:
 Add the family-rating feature, the existence of managed child profiles, what is
 stored, the lawful bases, and retention. **Also fix the existing "16"→"15" age
 reference** (ADR-0001 floors self-accounts at 15). Files:
-`docs/legal/privacy_policy.md`, `docs/legal/privacy_policy_sv.md`.
+`assets/legal/privacy_policy_en.md`, `assets/legal/privacy_policy_sv.md`.
 **Unblocks:** launch + transparency obligation (Art. 13/14).
 
 ---

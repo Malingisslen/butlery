@@ -39,7 +39,6 @@ class ConsentViewModel extends ChangeNotifier
   // Current consent purposes (editable state)
   bool _analytics = false;
   bool _marketing = false;
-  bool _socialFeatures = false;
   bool _pushNotifications = false;
   bool _aiProcessing = false;
 
@@ -61,7 +60,6 @@ class ConsentViewModel extends ChangeNotifier
     if (stored == null) return false;
     return _analytics != stored.analytics ||
         _marketing != stored.marketing ||
-        _socialFeatures != stored.socialFeatures ||
         _pushNotifications != stored.pushNotifications ||
         _aiProcessing != stored.aiProcessing;
   }
@@ -75,7 +73,9 @@ class ConsentViewModel extends ChangeNotifier
   // Getters - Consent purposes (optional - user-controllable)
   bool get analytics => _analytics;
   bool get marketing => _marketing;
-  bool get socialFeatures => _socialFeatures;
+
+  /// Older receipts can still name this retired switch.
+  bool get socialFeatures => _currentConsent?.purposes.socialFeatures ?? false;
   bool get pushNotifications => _pushNotifications;
   bool get aiProcessing => _aiProcessing;
 
@@ -96,7 +96,6 @@ class ConsentViewModel extends ChangeNotifier
           // Update editable state from loaded consent
           _analytics = consent.purposes.analytics;
           _marketing = consent.purposes.marketing;
-          _socialFeatures = consent.purposes.socialFeatures;
           _pushNotifications = consent.purposes.pushNotifications;
           _aiProcessing = consent.purposes.aiProcessing;
 
@@ -106,7 +105,6 @@ class ConsentViewModel extends ChangeNotifier
           // No consent found - set defaults
           _analytics = false;
           _marketing = false;
-          _socialFeatures = false;
           _pushNotifications = false;
           _aiProcessing = false;
           _needsRenewal = true;
@@ -140,7 +138,6 @@ class ConsentViewModel extends ChangeNotifier
           dataProcessing: true, // Always required
           analytics: _analytics,
           marketing: _marketing,
-          socialFeatures: _socialFeatures,
           pushNotifications: _pushNotifications,
           aiProcessing: _aiProcessing,
         );
@@ -176,13 +173,6 @@ class ConsentViewModel extends ChangeNotifier
     _marketing = value;
     notifyListeners();
     app_logger.AppLogger.debug('[$_logTag] Marketing consent: $value');
-  }
-
-  /// Toggle social features consent
-  void setSocialFeatures(bool value) {
-    _socialFeatures = value;
-    notifyListeners();
-    app_logger.AppLogger.debug('[$_logTag] Social features consent: $value');
   }
 
   /// Toggle push notifications consent
@@ -240,7 +230,6 @@ class ConsentViewModel extends ChangeNotifier
           // Reset local state
           _analytics = false;
           _marketing = false;
-          _socialFeatures = false;
           _pushNotifications = false;
           _aiProcessing = false;
 
@@ -265,7 +254,6 @@ class ConsentViewModel extends ChangeNotifier
   void acceptAll() {
     _analytics = true;
     _marketing = true;
-    _socialFeatures = true;
     _pushNotifications = true;
     _aiProcessing = true;
     notifyListeners();
@@ -276,7 +264,6 @@ class ConsentViewModel extends ChangeNotifier
   void rejectAll() {
     _analytics = false;
     _marketing = false;
-    _socialFeatures = false;
     _pushNotifications = false;
     _aiProcessing = false;
     notifyListeners();

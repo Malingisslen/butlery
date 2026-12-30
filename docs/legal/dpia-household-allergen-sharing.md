@@ -701,7 +701,7 @@ Annex B in the shipping privacy policy.
 **2026-10-06 (BUT-2267).** The four items above are built, and so is R4's atomic
 write; the evidence is in the STATUS entries under R4 and R7. Annex B is in
 `assets/legal/privacy_policy_sv.md` §5.2 (version 1.4.0), its English twin and
-`docs/legal/privacy_policy*.md`. The flag's default is now on.
+`assets/legal/privacy_policy_*.md`. The flag's default is now on.
 
 ## 9. Controller decisions & sign-off
 

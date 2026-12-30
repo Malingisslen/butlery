@@ -3993,7 +3993,7 @@ neither passed an `auditRepository` at all.
   cast before the poll-vote rule landed, and the app is not live, so today it covers nothing.
   Measured, not assumed: the three readers are `.where()` LIST queries, so the split does break
   them. Verified in the same review that no privacy-policy or in-app copy claims this data is
-  exported — `docs/legal/privacy_policy.md` and its Swedish twin describe the export by right,
+  exported — `assets/legal/privacy_policy_en.md` and its Swedish twin describe the export by right,
   never by section. BUT-2018, 2026-09-05
 
 - **The `blocks` read limb is NOT split, and the sentence that priced the split was false
