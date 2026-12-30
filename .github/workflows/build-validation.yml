@@ -10,9 +10,9 @@ on:
       - '.claude/**'
       - 'memory/**'
   schedule:
-    # The daily iOS build. All platforms run, so a green daily run never hides
-    # a platform that a push broke.
-    - cron: '0 1 * * *'
+    # Keep Android and web daily. The Sunday run always includes iOS.
+    - cron: '0 1 * * 1-6'
+    - cron: '0 1 * * 0'
   workflow_dispatch:
   pull_request:
     # A draft gets no CI; marking it ready for review starts the run.
@@ -64,11 +64,13 @@ jobs:
         echo "docs_only=$result" >> "$GITHUB_OUTPUT"
         echo "docs_only=$result" >> "$GITHUB_STEP_SUMMARY"
 
-    # Here as well as in architecture-validation, which a ledger-only pull
-    # request skips. `build-summary` is required and needs this job green.
+    # Build summary requires this even when a docs-only change skips the
+    # architecture job.
     - name: Promise ledgers
       if: github.event_name != 'pull_request'
-      run: node tools/check_loften.mjs
+      run: |
+        node --test tools/check_loften.test.mjs
+        node tools/check_loften.mjs
 
     # On a pull request the rows it names are held to what it changed, too.
     - name: Promise ledgers follow the change
@@ -228,7 +230,7 @@ jobs:
   # Picks the platforms the build job runs. iOS needs a macOS runner and takes
   # about 25 minutes against Android's 9, and on 2026-12-21 eight of nine iOS
   # builds on main were cancelled, some because GitHub had no Mac to give. So
-  # iOS is built daily, on a manual run, and on a change to what the iOS build
+  # iOS is built weekly, on a manual run, and on a change to what the iOS build
   # alone reads: ios/, the pubspec (a new or bumped plugin brings new native
   # pods) or this workflow.
   platforms:
@@ -242,14 +244,14 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v6
       with:
-        # HEAD^1 is the base of a pull request's merge commit, and main before
-        # a squash merge.
-        fetch-depth: 2
+        # Daily runs need enough history for a complete day of pushes.
+        fetch-depth: ${{ github.event_name == 'schedule' && '0' || '2' }}
 
     - name: Pick platforms
       id: pick
       env:
         EVENT: ${{ github.event_name }}
+        SCHEDULE: ${{ github.event.schedule }}
       run: |
         # Budgets (BUT-495): android 15m, web 10m, iOS 25m.
         # Desktop builds (macOS, Windows, Linux) are not in the gate: desktop
@@ -258,12 +260,17 @@ jobs:
           {"platform":"android","runs-on":"ubuntu-latest","budget-min":15},
           {"platform":"web","runs-on":"ubuntu-latest","budget-min":10}
         ]'
+        # Only skip on a successful, empty comparison. A missing parent
+        # or inconclusive history must still give us a real build.
         RUN_IOS=true
-        if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
-          if CHANGED=$(git diff --name-only HEAD^1 HEAD); then
-            if ! printf '%s\n' "$CHANGED" | grep -qE '^(ios/|pubspec\.(yaml|lock)$|\.github/workflows/build-validation\.yml$)'; then
-              RUN_IOS=false
-            fi
+        ios_paths=(ios/ pubspec.yaml pubspec.lock .github/workflows/build-validation.yml)
+        if [[ "$EVENT" == pull_request || "$EVENT" == push ]]; then
+          if git diff --quiet HEAD^1 HEAD -- "${ios_paths[@]}"; then
+            RUN_IOS=false
+          fi
+        elif [[ "$EVENT" == schedule && "$SCHEDULE" == '0 1 * * 1-6' ]]; then
+          if changed=$(git log -1 --first-parent --since='26 hours ago' --format=%H -- "${ios_paths[@]}") && [[ -z "$changed" ]]; then
+            RUN_IOS=false
           fi
         fi
         if [ "$RUN_IOS" = true ]; then

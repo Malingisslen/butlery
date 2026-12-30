@@ -1,9 +1,7 @@
 name: Coverage
 
-# Full unit run with coverage, the overall and per-area floors, and the Codecov
-# upload. Its own workflow so a merge to main cannot cancel it: inside Run
-# Tests' cancel-in-progress group, 24 of the 30 main runs before 2026-10-10
-# were cancelled before the floor step ran. Here a newer run waits instead.
+# Only a newer push to main supersedes an unfinished push. The scheduled
+# floor check and manual reruns keep independent slots.
 
 on:
   push:
@@ -19,8 +17,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 env:
   FLUTTER_VERSION: '3.44.9'

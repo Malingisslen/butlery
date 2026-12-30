@@ -64,6 +64,33 @@ function run(dir, suites) {
   );
 }
 
+test("one build gates all suites, which then transpile without rechecking types", () => {
+  withFixtures((dir) => {
+    const copy = path.join(dir, "scripts", "run-rules-tests.js");
+    const stub = path.join(dir, "node_modules", "ts-node");
+    fs.mkdirSync(path.dirname(copy), { recursive: true });
+    fs.mkdirSync(stub, { recursive: true });
+    fs.copyFileSync(RUNNER, copy);
+    fs.writeFileSync(path.join(stub, "register.js"),
+      'require("assert").strictEqual(process.env.TS_NODE_TRANSPILE_ONLY, "true");');
+    fs.writeFileSync(path.join(dir, "package.json"),
+      JSON.stringify({ scripts: { build: "node build.js" } }));
+    const launch = () => spawnSync(process.execPath, [copy, "green.js", "green2.js"],
+      { cwd: dir, encoding: "utf8", env: { ...process.env, RULES_RUNNER_CMD: "" } });
+    fs.writeFileSync(path.join(dir, "build.js"), 'console.log("COMPILED");');
+    const ok = launch();
+    assert.strictEqual(ok.status, 0, ok.stderr);
+    assert.strictEqual(ok.stdout.split("COMPILED").length, 2);
+    assert.ok(ok.stdout.indexOf("COMPILED") < ok.stdout.indexOf("GREEN RAN"));
+    assert.ok(ok.stdout.includes("GREEN2 RAN"));
+    fs.writeFileSync(path.join(dir, "build.js"), 'process.exit(1);');
+    const bad = launch();
+    assert.notStrictEqual(bad.status, 0);
+    assert.ok(bad.stderr.includes("Rules build failed"));
+    assert.ok(!bad.stdout.includes("GREEN RAN") && !bad.stdout.includes("GREEN2 RAN"));
+  });
+});
+
 test("a suite that fails FIRST does not stop the ones after it", () => {
   withFixtures((dir) => {
     const r = run(dir, ["red.js", "green.js", "green2.js"]);
