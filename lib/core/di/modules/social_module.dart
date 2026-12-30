@@ -253,6 +253,7 @@ class SocialModule implements DIModule {
     container.registerLazySingleton<DinerProfileRepository>(
       () => FirebaseDinerProfileRepository(
         authRepository: container<AuthRepository>(),
+        auditRepository: container<FirebaseAuditRepository>(),
         householdRepository: container<HouseholdRepository>(),
       ),
     );

@@ -27,14 +27,16 @@ const TEXTS = {
     title: "Hushållet har inte använts på länge",
     body:
       "Ingen i hushållet har använt appen på två år. Öppnar någon av er den " +
-      "finns matprofiler, betyg, inköpslista, skafferi och matlådor kvar. " +
+      "finns matprofiler, delade allergier och kostval, betyg, vanliga veckor, " +
+      "inköpslista, skafferi och matlådor kvar. " +
       "Annars raderas de, tidigast om 30 dagar.",
   },
   en: {
     title: "Your household has not been used for a long time",
     body:
       "Nobody in the household has used the app for two years. If one of you " +
-      "opens it, the diner profiles, ratings, shopping list, pantry and " +
+      "opens it, the diner profiles, shared allergies and dietary choices, " +
+      "ratings, usual weeks, shopping list, pantry and " +
       "lunchboxes stay. Otherwise they are deleted, in 30 days at the earliest.",
   },
 };
@@ -144,6 +146,7 @@ export async function warnAndSchedulePurge(
   }
   batch.update(household, {
     familyDataPurgeScheduledAt: Timestamp.fromDate(purgeAt),
+    familyDataWarningAt: Timestamp.fromDate(now),
   });
   await batch.commit();
   await Promise.all(rows.map((row) => push(row, now)));

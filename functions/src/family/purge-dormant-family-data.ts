@@ -19,7 +19,7 @@
  * Reactivation at any point clears the scheduled purge.
  *
  * Dormancy signal: the newest of the household's `updatedAt`, its diner
- * profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
+ * profiles' `updatedAt`, shared allergy grants and edits, its ratings and weeks'
  * `updatedAt`, its list rows', pantry rows' and meal boxes' `updatedAt`, and
  * when a member last used the app (BUT-2721). A member who opens the app after
  * the warning has therefore cancelled the purge.
@@ -286,11 +286,22 @@ async function processHousehold(
   // BUT-2539: who is away which week says when the children live there.
   const usualWeeks = data.usualWeeks !== undefined;
 
+  // A share may be the only family data. Avoid reading it for an active home.
+  const allergies = lastActivityMs < dormancyCutoffMs
+    ? (await db.collection(Collections.householdAllergenShares)
+      .where("householdId", "==", hid).get()).docs
+    : [];
+  for (const doc of allergies) {
+    lastActivityMs = Math.max(lastActivityMs, millisOf(doc.get("consentGrantedAt")),
+      millisOf(doc.get("updatedAt")));
+  }
+
   // Nothing to purge → don't carry a stale schedule.
-  if (familyEmpty && !usualWeeks && shares?.exists !== true) {
+  if (familyEmpty && allergies.length === 0 && !usualWeeks && shares?.exists !== true) {
     if (data.familyDataPurgeScheduledAt) {
       await hh.ref.update({
         familyDataPurgeScheduledAt: FieldValue.delete(),
+        familyDataWarningAt: FieldValue.delete(),
       });
     }
     return;
@@ -323,6 +334,7 @@ async function processHousehold(
     if (data.familyDataPurgeScheduledAt) {
       await hh.ref.update({
         familyDataPurgeScheduledAt: FieldValue.delete(),
+        familyDataWarningAt: FieldValue.delete(),
       });
       result.reactivated++;
     }
@@ -333,7 +345,11 @@ async function processHousehold(
   const scheduledAt = data.familyDataPurgeScheduledAt as
     | Timestamp
     | undefined;
-  if (!scheduledAt) {
+  // Old notices did not mention allergy shares. Start a full new grace
+  // period for those households, even when the previous date has passed.
+  const warnedAt = millisOf(data.familyDataWarningAt);
+  if (!scheduledAt || (allergies.length > 0 &&
+    (!warnedAt || millisOf(scheduledAt) < warnedAt + GRACE_DAYS * DAY_MS))) {
     await warnAndSchedulePurge(
       db,
       hh.ref,
@@ -352,6 +368,13 @@ async function processHousehold(
   // Grace elapsed and still dormant → purge the family data. strict:true so a
   // failed chunk throws (run recorded failed), never a silent partial
   // purge of children's data.
+  if (allergies.length > 0) {
+    // An edit or re-grant between the read and commit must survive.
+    await commitInChunks(db, allergies, (batch, doc) =>
+      batch.delete(doc.ref, {lastUpdateTime: doc.updateTime}), {
+      label: "purgeDormantAllergenShares", strict: true,
+    });
+  }
   const childDocs = [...diners.docs, ...liveRatings];
   await commitInChunks(db, childDocs, (batch, doc) => batch.delete(doc.ref), {
     label: "purgeDormantFamilyData",
@@ -370,6 +393,7 @@ async function processHousehold(
       }
       : {}),
     familyDataPurgeScheduledAt: FieldValue.delete(),
+    familyDataWarningAt: FieldValue.delete(),
     familyDataPurgedAt: Timestamp.fromDate(now),
   });
   result.purged++;
