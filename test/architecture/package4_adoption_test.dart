@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_theme.dart';
 
-import 'package4_source.dart';
+import '../infrastructure/helpers/package4_source.dart';
 
 /// Files P4-U01 and P4-U02 moved to the plate line.
 const _plateLineFiles = [

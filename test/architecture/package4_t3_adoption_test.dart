@@ -14,7 +14,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package4_source.dart';
+import '../infrastructure/helpers/package4_source.dart';
 
 /// Files whose progress this track moved to the plate line.
 const _plateLineFiles = [
