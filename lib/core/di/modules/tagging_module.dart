@@ -362,6 +362,9 @@ class TaggingModule implements DIModule {
 
       container.registerLazySingleton<FoodCorrectionSender>(
         () => FoodCorrectionSender(
+          isEnabled: () => container<FeatureFlagService>().isEnabled(
+            FeatureFlags.enableFoodCorrections,
+          ),
           // Region pin matches the function's deployment.
           functions: () =>
               FirebaseFunctions.instanceFor(region: 'europe-west1'),

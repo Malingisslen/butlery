@@ -1,4 +1,5 @@
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -17,10 +18,19 @@ class HomeHouseholdViewModel extends BaseViewModel {
     HouseholdService? households,
     OwnProfileReader? profileReader,
     OwnProfileEditor? profileEditor,
-  }) : _households = households ?? ServiceLocator.get<HouseholdService>(),
+    bool Function()? weekEnabled,
+  }) : _weekEnabled = weekEnabled ?? _sharedWeekEnabled,
+       _households = households ?? ServiceLocator.get<HouseholdService>(),
        _reader = profileReader ?? ServiceLocator.get<OwnProfileReader>(),
        _editor = profileEditor ?? ServiceLocator.get<OwnProfileEditor>();
 
+  static bool _sharedWeekEnabled() =>
+      ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+        FeatureFlags.enableHouseholdWeek,
+      ) ??
+      true;
+
+  final bool Function() _weekEnabled;
   final HouseholdService _households;
   final OwnProfileReader _reader;
   final OwnProfileEditor _editor;
@@ -54,7 +64,7 @@ class HomeHouseholdViewModel extends BaseViewModel {
 
   bool hasSharedWeek(Household h) {
     final uid = _uid;
-    return uid != null && h.weekCanApplyFor(uid);
+    return uid != null && _weekEnabled() && h.weekCanApplyFor(uid);
   }
 
   bool get showCopyNote {

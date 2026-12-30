@@ -220,6 +220,7 @@ abstract final class LinkImportFlow {
         onAction: onDismiss ?? () => Navigator.of(context).maybePop(),
       ),
       ImportErrorCode.youtubeUnavailable => YouTubeImportError.unavailable(
+        onPickScreenshot: () => pick(viewModel.input.trim()),
         onAction: onRetry,
       ),
       _ => null,
