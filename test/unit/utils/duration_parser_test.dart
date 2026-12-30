@@ -7,6 +7,58 @@ import 'package:butlery/utils/duration_parser.dart';
 /// the relevant substrings here rather than parsing HTML, because the
 /// parser's contract is "given an instruction line, return a Duration".
 void main() {
+  group('Swedish and English timer spans (BUT-2787)', () {
+    for (final (phrase, seconds) in [
+      ('1/2 timme', 1800),
+      ('1 1/2 timmar', 5400),
+      ('½ timme', 1800),
+      ('1½ hours', 5400),
+      ('1-1/2 hours', 5400),
+      ('1/2–1 hour', 3600),
+      ('45 minutes', 2700),
+      ('1 hour', 3600),
+      ('30 seconds', 30),
+      ('1 timme och 30 min', 5400),
+      ('en timme och 30 minuter', 5400),
+      ('1 hour 20 minutes and 30 seconds', 4830),
+      ('2 mins 10 secs', 130),
+      ('1 hr and 15 min', 4500),
+      ('5 to 8 minutes', 480),
+    ]) {
+      test(phrase, () {
+        final source = 'Vila $phrase. Koka i 5 min.';
+        final match = parseSwedishDurationMatch(source)!;
+        expect(match.duration, Duration(seconds: seconds));
+        expect(source.substring(match.start, match.end), phrase);
+      });
+    }
+    test('never read the denominator or an out-of-range compound', () {
+      for (final phrase in [
+        '1/0 timme',
+        '12 timmar och 1 min',
+        'abc2 hours',
+        '2 minestrone',
+        '3 härliga ägg',
+        '1/ 2 timme',
+      ]) {
+        expect(parseSwedishDuration(phrase), isNull, reason: phrase);
+      }
+    });
+    test('only adjacent units of decreasing size belong together', () {
+      for (final step in [
+        'Vila 1 timme och koka i 3 min',
+        'Bake 1 hour or 45 minutes',
+        'Bake 1 hour and 2 hours',
+      ]) {
+        expect(
+          parseSwedishDuration(step),
+          const Duration(hours: 1),
+          reason: step,
+        );
+      }
+    });
+  });
+
   group('parseSwedishDuration — happy path', () {
     test('"10 min" → 10 minutes', () {
       expect(parseSwedishDuration('10 min'), const Duration(minutes: 10));

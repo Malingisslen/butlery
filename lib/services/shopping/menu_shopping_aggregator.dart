@@ -100,6 +100,8 @@ typedef ScaledRecipe = ({Recipe recipe, double factor});
 class MenuShoppingAggregator {
   const MenuShoppingAggregator._();
 
+  static final String _water = IngredientIdentity.nameKey('vatten');
+
   /// P6-U02: the aggregation the merge sheet (#inkopmerge) reads, with the
   /// numbers its summary shows.
   ///
@@ -163,6 +165,9 @@ class MenuShoppingAggregator {
         );
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);
+        // Use the same exact identity as the pantry check. Mineral water
+        // and coconut water are separate products.
+        if (nameKey == _water) continue;
         rawRows++;
         final isCount = PantryUnitFactor.isCount(unit);
         final sumUnit = isCount ? '' : unit;

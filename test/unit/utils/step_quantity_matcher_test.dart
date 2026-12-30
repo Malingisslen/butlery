@@ -19,6 +19,71 @@ List<String> _labels(String step, List<RecipeIngredient> ings) {
 }
 
 void main() {
+  group('English portions and packaging (BUT-2787)', () {
+    final butter = _ing('100 g butter', 'butter', amount: 100, unit: 'g');
+    test('whole butter stays visible, portions and garnish do not', () {
+      expect(_labels('Melt the butter.', [butter]), ['butter=100 g']);
+      for (final step in [
+        'Add half the butter',
+        'Add half of the butter',
+        'Melt the remaining butter',
+        'Reserve some butter',
+        'Add a quarter of the butter',
+        'Save butter for serving',
+      ]) {
+        expect(_labels(step, [butter]), isEmpty, reason: step);
+      }
+    });
+    test('plural endings and mixed lines', () {
+      expect(
+        _labels('Slice the onions.', [_ing('1 onion', 'onion', amount: 1)]),
+        ['onions=1'],
+      );
+      expect(
+        _labels('Add the tomato.', [_ing('3 tomatoes', 'tomatoes', amount: 3)]),
+        ['tomato=3'],
+      );
+      expect(
+        _labels('Add pepper.', [
+          _ing(
+            '1 tsp salt and pepper',
+            'salt and pepper',
+            amount: 1,
+            unit: 'tsp',
+          ),
+        ]),
+        isEmpty,
+      );
+      expect(
+        _labels('Add butter.', [
+          _ing('50 g oil or butter', 'oil or butter', amount: 50, unit: 'g'),
+        ]),
+        isEmpty,
+      );
+    });
+    test('identify the food, never the container', () {
+      final food = _ing(
+        '400 g krossade tomater på burk',
+        'krossade tomater på burk',
+        amount: 400,
+        unit: 'g',
+      );
+      expect(_labels('Rör ned tomaterna.', [food]), ['tomaterna=400 g']);
+      expect(_labels('Öppna burken.', [food]), isEmpty);
+      expect(
+        _labels('Add tomatoes.', [
+          _ing(
+            '400 g tomatoes in a can',
+            'tomatoes in a can',
+            amount: 400,
+            unit: 'g',
+          ),
+        ]),
+        ['tomatoes=400 g'],
+      );
+    });
+  });
+
   final tomater = _ing('4 stora tomater', 'tomater', amount: 4);
   final lok = _ing('1 gul lök', 'gul lök', amount: 1);
   final vitlok = _ing('2 vitlök', 'vitlök', amount: 2);
