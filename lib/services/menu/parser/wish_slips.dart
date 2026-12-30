@@ -359,6 +359,7 @@ class WishSlips {
       after.dietaryFree.containsAll(before.dietaryFree) &&
       after.allergenFree.containsAll(before.allergenFree) &&
       after.requiredTags.containsAll(before.requiredTags) &&
+      after.searchTerms.containsAll(before.searchTerms) &&
       (before.isSoft || !after.isSoft);
 
   static Set<String> _demandsOf(ParsedMenuRequest wish) => {

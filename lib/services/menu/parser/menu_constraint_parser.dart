@@ -319,8 +319,14 @@ class MenuConstraintParser {
 
     final settled = weekWide.settle({
       for (final slot in slotRequests)
-        for (final sub in slot.subRequests) ...sub.requiredTags,
-      for (final pin in dayPins) ...pin.constraint.requiredTags,
+        for (final sub in slot.subRequests) ...[
+          ...sub.requiredTags,
+          ...sub.searchTerms,
+        ],
+      for (final pin in dayPins) ...[
+        ...pin.constraint.requiredTags,
+        ...pin.constraint.searchTerms,
+      ],
       for (final entry in notUnderstood)
         for (final m in _wordsRe.allMatches(entry)) m.group(0)!,
     });
@@ -618,6 +624,8 @@ class _NegatedAllergenGuard {
       proteinCategory: c.proteinCategory,
       isSoft: c.isSoft,
       firm: firm,
+      cheap: c.cheap,
+      searchTerms: c.searchTerms,
     );
   }
 
@@ -627,7 +635,8 @@ class _NegatedAllergenGuard {
     if (identical(c, pin.constraint)) return pin;
     if (c.requiredTags.isEmpty &&
         c.requiredCuisines.isEmpty &&
-        c.dietaryFree.isEmpty) {
+        c.dietaryFree.isEmpty &&
+        c.searchTerms.isEmpty) {
       return null;
     }
     return DayPin(

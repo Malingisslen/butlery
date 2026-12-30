@@ -450,7 +450,7 @@ const weekEditFacit = <EditCase>[
     'byt tisdag till ris, inte pasta',
     EditKind.swap,
     day: 2,
-    unread: ['ris'],
+    tags: {'rice-dish'},
     words: {'pasta-dish'},
   ),
   EditCase(
@@ -857,7 +857,7 @@ const weekEditFacit = <EditCase>[
     'byt fredagens pasta mot ris',
     EditKind.avoid,
     words: {'pasta'},
-    unread: ['ris'],
+    tags: {'rice-dish'},
   ),
   EditCase('byt fredagens pasta', EditKind.avoid, words: {'pasta'}),
   // A no after the new dish is about the week, not only about that dish.
@@ -1031,7 +1031,7 @@ const weekEditFacit = <EditCase>[
   EditCase('inget krångel', EditKind.notUnderstood),
   EditCase('kyckling men utan lök', EditKind.notUnderstood),
   EditCase('byt fredag pasta', EditKind.swap, day: 5, tags: {'pasta-dish'}),
-  EditCase('byt tisdag till räkor', EditKind.swap, day: 2, unread: ['räkor']),
+  EditCase('byt tisdag till räkor', EditKind.swap, day: 2, tags: {'räkor'}),
   EditCase('byt tisdag till en annan rätt', EditKind.swap, day: 2),
 
   // ---- what the week remembers of a food taken away (BUT-2674) ----

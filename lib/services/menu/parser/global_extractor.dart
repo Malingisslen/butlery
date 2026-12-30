@@ -355,18 +355,22 @@ String extractAllergenNegations(
             themeKey != null ||
             cuisineKey != null) {
           final tag = formatKey ?? themeKey ?? cuisineKey!;
+          final named = DeniedFood.allergenNamed(WishText.fold(tok), folded);
+          final isAllergen = named != null && !DeniedFood.isNoAllergen(named);
           excludeTags.add(tag);
+          if (isAllergen) avoid.add(named);
           refusedSpans?.add((
             token: tok,
-            allergen: null,
+            allergen: isAllergen ? named : null,
             start: cursor,
             end: cursor + tok.length,
           ));
           understood.add(
             TraceEntry(
               label: 'inget $tok',
-              category:
-                  cuisineKey != null && formatKey == null && themeKey == null
+              category: isAllergen
+                  ? TraceCategory.allergen
+                  : cuisineKey != null && formatKey == null && themeKey == null
                   ? TraceCategory.cuisine
                   : TraceCategory.format,
             ),
