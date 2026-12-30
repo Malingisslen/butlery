@@ -1,5 +1,4 @@
 test/unit/core/cache/cache_dao_web_test.dart
-test/unit/core/utils/serialization_utils_datetime_test.dart
 test/unit/models/conversation_test.dart
 test/unit/models/friend_category_test.dart
 test/unit/models/friend_request_test.dart
@@ -30,23 +29,18 @@ test/unit/repositories/base_firebase_repository_test.dart
 test/unit/repositories/firebase_analytics_repository_test.dart
 test/unit/repositories/firebase_audit_repository_test.dart
 test/unit/repositories/firebase_block_repository_test.dart
-test/unit/repositories/firebase_comments_repository_mock_test.dart
 test/unit/repositories/firebase_comments_repository_test.dart
 test/unit/repositories/firebase_consent_repository_test.dart
 test/unit/repositories/firebase_deeplink_repository_test.dart
-test/unit/repositories/firebase_friends_repository_mock_test.dart
 test/unit/repositories/firebase_friends_repository_test.dart
 test/unit/repositories/firebase_menu_lexicon_repository_test.dart
-test/unit/repositories/firebase_messaging_repository_mock_test.dart
 test/unit/repositories/firebase_messaging_repository_test.dart
-test/unit/repositories/firebase_notifications_repository_mock_test.dart
 test/unit/repositories/firebase_notifications_repository_test.dart
 test/unit/repositories/firebase_presence_ttl_test.dart
 test/unit/repositories/firebase_ratings_repository_test.dart
 test/unit/repositories/firebase_recipe_repository_test.dart
 test/unit/repositories/firebase_shared_menu_repository_test.dart
 test/unit/repositories/firebase_shared_recipe_repository_test.dart
-test/unit/repositories/firebase_shopping_repository_mock_test.dart
 test/unit/repositories/firebase_user_repository_test.dart
 test/unit/repositories/friends/friend_relationship_repository_test.dart
 test/unit/services/account/consent_service_test.dart
@@ -88,7 +82,6 @@ test/unit/services/tagging/tag_editing_service_test.dart
 test/unit/services/tagging/tag_generator_test.dart
 test/unit/services/tagging/tag_resolution_service_test.dart
 test/unit/services/tagging/tagging_service_test.dart
-test/unit/services/unified/friends_service_test.dart
 test/unit/services/unified/menu_operations_test.dart
 test/unit/services/unified/modules/cache_optimization_test.dart
 test/unit/services/unified/modules/debounced_sync_operations_test.dart

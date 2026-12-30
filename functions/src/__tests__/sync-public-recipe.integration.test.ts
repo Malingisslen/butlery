@@ -413,6 +413,11 @@ async function scenarios(): Promise<void> {
     );
     const stamp = shared.get("core.showOnProfileChangedAt") as Timestamp;
     const again = await sync(uid, "r", ADULT);
+    const settled = await recipeRef(uid, "r").get();
+    check(
+      "a second pass leaves the entire owner document at its original revision",
+      settled.updateTime?.isEqual(shared.updateTime!) === true,
+    );
     check(
       "the trigger's own write is a no-op",
       again.refusal === "not-requested" &&

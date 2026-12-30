@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
@@ -8,7 +9,7 @@ import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 
 void main() {
-  Future<void> open(
+  Future<AppLocalizations> open(
     WidgetTester tester, {
     required VoidCallback? onFriends,
     required VoidCallback onExternal,
@@ -31,13 +32,20 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    return AppLocalizations.of(tester.element(find.text('open')));
   }
 
   testWidgets('without friends sharing only the outside way is offered', (
     tester,
   ) async {
     var external = 0;
-    await open(tester, onFriends: null, onExternal: () => external++);
+    final l10n = await open(
+      tester,
+      onFriends: null,
+      onExternal: () => external++,
+    );
+    expect(find.text(l10n.recipeShareExternal), findsOneWidget);
+    expect(find.text(l10n.recipeShareWithFriends), findsNothing);
 
     expect(find.byType(ButleryItemRow), findsNWidgets(2));
     await tester.tap(find.byType(ButleryItemRow).first);
@@ -51,7 +59,7 @@ void main() {
   ) async {
     var friends = 0;
     var external = 0;
-    await open(
+    final l10n = await open(
       tester,
       onFriends: () => friends++,
       onExternal: () => external++,
@@ -63,6 +71,30 @@ void main() {
     await tester.tap(find.byType(ButleryItemRow).first);
     await tester.pumpAndSettle();
     expect((friends, external), (1, 0));
+    expect(find.text(l10n.recipeShareExternal), findsNothing);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.recipeShareExternal));
+    await tester.pumpAndSettle();
+    expect((friends, external), (1, 1));
+    expect(find.text(l10n.recipeShareExternal), findsNothing);
+  });
+
+  testWidgets('"Kopiera länk" closes the sheet and copies once', (
+    tester,
+  ) async {
+    var copied = 0;
+    final l10n = await open(
+      tester,
+      onFriends: null,
+      onExternal: () {},
+      onCopyLink: () => copied++,
+    );
+
+    await tester.tap(find.text(l10n.recipeCopyLink));
+    await tester.pumpAndSettle();
+    expect(copied, 1);
+    expect(find.text(l10n.recipeCopyLink), findsNothing);
   });
 
   testWidgets('the sheet is as high as its rows, not the screen', (

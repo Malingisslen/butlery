@@ -4,6 +4,43 @@ import 'package:butlery/core/utils/image_format_utils.dart';
 void main() {
   group('ImageFormatUtils', () {
     group('detectMimeType', () {
+      test('short signatures and unknown bytes with a filename', () {
+        expect(
+          ImageFormatUtils.detectMimeType([0xFF, 0xD8, 0xFF, 0xE0]),
+          'image/jpeg',
+        );
+        expect(
+          ImageFormatUtils.detectMimeType([0x47, 0x49, 0x46, 0x38]),
+          'image/gif',
+        );
+        expect(ImageFormatUtils.detectMimeType([0, 0, 0, 0]), isNull);
+        expect(ImageFormatUtils.isSupportedImage([0, 0, 0, 0]), isFalse);
+        expect(
+          ImageFormatUtils.detectMimeTypeWithFallback([
+            0x89,
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+            0,
+            0,
+            0,
+            0,
+          ], 'image.jpg'),
+          'image/png',
+        );
+        expect(
+          ImageFormatUtils.detectMimeTypeWithFallback(
+            List.filled(12, 0),
+            'image.webp',
+          ),
+          'image/webp',
+        );
+      });
+
       test('detects JPEG', () {
         final bytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
         expect(ImageFormatUtils.detectMimeType(bytes), 'image/jpeg');
@@ -178,10 +215,7 @@ void main() {
       test('does NOT match `ftyp` with non-HEIC brand', () {
         // Generic MP4 brand 'isom' at offset 8 — not HEIC.
         final bytes = heicBytes([0x69, 0x73, 0x6F, 0x6D]);
-        expect(
-          ImageFormatUtils.detectFormat(bytes),
-          ImageFormat.unknown,
-        );
+        expect(ImageFormatUtils.detectFormat(bytes), ImageFormat.unknown);
       });
 
       test('returns unknown for HEIC-shaped bytes shorter than 12', () {
@@ -197,10 +231,7 @@ void main() {
           0x68,
           0x65,
         ];
-        expect(
-          ImageFormatUtils.detectFormat(tooShort),
-          ImageFormat.unknown,
-        );
+        expect(ImageFormatUtils.detectFormat(tooShort), ImageFormat.unknown);
       });
 
       test('detects JPEG via enum API', () {
