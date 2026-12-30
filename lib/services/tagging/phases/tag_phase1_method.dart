@@ -21,24 +21,89 @@ class Phase1MethodCalculator {
       return pattern.hasMatch(text);
     }
 
-    if ((hasWord('ugn') || text.contains('°c') || hasWord('grader')) &&
+    // Whole-word match for English cooking terms so substrings never fire.
+    bool hasExactWord(String word) {
+      final pattern = RegExp(
+        '(?:^|[^a-zåäö])$word(?=\$|[^a-zåäö])',
+        caseSensitive: false,
+      );
+      return pattern.hasMatch(text);
+    }
+
+    // "baking powder" and "baking soda" are ingredients, not oven baking.
+    final hasEnglishBake = RegExp(
+      r'(?:^|[^a-zåäö])(?:oven|bake[ds]?|baking(?!\s+(?:powder|soda)\b)|roast(?:ed|ing|s)?)(?=$|[^a-zåäö])',
+      caseSensitive: false,
+    ).hasMatch(text);
+    final hasDegreesF =
+        text.contains('°f') ||
+        RegExp(
+          r'(?:^|[^a-zåäö])degrees?\s*f(?=$|[^a-zåäö])',
+          caseSensitive: false,
+        ).hasMatch(text);
+
+    if ((hasWord('ugn') ||
+            text.contains('°c') ||
+            hasWord('grader') ||
+            hasEnglishBake ||
+            hasDegreesF) &&
         !hasWord('mikro') &&
         !hasWord('micro')) {
       tags.add('ugnsbakad');
     }
 
-    if (hasWord('stek') || hasWord('bryn')) tags.add('stekt');
-    if (hasWord('grill')) tags.add('grillad');
+    final hasEnglishFry = RegExp(
+      r'(?:^|[^a-zåäö])(?:(?<!deep\s?)(?<!air\s?)(?<!stir\s?)(?:fry|fried|frying)|'
+      r'panfry|panfried|panfrying|saut[eé](?:ed|ing|s)?|sear(?:ed|ing|s)?)(?=$|[^a-zåäö])',
+      caseSensitive: false,
+    ).hasMatch(text);
+    if (hasWord('stek') || hasWord('bryn') || hasEnglishFry) {
+      tags.add('stekt');
+    }
+    if (hasWord('grill') ||
+        hasExactWord('broil') ||
+        hasExactWord('broiled') ||
+        hasExactWord('broiling') ||
+        hasExactWord('barbecue') ||
+        hasExactWord('bbq')) {
+      tags.add('grillad');
+    }
 
     if (hasWord('koka') ||
         (hasWord('kok') && !text.contains('kokos')) ||
-        hasWord('sjud')) {
+        hasWord('sjud') ||
+        hasExactWord('boil') ||
+        hasExactWord('boiled') ||
+        hasExactWord('boiling') ||
+        hasExactWord('simmer') ||
+        hasExactWord('simmered') ||
+        hasExactWord('simmering')) {
       tags.add('kokt');
     }
 
-    if (hasWord('ångkok') || hasWord('ånga')) tags.add('ångkokt');
-    if (hasWord('pochera') || hasWord('pocherad')) tags.add('pocherad');
-    if (hasWord('fritera') || hasWord('friterad') || hasWord('fritering')) {
+    if (hasWord('ångkok') ||
+        hasWord('ånga') ||
+        hasExactWord('steam') ||
+        hasExactWord('steamed') ||
+        hasExactWord('steaming')) {
+      tags.add('ångkokt');
+    }
+    if (hasWord('pochera') ||
+        hasWord('pocherad') ||
+        hasExactWord('poach') ||
+        hasExactWord('poached') ||
+        hasExactWord('poaching')) {
+      tags.add('pocherad');
+    }
+    if (hasWord('fritera') ||
+        hasWord('friterad') ||
+        hasWord('fritering') ||
+        text.contains('deepfry') ||
+        text.contains('deep fry') ||
+        text.contains('deepfried') ||
+        text.contains('deep fried') ||
+        text.contains('deepfrying') ||
+        text.contains('deep frying')) {
       tags.add('friterad');
     }
 
@@ -48,13 +113,21 @@ class Phase1MethodCalculator {
     if (text.contains('slow cooker') || text.contains('crock pot')) {
       tags.add('slow-cooker');
     }
-    if (hasWord('tryckkokare') || text.contains('instant pot')) {
+    if (hasWord('tryckkokare') ||
+        text.contains('instant pot') ||
+        text.contains('pressure cooker')) {
       tags.add('tryckkokare');
     }
     if (text.contains('sous vide') || text.contains('sous-vide')) {
       tags.add('sous-vide');
     }
-    if (hasWord('wok')) tags.add('wokad');
+    if (hasWord('wok') ||
+        text.contains('stirfry') ||
+        text.contains('stir fry') ||
+        text.contains('stirfried') ||
+        text.contains('stir fried')) {
+      tags.add('wokad');
+    }
     if (hasWord('micro') || hasWord('mikro')) tags.add('microugn');
     if (hasWord('rök') && !hasWord('röra') && !hasWord('rörelse')) {
       tags.add('rökt');
@@ -99,16 +172,52 @@ class Phase1MethodCalculator {
       'pytt': ['pytt'],
     };
 
+    // English dish words matched with word boundaries to avoid substring false
+    // positives (e.g. "bread" in "breadcrumbs" or "cake" in "pancake").
+    const englishDishTypes = {
+      'soppa': ['soup', 'soups', 'broth', 'chowder', 'bisque'],
+      'sallad': ['salad', 'salads'],
+      'gryta': ['stew', 'stews', 'casserole', 'casseroles'],
+      'gratäng': ['gratin'],
+      'smörgås': ['sandwich', 'sandwiches'],
+      'kaka': ['cake', 'cakes'],
+      'bröd': ['bread', 'breads'],
+      'köttbullar': ['meatball', 'meatballs'],
+      'omelett': ['omelet', 'omelets'],
+      'pannkaka': ['pancake', 'pancakes'],
+      'våffla': ['waffle', 'waffles'],
+      'wok': ['stir-fry', 'stir fry'],
+      'sås': ['sauce', 'gravy'],
+      'lasagne': ['lasagna'],
+    };
+
     // A word that begins with "biff", or "pannbiff": not the tomato, and not
     // the patties in "morotsbiffar".
     if (_biffDish.hasMatch(titleLower)) tags.add('biff');
 
+    final isPancake =
+        titleLower.contains('pannkak') || titleLower.contains('pancake');
     for (final entry in dishTypes.entries) {
       for (final keyword in entry.value) {
         if (titleLower.contains(keyword)) {
-          if (entry.key == 'kaka' && titleLower.contains('pannkak')) {
+          if (entry.key == 'kaka' && isPancake) {
             continue;
           }
+          tags.add(entry.key);
+          break;
+        }
+      }
+    }
+
+    for (final entry in englishDishTypes.entries) {
+      if (tags.contains(entry.key)) continue;
+      if (entry.key == 'kaka' && isPancake) continue;
+      for (final keyword in entry.value) {
+        final pattern = RegExp(
+          '(?:^|[^a-zåäö])${RegExp.escape(keyword)}(?=\$|[^a-zåäö])',
+          caseSensitive: false,
+        );
+        if (pattern.hasMatch(titleLower)) {
           tags.add(entry.key);
           break;
         }

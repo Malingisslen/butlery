@@ -109,21 +109,46 @@ abstract final class LineChoicesBuilder {
     Map<String, IngredientLine> byName,
   ) {
     for (var i = 0; i < alternative.names.length; i++) {
-      final name = _stem(
-        IngredientAlternatives.withoutDescription(alternative.written[i]),
+      final cleaned = IngredientAlternatives.withoutDescription(
+        alternative.written[i],
       );
+      final name = _stem(cleaned);
+      final nameEn = _stemEn(cleaned);
       final rows = byName[alternative.names[i]]?.ingredients ?? const [];
-      final named = rows.any(
-        (row) => [
+      final named = rows.any((row) {
+        final candidates = [
           row.swedish,
           // Some registry aliases are several joined by commas.
           for (final alias in row.aliasesSv) ...alias.split(','),
-        ].any((k) => _stem(k) == name),
-      );
+          if (row.english.isNotEmpty) row.english,
+          for (final alias in row.aliasesEn) ...alias.split(','),
+        ];
+        // A redundant "gluten-free" on an inherently gluten-free food (e.g.
+        // "gluten-free tamari") still names that food; never strip it on a
+        // food whose registry entry carries gluten.
+        final withoutRedundantFree = !row.properties.contains('contains-gluten')
+            ? cleaned.replaceFirst(_glutenFreeLead, '').trim()
+            : cleaned;
+        final freeName = _stem(withoutRedundantFree);
+        final freeNameEn = _stemEn(withoutRedundantFree);
+        return candidates.any((k) {
+          final sk = _stem(k);
+          final skEn = _stemEn(k);
+          return sk == name ||
+              skEn == nameEn ||
+              (withoutRedundantFree != cleaned &&
+                  (sk == freeName || skEn == freeNameEn));
+        });
+      });
       if (!named) return false;
     }
     return true;
   }
+
+  static final _glutenFreeLead = RegExp(
+    r'^(?:gluten[- ]?free|glutenfri(?:tt|a)?)\s+',
+    caseSensitive: false,
+  );
 
   static const _endings = [
     'orna',
@@ -153,6 +178,20 @@ abstract final class LineChoicesBuilder {
           break;
         }
       }
+    }
+    return stem;
+  }
+
+  /// English-friendly stem for comparing English names and aliases
+  /// ("eggs" → "egg", "tomatoes" → "tomato", "almonds" → "almond").
+  static String _stemEn(String text) {
+    var stem = IngredientLookupService.cleanForLookup(text);
+    if (stem.endsWith('ies') && stem.length > 4) {
+      stem = '${stem.substring(0, stem.length - 3)}y';
+    } else if (stem.endsWith('oes') && stem.length > 4) {
+      stem = stem.substring(0, stem.length - 2);
+    } else if (stem.endsWith('s') && !stem.endsWith('ss') && stem.length > 3) {
+      stem = stem.substring(0, stem.length - 1);
     }
     return stem;
   }

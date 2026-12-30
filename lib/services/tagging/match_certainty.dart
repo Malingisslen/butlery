@@ -84,7 +84,7 @@ abstract final class MatchCertainty {
     if (_openedAnotherFood(line, hit)) return name;
     final composed = _composedGroups.contains(hit.group);
     if (_words(written).any(_composingBrands.contains)) return name;
-    final bare = _withoutBrand(written);
+    final bare = _foldRedundantFree(_withoutBrand(written), hit);
     if (_onlyInTheTail(bare, hit) ||
         _splitDish(bare, hit) ||
         _isRisotto(line, hit) ||
@@ -517,6 +517,16 @@ abstract final class MatchCertainty {
     return long.startsWith(stem) &&
         _inflections.contains(long.substring(stem.length));
   }
+
+  static final _glutenFreeEn = RegExp(r'\bgluten[- ]?free\b');
+
+  /// "gluten-free tamari": tamari is inherently gluten-free, so the redundant
+  /// English modifier is treated like Swedish "glutenfri" (already in
+  /// `DescribingWords.all`). Never folded on a food that carries gluten.
+  static String _foldRedundantFree(String text, IngredientData hit) =>
+      hit.properties.contains('contains-gluten')
+      ? text
+      : text.replaceAll(_glutenFreeEn, 'glutenfri');
 
   static final _trademark = RegExp('[®™©]');
 

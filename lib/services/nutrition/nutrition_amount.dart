@@ -45,6 +45,46 @@ class NutritionAmount {
     'personer': 'port',
     'pers': 'port',
     'pers.': 'port',
+    // English piece/container units folded to the table's Swedish keys.
+    'clove': 'klyfta',
+    'cloves': 'klyfta',
+    'can': 'burk',
+    'cans': 'burk',
+    'tin': 'burk',
+    'tins': 'burk',
+    'package': 'paket',
+    'packages': 'paket',
+    'pkg': 'paket',
+    'pack': 'paket',
+    'packs': 'paket',
+    'packet': 'paket',
+    'packets': 'paket',
+    'bag': 'påse',
+    'bags': 'påse',
+    'bunch': 'knippe',
+    'bunches': 'knippe',
+    'pot': 'kruka',
+    'pots': 'kruka',
+    'slice': 'skiva',
+    'slices': 'skiva',
+    'piece': 'st',
+    'pieces': 'st',
+    'pc': 'st',
+    'pcs': 'st',
+    'handful': 'näve',
+    'handfuls': 'näve',
+    'cube': 'tärning',
+    'cubes': 'tärning',
+    'stalk': 'stjälk',
+    'stalks': 'stjälk',
+    'sprig': 'blad',
+    'sprigs': 'blad',
+    'leaf': 'blad',
+    'leaves': 'blad',
+    'head': 'huvud',
+    'heads': 'huvud',
+    'serving': 'port',
+    'servings': 'port',
   };
 
   /// "4 port" and "till 4 personer" name servings, not a weight: the grams
@@ -73,6 +113,14 @@ class NutritionAmount {
 
     final direct = match.gramsPerUnit[u];
     if (direct != null) return amount * direct;
+    // US stick of butter/margarine = 1/2 cup (~113 g); celery stick = stjälk.
+    if (u == 'stick' || u == 'sticks') {
+      final stickGrams =
+          match.gramsPerUnit['stick'] ?? match.gramsPerUnit['stjälk'];
+      if (stickGrams != null) return amount * stickGrams;
+      final perDl = match.gramsPerDl;
+      return perDl == null ? null : amount * 1.185 * perDl;
+    }
     final piece = _pieceUnits[u];
     return piece == null ? null : _pieces(amount, piece, match);
   }

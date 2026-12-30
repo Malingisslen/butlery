@@ -296,7 +296,10 @@ abstract final class WeekEditRefusal {
         continue;
       }
       // "Räkpastan" may stand in the week as "Pasta med räkor".
-      final made = DeniedFood.allergenOf(WishText.fold(food), nouns);
+      final folded = WishText.fold(food);
+      final made = DeniedFood.isPreparedIngredient(folded)
+          ? null
+          : DeniedFood.allergenOf(folded, nouns);
       if (made != null && !DeniedFood.isNoAllergen(made)) {
         return AllergyQuestion(
           AllergyDoubt(phrase: food, suggestedAllergen: made),

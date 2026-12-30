@@ -36,9 +36,17 @@ export const REMOVABLE_WORDS = new Set([
   "frystorkad", "frystorkat", "frystorkade",
   "rumstempererad", "rumstempererat", "rumstempererade",
   "tunt", "grovt",
+  "chopped", "finely", "coarsely", "roughly", "diced", "minced", "sliced",
+  "thinly", "julienned", "shredded", "grated", "pressed", "mashed",
+  "fresh", "freshly", "frozen", "cold", "warm", "lukewarm",
+  "thawed", "defrosted", "blanched", "halved", "quartered", "crumbled",
+  "strained", "pureed", "puréed", "raw", "pitted", "seeded", "deseeded",
+  "trimmed", "cubed", "beaten", "whisked", "melted", "softened", "sifted",
+  "toasted", "divided", "boneless", "skinless",
   // sizeDescriptors
   "stor", "stort", "stora", "liten", "litet", "små",
   "mellanstort", "mellanstor", "mellanstora", "extra stor", "extra stort", "mini",
+  "large", "small", "medium",
   // typeDescriptors
   "mjölig", "mjöliga", "fast", "fasta",
   "bra", "god", "goda", "gott", "fin", "fint", "fina",
@@ -47,7 +55,7 @@ export const REMOVABLE_WORDS = new Set([
   "grön", "gröna", "grönt", "svart", "svarta", "brun", "bruna", "brunt",
   "orange", "orangea", "rosa", "ljus", "ljusa", "ljust", "mörk", "mörka", "mörkt",
   // alternativeConjunctions
-  "eller", "alternativt",
+  "eller", "alternativt", "or",
 ]);
 
 export const MARK_WORDS = new Map<string, string>([

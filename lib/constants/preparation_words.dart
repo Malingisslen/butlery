@@ -202,6 +202,54 @@ class PreparationWords {
     // Adverb modifiers for preparation (thin/thick)
     'tunt',
     'grovt',
+
+    // English preparation states (cutting/form/temperature modifiers only —
+    // cooking/curing/product states like "baked", "smoked", "dried", "crushed",
+    // "drained", "peeled" stay out so compound allergen foods like "baked ham"
+    // and English tails after commas are never stripped by IngredientNormalizer).
+    'chopped',
+    'finely',
+    'coarsely',
+    'roughly',
+    'diced',
+    'minced',
+    'sliced',
+    'thinly',
+    'julienned',
+    'shredded',
+    'grated',
+    'pressed',
+    'mashed',
+    'fresh',
+    'freshly',
+    'frozen',
+    'cold',
+    'warm',
+    'lukewarm',
+    'thawed',
+    'defrosted',
+    'blanched',
+    'halved',
+    'quartered',
+    'crumbled',
+    'strained',
+    'pureed',
+    'puréed',
+    'raw',
+    'pitted',
+    'seeded',
+    'deseeded',
+    'trimmed',
+    'cubed',
+    'beaten',
+    'whisked',
+    'melted',
+    'softened',
+    'sifted',
+    'toasted',
+    'divided',
+    'boneless',
+    'skinless',
   };
 
   /// Size descriptors
@@ -218,6 +266,9 @@ class PreparationWords {
     'extra stor',
     'extra stort',
     'mini',
+    'large',
+    'small',
+    'medium',
   };
 
   /// Type descriptors (contextual)
@@ -281,9 +332,10 @@ class PreparationWords {
   static const alternativeConjunctions = {
     'eller',
     'alternativt',
+    'or',
   };
 
-  /// Swedish cooking verbs (imperative form) — shared vocabulary for
+  /// Swedish & English cooking verbs (imperative form) — shared vocabulary for
   /// instruction detection across classifiers and detectors.
   static const cookingVerbs = {
     // Preparation
@@ -297,6 +349,14 @@ class PreparationWords {
     'servera', 'toppa', 'lägg', 'placera', 'vänd', 'rosta',
     // Common starts
     'börja', 'förvärm', 'förbered',
+    // English cooking verbs
+    'cut', 'chop', 'peel', 'grate', 'mash', 'mix', 'whisk', 'stir',
+    'blend', 'knead', 'shape', 'roll', 'fill', 'garnish',
+    'boil', 'fry', 'saute', 'sauté', 'grill', 'bake', 'roast',
+    'brown', 'simmer', 'reduce', 'melt', 'heat', 'warm',
+    'let', 'rest', 'place', 'put', 'pour', 'add', 'sprinkle',
+    'serve', 'top', 'turn', 'flip', 'preheat', 'prepare',
+    'combine', 'season', 'drain', 'slice', 'dice', 'mince', 'cook', 'fold',
   };
 
   /// Combined set of all removable words

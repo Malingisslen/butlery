@@ -5,7 +5,10 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/ingredients/free_from_marks.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/shopping_aisle.dart';
@@ -218,10 +221,17 @@ class MenuShoppingAggregator {
       }
     }
 
+    // BUT-2795: unify Swedish & English rows that map cleanly to the same
+    // canonical ingredientId (and share the exact same free-from/product/shelf
+    // attributes) before unit conversion and cross-unit folding.
+    final grouped = mergeDuplicates
+        ? _groupByCanonicalId(byKey.values)
+        : byKey.values;
+
     final converted = _ConversionCount();
     final merged = mergeDuplicates && convertUnits
-        ? _mergeCompatibleUnits(byKey.values, converted)
-        : byKey.values;
+        ? _mergeCompatibleUnits(grouped, converted)
+        : grouped;
 
     // BUT-2304: whatever pass 2 could not join (weight vs volume, a unit-less
     // count) still names one ingredient, so it shares one row.
@@ -234,7 +244,7 @@ class MenuShoppingAggregator {
                 name: acc.displayName,
                 amount: acc.hasAmount ? acc.sum : null,
                 unit: acc.unit,
-                category: ShoppingAisle.of(acc.displayName),
+                category: _bestAisle(acc),
                 sourceCount: acc.sourceCount,
                 recipeCount: acc.placements.length,
                 extraAmounts: acc.extraAmounts,
@@ -324,14 +334,170 @@ class MenuShoppingAggregator {
     return IngredientIdentity.nameKey(cleaned) == nameKey ? null : cleaned;
   }
 
-  /// BUT-2304: third pass. Rows left sharing a name key (their units are not
+  /// BUT-2795: assigns a shared [groupKey] to accumulators that carry the same
+  /// unambiguous canonical `ingredientId` across different `nameKey`s (e.g. a
+  /// Swedish and an English recipe asking for the same ingredient) AND share
+  /// identical free-from, product-mark, and shelf-state attributes. Then merges
+  /// any same-unit rows that now share a [groupKey].
+  static List<_Accumulator> _groupByCanonicalId(
+    Iterable<_Accumulator> rows,
+  ) {
+    final list = rows.toList();
+    // Propagate an unambiguous id across rows of the same nameKey (e.g. one
+    // line with id + one line without id in another unit).
+    final idsByName = <String, Set<String>>{};
+    for (final row in list) {
+      idsByName.putIfAbsent(row.nameKey, () => {}).addAll(row.ingredientIds);
+    }
+
+    String? canonicalKeyFor(_Accumulator row) {
+      final id =
+          row.ingredientId ??
+          (idsByName[row.nameKey]?.length == 1
+              ? idsByName[row.nameKey]!.single
+              : null);
+      if (id == null || id.isEmpty) return null;
+      return 'id:$id|${_safetySignature(row.displayName, id)}';
+    }
+
+    final namesPerCanonical = <String, Set<String>>{};
+    for (final row in list) {
+      final ck = canonicalKeyFor(row);
+      if (ck != null) {
+        namesPerCanonical.putIfAbsent(ck, () => {}).add(row.nameKey);
+      }
+    }
+
+    // Only promote to canonical-id grouping when multiple distinct nameKeys
+    // actually meet on the same (ingredientId, safetySignature); single-name
+    // rows keep their nameKey so existing same-name disagreement rules (e.g.
+    // "bringa" beef vs lamb) remain untouched.
+    final byGroupUnit = <String, _Accumulator>{};
+    for (final row in list) {
+      final ck = canonicalKeyFor(row);
+      final groupKey = ck != null && (namesPerCanonical[ck]?.length ?? 0) > 1
+          ? ck
+          : row.nameKey;
+      row.groupKey = groupKey;
+      final isCount = PantryUnitFactor.isCount(row.unit);
+      final sumUnit = isCount ? '' : row.unit;
+      final unitKey = '$groupKey|$sumUnit';
+      final existing = byGroupUnit[unitKey];
+      if (existing == null) {
+        byGroupUnit[unitKey] = row;
+      } else {
+        if (isCount && row.unit.isNotEmpty) existing.unit = row.unit;
+        existing.sourceCount += row.sourceCount;
+        existing.placements.addAll(row.placements);
+        existing.origins.addAll([row.origins]);
+        existing.ingredientIds.addAll(row.ingredientIds);
+        existing.allDisplayNames.addAll(row.allDisplayNames);
+        if (row.hasAmount) {
+          existing.sum = QuantityParser.finiteQuantityOr1(
+            existing.sum + row.sum,
+            'menu_shopping_aggregator canonical id merge',
+          );
+          existing.hasAmount = true;
+        }
+      }
+    }
+    return byGroupUnit.values.toList();
+  }
+
+  /// Attributes that must match before two differently-named rows with the
+  /// same `ingredientId` may merge: allergen/free-from marks, plant/brand
+  /// marks, shelf states (fresh vs dried vs frozen vs smoked vs crushed), and
+  /// distinct non-default colours (red vs yellow onion, black vs white beans).
+  /// A state/colour already pinned by [ingredientId] itself (e.g. `white` in
+  /// `cabbage-white` for "vitkål" + "white cabbage") is ignored.
+  static String _safetySignature(String displayName, String ingredientId) {
+    final freeFrom = FreeFromMarks.of(displayName).marks.join(',');
+    final product = ProductMarks.join(ProductMarks.of(displayName).marks);
+    final idParts = ingredientId.toLowerCase().split('-').toSet();
+    final tokens = displayName
+        .toLowerCase()
+        .split(RegExp(r'[^a-zåäöéèü]+'))
+        .where((t) => t.isNotEmpty);
+    final shelf = <String>{};
+    for (final token in tokens) {
+      final tag = _canonicalShelfState[token];
+      if (tag != null && !idParts.contains(tag)) shelf.add(tag);
+    }
+    final sortedShelf = shelf.toList()..sort();
+    return '$freeFrom|$product|${sortedShelf.join(',')}';
+  }
+
+  static const _canonicalShelfState = {
+    // Fresh vs dried vs frozen vs smoked vs crushed (Swedish + English)
+    'färsk': 'fresh',
+    'färskt': 'fresh',
+    'färska': 'fresh',
+    'fresh': 'fresh',
+    'torkad': 'dried',
+    'torkat': 'dried',
+    'torkade': 'dried',
+    'frystorkad': 'dried',
+    'frystorkat': 'dried',
+    'frystorkade': 'dried',
+    'dried': 'dried',
+    'fryst': 'frozen',
+    'frysta': 'frozen',
+    'djupfryst': 'frozen',
+    'djupfrysta': 'frozen',
+    'frozen': 'frozen',
+    'rökt': 'smoked',
+    'rökta': 'smoked',
+    'smoked': 'smoked',
+    'krossad': 'crushed',
+    'krossat': 'crushed',
+    'krossade': 'crushed',
+    'crushed': 'crushed',
+    'passerad': 'pureed',
+    'passerat': 'pureed',
+    'passerade': 'pureed',
+    'inlagd': 'pickled',
+    'inlagda': 'pickled',
+    'pickled': 'pickled',
+    // Distinct product colours (yellow/gul omitted so "lök"/"gul lök"/"yellow onion" match)
+    'röd': 'red',
+    'röda': 'red',
+    'rött': 'red',
+    'rödlök': 'red',
+    'rödlökar': 'red',
+    'red': 'red',
+    'grön': 'green',
+    'gröna': 'green',
+    'grönt': 'green',
+    'green': 'green',
+    'svart': 'black',
+    'svarta': 'black',
+    'black': 'black',
+    'vit': 'white',
+    'vita': 'white',
+    'vitt': 'white',
+    'white': 'white',
+  };
+
+  /// Picks the first specific aisle across merged Swedish/English display
+  /// names so an English-first merged row still lands in the right aisle.
+  static String _bestAisle(_Accumulator acc) {
+    final primary = ShoppingAisle.of(acc.displayName);
+    if (primary != ShoppingCategory.other) return primary;
+    for (final name in acc.allDisplayNames) {
+      final aisle = ShoppingAisle.of(name);
+      if (aisle != ShoppingCategory.other) return aisle;
+    }
+    return primary;
+  }
+
+  /// BUT-2304: third pass. Rows left sharing a group key (their units are not
   /// convertible) fold into the first-seen row; the first row with an amount
   /// is primary, later amount-bearing rows become extra amounts. Amount-less
   /// rows add nothing visible beyond their source count.
   static List<_Accumulator> _foldByName(Iterable<_Accumulator> rows) {
     final byName = <String, List<_Accumulator>>{};
     for (final row in rows) {
-      byName.putIfAbsent(row.nameKey, () => []).add(row);
+      byName.putIfAbsent(row.groupKey, () => []).add(row);
     }
     return [
       for (final group in byName.values)
@@ -351,12 +517,14 @@ class MenuShoppingAggregator {
         unit: primary.unit,
         order: group.first.order,
       )
+      ..groupKey = primary.groupKey
       ..sum = primary.sum
       ..hasAmount = primary.hasAmount
       ..sourceCount = group.fold(0, (n, r) => n + r.sourceCount)
       ..placements.addAll(group.expand((r) => r.placements))
       ..origins.addAll(group.map((r) => r.origins))
       ..ingredientIds.addAll(group.expand((r) => r.ingredientIds))
+      ..allDisplayNames.addAll(group.expand((r) => r.allDisplayNames))
       ..extraAmounts = [
         for (final r in withAmount.skip(1)) (amount: r.sum, unit: r.unit),
       ];
@@ -387,7 +555,7 @@ class MenuShoppingAggregator {
         continue;
       }
       final group = byBase.putIfAbsent(
-        '${acc.nameKey}|${canonical.baseUnit}',
+        '${acc.groupKey}|${canonical.baseUnit}',
         () => _MergeGroup(firstSeen: acc, baseUnit: canonical.baseUnit),
       );
       // BUT-2067: pass 2 needs its own guard, because `toCanonicalBase`
@@ -405,6 +573,7 @@ class MenuShoppingAggregator {
       group.origins.add(acc.origins);
       group.memberUnits.add(acc.unit);
       group.ingredientIds.addAll(acc.ingredientIds);
+      group.allDisplayNames.addAll(acc.allDisplayNames);
     }
 
     final result = <_Accumulator>[...passthrough];
@@ -455,9 +624,12 @@ class _Accumulator {
     required this.nameKey,
     required this.unit,
     required this.order,
-  });
+  }) : groupKey = nameKey,
+       allDisplayNames = [displayName];
   final String displayName;
   final String nameKey;
+  String groupKey;
+  final List<String> allDisplayNames;
   String unit;
 
   /// BUT-2304: first-seen position in pass 1.
@@ -498,6 +670,7 @@ class _MergeGroup {
   final Set<String> ingredientIds = {};
   final Set<int> placements = {};
   final List<ShoppingOriginParts> origins = [];
+  final List<String> allDisplayNames = [];
 
   _Accumulator toAccumulator() {
     // Sum lives in the base unit; convert up to the most readable Swedish
@@ -511,12 +684,14 @@ class _MergeGroup {
         unit: display.unit,
         order: firstSeen.order,
       )
+      ..groupKey = firstSeen.groupKey
       ..sum = display.quantity
       ..hasAmount = true
       ..sourceCount = sourceCount
       ..placements.addAll(placements)
       ..origins.addAll(origins)
-      ..ingredientIds.addAll(ingredientIds);
+      ..ingredientIds.addAll(ingredientIds)
+      ..allDisplayNames.addAll(allDisplayNames);
   }
 
   static const _spoonMl = {'msk': 15.0, 'tsk': 5.0, 'krm': 1.0};
