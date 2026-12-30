@@ -16,7 +16,7 @@ on:
       - "functions/package.json"
       - "firebase.json"
       - "functions/package-lock.json"
-      - "functions/tsconfig.json"
+      - "functions/tsconfig*.json"
       - "functions/scripts/**"
       # BUT-1520: the pool-key suites read these shared fixtures.
       - "test/fixtures/pool_key_*.json"
@@ -118,7 +118,7 @@ on:
       - "functions/package.json"
       - "firebase.json"
       - "functions/package-lock.json"
-      - "functions/tsconfig.json"
+      - "functions/tsconfig*.json"
       - "functions/scripts/**"
       # BUT-1520: the pool-key suites read these shared fixtures.
       - "test/fixtures/pool_key_*.json"

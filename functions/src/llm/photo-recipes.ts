@@ -5,7 +5,7 @@
  * Callers log the counts this parser returns.
  */
 
-import { FinishReason } from "./gemini-sdk";
+import { geminiSdk } from "./gemini-sdk";
 import {
   parseRecipeResponse,
   stripCodeFences,
@@ -40,7 +40,7 @@ export interface MissingIngredientsRecipe {
   position: number;
 }
 
-const FINISH_REASONS: ReadonlySet<string> = new Set(Object.values(FinishReason));
+let finishReasons: ReadonlySet<string> | undefined;
 
 /**
  * The candidate's finish reason as one of the SDK's fixed values, so a log
@@ -48,7 +48,8 @@ const FINISH_REASONS: ReadonlySet<string> = new Set(Object.values(FinishReason))
  */
 export function normalizeFinishReason(raw: unknown): string | undefined {
   if (raw === undefined || raw === null) return undefined;
-  return typeof raw === "string" && FINISH_REASONS.has(raw) ? raw : "UNRECOGNIZED";
+  finishReasons ??= new Set(Object.values(geminiSdk().FinishReason));
+  return typeof raw === "string" && finishReasons.has(raw) ? raw : "UNRECOGNIZED";
 }
 
 /**
@@ -206,7 +207,7 @@ export function parsePhotoRecipesResponse(
     }
   } catch {
     // The parse error is not logged: its message can quote the answer.
-    if (finishReason !== FinishReason.MAX_TOKENS) {
+    if (finishReason !== geminiSdk().FinishReason.MAX_TOKENS) {
       return {
         recipes: [],
         droppedRecipeCount: 0,

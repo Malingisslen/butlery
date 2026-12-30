@@ -15,6 +15,13 @@
   },
   "compileOnSave": true,
   "include": [
-    "src"
+    "src/index.ts",
+    "src/**/*.d.ts",
+    "src/admin/admin-init.ts",
+    "src/family/rerun-week-reason-cleanup.ts",
+    "src/recipes/backfill-member-recipes.ts",
+    "src/analytics/repair-feature-retention.ts",
+    "src/family/strip-adult-diner-health-data.ts",
+    "src/admin/reset-collection-lists.ts"
   ]
 }

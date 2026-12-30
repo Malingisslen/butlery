@@ -328,15 +328,7 @@ export { adminInspectPool, adminSetPoolQuarantine } from "./admin/pool-moderatio
 // Admin-vy step C: the queued ingredient proposals become one rolling PR.
 export { createIngredientChangePr } from "./admin/create-ingredient-change-pr";
 
-// BUT-458: One-time backfill of recipe_comments denorm fields.
-// REMOVE this export (and the source file) once a `hasMore: false` invocation
-// has held for 30 days without rule-error reports. See file header for full
-// lifecycle conditions.
-export { backfillRecipeCommentsDenorm } from "./migrations/backfill-recipe-comments-denorm";
-// Pooled ratings ("Butlery-betyget") one-shot backfill (decision 14). HARD-GATED:
-// a real run refuses unless enable_pooled_ratings is ON; see the file header for the
-// full run gate + lifecycle-delete conditions. Built now, not run.
-export { backfillCanonicalRatings } from "./migrations/backfill-canonical-ratings";
+// Completed migrations remain available to their offline regression tests only.
 
 // Notification Functions - FCM push notifications
 export { sendNotification, sendNotificationBatch } from "./notifications/send-notification";

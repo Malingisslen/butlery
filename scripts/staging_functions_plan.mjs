@@ -42,6 +42,25 @@ export function fingerprints(repo) {
     return hit;
   };
 
+  // A lazy require of a declared package uses the same lockfile dependency
+  // as a static import. Never accept a path, a computed name or an alias.
+  const untrackedRequire = (code) => {
+    if (!/\brequire\b/.test(code)) return false;
+    const source = ts.createSourceFile('runtime.js', code, ts.ScriptTarget.ES2022, true);
+    const visit = (node) => {
+      if (ts.isIdentifier(node) && node.text === 'require') {
+        const call = node.parent;
+        if (!ts.isCallExpression(call) || call.expression !== node || call.arguments.length !== 1) return true;
+        const spec = call.arguments[0];
+        return !ts.isStringLiteral(spec) ||
+          !/^(?:@[\w-]+\/)?[\w-][\w.-]*$/.test(spec.text) ||
+          !Object.hasOwn(pkg.dependencies ?? {}, spec.text);
+      }
+      return ts.forEachChild(node, visit);
+    };
+    return visit(source);
+  };
+
   const modules = new Map();
   const load = (file) => {
     if (!modules.has(file)) {
@@ -49,7 +68,7 @@ export function fingerprints(repo) {
       const isTs = file.endsWith('.ts');
       const code = isTs ? emit(text) : text;
       // A file read at run time would change without changing the fingerprint.
-      if (isTs && /\breadFile(Sync)?\b|\b__dirname\b|\brequire\(/.test(code)) {
+      if (isTs && (/\breadFile(Sync)?\b|\b__dirname\b/.test(code) || untrackedRequire(code))) {
         throw new Error(`${path.relative(repo, file)} reads files the fingerprint cannot follow`);
       }
       modules.set(file, {

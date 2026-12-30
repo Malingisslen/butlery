@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Cloud Functions for Butlery",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc --noEmit -p tsconfig.check.json && tsc -p tsconfig.json",
     "serve": "npm run build && firebase emulators:start --only functions",
     "shell": "npm run build && firebase functions:shell",
     "start": "npm run shell",

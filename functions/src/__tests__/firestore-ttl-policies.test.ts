@@ -432,7 +432,6 @@ const TARGETS: {
  */
 const EXPECTED_TTL_GROUPS = [
   "activeUsers",
-  "audit_logs",
   "deletion_audit_logs",
   "dismissals",
   "engagements",
@@ -511,6 +510,22 @@ function ttlPoliciesDeclared(): void {
         : `no assignment matching ${target.stamp} found — if the key was renamed, the declared policy is now inert`,
     );
   }
+
+  // Two queries compare an expiry field directly. All other TTL timestamps
+  // are written for expiry alone. Keep the two query indexes explicit.
+  const queried = new Set(["signup_allowlist", "deletion_audit_logs"]);
+  for (const field of overrides.filter(o => o.ttl === true)) {
+    const expected = queried.has(field.collectionGroup)
+      ? [{ order: "ASCENDING", queryScope: "COLLECTION" }] : [];
+    record(
+      `only the expiry indexes used by queries remain on ${field.collectionGroup}`,
+      JSON.stringify(field.indexes) === JSON.stringify(expected),
+      JSON.stringify(field.indexes),
+    );
+  }
+  record("audit logs use the timestamp retention job and no obsolete TTL",
+    overrides.some(o => o.collectionGroup === "audit_logs" &&
+      o.fieldPath === "expireAt" && o.ttl === false && o.indexes?.length === 0));
 
   const declared = overrides
     .filter((o) => o.ttl === true)

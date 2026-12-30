@@ -29,7 +29,7 @@ import { Collections } from "../shared/collections";
 export const GUEST_INACTIVE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Erasures per run; the backlog is picked up by the next hourly run. */
+/** Erasures per run; the backlog is picked up by the next scheduled run. */
 export const MAX_GUEST_ERASURES_PER_RUN = 20;
 
 /** No new erasure starts after this much of the 540 s timeout has gone. */
@@ -116,7 +116,7 @@ export async function cleanupInactiveGuestsWithDeps(
       if (!isAbandonedGuest(listed, nowMs)) continue;
       if (
         summary.erased + summary.failed >= MAX_GUEST_ERASURES_PER_RUN ||
-        clock() - startedAt > GUEST_RUN_BUDGET_MS
+        clock() - startedAt >= GUEST_RUN_BUDGET_MS
       ) {
         summary.deferred++;
         continue;
@@ -169,7 +169,13 @@ export async function cleanupInactiveGuestsWithDeps(
         });
       }
     }
-  } while (pageToken && clock() - startedAt <= GUEST_RUN_BUDGET_MS);
+    // Count deferred guests already listed, but never fetch another page
+    // just to count more guests when none can be processed.
+  } while (
+    pageToken &&
+    summary.erased + summary.failed < MAX_GUEST_ERASURES_PER_RUN &&
+    clock() - startedAt < GUEST_RUN_BUDGET_MS
+  );
   logger.info("[cleanupInactiveGuests] run complete", summary);
   return summary;
 }

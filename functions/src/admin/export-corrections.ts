@@ -31,7 +31,6 @@ import { initializeAdminApp } from "./admin-init";
 
 initializeAdminApp();
 
-const db = getFirestore();
 
 interface ExportedCorrection {
   originalLine: string;
@@ -51,6 +50,7 @@ function splitLines(value: unknown): string[] {
 }
 
 async function main(): Promise<void> {
+  const db = getFirestore();
   // Parse --output flag
   const args = process.argv.slice(2);
   const outputIdx = args.indexOf("--output");

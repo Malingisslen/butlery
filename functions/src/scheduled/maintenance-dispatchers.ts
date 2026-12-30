@@ -26,14 +26,11 @@ import {
 
 import {
   runImportHealthSnapshot,
-  runRecipeMethodSnapshot,
   runParsingCorrectionsSnapshot,
   runOpsSnapshot,
   runFeedbackSnapshot,
 } from "../analytics/daily-snapshots";
 import { runAcquisitionEligibleSnapshot } from "../analytics/acquisition-counter";
-import { runTrackRetention } from "../analytics/track-retention";
-import { runComputeFeatureRetention } from "../analytics/compute-feature-retention";
 import {
   runDetectLapsedUsers,
   LAPSED_RUN_BUDGET_MS,
@@ -63,10 +60,8 @@ import { getFirestore } from "firebase-admin/firestore";
  * task slower than 1021 ms; this is the plan's floor, above three times that.
  * The two moderation sweeps keep `TASK_TIMEOUT_MS`, which sits above their own
  * 45 s `SWEEP_DEADLINE_MS`; `detectLapsedUsers` gets its paging budget plus
- * 10 s. `trackDayNRetention`, `computeFeatureRetention` and
- * `correlateNotificationEffectiveness` page through data that grows with the
- * user base and have no wall clock of their own, so they keep
- * `TASK_TIMEOUT_MS` too. `detectAnomalies` gets it since BUT-1517: its
+ * 10 s. `correlateNotificationEffectiveness` pages through a growing data
+ * set and has no wall clock of its own. It keeps `TASK_TIMEOUT_MS`. `detectAnomalies` has a bounded
  * pooled-ratings alarm reads every pool vote of the last 48 h, under its own
  * `POOL_ALARM_BUDGET_MS`.
  */
@@ -77,7 +72,7 @@ export const SHORT_TASK_TIMEOUT_MS = 15_000;
  *
  * Order is load-bearing and pinned by
  * `__tests__/maintenance-dispatchers.test.ts`:
- *   1. The four non-ops snapshots produce what `detectAnomalies` consumes, so
+ *   1. The active non-ops snapshots produce what `detectAnomalies` consumes, so
  *      it runs LAST (`cloud-functions-specialist.knowledge.md:826-828` — a
  *      consumer runs strictly after its producer's slowest run and SKIPS on a
  *      missing producer doc, which `runDetectAnomalies` already implements).
@@ -92,8 +87,8 @@ export const SHORT_TASK_TIMEOUT_MS = 15_000;
  *
  * `detectLapsedUsers` runs ahead of the reporting tasks: it is the one
  * USER-FACING task in this chain (it sends win-back push via
- * `sendPushToUserRespectingPreferences`). Suppressing a user's notification
- * because `recipeMethodSnapshot` was slow is the wrong trade. Its send time
+ * `sendPushToUserRespectingPreferences`). Keeping it ahead of the reports
+ * protects its delivery window. Its send time
  * moves 05:00 → ~06:00 UTC, which is 08:00 Swedish summer time — still outside
  * quiet hours, but the exact minute now varies with the tasks ahead of it.
  */
@@ -114,11 +109,11 @@ export const DAILY_ANALYTICS_TASKS: MaintenanceTask[] = [
   // Right behind it, and for its reason: it ends the retention of a report
   // whose reporter erased their account (2026-09-18).
   { name: "sweepRetainedReporterReports", run: () => runSweepRetainedReporterReports(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "trackDayNRetention", run: () => runTrackRetention(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "computeFeatureRetention", run: () => runComputeFeatureRetention(), timeoutMs: TASK_TIMEOUT_MS },
+  // Pre-launch pause. Resume the two retention scans and the recipe snapshot
+  // once they have bounded pages and resumable cursors. The anomaly detector
+  // already skips a series when today's producer document is missing.
   { name: "detectLapsedUsers", run: () => runDetectLapsedUsers(), timeoutMs: LAPSED_RUN_BUDGET_MS + 10_000 },
   { name: "importHealthSnapshot", run: () => runImportHealthSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
-  { name: "recipeMethodSnapshot", run: () => runRecipeMethodSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "parsingCorrectionsSnapshot", run: () => runParsingCorrectionsSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "feedbackSnapshot", run: () => runFeedbackSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "opsSnapshot", run: () => runOpsSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
@@ -130,7 +125,6 @@ export const DAILY_ANALYTICS_TASKS: MaintenanceTask[] = [
 /** Snapshot tasks `detectAnomalies` consumes — asserted to precede it. */
 export const SNAPSHOT_PRODUCER_TASKS = [
   "importHealthSnapshot",
-  "recipeMethodSnapshot",
   "parsingCorrectionsSnapshot",
   "feedbackSnapshot",
   "opsSnapshot",

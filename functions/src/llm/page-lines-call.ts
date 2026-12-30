@@ -19,7 +19,7 @@ import {
 } from "./gemini-client";
 import {
   describeError,
-  FinishReason,
+  geminiSdk,
   isModelNotFoundError,
   type GeminiRequest,
   type GeminiResponse,
@@ -200,7 +200,7 @@ export async function runPageLines(
     // be read, so it is never used.
     const unreadable = (reason: string) =>
       failed(reason, "Kunde inte tolka AI-svaret.", cost, extras);
-    if (response.candidates?.[0]?.finishReason === FinishReason.MAX_TOKENS) {
+    if (response.candidates?.[0]?.finishReason === geminiSdk().FinishReason.MAX_TOKENS) {
       return unreadable("answer_truncated");
     }
 

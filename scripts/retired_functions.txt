@@ -39,3 +39,5 @@ weeklyReports
 cleanupSharedContentMetadata
 onPingCreated
 pingSweeperTask
+backfillRecipeCommentsDenorm
+backfillCanonicalRatings

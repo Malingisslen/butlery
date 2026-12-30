@@ -148,11 +148,42 @@ test("no suites is a failure", () =>
 test("the build type-checks every test, since the suites do not", () => {
   const root = path.join(__dirname, "..", "..");
   const tsconfig = JSON.parse(fs.readFileSync(path.join(root, "tsconfig.json"), "utf8"));
-  assert.deepStrictEqual(tsconfig.include, ["src"]);
+  const check = JSON.parse(fs.readFileSync(path.join(root, "tsconfig.check.json"), "utf8"));
+  assert.deepStrictEqual(check.include, ["src"]);
+  assert.strictEqual(check.exclude, undefined);
+  assert.strictEqual(check.extends, "./tsconfig.json");
+  assert.strictEqual(check.compilerOptions, undefined);
+  assert.strictEqual(tsconfig.compilerOptions.strict, true);
+  assert.ok(tsconfig.include.includes("src/index.ts"));
+  assert.ok(tsconfig.include.includes("src/**/*.d.ts"));
+  assert.ok(tsconfig.include.every((entry) => entry === "src/**/*.d.ts" || !entry.includes("*")));
   assert.strictEqual(tsconfig.exclude, undefined);
   assert.strictEqual(tsconfig.extends, undefined);
   const { build } = require(path.join(root, "package.json")).scripts;
-  assert.strictEqual(build, "tsc");
+  assert.strictEqual(build, "tsc --noEmit -p tsconfig.check.json && tsc -p tsconfig.json");
+  const ts = require("typescript");
+  const entries = (config) => ts.parseJsonConfigFileContent(config, ts.sys, root).fileNames;
+  const tests = ts.sys.readDirectory(path.join(root, "src"), [".ts"], [], ["**/*.test.ts"]);
+  const checked = new Set(entries(check));
+  const shipped = new Set(entries(tsconfig));
+  // Admin scripts also use a few shared libraries. A previous local build
+  // can hide missing output files, so compare against the compiler graph.
+  const runtime = ts.getParsedCommandLineOfConfigFile(path.join(root, "tsconfig.json"), {}, ts.sys);
+  const files = ts.createProgram(runtime.fileNames, runtime.options).getSourceFiles();
+  const modules = new Set(files.map((file) => path.resolve(file.fileName)));
+  const scripts = path.join(root, "scripts");
+  for (const script of fs.readdirSync(scripts).filter((name) => name.endsWith(".js"))) {
+    const source = fs.readFileSync(path.join(scripts, script), "utf8");
+    for (const [, name] of source.matchAll(/require\(["']\.\.\/lib\/([\w/-]+)["']\)/g)) {
+      assert.ok(modules.has(path.join(root, "src", name + ".ts")), script + " needs " + name);
+    }
+  }
+  assert.ok(tests.length > 0);
+  for (const testFile of tests) {
+    assert.ok(checked.has(testFile), testFile);
+    assert.ok(!shipped.has(testFile), testFile);
+    assert.ok(!modules.has(path.resolve(testFile)), testFile);
+  }
 });
 
 test("a hung suite is stopped with its children and fails by name", () =>
