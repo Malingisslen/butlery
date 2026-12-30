@@ -582,7 +582,11 @@ void main() {
       final written = writes.last;
       expect(second, isNotNull);
       expect(first!.itemCount, 3);
-      expect(second!.addedItemIds, isEmpty, reason: 'no row is doubled');
+      final onions = written.items.where((i) => i.name == 'gul lök');
+      expect(onions, hasLength(2));
+      final extra = onions.singleWhere((i) => !i.bought);
+      expect(extra.amount, 1, reason: 'only the second onion is still needed');
+      expect(second!.addedItemIds, [extra.id]);
       expect(
         written.items.where((i) => i.name == 'mjölk'),
         hasLength(1),
@@ -591,11 +595,14 @@ void main() {
       expect(rowNamed(written, 'mjölk').id, milkId);
       expect(rowNamed(written, 'mjölk').amount, greaterThan(milkBefore));
       expect(
-        rowNamed(written, 'gul lök').amount,
+        onions.singleWhere((i) => i.bought).amount,
         1,
         reason: 'a ticked row is never updated',
       );
-      expect(rowNamed(written, 'gul lök').bought, isTrue);
+      expect(
+        onions.singleWhere((i) => i.bought).id,
+        rowNamed(afterFirst, 'gul lök').id,
+      );
       expect(written.items.map((i) => i.name), isNot(contains('pasta')));
       expect(written.items.map((i) => i.name), contains('kaffe'));
       expect(second.updatedList, isTrue);
@@ -605,6 +612,10 @@ void main() {
       await generator.undo(second);
 
       final back = writes.last;
+      final bought = back.items.singleWhere((i) => i.name == 'gul lök');
+      expect(bought.id, rowNamed(afterFirst, 'gul lök').id);
+      expect(bought.bought, isTrue);
+      expect(bought.amount, 1);
       expect(rowNamed(back, 'mjölk').amount, milkBefore);
       expect(back.items.map((i) => i.name), contains('pasta'));
       expect(back.items.map((i) => i.name), contains('kaffe'));
@@ -831,11 +842,14 @@ void main() {
         expect(receipt.removedItems, [gone]);
         expect(receipt.changedItems, [was]);
         expect(receipt.addedItemIds, [for (final i in write.add) i.id]);
+        final remaining = write.add.singleWhere((i) => i.name == 'gul lök');
         expect(
-          write.add.map((i) => i.name),
-          isNot(contains('gul lök')),
-          reason: 'the tick read from the server keeps its row, no copy',
+          remaining.amount,
+          2,
+          reason: 'one of the three is already bought',
         );
+        expect(remaining.bought, isFalse);
+        expect(remaining.id, isNot(ticked.id));
         expect(write.remove, isEmpty);
         expect(write.update, isEmpty);
         verifyNever(() => shopping.updateList(any()));
