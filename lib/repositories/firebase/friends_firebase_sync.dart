@@ -1,3 +1,4 @@
+import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/repositories/firebase/firebase_pages.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -65,9 +66,9 @@ class FriendsFirebaseSyncOperations {
             .where('type', isEqualTo: 'friend')
             .where('status', isEqualTo: FriendRequestStatus.pending.name),
       );
-      for (int start = 0; start < pending.length; start += FirebasePages.size) {
+      for (final page in pending.chunked(FirebasePages.size)) {
         final batch = firestore.batch();
-        for (final doc in pending.skip(start).take(FirebasePages.size)) {
+        for (final doc in page) {
           if (request.status == FriendRequestStatus.cancelled) {
             // Firestore rules block sender updates, so a cancel deletes.
             batch.delete(doc.reference);
