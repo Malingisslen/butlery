@@ -248,6 +248,15 @@ void main() {
         },
       );
 
+      test('only further purposes are removed from an alternative', () {
+        for (final separator in ['eller', 'och', '/']) {
+          final row = IngredientPreprocessor.preprocess(
+            'olja till stekning $separator fritering eller jordnötsolja',
+          );
+          expect(row.cleaned, 'olja eller jordnötsolja');
+        }
+      });
+
       test('should remove "till formen" instruction', () {
         final result = IngredientPreprocessor.preprocess('smör till formen');
         expect(result.cleaned, 'smör');

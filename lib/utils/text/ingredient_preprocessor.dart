@@ -268,10 +268,16 @@ class IngredientPreprocessor {
   static ({String text, bool modified}) _removeInstructionPhrases(String text) {
     // Only remove a known purpose. Keep the rest of the line, including
     // alternatives in parentheses and any food after "+" or "och".
+    const purpose =
+        r'(?:pensling|stekning|servering|dekoration|garnering|formen|'
+        r'gräddning|utbakning|fritering|smörjning|kokning|plåten|gröten|topping)'
+        '${SwedishWordBoundary.after}';
     final pattern = RegExp(
-      r'\s+till\s+(?:pensling|stekning|servering|dekoration|garnering|formen|'
-      r'gräddning|utbakning|fritering|smörjning|kokning|plåten|gröten|topping)'
-      '${SwedishWordBoundary.after}'
+      r'\s+till\s+'
+      '$purpose'
+      r'(?:(?:\s+(?:eller|och)\s+|\s*/\s*)(?:till\s+)?'
+      '$purpose'
+      r')*'
       r'(?:\s*\((?:\d+(?:[.,]\d+)?\s*(?:msk|tsk|dl|g|ml)|mjölkfritt)(?:\)|$))?',
       caseSensitive: false,
     );
