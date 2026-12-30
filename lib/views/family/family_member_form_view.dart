@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -188,6 +189,11 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     if (_vm.householdId == null) {
       await _vm.load();
     }
+    final firstAllergy =
+        _isMinor &&
+        _allergenConsent &&
+        _allergens.isNotEmpty &&
+        (_existing?.allergenPreferences?.trackedAllergens.isEmpty ?? true);
     final ok = await _vm.saveFamilyMember(
       existing: _existing,
       name: _name.text,
@@ -200,7 +206,9 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       dietaryKeys: _diets,
       dislikedKeys: _dislikes,
     );
-    if (ok && mounted) Navigator.of(context).pop(true);
+    if (!ok || !mounted) return;
+    if (firstAllergy) await UsuallyFreeSheet.show(context);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _withdraw() async {

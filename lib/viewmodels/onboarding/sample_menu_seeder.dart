@@ -30,14 +30,9 @@ class SampleMenuSeeder {
   ///   onboarding (or a partial retry) never double-stacks entries. The
   ///   shopping-list generator is itself idempotent per ISO week.
   ///
-  /// Recipes are routed to the lunch / middag / övrigt slot by their
-  /// `mealType`, then placed deterministically into the first free day for
-  /// THAT slot. Slots are independent — a lunch and a middag can share Monday —
-  /// so placement never silently drops a recipe just because earlier recipes
-  /// used up the leading days (the old "one recipe per day across all slots"
-  /// walk could discard the breakfast/övrigt recipe). Single-recipe slots
-  /// (lunch/middag) hold one per day across the seven days; övrigt is a
-  /// multi-recipe bucket that stacks, so it always has room.
+  /// Start each meal slot today. A sample can straddle two calendar weeks.
+  /// Only use next week if we can read it and it is still empty. Shopping
+  /// covers the saved days together, including across a year boundary.
   ///
   /// BUT-2299: the recipes go through the same allergen filter as a generated
   /// menu, fed by the allergens chosen in this onboarding (the diet is asked
@@ -68,9 +63,6 @@ class SampleMenuSeeder {
       // has for this week (covers onboarding re-entry / partial retries).
       if (plan.isNotEmpty) return true;
 
-      // Track the next free day per single-recipe slot so each gets its own
-      // Monday→Sunday fill independent of the other slots. Multi slots (övrigt)
-      // stack on Monday — they're unbounded so there's no day to run out of.
       var recipes = [
         for (final id in seededRecipeIds) ?recipeService.getRecipeById(id),
       ];
@@ -78,44 +70,63 @@ class SampleMenuSeeder {
         recipes = MenuGenerator.filterByPrefs(recipes, prefs, allergens: true);
       }
 
-      final nextDayForSlot = <MealSlot, int>{};
+      final firstDay = DayOfWeek.fromDateTime(now).index;
+      final nextOffset = <MealSlot, int>{};
+      final followingMonday = DateTime(
+        now.year,
+        now.month,
+        now.day + DateTime.daysPerWeek - firstDay,
+      );
+      WeeklyMenuPlan? following;
+      var checkedNext = false;
       var placed = 0;
-      var dropped = 0;
       for (final recipe in recipes) {
         final slot = mapMealTypeToSlot(recipe.mealType);
-
-        final int dayIndex;
-        if (slot.isMulti) {
-          // Multi slot: stack everything on Monday — capacity is unbounded.
-          dayIndex = DayOfWeek.mon.index;
-        } else {
-          // Single slot: take the next free day for this slot specifically.
-          dayIndex = nextDayForSlot[slot] ?? DayOfWeek.mon.index;
-          if (dayIndex > DayOfWeek.sun.index) {
-            // This slot is full across the whole week — skip rather than
-            // double-book. With the current seed set this never triggers.
-            dropped++;
-            continue;
+        final offset = nextOffset[slot] ?? 0;
+        if (offset >= DateTime.daysPerWeek) continue;
+        if (!slot.isMulti) nextOffset[slot] = offset + 1;
+        final day = firstDay + offset;
+        final later = day >= DateTime.daysPerWeek;
+        if (later && !checkedNext) {
+          checkedNext = true;
+          final next = await menuService.readWeek(followingMonday);
+          final candidate = next.plan;
+          if (!next.readFailed &&
+              candidate.isEmpty &&
+              candidate.userId == plan.userId &&
+              candidate.householdId == plan.householdId &&
+              candidate.weekStartDate == followingMonday) {
+            following = candidate;
           }
-          nextDayForSlot[slot] = dayIndex + 1;
         }
-
-        plan = menuService.addEntry(
-          plan: plan,
-          day: DayOfWeek.values[dayIndex],
+        final target = later ? following : plan;
+        if (target == null) continue;
+        final updated = menuService.addEntry(
+          plan: target,
+          day: DayOfWeek.values[day % DateTime.daysPerWeek],
           slot: slot,
           recipe: recipe,
         );
+        if (later) {
+          following = updated;
+        } else {
+          plan = updated;
+        }
         placed++;
       }
 
-      if (dropped > 0) {
-        AppLogger.warning(
-          'Sample menu: $dropped seeded recipe(s) had no free single-slot day',
-        );
-      }
       if (placed == 0) return false;
       await menuService.save(plan);
+      if (following != null) {
+        try {
+          await menuService.save(following);
+        } catch (_) {
+          // Today's plan is already saved. Only buy for the saved dates.
+          AppLogger.warning('Sample menu: following week could not be saved');
+          placed -= following.entries.length;
+          following = null;
+        }
+      }
 
       // BUT-1983: `generateForWeek` is wrapped in `executeServiceOperation`, so
       // anything that goes wrong inside it arrives as null rather than a throw.
@@ -126,7 +137,12 @@ class SampleMenuSeeder {
       // Still the success event, not the failure one: the menu itself was saved
       // a few lines up, so the seed genuinely half-succeeded and reporting it
       // as a clean failure would under-count the part that worked.
-      final shoppingResult = await shoppingGenerator.generateForWeek(now);
+      final shoppingResult = following == null
+          ? await shoppingGenerator.generateForWeek(now)
+          : await shoppingGenerator.generateForWeek(
+              now,
+              alsoWeeks: [followingMonday],
+            );
       final shoppingFailed = shoppingResult == null;
       final shoppingItems = shoppingResult?.itemCount ?? 0;
 
