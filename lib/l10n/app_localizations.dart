@@ -40620,6 +40620,12 @@ abstract class AppLocalizations {
   /// **'Allergener och kost'**
   String get tagAllergenDietSection;
 
+  /// Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)
+  ///
+  /// In sv, this message translates to:
+  /// **'Måltidstyp'**
+  String get tagMealTypeSection;
+
   /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
   ///
   /// In sv, this message translates to:

@@ -1,3 +1,4 @@
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/tagging/config/generated/occasion_vocabulary.g.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
@@ -58,6 +59,17 @@ class TagPhase4Mood {
     );
   }
 
+  /// Meal types that are never dinner meals, so `vardagsmiddag` and
+  /// `middagsbjudning` must not be applied to them (BUT-2793).
+  static const _nonDinnerMealTypes = {
+    MealTypes.frukost,
+    MealTypes.dessert,
+    MealTypes.mellanmal,
+    MealTypes.fika,
+    MealTypes.tillbehor,
+    MealTypes.grundrecept,
+  };
+
   Set<String> _calculateTimeBasedTags(
     Phase1Result p1,
     Phase3Result p3,
@@ -65,9 +77,12 @@ class TagPhase4Mood {
   ) {
     final tags = <String>{};
     final time = recipe.core.timeMinutes ?? 0;
+    final normalizedMealType = MealTypes.match(recipe.core.mealType);
+    final isDinnerMeal = !_nonDinnerMealTypes.contains(normalizedMealType);
 
-    // Weeknight: under 45 min AND easy/medium
-    if (p1.hasTag('under-45-min') &&
+    // Weeknight: under 45 min AND easy/medium, dinner meals only (BUT-2793)
+    if (isDinnerMeal &&
+        p1.hasTag('under-45-min') &&
         (p3.hasTag('enkel') || p3.hasTag('medel'))) {
       tags.add('vardagsmiddag');
     }
@@ -77,8 +92,8 @@ class TagPhase4Mood {
       tags.add('helgmat');
     }
 
-    // Dinner party: advanced OR luxury ingredients
-    if (p3.hasTag('avancerad') || _hasLuxuryIngredients(p1)) {
+    // Dinner party: advanced OR luxury ingredients, dinner meals only (BUT-2793)
+    if (isDinnerMeal && (p3.hasTag('avancerad') || _hasLuxuryIngredients(p1))) {
       tags.add('middagsbjudning');
     }
 

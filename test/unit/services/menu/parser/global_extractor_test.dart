@@ -11,6 +11,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 
@@ -113,7 +114,7 @@ void main() {
       expect(avoid, containsAll(<String>['dairy', 'egg']));
     });
 
-    test('captures an unknown word (≥3 chars) as a raw exclude tag', () {
+    test('captures a known food word (≥3 chars) as a raw exclude tag', () {
       final excl = <String>{};
       extractAllergenNegations(
         'inget broccoli',
@@ -124,6 +125,60 @@ void main() {
       );
       expect(excl, contains('broccoli'));
     });
+
+    test(
+      'maps negated P0 method/attribute words to actual tagger tags (BUT-2794)',
+      () {
+        final codeLex = CodeLexiconProvider.lexicon;
+        for (final (phrase, expectedTag) in const [
+          ('utan ugn', 'ugnsbakad'),
+          ('utan ugnsbakat', 'ugnsbakad'),
+          ('inte starkt', 'stark'),
+          ('inte kryddstarkt', 'stark'),
+          ('inget långkok', 'långkokt'),
+          ('utan långkok', 'långkokt'),
+          ('inte friterat', 'friterad'),
+          ('utan mikrougn', 'microugn'),
+        ]) {
+          final excl = <String>{};
+          final understood = <TraceEntry>[];
+          extractAllergenNegations(
+            phrase,
+            codeLex,
+            <String>{},
+            excl,
+            understood,
+          );
+          expect(excl, contains(expectedTag), reason: phrase);
+          expect(understood, isNotEmpty, reason: phrase);
+        }
+      },
+    );
+
+    test(
+      'never puts an unknown non-tag non-food word in globalExcludedTags with a green chip (BUT-2794)',
+      () {
+        final codeLex = CodeLexiconProvider.lexicon;
+        for (final phrase in const [
+          'utan kastrull',
+          'utan disk',
+          'utan krångel',
+          'inte svårt',
+        ]) {
+          final excl = <String>{};
+          final understood = <TraceEntry>[];
+          extractAllergenNegations(
+            phrase,
+            codeLex,
+            <String>{},
+            excl,
+            understood,
+          );
+          expect(excl, isEmpty, reason: phrase);
+          expect(understood, isEmpty, reason: phrase);
+        }
+      },
+    );
   });
 
   group('sweepVerbObjects', () {

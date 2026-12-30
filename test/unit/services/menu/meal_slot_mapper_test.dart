@@ -1,6 +1,13 @@
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe/meal_types.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../infrastructure/factories/recipe_factory.dart';
 
 void main() {
   group('mapMealTypeToSlot', () {
@@ -104,11 +111,171 @@ void main() {
       expect(fitsMealSlot('Soppor', 'dessert'), isFalse);
     });
 
-    test('an ovrigt request accepts any recipe', () {
+    test('an ovrigt request accepts any plannable recipe', () {
       for (final type in ['Middag', 'Lunch', 'Fika', '', 'Soppor']) {
         expect(fitsMealSlot(type, 'ovrigt'), isTrue, reason: type);
         expect(fitsMealSlot(type, 'övrigt'), isTrue, reason: type);
       }
+    });
+
+    test(
+      'Tillbehör and Grundrecept never fit any suggested slot, not even ovrigt',
+      () {
+        for (final nonMeal in [
+          MealTypes.tillbehor,
+          MealTypes.grundrecept,
+          'side dish',
+          'sås',
+          'buljong',
+        ]) {
+          expect(isMenuPlannableMealType(nonMeal), isFalse, reason: nonMeal);
+          for (final slot in [
+            'middag',
+            'lunch',
+            'frukost',
+            'dessert',
+            'fika',
+            'ovrigt',
+            'övrigt',
+            'tillbehör',
+            'grundrecept',
+          ]) {
+            expect(
+              fitsMealSlot(nonMeal, slot),
+              isFalse,
+              reason: '$nonMeal in $slot',
+            );
+          }
+          // Manually placing one on the calendar still maps cleanly to ovrigt.
+          expect(mapMealTypeToSlot(nonMeal), MealSlot.ovrigt, reason: nonMeal);
+        }
+      },
+    );
+  });
+
+  group('fitsMealSlotForRecipe (BUT-2793 legacy non-meal guard)', () {
+    Recipe taggedDish(
+      String title, {
+      String mealType = 'Middag',
+      Set<String> tags = const {},
+    }) {
+      final base = RecipeFactory.build(
+        id: title,
+        title: title,
+        mealType: mealType,
+      );
+      return Recipe(
+        core: base.core.copyWith(
+          tagResult: TagResult(
+            tags: tags,
+            allergenStatus: const {},
+            dietaryStatus: const {},
+            coverage: 1.0,
+            generatedAt: DateTime(2026),
+            generatorVersion: kTagGeneratorVersion,
+          ),
+        ),
+        type: base.type,
+      );
+    }
+
+    test('excludes legacy Middag sauces, dips, cakes and fika', () {
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish('Bearnaisesås', tags: {'sås', 'ägg', 'enkel'}),
+          'middag',
+        ),
+        isFalse,
+      );
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish('Tzatzikidipp', tags: {'dipp', 'enkel'}),
+          'middag',
+        ),
+        isFalse,
+      );
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish(
+            'Kladdkaka',
+            tags: {'kaka', 'dessert', 'fika', 'ägg', 'ugnsbakad'},
+          ),
+          'middag',
+        ),
+        isFalse,
+      );
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish(
+            'Kanelbullar',
+            tags: {'fika', 'bröd', 'ägg', 'ugnsbakad'},
+          ),
+          'middag',
+        ),
+        isFalse,
+      );
+    });
+
+    test(
+      'keeps real main dishes whose title mentions a sauce or cake word',
+      () {
+        expect(
+          fitsMealSlotForRecipe(
+            taggedDish(
+              'Pasta med tomatsås',
+              tags: {'sås', 'pastabaserad', 'pasta-dish'},
+            ),
+            'middag',
+          ),
+          isTrue,
+        );
+        expect(
+          fitsMealSlotForRecipe(
+            taggedDish('Köttfärssås', tags: {'sås', 'nötkött'}),
+            'middag',
+          ),
+          isTrue,
+        );
+        expect(
+          fitsMealSlotForRecipe(
+            taggedDish('Kyckling i gräddsås', tags: {'sås', 'kyckling'}),
+            'middag',
+          ),
+          isTrue,
+        );
+        expect(
+          fitsMealSlotForRecipe(
+            taggedDish('Pannkakor', tags: {'pannkaka', 'frukost', 'ägg'}),
+            'middag',
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test('keeps Fika and Dessert when explicitly requested as such', () {
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish(
+            'Kladdkaka',
+            mealType: 'Fika',
+            tags: {'kaka', 'dessert', 'fika'},
+          ),
+          'fika',
+        ),
+        isTrue,
+      );
+      expect(
+        fitsMealSlotForRecipe(
+          taggedDish(
+            'Kladdkaka',
+            mealType: 'Dessert',
+            tags: {'kaka', 'dessert', 'fika'},
+          ),
+          'ovrigt',
+        ),
+        isTrue,
+      );
     });
   });
 

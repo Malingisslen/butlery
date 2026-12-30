@@ -22510,6 +22510,10 @@
   "@tagAllergenDietSection": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
   },
+  "tagMealTypeSection": "Måltidstyp",
+  "@tagMealTypeSection": {
+    "description": "Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)"
+  },
   "tagOnlyThisRecipe": "Gäller bara det här receptet.",
   "@tagOnlyThisRecipe": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"

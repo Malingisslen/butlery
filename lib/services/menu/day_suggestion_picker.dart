@@ -75,7 +75,7 @@ abstract final class DaySuggestionPicker {
     };
     final eligible = pool
         .where(
-          (r) => !taken.contains(r.id) && fitsMealSlot(r.mealType, slot.name),
+          (r) => !taken.contains(r.id) && fitsMealSlotForRecipe(r, slot.name),
         )
         .toList();
     final fresh = eligible.where((r) => !shown.contains(r.id)).toList();

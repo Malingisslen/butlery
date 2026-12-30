@@ -922,6 +922,58 @@ void main() {
           );
         },
       );
+
+      test(
+        'BUT-2793: persists changed mealType, syncs retagged recipe from cache, and reverts on failure',
+        () async {
+          final retagged = Recipe(
+            core: viewModel.recipe.core.copyWith(
+              mealType: 'Fika',
+              tagOverrides: overrides,
+              tagResult: TagResult(
+                tags: const {'fika'},
+                allergenStatus: const {},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+                generatorVersion: '2.4.44',
+              ),
+            ),
+            type: viewModel.recipe.type,
+          );
+          when(() => mockRecipeService.updateRecipe(any())).thenAnswer((
+            _,
+          ) async {
+            mockRecipeService.setRecipeState(recipes: [retagged]);
+            return true;
+          });
+
+          final ok = await viewModel.updateRecipeTagOverrides(
+            overrides,
+            mealType: 'Fika',
+          );
+
+          expect(ok, isTrue);
+          expect(viewModel.recipe.mealType, 'Fika');
+          expect(viewModel.recipe.tagResult?.tags, {'fika'});
+          final persisted =
+              verify(
+                    () => mockRecipeService.updateRecipe(captureAny()),
+                  ).captured.single
+                  as Recipe;
+          expect(persisted.mealType, 'Fika');
+
+          when(
+            () => mockRecipeService.updateRecipe(any()),
+          ).thenAnswer((_) async => false);
+          final failed = await viewModel.updateRecipeTagOverrides(
+            overrides,
+            mealType: 'Tillbehör',
+          );
+          expect(failed, isFalse);
+          expect(viewModel.recipe.mealType, 'Fika');
+        },
+      );
     });
 
     group('setAllergenConfirmed (BUT-2607)', () {

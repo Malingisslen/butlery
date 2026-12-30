@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -22,24 +23,38 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/allergen_label.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/tagging/tag_editor_status_card.dart';
 import 'package:butlery/widgets/tagging/tag_editor_tags.dart';
 
-/// Closes with the updated [TagOverrides] when saved, or null.
+/// Result returned when the user saves in [TagEditorSheet]: both the updated
+/// [overrides] and the chosen [mealType] (BUT-2793).
+class TagEditorResult {
+  const TagEditorResult({
+    required this.overrides,
+    required this.mealType,
+  });
+
+  final TagOverrides overrides;
+  final String mealType;
+}
+
+/// Closes with [TagEditorResult] when saved, or null.
 class TagEditorSheet extends StatefulWidget {
   const TagEditorSheet({required this.recipe, super.key});
 
   final Recipe recipe;
 
-  static Future<TagOverrides?> show(BuildContext context, Recipe recipe) =>
-      showButlerySheet<TagOverrides>(
+  static Future<TagEditorResult?> show(BuildContext context, Recipe recipe) =>
+      showButlerySheet<TagEditorResult>(
         context: context,
         maxHeightFraction: 0.9,
         builder: (_) => TagEditorSheet(recipe: recipe),
@@ -51,10 +66,12 @@ class TagEditorSheet extends StatefulWidget {
 
 class _TagEditorSheetState extends State<TagEditorSheet> {
   late final TagOverrideDraft _draft;
+  late String _mealType;
 
   @override
   void initState() {
     super.initState();
+    _mealType = widget.recipe.core.mealType;
     final prefs = ServiceLocator.tryGet<OwnProfileReader>()
         ?.currentUserProfile
         ?.allergenPreferences;
@@ -63,6 +80,15 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
       trackedAllergens: prefs?.trackedAllergens ?? const {},
       trackedDiets: prefs?.trackedDietary ?? const {},
     );
+  }
+
+  List<String> get _mealTypeOptions {
+    final normalized = MealTypes.normalize(_mealType);
+    return [
+      if (normalized.isNotEmpty && !MealTypes.all.contains(normalized))
+        normalized,
+      ...MealTypes.all,
+    ];
   }
 
   Future<void> _save() async {
@@ -77,7 +103,12 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
     }
     if (!mounted) return;
     _logAllergenChanges(_draft.allergenCorrections);
-    Navigator.of(context).pop(_draft.toOverrides(clock.now()));
+    Navigator.of(context).pop(
+      TagEditorResult(
+        overrides: _draft.toOverrides(clock.now()),
+        mealType: _mealType,
+      ),
+    );
   }
 
   /// One question for every allergen this save stops warning of.
@@ -180,6 +211,32 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    SectionHeading(l10n.tagMealTypeSection),
+                    const SizedBox(height: AppDimensions.space4),
+                    ButlerySheetCard(
+                      margin: false,
+                      rows: [
+                        Padding(
+                          padding: const EdgeInsets.all(AppDimensions.space12),
+                          child: Wrap(
+                            spacing: AppDimensions.space8,
+                            runSpacing: AppDimensions.space8,
+                            children: [
+                              for (final type in _mealTypeOptions)
+                                ButleryChoiceChip(
+                                  key: ValueKey('tag-editor-meal-type-$type'),
+                                  label: type,
+                                  selected:
+                                      MealTypes.normalize(_mealType) == type,
+                                  onSelected: (_) =>
+                                      setState(() => _mealType = type),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.space16),
                     TagEditorTags(draft: _draft, onChanged: changed),
                     if (_draft.allergens.isNotEmpty ||
                         _draft.diets.isNotEmpty) ...[

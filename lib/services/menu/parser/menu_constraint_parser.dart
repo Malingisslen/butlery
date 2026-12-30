@@ -341,6 +341,10 @@ class MenuConstraintParser {
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     String unread(String said) =>
         withoutReadFree(said, lexicon, globalAllergenAvoid);
+    final refusedWords = {
+      ...globalExcludedTags,
+      for (final s in refusedSpans) s.token,
+    };
     addUnreadRefusals(
       unread(withoutThrift),
       notUnderstood.map(unread).where((part) => part.isNotEmpty).toList(),
@@ -348,7 +352,7 @@ class MenuConstraintParser {
       allergyDoubts,
       afterNo: guard.saidNoBefore,
       keepsOut: globalAllergenAvoid.isNotEmpty,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
     );
     final safeSlots = [
       for (final slot in merged)
@@ -376,7 +380,7 @@ class MenuConstraintParser {
       lexicon,
       allergyDoubts,
       keptOut: globalAllergenAvoid,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
     );
     final resolvedTrailing = resolveTrailingAllergy(
       originalPrompt: typed,

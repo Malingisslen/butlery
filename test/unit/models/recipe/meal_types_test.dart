@@ -20,6 +20,24 @@ void main() {
       expect(MealTypes.match('mellanmal'), 'Mellanmål');
       expect(MealTypes.match('snacks'), 'Mellanmål');
       expect(MealTypes.match('fika'), 'Fika');
+      expect(MealTypes.match('Kakor'), 'Fika');
+      expect(MealTypes.match('Bakverk'), 'Fika');
+      expect(MealTypes.match('baking'), 'Fika');
+      expect(MealTypes.match('cookies'), 'Fika');
+      expect(MealTypes.match('pastries'), 'Fika');
+      expect(MealTypes.match('bullar'), 'Fika');
+      expect(MealTypes.match('muffins'), 'Fika');
+      expect(MealTypes.match('Tillbehör'), 'Tillbehör');
+      expect(MealTypes.match('side dish'), 'Tillbehör');
+      expect(MealTypes.match('sides'), 'Tillbehör');
+      expect(MealTypes.match('accompaniment'), 'Tillbehör');
+      expect(MealTypes.match('Grundrecept'), 'Grundrecept');
+      expect(MealTypes.match('sås'), 'Grundrecept');
+      expect(MealTypes.match('sauces'), 'Grundrecept');
+      expect(MealTypes.match('dressing'), 'Grundrecept');
+      expect(MealTypes.match('marinad'), 'Grundrecept');
+      expect(MealTypes.match('buljong'), 'Grundrecept');
+      expect(MealTypes.match('fond'), 'Grundrecept');
     });
 
     test('every offered value matches itself', () {
@@ -28,8 +46,9 @@ void main() {
       }
     });
 
-    test('free text is not a meal type', () {
+    test('free text and main-dish salads are not forced into a meal type', () {
       expect(MealTypes.match('Soppor'), isNull);
+      expect(MealTypes.match('Sallad'), isNull);
       expect(MealTypes.match(''), isNull);
       expect(MealTypes.normalize('Soppor'), 'Soppor');
     });
