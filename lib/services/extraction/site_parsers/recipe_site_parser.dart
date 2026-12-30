@@ -186,9 +186,21 @@ abstract class RecipeSiteParser {
 
     final rawInstructions = recipe['recipeInstructions'];
     if (rawInstructions is List || rawInstructions is Map) {
-      recipe['recipeInstructions'] = recipeInstructionTexts(
+      final labels = <String>[];
+      final steps = recipeInstructionTexts(
         rawInstructions,
-      ).map(cleanSwedishText).where((step) => step.isNotEmpty).toList();
+        sections: labels,
+      ).map(cleanSwedishText).toList();
+      recipe['recipeInstructions'] = [
+        for (final step in steps)
+          if (step.isNotEmpty) step,
+      ];
+      if (labels.any((h) => h.isNotEmpty)) {
+        recipe['instructionSections'] = [
+          for (final (i, step) in steps.indexed)
+            if (step.isNotEmpty) labels[i],
+        ];
+      }
     }
 
     return recipe;

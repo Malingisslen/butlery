@@ -22197,6 +22197,8 @@
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Remove the link from {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importReaderCommentsOmitted": "Reader comments were left out of the recipe.",
+  "@importReaderCommentsOmitted": {"description": "Shown at review when the page reader skipped a discussion"},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
   "@importWaitingFull": {"description": "Error when the saved links list is full"},
   "importPostElsewhereTitle": "The recipe isn't in the post",

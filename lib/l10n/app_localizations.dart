@@ -40242,6 +40242,12 @@ abstract class AppLocalizations {
   /// **'Ta bort länken från {site}'**
   String importWaitingRemove(String site);
 
+  /// Shown at review when the page reader skipped a discussion
+  ///
+  /// In sv, this message translates to:
+  /// **'Läsarnas kommentarer togs inte med i receptet.'**
+  String get importReaderCommentsOmitted;
+
   /// Error when the saved links list is full
   ///
   /// In sv, this message translates to:

@@ -70,6 +70,7 @@ class RecipeMerger {
   /// Merge two recipes, taking the higher-confidence value for each field.
   ParsedRecipe _mergeRecipes(ParsedRecipe primary, ParsedRecipe secondary) {
     final yieldText = primary.yieldText ?? secondary.yieldText;
+    final steps = _mergeField(primary.instructions, secondary.instructions);
     return ParsedRecipe(
       title: _mergeField(primary.title, secondary.title),
       portions: _besideYield(
@@ -81,8 +82,17 @@ class RecipeMerger {
         primary.ingredients,
         secondary.ingredients,
       ),
-      instructions: _mergeField(primary.instructions, secondary.instructions),
+      instructions: steps,
+      instructionSections: identical(steps, primary.instructions)
+          ? primary.instructionSections
+          : secondary.instructionSections,
       totalTime: _mergeField(primary.totalTime, secondary.totalTime),
+      prepTime: _mergeField(primary.prepTime, secondary.prepTime),
+      cookTime: _mergeField(primary.cookTime, secondary.cookTime),
+      cuisine: _mergeField(primary.cuisine, secondary.cuisine),
+      difficulty: _mergeField(primary.difficulty, secondary.difficulty),
+      nutrition: _mergeField(primary.nutrition, secondary.nutrition),
+      category: _mergeField(primary.category, secondary.category),
       metadata: primary.metadata, // Keep primary metadata
       imageUrl: primary.imageUrl ?? secondary.imageUrl,
       description: primary.description ?? secondary.description,
@@ -290,6 +300,9 @@ class RecipeMerger {
     double threshold = 0.5,
   }) {
     final yieldText = base.yieldText ?? patch.yieldText;
+    final useSteps =
+        base.instructions.confidenceScore < threshold &&
+        patch.instructions.hasValue;
     return ParsedRecipe(
       title: base.title.confidenceScore < threshold && patch.title.hasValue
           ? patch.title
@@ -306,15 +319,40 @@ class RecipeMerger {
               patch.ingredients.hasValue
           ? patch.ingredients
           : base.ingredients,
-      instructions:
-          base.instructions.confidenceScore < threshold &&
-              patch.instructions.hasValue
-          ? patch.instructions
-          : base.instructions,
+      instructions: useSteps ? patch.instructions : base.instructions,
+      instructionSections: useSteps
+          ? patch.instructionSections
+          : base.instructionSections,
       totalTime:
           base.totalTime.confidenceScore < threshold && patch.totalTime.hasValue
           ? patch.totalTime
           : base.totalTime,
+      prepTime:
+          (base.prepTime.confidenceScore < threshold && patch.prepTime.hasValue)
+          ? patch.prepTime
+          : base.prepTime,
+      cookTime:
+          (base.cookTime.confidenceScore < threshold && patch.cookTime.hasValue)
+          ? patch.cookTime
+          : base.cookTime,
+      cuisine:
+          (base.cuisine.confidenceScore < threshold && patch.cuisine.hasValue)
+          ? patch.cuisine
+          : base.cuisine,
+      difficulty:
+          (base.difficulty.confidenceScore < threshold &&
+              patch.difficulty.hasValue)
+          ? patch.difficulty
+          : base.difficulty,
+      nutrition:
+          (base.nutrition.confidenceScore < threshold &&
+              patch.nutrition.hasValue)
+          ? patch.nutrition
+          : base.nutrition,
+      category:
+          (base.category.confidenceScore < threshold && patch.category.hasValue)
+          ? patch.category
+          : base.category,
       metadata: base.metadata,
       imageUrl: base.imageUrl ?? patch.imageUrl,
       description: base.description ?? patch.description,

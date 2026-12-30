@@ -52,6 +52,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -1501,6 +1502,11 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
         // ingredients alone = 0.55 (< 0.65 threshold); adding instructions
         // lifts it to 0.85 (>= threshold).
         title: FieldResult.success('Rough Dish'),
+        prepTime: FieldResult.success(const Duration(minutes: 10)),
+        cookTime: FieldResult.success(const Duration(minutes: 25)),
+        cuisine: FieldResult.success('Thai'),
+        difficulty: FieldResult.success('easy'),
+        nutrition: FieldResult.success(const NutritionInfo(calories: 320)),
         portions: FieldResult.failed('no'),
         ingredients: FieldResult.success(<ParsedIngredient>[
           const ParsedIngredient(
@@ -1532,7 +1538,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).thenAnswer((_) async => build());
     }
 
-    test('a page is read anew and never from a kept parse', () async {
+    test('a refreshed page reuses only a matching local parse', () async {
       stubParse(() => parseWithQuality(aboveThreshold: true));
 
       await _strategyWith(
@@ -1544,7 +1550,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
           url: any(named: 'url'),
           htmlContent: any(named: 'htmlContent'),
           useLlm: false,
-          useCache: false,
+          useCache: true,
         ),
       ).called(greaterThan(0));
     });
@@ -1562,6 +1568,11 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
 
       expect(result.metadata?['extraction_method'], 'enhanced_parser');
       expect(result.recipe!.imageUrls, ['https://cdn.example.se/gryta.jpg']);
+      expect(result.recipe!.prepTimeMinutes, 10);
+      expect(result.recipe!.cookTimeMinutes, 25);
+      expect(result.recipe!.cuisine, 'Thai');
+      expect(result.recipe!.difficulty, 'easy');
+      expect(result.recipe!.nutritionInfo?.calories, 320);
     });
 
     test('what the page says the recipe makes reaches the recipe', () async {

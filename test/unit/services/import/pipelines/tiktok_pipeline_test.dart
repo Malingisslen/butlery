@@ -550,6 +550,27 @@ Pannkakor receptet jag lovat! ✨
 Tid: 20 min
 #recept #pannkakor''';
 
+    test(
+      'the original caption supplies the yield after an AI reading',
+      () async {
+        llm.responses.add(
+          _llmSuccess(recipe: _recipe().copyWith(portions: 20)),
+        );
+        final pipeline = _pipelineWith(
+          llm: llm,
+          responder: (_) async => _videoPage(
+            '$emojiCaption\nGer 20 bullar',
+            coverUrl: 'javascript:invalid',
+          ),
+        );
+        final result = await pipeline.importV2(input) as ImportSuccess;
+        expect(result.usedLlm, isTrue);
+        expect(result.recipe.core.yieldText, '20 bullar');
+        expect(result.recipe.portions, isNull);
+        expect(result.recipe.imageUrls, isEmpty);
+      },
+    );
+
     test('returns ImportSuccess with tier=2 / method=emoji-llm / '
         'confidence=0.7 and propagates metadata', () async {
       llm.responses.add(_llmSuccess(recipe: _recipe(title: 'Pannkakor')));
@@ -579,6 +600,8 @@ Tid: 20 min
       expect(s.metadata?['videoUrl'], input);
       expect(s.metadata?['authorName'], 'testkocken');
       expect(s.metadata?['thumbnailUrl'], 'https://cdn.tt/thumb.jpg');
+      expect(s.recipe.imageUrls, ['https://cdn.tt/thumb.jpg']);
+      expect(s.recipe.copyWith(imageUrls: const []).imageUrls, isEmpty);
       expect(
         s.metadata?['emojiIngredientCount'],
         greaterThanOrEqualTo(3),

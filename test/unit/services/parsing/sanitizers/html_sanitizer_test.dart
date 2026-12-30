@@ -407,6 +407,19 @@ void main() {
         expect(result, equals('Safe'));
       });
 
+      test('a recipe card in a form keeps its food and metadata', () {
+        final safe = sanitizer.sanitize(
+          '<meta property="og:image" content="https://example.com/a.jpg">'
+          '<form action="/save"><meta itemprop="cookTime" content="PT5M">'
+          '<p>2 ägg + sesamfrön</p><script>noise()</script></form>',
+        );
+        expect(safe, contains('2 ägg + sesamfrön'));
+        expect(safe, contains('PT5M'));
+        expect(safe, contains('https://example.com/a.jpg'));
+        expect(safe, isNot(contains('noise()')));
+        expect(safe, isNot(contains('action=')));
+      });
+
       test('should remove form tag with content', () {
         final input =
             '<form action="steal.php"><input name="secret"></form>Safe';

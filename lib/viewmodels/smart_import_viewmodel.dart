@@ -75,7 +75,12 @@ class ImportSucceeded extends SmartImportResult {
   /// Names the import found as sides or variants ("Pressgurka"), offered in
   /// the editor as links to the user's own recipes.
   final List<String> relatedNames;
-  const ImportSucceeded(this.recipe, {this.relatedNames = const []});
+  final bool commentsOmitted;
+  const ImportSucceeded(
+    this.recipe, {
+    this.relatedNames = const [],
+    this.commentsOmitted = false,
+  });
 }
 
 /// Pasted text held several recipes - let the user pick which to save.
@@ -531,8 +536,8 @@ class SmartImportViewModel extends BaseViewModel
   /// Longer than any single step: the AI call may take 60 s, a video fetch 30 s.
   static const Duration importTimeLimit = Duration(seconds: 150);
 
-  /// The longest wait for a link to an ordinary web page (BUT-2484).
-  static const Duration linkTimeLimit = Duration(seconds: 45);
+  /// Leave time to fetch the page and finish a 60-second server request.
+  static const Duration linkTimeLimit = Duration(seconds: 75);
 
   /// A social link keeps the longer limit: its video text and AI reading can
   /// take longer than a web page.
@@ -684,6 +689,7 @@ class SmartImportViewModel extends BaseViewModel
     final successResult = ImportSucceeded(
       result.recipe!,
       relatedNames: relatedNamesOf(result.metadata),
+      commentsOmitted: result.metadata?['commentsOmitted'] == true,
     );
     _lastResult = successResult;
     return successResult;

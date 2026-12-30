@@ -27,7 +27,7 @@ import 'package:butlery/services/parsing/tiers/site_config_tier.dart';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 
 /// Parser version for cache invalidation.
-const String parserVersion = '2.0.4';
+const String parserVersion = '2.0.5';
 
 /// Quality threshold for accepting a tier result without continuing.
 const double defaultQualityThreshold = 0.65;
@@ -309,7 +309,7 @@ class RecipeParserService extends BaseService {
     // Check cache
     if (useCache) {
       final cached = await _checkCache(context);
-      if (cached != null) {
+      if (cached != null && context.userId == _userId) {
         return ParseResult.success(
           cached,
           fromCache: true,
@@ -356,7 +356,7 @@ class RecipeParserService extends BaseService {
     }
 
     // Cache result
-    if (useCache) {
+    if (useCache && context.userId == _userId) {
       await _cacheResult(context, result);
     }
 

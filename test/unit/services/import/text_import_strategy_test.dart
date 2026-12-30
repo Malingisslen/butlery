@@ -50,6 +50,16 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
+    test('short final instructions are real steps (BUT-2797)', () async {
+      final result = await strategy.import(
+        'Chokladkräm\nIngredienser:\n2 dl mjölk\n100 g choklad\nGör så här:\nSmält chokladen i mjölken.\nLåt svalna\nServera',
+      );
+      expect(
+        result.recipe!.instructions,
+        containsAllInOrder(['Låt svalna.', 'Servera.']),
+      );
+    });
+
     group('Ingredient sub-group headings (caption imports)', () {
       // Pasted captions ("Deg:", "Fyllning:") should keep their grouping the
       // same way the LLM/OCR tiers do — the heading lands on each ingredient's

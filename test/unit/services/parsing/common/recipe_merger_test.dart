@@ -9,6 +9,7 @@ import 'package:butlery/services/parsing/tiers/llm_tier.dart';
 import 'package:butlery/services/parsing/tiers/rule_based_tier.dart';
 import 'package:butlery/services/parsing/tiers/schema_org_tier.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/nutrition_info.dart';
 
 void main() {
   late RecipeMerger merger;
@@ -97,6 +98,29 @@ void main() {
       duration: const Duration(milliseconds: 10),
     );
   }
+
+  test('merge and patch retain stated source facts (BUT-2797)', () {
+    final original = makeRecipe();
+    final rich = makeRecipe().copyWith(
+      prepTime: FieldResult.success(const Duration(minutes: 10)),
+      cookTime: FieldResult.success(const Duration(minutes: 25)),
+      cuisine: FieldResult.success('Thai'),
+      difficulty: FieldResult.success('easy'),
+      nutrition: FieldResult.success(const NutritionInfo(calories: 320)),
+    );
+    for (final recipe in [
+      merger.merge([tierSuccess(original), tierSuccess(rich, tierName: 'T2')])!,
+      merger.merge([tierSuccess(rich), tierSuccess(original, tierName: 'T2')])!,
+      merger.patchWeakFields(original, rich),
+      merger.patchWeakFields(rich, original),
+    ]) {
+      expect(recipe.prepTime.value?.inMinutes, 10);
+      expect(recipe.cookTime.value?.inMinutes, 25);
+      expect(recipe.cuisine.value, 'Thai');
+      expect(recipe.difficulty.value, 'easy');
+      expect(recipe.nutrition.value?.calories, 320);
+    }
+  });
 
   group('what the recipe makes', () {
     ParsedRecipe bare(FieldResult<int> portions, {String? yieldText}) =>

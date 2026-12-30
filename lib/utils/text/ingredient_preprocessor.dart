@@ -266,11 +266,19 @@ class IngredientPreprocessor {
 
   /// Remove "till [noun]" instruction phrases ("smör till formen" → "smör").
   static ({String text, bool modified}) _removeInstructionPhrases(String text) {
-    // Stops at a comma or semicolon to preserve subsequent ingredients. A
-    // parenthesis inside the phrase goes with it; the one the phrase stands in
-    // stays a pair.
+    // Only remove a known purpose. Keep the rest of the line, including
+    // alternatives in parentheses and any food after "+" or "och".
+    const purpose =
+        r'(?:pensling|stekning|servering|dekoration|garnering|formen|'
+        r'gräddning|utbakning|fritering|smörjning|kokning|plåten|gröten|topping)'
+        '${SwedishWordBoundary.after}';
     final pattern = RegExp(
-      r'\s+till\s+\w+(?:\([^)]*(?:\)|$)|[^,;()])*',
+      r'\s+till\s+'
+      '$purpose'
+      r'(?:(?:\s+(?:eller|och)\s+|\s*/\s*)(?:till\s+)?'
+      '$purpose'
+      r')*'
+      r'(?:\s*\((?:\d+(?:[.,]\d+)?\s*(?:msk|tsk|dl|g|ml)|mjölkfritt)(?:\)|$))?',
       caseSensitive: false,
     );
 
