@@ -144,6 +144,7 @@ class PresentDinerPrefsResolver {
     final home = await _rosterForAll();
     if (home == null) return null;
     final (:uid, :service, :roster) = home;
+    await _links.ensureFriendsReady?.call();
     return {
       ...await service.allergenPreferencesByMember({
         uid,
@@ -275,6 +276,9 @@ class PresentDinerPrefsResolver {
   /// profile a vegan-only menu — the thing BUT-1663 keeps out of the floor.
   Future<PresentDinerPrefs> _unreadable(String uid) async {
     final householdService = _links.householdService();
+    if (householdService != null) {
+      await _links.ensureFriendsReady?.call();
+    }
     final UserAllergenPreferences base;
     if (householdService == null) {
       base = UserAllergenPreferences.none;

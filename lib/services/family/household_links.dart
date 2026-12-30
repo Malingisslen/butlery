@@ -20,6 +20,7 @@ class HouseholdLinks {
     required this.householdService,
     required this.allergenShares,
     required this.currentUserId,
+    this.ensureFriendsReady,
   });
 
   final FeatureFlagService? Function() featureFlags;
@@ -32,4 +33,8 @@ class HouseholdLinks {
   /// The PERMISSION handle's user id, never `currentUserProfile`: the
   /// household repository refuses a caller that is not the named user.
   final String? Function() currentUserId;
+
+  /// Load the lazy account roster before consulting household membership.
+  /// Readers with an already supplied roster need no session.
+  final Future<void> Function()? ensureFriendsReady;
 }

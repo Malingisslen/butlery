@@ -25,7 +25,7 @@ const _handWritten = <String, int>{
   'lib/views/auth/post_sign_in_navigation.dart': 2,
   'lib/views/file_import_view.dart': 1,
   'lib/views/messaging/chat_view/chat_action_handler.dart': 1,
-  'lib/views/mina_recept_view.dart': 2,
+  'lib/views/mina_recept_view.dart': 1,
   'lib/views/onboarding/onboarding_view.dart': 1,
   'lib/views/recipe_detail/recipe_detail_comments.dart': 1,
   'lib/views/social/group_detail_view.dart': 1,

@@ -316,7 +316,11 @@ class MockFactory {
 
   /// Create mock unified friends service
   static production.MockUnifiedFriendsService createUnifiedFriendsService() {
-    return production.MockUnifiedFriendsService();
+    final service = production.MockUnifiedFriendsService();
+    when(service.initialize).thenAnswer((_) async {
+      service.setFriendsState(isInitialized: true);
+    });
+    return service;
   }
 
   /// Create mock messaging service

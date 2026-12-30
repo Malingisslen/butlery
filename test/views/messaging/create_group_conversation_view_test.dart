@@ -49,6 +49,7 @@ void main() {
   setUp(() async {
     env = await StateEnvironment.setUp(online: true);
     final friends = _MockFriends();
+    when(() => friends.isInitialized).thenReturn(true);
     when(() => friends.friends).thenReturn([
       testUserProfile(
         uid: 'u-anna',

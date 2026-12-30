@@ -150,10 +150,15 @@ class _FeedbackFABState extends State<FeedbackFAB>
 
   // Started on the first signed-in build, not in initState: a signed-out
   // button has nothing to hint at and must not leave a timer running.
-  Future<void> _startHintWatch() async {
+  Future<void> _startHintWatch(BuildContext context) async {
+    if (isReducedMotion(context)) {
+      _hintTimer?.cancel();
+      return;
+    }
     if (_hintWatchStarted) return;
     _hintWatchStarted = true;
     if (await feedbackFabHintShown() || !mounted) return;
+    if (isReducedMotion(this.context)) return;
     _hintTimer?.cancel();
     _hintTimer = Timer.periodic(AppMotion.pulse, (_) => _checkHint());
   }
@@ -196,7 +201,12 @@ class _FeedbackFABState extends State<FeedbackFAB>
           _hintWatchStarted = false;
           return const SizedBox.shrink();
         }
-        _startHintWatch();
+        if (isReducedMotion(context)) {
+          _hintTimer?.cancel();
+          _hintWatchStarted = false;
+        } else {
+          _startHintWatch(context);
+        }
         if ((widget.routeObserver ?? appFeedbackRouteObserver)
             .suppressed
             .value) {

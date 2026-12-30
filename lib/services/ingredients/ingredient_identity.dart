@@ -60,6 +60,22 @@ class IngredientIdentity {
     'malen',
     'malet',
     'malda',
+    // English shelf-distinct states matching the Swedish ones above.
+    'smoked',
+    'dried',
+    'crushed',
+    'salted',
+    'unsalted',
+    'sweetened',
+    'unsweetened',
+    'marinated',
+    'cooked',
+    'boiled',
+    'fried',
+    'grilled',
+    'roasted',
+    'baked',
+    'ground',
   };
 
   // A colour names a different product too: "röd lök" is the rödlök on
