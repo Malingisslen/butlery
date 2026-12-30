@@ -141,5 +141,20 @@ void main() {
       expect(UnitDefinitions.baseFactor('kilo'), (1000.0, 'g'));
       expect(UnitDefinitions.baseFactor('st'), isNull);
     });
+
+    test('American volume and weight units convert to ml and g (BUT-2786)', () {
+      expect(UnitDefinitions.baseFactor('cup'), (237.0, 'ml'));
+      expect(UnitDefinitions.baseFactor('cups'), (237.0, 'ml'));
+      expect(UnitDefinitions.baseFactor('CUP'), (237.0, 'ml'));
+      expect(UnitDefinitions.baseFactor('fl oz'), (29.6, 'ml'));
+      expect(UnitDefinitions.baseFactor('floz'), (29.6, 'ml'));
+      expect(UnitDefinitions.baseFactor('oz'), (28.3, 'g'));
+      expect(UnitDefinitions.baseFactor('ounce'), (28.3, 'g'));
+      expect(UnitDefinitions.baseFactor('ounces'), (28.3, 'g'));
+      expect(UnitDefinitions.baseFactor('lb'), (454.0, 'g'));
+      expect(UnitDefinitions.baseFactor('lbs'), (454.0, 'g'));
+      expect(UnitDefinitions.baseFactor('pound'), (454.0, 'g'));
+      expect(UnitDefinitions.baseFactor('pounds'), (454.0, 'g'));
+    });
   });
 }

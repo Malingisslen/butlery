@@ -394,9 +394,14 @@ class MenuShoppingPantryDeduction {
     final bySpoon =
         FoodKeeping.isSpoonUnit(row.unit) &&
         row.extraAmounts.every((e) => FoodKeeping.isSpoonUnit(e.unit));
+    // BUT-2786: a pantry row with a concrete quantity whose unit does not
+    // convert (or a multi-unit row that cannot be compared numerically) must
+    // not silently strike a measured need just because it was bought recently.
+    // Only a quantity-less "Har hemma" confirmation or a lasting spoon-unit
+    // need can cover without a numeric comparison.
     return count.uncounted.any(
       (item) =>
-          FoodKeeping.isRecent(item) ||
+          (item.quantity == null && FoodKeeping.isRecent(item)) ||
           (bySpoon && !FoodKeeping.isFreshItem(item)),
     );
   }
