@@ -59,16 +59,25 @@ const startedAt = Date.now();
 // behaviour, and proving it needs suites that fail on purpose — which real
 // rules suites cannot be, and which ts-node cannot run without an emulator.
 // Production never sets it.
-const interpreter = process.env.RULES_RUNNER_CMD || "ts-node";
+const interpreter = process.env.RULES_RUNNER_CMD;
+const cwd = path.join(__dirname, "..");
+// Compile the entire suite once. A failed type check stops the run before
+// any test can touch the emulators. The test seam uses plain JS fixtures.
+if (!interpreter) {
+  const build = spawnSync("npm run build", { cwd, shell: true, stdio: "inherit" });
+  if (build.status !== 0) {
+    console.error("Rules build failed. No suites started.");
+    process.exit(1);
+  }
+}
 
 for (const suite of suites) {
   console.log(`\n=== ${suite} ===`);
-  // shell: true so `ts-node` resolves from node_modules/.bin on Windows and
-  // POSIX alike. Paths come from our own package.json — trusted input.
-  const result = spawnSync(`${interpreter} ${suite}`, {
+  const args = interpreter ? [suite] : ["--require", "ts-node/register", suite];
+  const result = spawnSync(interpreter || process.execPath, args, {
+    cwd,
     stdio: "inherit",
-    shell: true,
-    cwd: path.join(__dirname, ".."),
+    env: { ...process.env, TS_NODE_TRANSPILE_ONLY: "true" },
   });
   ran++;
   if (result.status !== 0) {
