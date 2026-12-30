@@ -103,6 +103,32 @@ Map<String, dynamic> _itemDoc({
 }
 
 void main() {
+  test(
+    'opening separates parent metadata from authoritative personal rows',
+    () async {
+      final db = FakeFirebaseFirestore();
+      final updated = DateTime.utc(2026, 1, 1);
+      await _seedPersonalList(
+        db,
+        id: 'trip',
+        name: 'Resa',
+        updatedAt: updated,
+        items: [_itemDoc(name: 'Ris')],
+      );
+      await _userLists(db, _userId).doc('trip').update({
+        'items': [_itemDoc(name: 'Stale')],
+      });
+      final query = _module(db);
+      final header = (await query.readPersonalHeaders()).single;
+      expect(header.id, 'trip');
+      expect(header.rowsLoaded, isFalse);
+      expect(header.items, isEmpty);
+      expect(header.updatedAt.toUtc(), updated);
+      expect((await query.readPersonalItems('trip')).single.name, 'Ris');
+      expect((await query.readAll()).single.items.single.name, 'Ris');
+    },
+  );
+
   group('readAll (personal lists)', () {
     test('returns empty list when user has no shopping lists', () async {
       final firestore = FakeFirebaseFirestore();

@@ -49,6 +49,13 @@ class _GroupShoppingListSelectionDialogState
           '[ShoppingListDialog] Initializing shopping service...',
         );
         await _shoppingService.initialize();
+        final pending = _shoppingService.personalLists.where(
+          (l) => !l.rowsLoaded,
+        );
+        if (pending.isNotEmpty &&
+            !await _shoppingService.loadRows(pending.map((l) => l.id))) {
+          throw StateError('Shopping rows unavailable');
+        }
       } else {
         AppLogger.debug(
           '[ShoppingListDialog] Service already initialized, refreshing...',
@@ -108,7 +115,9 @@ class _GroupShoppingListSelectionDialogState
       );
     }
 
-    final lists = _shoppingService.personalLists;
+    final lists = _shoppingService.personalLists
+        .where((l) => l.rowsLoaded)
+        .toList();
 
     if (lists.isEmpty) {
       return StateWidget.empty(

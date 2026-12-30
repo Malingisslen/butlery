@@ -89,7 +89,9 @@ class _TargetPicker extends StatelessWidget {
                       ButleryItemRow(
                         key: ShoppingMergeSheet.targetOptionKey(list.id),
                         title: list.name,
-                        subtitle: l.shoppingItemCount(list.items.length),
+                        subtitle: list.rowsLoaded
+                            ? l.shoppingItemCount(list.items.length)
+                            : null,
                         selected: list.id == targetId,
                         showCheck: true,
                         onTap: () =>

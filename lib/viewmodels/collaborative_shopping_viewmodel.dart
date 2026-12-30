@@ -91,7 +91,7 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
     if (isDisposed) return;
     if (state is ShoppingStateData) {
       final updated = state.lists.firstWhereOrNull((l) => l.id == listId);
-      if (updated != null) {
+      if (updated != null && updated.rowsLoaded) {
         _checkForUpdatedByNotice(updated);
         _currentList = updated;
         _followEditAccess();
@@ -237,6 +237,14 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
         );
       }
 
+      if (targetList != null && !targetList.rowsLoaded) {
+        if (!await _shoppingService.loadRows([listId])) {
+          throw StateError('Shopping list unavailable');
+        }
+        targetList = _shoppingService.lists.firstWhereOrNull(
+          (l) => l.id == listId && l.rowsLoaded,
+        );
+      }
       if (targetList != null) {
         _currentList = targetList;
         _updateActivity(AppLocale.current.statusListLoaded, clock.now());

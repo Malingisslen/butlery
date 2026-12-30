@@ -313,7 +313,9 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
                 value: list.id,
                 title: list.name,
                 subtitleWidget: Text(
-                  '${l10n.shoppingItemCount(list.totalItems)} · ${list.type == ListType.collaborative ? l10n.dialogShared : l10n.dialogPrivate}',
+                  !list.rowsLoaded
+                      ? l10n.dialogPrivate
+                      : '${l10n.shoppingItemCount(list.totalItems)} · ${list.type == ListType.collaborative ? l10n.dialogShared : l10n.dialogPrivate}',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: cs.onSurfaceVariant,
                   ),

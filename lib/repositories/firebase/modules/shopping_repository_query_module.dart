@@ -28,6 +28,32 @@ class ShoppingRepositoryQueryModule {
     required this.readList,
   });
 
+  /// Optional start path. The live membership query owns shared lists.
+  /// A header never stands in for the contents of a personal list.
+  Future<List<UnifiedShoppingList>> readPersonalHeaders() async {
+    final uid = requireCurrentUserId();
+    final parents = await getUserCollection(uid).get();
+    return [
+      for (final doc in parents.docs) _header(fromFirestore(doc)),
+    ];
+  }
+
+  UnifiedShoppingList _header(UnifiedShoppingList list) => list.copyWith(
+    items: const [],
+    rowsLoaded: false,
+    updatedAt: list.updatedAt,
+  );
+
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id) async {
+    final uid = requireCurrentUserId();
+    final snapshot = await getUserCollection(
+      uid,
+    ).doc(id).collection(FirestoreCollections.items).get();
+    return snapshot.docs
+        .map((d) => UnifiedShoppingItem.fromFirestore(d.data()))
+        .toList();
+  }
+
   /// Read all shopping lists (personal + collaborative) with items loaded from subcollections
   Future<List<UnifiedShoppingList>> readAll() async {
     try {
