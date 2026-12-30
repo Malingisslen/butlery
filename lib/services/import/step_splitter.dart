@@ -97,11 +97,12 @@ Recipe recipeWithStepsSplit(Recipe recipe) {
 ParsedRecipe parsedWithStepsSplit(ParsedRecipe parsed) {
   final steps = parsed.instructions.value;
   if (steps == null) return parsed;
-  final split = splitLongSteps(steps).steps;
-  if (split.length == steps.length) return parsed;
+  final split = splitLongSteps(steps, sections: parsed.instructionSections);
+  if (split.steps.length == steps.length) return parsed;
   return parsed.copyWith(
+    instructionSections: split.sections,
     instructions: FieldResult(
-      value: split,
+      value: split.steps,
       confidence: parsed.instructions.confidence,
       failureReason: parsed.instructions.failureReason,
     ),

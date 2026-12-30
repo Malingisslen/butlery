@@ -481,11 +481,11 @@ async function main(): Promise<void> {
 
   {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { onRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
-    const timeout = onRecipeDeleted.__endpoint?.timeoutSeconds;
+    const { syncPublicRecipe } = require("../recipes/sync-public-recipe");
+    const timeout = syncPublicRecipe.__endpoint?.timeoutSeconds;
     check(
-      "onRecipeDeleted declares a timeout longer than the 60 s default",
-      typeof timeout === "number" && timeout >= 300,
+      "syncPublicRecipe allows time for deletion and retries failed deliveries",
+      typeof timeout === "number" && timeout >= 540 && syncPublicRecipe.__endpoint.eventTrigger.retry === true,
       `timeoutSeconds: ${JSON.stringify(timeout)}`,
     );
   }

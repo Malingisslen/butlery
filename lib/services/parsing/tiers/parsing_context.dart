@@ -93,7 +93,7 @@ class ParsingContext {
     return ParsingContext(
       sourceUrl: url,
       normalizedUrl: normalizedUrl ?? url,
-      urlHash: urlHash,
+      urlHash: urlHash ?? _hashContent(url),
       source: ImportSource.url,
       domain: domain,
       rawContent: htmlContent,

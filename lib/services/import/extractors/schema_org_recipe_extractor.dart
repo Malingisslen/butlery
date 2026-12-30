@@ -19,13 +19,27 @@ class SchemaOrgRecipeExtractor {
   /// Creates a Recipe from schema.org structured data.
   static Recipe createRecipe(Map<String, dynamic> data, String sourceUrl) {
     final recipeYield = extractYield(data);
+    final headings = <String>[];
+    final instructions = extractInstructions(data, sections: headings);
+    final fromSite = RecipeCore.instructionSectionsFromRaw(
+      data['instructionSections'],
+    );
+    final labels = headings.any((s) => s.isNotEmpty) ? headings : fromSite;
+    final level = data['difficulty'] ?? data['proficiencyLevel'];
     return Recipe(
       core: RecipeCore(
         id: _uuid.v4(),
         title: extractTitle(data),
         description: extractDescription(data),
         ingredients: extractIngredients(data),
-        instructions: extractInstructions(data),
+        instructions: instructions,
+        instructionSections: labels?.length == instructions.length
+            ? labels
+            : null,
+        difficulty:
+            level is String && level.trim().isNotEmpty && level.length <= 100
+            ? level.trim()
+            : null,
         portions: recipeYield.portions,
         yieldText: recipeYield.makes,
         timeMinutes: extractTime(data),
@@ -112,13 +126,16 @@ class SchemaOrgRecipeExtractor {
     return [];
   }
 
-  static List<String> extractInstructions(Map<String, dynamic> data) {
+  static List<String> extractInstructions(
+    Map<String, dynamic> data, {
+    List<String>? sections,
+  }) {
     final instructions = data['recipeInstructions'];
 
     if (instructions == null) return [];
 
     if (instructions is List || instructions is Map) {
-      return recipeInstructionTexts(instructions);
+      return recipeInstructionTexts(instructions, sections: sections);
     }
 
     if (instructions is String && instructions.trim().isNotEmpty) {

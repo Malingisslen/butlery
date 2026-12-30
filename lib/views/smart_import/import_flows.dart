@@ -220,6 +220,7 @@ abstract final class LinkImportFlow {
         onAction: onDismiss ?? () => Navigator.of(context).maybePop(),
       ),
       ImportErrorCode.youtubeUnavailable => YouTubeImportError.unavailable(
+        onPickScreenshot: () => pick(viewModel.input.trim()),
         onAction: onRetry,
       ),
       _ => null,
@@ -329,6 +330,12 @@ abstract final class LinkImportFlow {
       case ImportSucceeded(:final recipe, :final relatedNames):
         await onRead();
         if (!context.mounted) return;
+        if (result.commentsOmitted) {
+          SnackBarUtils.showInfo(
+            context,
+            context.l10n.importReaderCommentsOmitted,
+          );
+        }
         await ImportResultHandler.openInEditor(
           context,
           recipe,

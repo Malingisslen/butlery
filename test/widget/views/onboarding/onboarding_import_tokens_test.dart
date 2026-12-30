@@ -27,6 +27,8 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/services/import/models/import_result_v2.dart'
+    show ImportErrorCode;
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -194,50 +196,67 @@ void main() {
         await tester.pump();
       }
 
-      for (final (url, key) in [
-        ('https://www.instagram.com/p/abc/', 'post-pick-screenshot'),
+      for (final (url, key, unavailable) in [
+        ('https://www.instagram.com/p/abc/', 'post-pick-screenshot', false),
         (
           'https://www.tiktok.com/@chef/video/7361511123456789012',
           'post-pick-screenshot',
+          false,
         ),
         (
           'https://www.youtube.com/watch?v=abcdefghijk',
           'youtube-pick-screenshot',
+          false,
+        ),
+        (
+          'https://www.youtube.com/watch?v=abcdefghijk',
+          'youtube-unavailable',
+          true,
         ),
       ]) {
-        testWidgets('a screenshot keeps $url and returns to the wizard', (
-          tester,
-        ) async {
-          final routes = <String?>[];
-          final arguments = <Object?>[];
-          await start(
+        testWidgets(
+          'a screenshot keeps $url ($key) and returns to the wizard',
+          (
             tester,
-            url,
-            Future.value(
-              ImportManagerResult.assistance(
-                extractedText: '',
-                sourceUrl: url,
-                metadata: const {'needsScreenshot': true},
+          ) async {
+            final routes = <String?>[];
+            final arguments = <Object?>[];
+            await start(
+              tester,
+              url,
+              Future.value(
+                unavailable
+                    ? ImportManagerResult.failure(
+                        'unavailable',
+                        errorCode: ImportErrorCode.youtubeUnavailable,
+                      )
+                    : ImportManagerResult.assistance(
+                        extractedText: '',
+                        sourceUrl: url,
+                        metadata: const {'needsScreenshot': true},
+                      ),
               ),
-            ),
-            routes: routes,
-            arguments: arguments,
-          );
-          await tester.pumpAndSettle();
-          final button = find.byKey(ValueKey(key));
-          expect(button, findsOneWidget);
-          await tester.ensureVisible(button);
-          await tester.tap(button);
-          await tester.pumpAndSettle();
-          expect(routes, [Routes.photoImport]);
-          expect(
-            (arguments.single! as PhotoContinuesImportRouteArgs).sourceUrl,
-            url,
-          );
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(find.byType(OnboardingImportPage), findsOneWidget);
-        });
+              routes: routes,
+              arguments: arguments,
+            );
+            await tester.pumpAndSettle();
+            final button = unavailable
+                ? find.text('Välj skärmbild')
+                : find.byKey(ValueKey(key));
+            expect(button, findsOneWidget);
+            await tester.ensureVisible(button);
+            await tester.tap(button);
+            await tester.pumpAndSettle();
+            expect(routes, [Routes.photoImport]);
+            expect(
+              (arguments.single! as PhotoContinuesImportRouteArgs).sourceUrl,
+              url,
+            );
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            expect(find.byType(OnboardingImportPage), findsOneWidget);
+          },
+        );
       }
 
       testWidgets('cancelling prevents a late result opening the editor', (

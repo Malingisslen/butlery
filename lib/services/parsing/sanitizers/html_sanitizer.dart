@@ -217,12 +217,30 @@ class HtmlSanitizer {
     'iframe',
     'embed',
     'object',
-    'form',
     'svg',
   ];
 
   /// Tags to strip (self-closing or tag only, no block content).
-  static const _dangerousSelfTags = ['meta', 'base', 'link'];
+  static const _dangerousSelfTags = ['base', 'link', 'input'];
+
+  // Recipe calculators wrap real food in forms. Keep the contents, without
+  // an action or controls. Keep recipe metadata but never HTTP directives.
+  static final _formTags = RegExp(
+    r'</?form(?=[\s/>])[^>]*>',
+    caseSensitive: false,
+  );
+  static final _metaTags = RegExp(
+    r'<meta(?=[\s/>])[^>]*>',
+    caseSensitive: false,
+  );
+  static final _recipeMeta = RegExp(
+    r'\s(?:itemprop|property|name)\s*=',
+    caseSensitive: false,
+  );
+  static final _directive = RegExp(
+    r'\shttp-equiv(?:\s|=|/|>)',
+    caseSensitive: false,
+  );
 
   String sanitize(String html) {
     // Size guard matching check()'s 5MB threshold
@@ -241,6 +259,13 @@ class HtmlSanitizer {
         preserveWhen: tag == 'script' ? isJsonLdScriptOpeningTag : null,
       );
     }
+
+    result = result.replaceAll(_formTags, '').replaceAllMapped(_metaTags, (
+      match,
+    ) {
+      final tag = match[0]!;
+      return _recipeMeta.hasMatch(tag) && !_directive.hasMatch(tag) ? tag : '';
+    });
 
     // Remove dangerous self-closing/void tags
     for (final tag in _dangerousSelfTags) {

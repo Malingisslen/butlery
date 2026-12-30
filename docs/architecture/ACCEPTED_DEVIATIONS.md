@@ -10356,7 +10356,7 @@ after a privacy review, not Malin's decisions.
 
 Malin confirmed the defaults of rows 35–39 and 41 in the Art. 15(4) register.
 For reports people filed, return their submission and withhold the other
-account's id, erasure timing and moderation history. See row 42.
+account's id, erasure timing and moderation history. See [row 42](../security/article-15-4-balancing-register.md) and the short verdict in the project rules.
 [The regulation, Articles 7 and 15](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/introduktion-till-gdpr/dataskyddsforordningen-i-fulltext/)
 provides the context. The retention intervals below are product decisions.
 

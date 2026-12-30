@@ -11,7 +11,7 @@ import { scrubPii } from "./pii-scrubber";
 
 /** Own version: these instructions are measured apart from the other prompts,
  *  so `system/prompts` cannot change them. */
-export const PAGE_LINES_PROMPT_VERSION = "lines-1.1.0";
+export const PAGE_LINES_PROMPT_VERSION = "lines-1.2.0";
 
 export const MAX_PAGE_LINES = 3000;
 export const MAX_PAGE_LINE_CHARS = 10_000;
@@ -46,7 +46,7 @@ Regler:
 - Redskap, "Ingredienser", "Skriv ut", köplänkar, näringsvärden, betyg och reklam är varken rows eller steps.
 - Finns samma recept två gånger på sidan (t.ex. receptkort och löptext), välj den fullständigaste ingredienslistan EN gång, och stegen från samma ställe.
 - Saknas ingredienslista men varor nämns med mängd i löptexten, plocka dem med q.
-- steps är tillagningen, i ordning. Ta med serveringsraden om den hör till tillagningen. Ta aldrig med berättelse, tips, frågor och svar, kommentarer, andra recept, länkar eller rubriker som "Gör så här". Rubriker inne i tillagningen ("Såsen:") utelämnas.
+- steps är tillagningen, i ordning. Ta med serveringsraden om den hör till tillagningen. Ta aldrig med berättelse, tips, frågor och svar, kommentarer, andra recept, länkar eller rubriker som "Gör så här". För steg under en delrubrik, ange radnumret för rubriken i head på varje steg i den delen, t.ex. {"l":12,"head":10}. En delrubrik är aldrig ett eget steg.
 - Har inlägget flera recept som hör ihop (deg och fyllning, rätt och sås), ta med alla delar som grupper. Är de olika rätter, ta huvudrätten i sidans titel.
 - portions bara när raden anger portioner eller personer. Vid "4-6" ange 4. Antal bullar, kakor eller bitar är yield, inte portions.
 - minutes bara när sidan anger en tid för hela receptet, eller för- och tillagningstid som du summerar. Aldrig en tid ur ett steg.`;
@@ -73,6 +73,7 @@ export interface PageLinesInput {
   title: string;
   /** The rows of the prompt: `0|…`, `1|…`. */
   numbered: string;
+  commentsOmitted?: boolean;
 }
 
 export type InputProblem = { problem: string };
@@ -91,11 +92,24 @@ export function preparePageLines(
     return { problem: "invalid_lines_type" };
   }
   if (lines.length === 0) return { problem: "no_lines" };
-  if (lines.length > MAX_PAGE_LINES) return { problem: "too_many_lines" };
-  if (lines.some((l) => l.length > MAX_PAGE_LINE_CHARS)) {
+  // Legacy clients send whole pages. Only a terminal reader discussion
+  // can be dropped here. Never renumber lines or cut at an arbitrary limit.
+  const source = lines as string[];
+  let stop = source.findIndex((raw, i) => i >= 3 && i < MAX_PAGE_LINES &&
+    raw.length < 100 && /^(?:\d+\s+)?(?:kommentarer|comments)(?:\s*\(\d+\))?:?$/i.test(raw.trim()));
+  if (stop >= 0) {
+    const tail = source.slice(stop + 1);
+    const form = /^(?:lämna (?:en )?kommentar|skriv en kommentar|leave a (?:reply|comment)|post a comment|kommentera)[:.!]?$/i;
+    const section = /^(?:ingredienser|ingredients|gör så här|instruktioner|instructions|directions|method)[:.]?$/i;
+    if (!tail.some((l) => l.length < 80 && form.test(l.trim())) ||
+        tail.some((l) => l.length < 100 && section.test(l.trim()))) stop = -1;
+  }
+  const page = stop < 0 ? source : source.slice(0, stop);
+  if (page.length > MAX_PAGE_LINES) return { problem: "too_many_lines" };
+  if (page.some((l) => l.length > MAX_PAGE_LINE_CHARS)) {
     return { problem: "line_too_long" };
   }
-  const flat = (lines as string[]).map(oneLine);
+  const flat = page.map(oneLine);
   const isTooLong = (page: string): boolean => page.length > MAX_PAGE_CHARS;
   // Before the scrub too: its patterns are slow on long unbroken text.
   if (isTooLong(numberLines(flat))) return { problem: "page_too_long" };
@@ -110,7 +124,8 @@ export function preparePageLines(
       ? // Scrubbed before the cut, which could leave half an address behind.
         scrubPii(oneLine(title.slice(0, MAX_PAGE_LINE_CHARS))).slice(0, MAX_TITLE_CHARS)
       : "";
-  return { lines: clean, title: cleanTitle, numbered };
+  return { lines: clean, title: cleanTitle, numbered,
+    ...(stop >= 0 ? { commentsOmitted: true } : {}) };
 }
 
 const numberLines = (lines: string[]): string =>
@@ -164,6 +179,7 @@ export interface PointedQuote {
 /** One ingredient or step; a line with several holds one quote for each. */
 export interface PointedRow {
   lines: number[];
+  head?: number;
   quotes?: PointedQuote[];
 }
 
@@ -230,7 +246,7 @@ export function parsePageLinesAnswer(
       yieldLine: page.number(answer.yield),
       minutes: readMinutes(answer.minutes, page),
       groups,
-      steps: Array.isArray(answer.steps) ? readRows(answer.steps, page).rows : [],
+      steps: Array.isArray(answer.steps) ? readRows(answer.steps, page, true).rows : [],
       unplacedIngredients: unplaced,
     },
   };
@@ -409,13 +425,18 @@ class Page {
 
 function readRows(
   items: unknown[],
-  page: Page
+  page: Page,
+  steps = false
 ): { rows: PointedRow[]; unplaced: number } {
   const rows: PointedRow[] = [];
   let unplaced = 0;
   for (const item of items) {
     const row = isObject(item) ? readQuoted(item, page) : readPlain(item, page);
-    if (row.row) rows.push(row.row);
+    if (row.row) {
+      const head = steps && isObject(item) ? page.number(item.head) : null;
+      if (head !== null && row.row.lines.every((n) => head < n)) row.row.head = head;
+      rows.push(row.row);
+    }
     unplaced += row.unplaced;
   }
   return { rows, unplaced };

@@ -65,6 +65,7 @@ class HomeTestRig {
 
   HomeHouseholdViewModel viewModel() => HomeHouseholdViewModel(
     households: service,
+    weekEnabled: () => true,
     profileReader: reader,
     profileEditor: editor,
   );

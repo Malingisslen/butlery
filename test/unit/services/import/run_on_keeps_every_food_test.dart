@@ -64,6 +64,8 @@ class _Texts {
       .replaceAllMapped(RegExp(r'\bF\b'), (_) => _one(_foods))
       .replaceAllMapped(RegExp(r'\bA\b'), (_) => _one(_amounts));
 
+  late String ingredientList;
+
   String next() {
     final rows = [
       for (var i = 2 + _random.nextInt(6); i > 0; i--) ...[
@@ -71,9 +73,9 @@ class _Texts {
         _filled(_one(_shapes)),
       ],
     ];
-    final text =
-        '${_filled(_one(_tops))}${_one(_heads)}'
-        '${rows.join(_one(_signs))}${_filled(_one(_methods))}';
+    final intro = '${_filled(_one(_tops))}${_one(_heads)}';
+    ingredientList = rows.join(_one(_signs));
+    final text = '$intro$ingredientList${_filled(_one(_methods))}';
     return _random.nextBool()
         ? text[0].toUpperCase() + text.substring(1)
         : text;
@@ -91,6 +93,28 @@ void main() {
     for (final row in recipe?.ingredients ?? const <String>[])
       ...PostFoodWords.foodsIn(row),
   };
+
+  test(
+    'a serving tip repeated in the title is separate from listed food',
+    () async {
+      const intro = 'Så gott med äggplanta på en fredag. Ingredienser ';
+      const rows =
+          '½ tsk ägg, hackad 🔸 2 - 3 dl sojasås + 1 förpackning selleri 🔸 '
+          '1 paket olivolja + 2 dl olivolja 🔸 1 1/2 dl socker till servering';
+      const tip = 'Tips: servera med äggplanta.';
+      final recipe = (await import('$intro$rows $tip'))!;
+      expect(
+        foodsOf(recipe),
+        containsAll(['ägg', 'sojasås', 'selleri', 'olivolja', 'socker']),
+      );
+      expect(foodsOf(recipe), isNot(contains('äggplanta')));
+      expect(recipe.instructions.join(' '), contains(tip));
+      final withFood = (await import(
+        '$intro$rows + 1 dl jordnötter Tips: servera med jordnötter.',
+      ))!;
+      expect(foodsOf(withFood), contains('jordnötter'));
+    },
+  );
 
   test('no food word is lost in 3000 texts', () async {
     final texts = _Texts();
@@ -115,11 +139,14 @@ void main() {
         final list,
         final tip,
       ] when steps.contains('Tips: ')) {
-        gone.removeAll(
-          PostFoodWords.foodsIn(
-            tip,
-          ).toSet().difference(PostFoodWords.foodsIn(list).toSet()),
-        );
+        // A title can repeat a serving idea. Neither is a row. Check the
+        // generated rows AND the unbroken list read without the tip, so
+        // a real ingredient also named in a tip can never be excused.
+        final inList = {
+          ...PostFoodWords.foodsIn(texts.ingredientList),
+          ...foodsOf(await import(list, breaksLines: false)),
+        };
+        gone.removeAll(PostFoodWords.foodsIn(tip).toSet().difference(inList));
       }
       if (gone.isNotEmpty) {
         lost.add(

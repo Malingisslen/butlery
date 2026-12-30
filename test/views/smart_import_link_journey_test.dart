@@ -408,7 +408,28 @@ void main() {
 
       expect(find.text('Videon går inte att öppna'), findsOneWidget);
       expect(find.text('Videon gick inte att hämta'), findsNothing);
+      expect(find.text('Välj skärmbild'), findsNothing);
       expect(find.byKey(const ValueKey('test-smart-import-url')), findsNothing);
+    });
+
+    testWidgets('offers a screenshot with the source when unavailable', (
+      tester,
+    ) async {
+      await importAnswering(
+        tester,
+        ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.youtubeUnavailable,
+        ),
+      );
+      await tester.ensureVisible(find.text('Välj skärmbild'));
+      await tester.tap(find.text('Välj skärmbild'));
+      await tester.pumpAndSettle();
+      expect(pushed.single.name, Routes.photoImport);
+      expect(
+        (pushed.single.arguments! as PhotoContinuesImportRouteArgs).sourceUrl,
+        video,
+      );
     });
 
     testWidgets('that could not be fetched can be tried again', (tester) async {
