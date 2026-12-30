@@ -156,6 +156,27 @@ void _partTests() {
     expect(write.isEmpty, isTrue);
   });
 
+  test(
+    'fresh food is topped up only in its own purchase, including a change of unit',
+    () {
+      final old = part('a', 1, tue, bought: true);
+      final open = part('b', 2, sun);
+      final more = part('x', 1, _dish('gryta', DayOfWeek.tue, 1400));
+      final kilo = WeekListReconciler.stamp([
+        more.copyWith(amount: 1.4, unit: 'kg'),
+      ], _plan).single;
+      final result = sync([old, open], [kilo, part('y', 2, sun)]);
+      expect(result.update, isEmpty);
+      expect(result.remove, isEmpty);
+      expect(result.add.single.amount, closeTo(0.8, 1e-6));
+      expect(result.add.single.origins!.part, 1);
+      expect(
+        sync([old, open, result.add.single], [kilo, part('y', 2, sun)]).isEmpty,
+        isTrue,
+      );
+    },
+  );
+
   test('g and kg are one food only for food that does not keep', () {
     UnifiedShoppingItem kilo(String id) => WeekListReconciler.stamp([
       _row(id, 'kyckling', [tue]).copyWith(amount: 1.4, unit: 'kg'),

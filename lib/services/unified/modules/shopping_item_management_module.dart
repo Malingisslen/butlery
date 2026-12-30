@@ -563,7 +563,8 @@ class ShoppingItemManagementModule {
       return false;
     }
 
-    final currentItem = lists[listIndex].items[itemIndex];
+    final list = lists[listIndex];
+    final currentItem = list.items[itemIndex];
     final updatedItem = currentItem.copyWith(bought: !currentItem.bought);
 
     // OPTIMISTIC UPDATE: Apply state change immediately for instant UI feedback
@@ -574,7 +575,7 @@ class ShoppingItemManagementModule {
 
     // BACKGROUND SYNC: Atomic update to Firebase
     try {
-      await repository.updateItem(listId, updatedItem);
+      await repository.updateItem(listId, updatedItem, knownList: list);
       return true;
     } catch (e) {
       // ROLLBACK: Revert to original state on failure. BUT-1696: say why —

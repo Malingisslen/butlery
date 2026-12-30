@@ -12,6 +12,8 @@ import 'package:butlery/services/shopping/sent_weeks.dart';
 import 'package:butlery/services/shopping/week_buckets.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
+part 'week_list_remainder.dart';
+
 /// The two places the week menu writes a week's list from. Both write into
 /// the same list, so each only keeps its own rows in step.
 enum ShoppingRowOrigin {
@@ -66,6 +68,7 @@ abstract final class WeekListReconciler {
     required ShoppingRowOrigin origin,
     Map<String, Set<int>> neededParts = const {},
   }) {
+    (listRows, fresh) = _remainingRows(listRows, fresh, origin, neededParts);
     final own = <String, List<UnifiedShoppingItem>>{};
     // Rows written before rows carried their origin, from either source.
     final legacy = <String, List<UnifiedShoppingItem>>{};
@@ -133,6 +136,14 @@ abstract final class WeekListReconciler {
     required String? listWeek,
     Map<String, Set<int>> neededParts = const {},
   }) {
+    (listRows, fresh) = _remainingRows(
+      listRows,
+      fresh,
+      origin,
+      neededParts,
+      together: true,
+      listWeek: listWeek,
+    );
     ShoppingWeeks? weeksOf(UnifiedShoppingItem row) =>
         ShoppingItemOrigins.weeksOf(row.origins, listWeek: listWeek);
     final byFood = <String, List<UnifiedShoppingItem>>{};

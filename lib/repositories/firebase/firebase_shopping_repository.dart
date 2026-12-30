@@ -419,7 +419,13 @@ class FirebaseShoppingRepository
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
-  }) async => _itemOpsModule.updateItem(listId, item, before: before);
+    UnifiedShoppingList? knownList,
+  }) async => _itemOpsModule.updateItem(
+    listId,
+    item,
+    before: before,
+    knownList: knownList,
+  );
 
   @override
   Future<void> updateItemsBatch(

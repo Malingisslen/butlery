@@ -391,14 +391,20 @@ class WeeklyMenuPlanService extends BaseService {
   /// [saveRevision] or [saveRevisionQueued].
   Stream<String?> get weekWrites => _weekWrites.stream;
 
-  final StreamController<DateTime> _savedWeeks =
-      StreamController<DateTime>.broadcast();
+  final _savedWeeks =
+      StreamController<({DateTime week, bool ownWeek})>.broadcast();
 
   /// Kärnflöde 8B: the start of every week [saveRevision] or
   /// [saveRevisionQueued] saved, once the save is on the device, so the
   /// week's shopping list can follow it. Emitted for the week menu's own
   /// edits as well, unlike [weekWrites].
-  Stream<DateTime> get savedWeeks => _savedWeeks.stream;
+  Stream<DateTime> get savedWeeks => _savedWeeks.stream.map((e) => e.week);
+
+  /// Keep the destination of the actual save, even when the user has left
+  /// "Min resa" by the time the shopping list catches up.
+  Stream<DateTime> savesForList({required bool ownWeek}) => _savedWeeks.stream
+      .where((event) => event.ownWeek == ownWeek)
+      .map((event) => event.week);
 
   /// One event for each of [weekWrites] and [savedWeeks]: a week may have
   /// changed, whoever saved it.
@@ -447,7 +453,12 @@ class WeeklyMenuPlanService extends BaseService {
   Stream<DateTime> get plannedWeeks => _plannedWeeks.stream;
 
   void _announceSaved(WeeklyMenuPlan plan) {
-    if (!_savedWeeks.isClosed) _savedWeeks.add(plan.weekStartDate);
+    if (!_savedWeeks.isClosed) {
+      _savedWeeks.add((
+        week: plan.weekStartDate,
+        ownWeek: plan.householdId == null,
+      ));
+    }
     if (plan.entries.isNotEmpty && !_plannedWeeks.isClosed) {
       _plannedWeeks.add(plan.weekStartDate);
     }

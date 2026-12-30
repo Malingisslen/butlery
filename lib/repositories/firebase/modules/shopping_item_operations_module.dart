@@ -164,8 +164,8 @@ class ShoppingItemOperationsModule {
   /// The caller contract, which is this file's business:
   ///
   /// 1. **At most once per list per UTC day.** [known] is the `updatedAt` the
-  ///    caller already holds from [_requireList], which reads the parent
-  ///    document anyway, so the same-day check costs no extra read. One
+  ///    caller already holds from the visible list or [_requireList].
+  ///    The same-day check costs no extra read. One
   ///    shopping trip bills ONE write instead of one per item. That coalescing
   ///    is the entire reason this is affordable, and a test pins it — deleting
   ///    the day guard reddens exactly that test.
@@ -380,10 +380,18 @@ class ShoppingItemOperationsModule {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) async {
     final uid = requireCurrentUserId();
 
-    final list = await _requireList(listId);
+    // A check-off already has the list. Reuse its route and day stamp, never
+    // its permissions or its rows when applying a shared change.
+    final list =
+        knownList != null &&
+            knownList.id == listId &&
+            (knownList.isPersonal || knownList.isCollaborative)
+        ? knownList
+        : await _requireList(listId);
 
     if (list.type == ListType.collaborative) {
       // Only the edited item is replaced; every other entry comes from the

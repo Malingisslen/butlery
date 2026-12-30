@@ -331,6 +331,26 @@ void main() {
       expect(stored.items.firstWhere((i) => i.id == 'mjölk').bought, isTrue);
     });
 
+    test(
+      'a shared check-off uses only the live transaction, retaining other purchases',
+      () async {
+        final h = _Harness(cached: null);
+        await h.seedLive(_liveList());
+        await h.module.updateItem(
+          _listId,
+          _item('ägg', bought: true),
+          knownList: _cachedList(),
+        );
+        expect(h.readListCalls, 0);
+        expect(h.mutateCalls, 1);
+        final stored = await h.storedList();
+        expect(stored.items.where((i) => i.bought).map((i) => i.id), [
+          'ägg',
+          'mjölk',
+        ]);
+      },
+    );
+
     test('updateItem replaces only the edited item on the live list', () async {
       final h = _Harness(cached: _cachedList());
       await h.seedLive(_liveList());
@@ -548,6 +568,25 @@ void main() {
       expect(await h.personalItemIds(), ['kaffe', 'smör']);
       expect(h.mutateCalls, 0);
     });
+
+    test(
+      'a visible personal list skips the preflight but still checks ownership',
+      () async {
+        final personal = _personalList();
+        final h = _Harness(cached: personal);
+        await h.module.addItem(_listId, _item('kaffe'));
+        final reads = h.readListCalls;
+        h.ownershipCalls.clear();
+        await h.module.updateItem(
+          _listId,
+          _item('kaffe', bought: true),
+          knownList: personal,
+        );
+        expect(h.readListCalls, reads);
+        expect(h.ownershipCalls.single.resourceOwnerId, _alice);
+        expect(h.mutateCalls, 0);
+      },
+    );
 
     test('updateItem writes through to the item doc', () async {
       final h = _Harness(cached: _personalList());

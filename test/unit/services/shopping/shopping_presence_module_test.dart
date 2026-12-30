@@ -9,6 +9,7 @@ library;
 import 'package:butlery/core/di/attribution_from_locator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -22,6 +23,7 @@ import 'package:butlery/services/unified/operations/shopping/shopping_presence_m
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('FirebaseShoppingPresenceModule (BUT-238)', () {
     late FakeFirebaseFirestore fake;
     late FirebaseShoppingPresenceRepository repository;
@@ -179,6 +181,30 @@ void main() {
         equals(['fresh_user']),
       );
     });
+
+    test(
+      'background pauses all heartbeats and a single resume restarts them',
+      () async {
+        final first = module.startAutomaticPresenceTracking(listId);
+        module.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        expect(first.isPaused, isFalse);
+        module.didChangeAppLifecycleState(AppLifecycleState.hidden);
+        module.didChangeAppLifecycleState(AppLifecycleState.paused);
+        final second = module.startAutomaticPresenceTracking('second');
+        expect(first.isPaused, isTrue);
+        expect(second.isPaused, isTrue);
+        module.didChangeAppLifecycleState(AppLifecycleState.inactive);
+        expect(first.isPaused, isTrue);
+        module.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        expect(first.isPaused, isFalse);
+        expect(second.isPaused, isFalse);
+        await first.cancel();
+        await second.cancel();
+        module.stopAutomaticPresenceTracking('second');
+        module.stopAutomaticPresenceTracking(listId);
+        await module.dispose();
+      },
+    );
 
     test('showPresence refuses when unauthenticated', () async {
       // Use a fresh service — setPermissionState can't null out _currentUser.
