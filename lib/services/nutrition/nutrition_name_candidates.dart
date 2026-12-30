@@ -10,13 +10,17 @@ abstract final class NutritionNameCandidates {
     // "musslor i vatten": the food is what comes before "i" or "på". The whole
     // name is still tried first as written, since "tonfisk i olja" and
     // "kikärtor på burk" have rows of their own.
-    final whole = NutritionKey.lookupKey(name);
-    final key = NutritionKey.lookupKey(name.split(_liquidOrContainer).first);
+    // "2 cloves of garlic": strip a leading English "of " left after the unit.
+    final strippedName = name.replaceFirst(_leadingOf, '');
+    final whole = NutritionKey.lookupKey(strippedName);
+    final key = NutritionKey.lookupKey(
+      strippedName.split(_liquidOrContainer).first,
+    );
     if (key.isEmpty) return const [];
     // "valnötter, grovt hackade": after a comma or "(" the line usually
     // describes the food, so the part before it is tried too.
     final head = NutritionKey.lookupKey(
-      name
+      strippedName
           .split(_description)
           .firstWhere((p) => p.trim().isNotEmpty, orElse: () => '')
           .split(_liquidOrContainer)
@@ -25,7 +29,7 @@ abstract final class NutritionNameCandidates {
     // "Kesella kvarg 7%": a brand's fat figure ends the name, so the food
     // without it is tried too.
     final noPercent = NutritionKey.lookupKey(
-      name.replaceAll(_percent, ' ').split(_liquidOrContainer).first,
+      strippedName.replaceAll(_percent, ' ').split(_liquidOrContainer).first,
     );
     // "Arla Köket® Smetana": when nothing else is known, the food is the
     // word after the brand.
@@ -67,9 +71,30 @@ abstract final class NutritionNameCandidates {
       })
         if (candidate.isNotEmpty)
           for (final words in [candidate.split(' ')])
-            for (var i = 0; i < words.length; i++) words.sublist(i).join(' '),
+            for (var i = 0; i < words.length; i++) ...[
+              words.sublist(i).join(' '),
+              ..._englishSingulars(words.sublist(i).join(' ')),
+            ],
       if (afterBrand.isNotEmpty) afterBrand,
     ];
+  }
+
+  /// Simple English plural→singular candidates ("eggs" → "egg",
+  /// "tomatoes" → "tomato", "berries" → "berry") tried after the exact form.
+  static Iterable<String> _englishSingulars(String phrase) sync* {
+    if (phrase.length < 4 || !phrase.endsWith('s') || phrase.endsWith('ss')) {
+      return;
+    }
+    if (phrase.endsWith('ies') && phrase.length > 4) {
+      yield '${phrase.substring(0, phrase.length - 3)}y';
+    } else if (phrase.endsWith('oes') && phrase.length > 4) {
+      yield phrase.substring(0, phrase.length - 2);
+    } else if (phrase.endsWith('ves') && phrase.length > 4) {
+      yield '${phrase.substring(0, phrase.length - 3)}f';
+      yield phrase.substring(0, phrase.length - 1);
+    } else {
+      yield phrase.substring(0, phrase.length - 1);
+    }
   }
 
   /// Table names a line of a food sold canned is looked up under first: a
@@ -142,6 +167,7 @@ abstract final class NutritionNameCandidates {
     r'(?:fil[eé]|färs|stek|kotlett|kotletter|lår|bog|sadel|bringa|kött)\s+av\s+([a-zåäö]+)',
   );
   static final _liquidOrContainer = RegExp(r'\s+(?:i|på)\s+');
+  static final _leadingOf = RegExp(r'^\s*of\s+', caseSensitive: false);
   static final _description = RegExp(r'\s*[,(]');
   static final _percent = RegExp(r'\s+\d+(?:[.,]\d+)?\s*%');
 }

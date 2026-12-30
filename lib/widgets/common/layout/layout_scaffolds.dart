@@ -105,8 +105,9 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
     _clamp(widget.initialIndex),
   );
 
-  /// The tab views, built once and kept (BUT-188).
+  /// The tab views, built lazily on first visit and kept (BUT-188, BUT-2801).
   final List<Widget?> _tabs = List.filled(LayoutScaffolds._tabCount, null);
+  late final Set<int> _visitedTabs = {_selected.value};
   // Tabs whose right side fills the screen in portrait (BUT-2696); system
   // back closes that page instead of leaving the tab.
   final Set<int> _paneHoldsBack = {};
@@ -121,6 +122,7 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     registerForRestoration(_selected, 'selected_tab');
+    _visitedTabs.add(_selected.value);
   }
 
   @override
@@ -146,7 +148,10 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
   void _select(int index) {
     final next = _clamp(index);
     if (next == _selectedIndex) return;
-    setState(() => _selected.value = next);
+    setState(() {
+      _visitedTabs.add(next);
+      _selected.value = next;
+    });
   }
 
   void _onTabSwitchRequest() {
@@ -224,10 +229,12 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
                 index: _selectedIndex,
                 children: List.generate(
                   LayoutScaffolds._tabCount,
-                  (index) => MainTabShown(
-                    shown: index == _selectedIndex,
-                    child: _buildTab(index),
-                  ),
+                  (index) => _visitedTabs.contains(index)
+                      ? MainTabShown(
+                          shown: index == _selectedIndex,
+                          child: _buildTab(index),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
             ),

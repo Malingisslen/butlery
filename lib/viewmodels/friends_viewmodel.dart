@@ -462,6 +462,11 @@ class FriendsViewModel extends BaseViewModel {
   Future<void> refresh() async {
     if (_isDisposed) return;
 
+    if (!_friendsService.isInitialized) {
+      await _friendsService.initialize();
+      if (_isDisposed) return;
+    }
+
     // Clear cache before refresh
     clearUserProfilesCache();
 

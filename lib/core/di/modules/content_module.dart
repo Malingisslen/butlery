@@ -953,7 +953,8 @@ class ContentModule implements DIModule {
         // Kärnflöde 8B: the week's shopping list follows saves of the week.
         // Wired here because every save goes through this service.
         container<MenuShoppingListGenerator>().followMenuSaves(
-          service.savedWeeks,
+          service.savesForList(ownWeek: false),
+          ownSaves: service.savesForList(ownWeek: true),
         );
         return service;
       });

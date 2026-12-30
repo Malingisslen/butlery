@@ -206,6 +206,7 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) async {
     if (throwOnUpdateItem != null) throw throwOnUpdateItem!;
     updatedItems.add(item);

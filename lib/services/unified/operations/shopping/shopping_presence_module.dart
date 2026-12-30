@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/firebase/firebase_shopping_presence_repository.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/widgets.dart';
 
 /// Public contract for shopping presence — used for DI registration so tests
 /// can swap in a fake without reaching into Firestore.
@@ -45,7 +46,9 @@ abstract class ShoppingPresenceModule {
 ///
 /// Write model: per-list doc at `shoppingPresence/{listId}/activeUsers/{userId}`.
 /// Heartbeat default: 30s (BUT-238 spec). Atomic writes via `set(merge: true)`.
-class FirebaseShoppingPresenceModule implements ShoppingPresenceModule {
+class FirebaseShoppingPresenceModule
+    with WidgetsBindingObserver
+    implements ShoppingPresenceModule {
   /// Default heartbeat cadence (BUT-238 spec: 30s).
   static const Duration defaultHeartbeat = Duration(seconds: 30);
 
@@ -153,26 +156,59 @@ class FirebaseShoppingPresenceModule implements ShoppingPresenceModule {
     String listId, {
     Duration heartbeatInterval = defaultHeartbeat,
   }) {
+    if (_heartbeatSubscriptions.isEmpty) {
+      final binding = WidgetsBinding.instance;
+      binding.addObserver(this);
+      _background = _isBackground(binding.lifecycleState);
+    }
     _heartbeatSubscriptions[listId]?.cancel();
     final subscription = Stream<void>.periodic(
       heartbeatInterval,
       (_) {},
     ).listen((_) => updatePresenceHeartbeat(listId));
+    if (_background) subscription.pause();
     _heartbeatSubscriptions[listId] = subscription;
     return subscription;
   }
 
   @override
   void stopAutomaticPresenceTracking(String listId) {
-    _heartbeatSubscriptions[listId]?.cancel();
-    _heartbeatSubscriptions.remove(listId);
+    final subscription = _heartbeatSubscriptions.remove(listId);
+    if (subscription == null) return;
+    unawaited(subscription.cancel());
+    if (_heartbeatSubscriptions.isEmpty) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
+  }
+
+  bool _background = false;
+
+  static bool _isBackground(AppLifecycleState? state) =>
+      state == AppLifecycleState.hidden ||
+      state == AppLifecycleState.paused ||
+      state == AppLifecycleState.detached;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive) return;
+    final paused = _isBackground(state);
+    if (paused == _background) return;
+    _background = paused;
+    for (final subscription in _heartbeatSubscriptions.values) {
+      if (paused) {
+        subscription.pause();
+      } else {
+        subscription.resume();
+      }
+    }
   }
 
   @override
   Future<void> dispose() async {
-    for (final sub in _heartbeatSubscriptions.values) {
-      await sub.cancel();
-    }
+    if (_heartbeatSubscriptions.isEmpty) return;
+    WidgetsBinding.instance.removeObserver(this);
+    final active = _heartbeatSubscriptions.values.toList();
     _heartbeatSubscriptions.clear();
+    await Future.wait(active.map((sub) => sub.cancel()));
   }
 }

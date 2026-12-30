@@ -86,6 +86,9 @@ abstract final class ShoppingLineCleaner {
     'rå',
     'rått',
     'råa',
+    'frozen',
+    'fresh',
+    'raw',
   };
 
   // "skalade och skurna i skivor": how to cut it, however it is sold.
@@ -144,9 +147,14 @@ abstract final class ShoppingLineCleaner {
   // A crushed clove is still garlic.
   static const _saidOfCloves = {'krossad', 'krossade', 'och'};
 
-  /// The spoons hold the same 15 and 5 ml. Cups, pounds and ounces have no
-  /// exact Swedish measure and stay as written.
-  static const _englishSpoons = {'tbsp': 'msk', 'tsp': 'tsk'};
+  /// The spoons hold the same 15 and 5 ml, and a clove is a klyfta. Cups,
+  /// pounds and ounces have no exact Swedish measure and stay as written.
+  static const _englishUnits = {
+    'tbsp': 'msk',
+    'tsp': 'tsk',
+    'clove': 'klyfta',
+    'cloves': 'klyfta',
+  };
 
   /// [unit] is canonical (`UnitDefinitions.canonical`), and so is the one
   /// returned. One returned unit always holds as much as one of [unit], so
@@ -180,10 +188,11 @@ abstract final class ShoppingLineCleaner {
     if (isPiece && inPacks) {
       return (name: swedish, unit: hasAmount ? 'förp' : unit);
     }
-    if ((isPiece || unit == 'klyfta') && _isGarlicClove(swedish)) {
+    if ((isPiece || unit == 'klyfta' || unit == 'clove' || unit == 'cloves') &&
+        _isGarlicClove(swedish)) {
       return (name: 'vitlök', unit: hasAmount ? 'klyfta' : unit);
     }
-    return (name: swedish, unit: _englishSpoons[unit] ?? unit);
+    return (name: swedish, unit: _englishUnits[unit] ?? unit);
   }
 
   /// [name] without an empty parenthesis and the words an amount left in

@@ -101,6 +101,10 @@ class CreateGroupConversationViewModel extends ChangeNotifier
       await executeNamedOperation('loadFriends', () async {
         AppLogger.info('🔄 Laddar vänner för gruppkonversation...');
 
+        final friendsService = _friendsService;
+        if (!friendsService.isInitialized && friendsService is FriendsSession) {
+          await (friendsService as FriendsSession).initialize();
+        }
         final friends = _friendsService.friends;
 
         if (_isDisposed) return;

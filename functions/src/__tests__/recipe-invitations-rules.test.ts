@@ -233,6 +233,19 @@ test("a group's invitation is read by the invited person, not its sender", async
   await assertFails(as(OWNER).collection("social_requests").where("recipeOwnerId", "==", OWNER).get());
   await assertSucceeds(as(OWNER).doc("social_requests/f").get());
 });
+test("list invitations allow only one server-timed decline by the recipient", async () => {
+  const key = "social_requests/list";
+  await seed({ [key]: request({ type: "listInvitation", listId: "l1", fromUserId: OWNER }) });
+  const row = as(GUEST).doc(key);
+  const decline = { status: "rejected", respondedAt: serverTimestamp() };
+  await assertFails(as(STRANGER).doc(key).update(decline));
+  await assertFails(row.update({ ...decline, status: "accepted" }));
+  await assertFails(row.update({ ...decline, status: "expired" }));
+  await assertFails(row.update({ ...decline, respondedAt: new Date(0) }));
+  await assertFails(row.update({ ...decline, expiredAt: serverTimestamp() }));
+  await assertSucceeds(row.update(decline));
+  await assertFails(row.update(decline));
+});
 test("the invited person says no, in the server's time, once", async () => {
   await seed({ "social_requests/g": request() });
   const row = as(GUEST).doc("social_requests/g");

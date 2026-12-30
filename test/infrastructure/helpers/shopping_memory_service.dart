@@ -70,6 +70,7 @@ class MemoryShoppingRepository extends Fake implements ShoppingRepository {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) async => _change(
     listId,
     (rows) => [for (final r in rows) r.id == item.id ? item : r],

@@ -533,11 +533,11 @@ class UnifiedShoppingViewModel extends BaseViewModel {
         _learnFromTick(after.id, tickedItem.category);
       }
 
-      // BUT-1306: live wiring of the checkoff → pantry policy seam. The service
-      // itself gates on a genuine false→true checkoff AND the user's opt-in
-      // preference, so an unconditional call here is correct (and a no-op when
-      // un-checking or when the preference is off).
-      if (wasBought != null) {
+      // A shared trip or party list never stocks the shopper's home. Check
+      // both snapshots in case the list changed while the tick was saving.
+      if (wasBought != null &&
+          (list.isPersonal || list.isHousehold) &&
+          after.type == list.type) {
         final toggled = after.items.where((i) => i.id == itemId).firstOrNull;
         final userId = currentUserId;
         // Del 4: a household tick another member's phone made first does

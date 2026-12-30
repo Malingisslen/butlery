@@ -3,6 +3,10 @@
 /// triggers a background refresh on next call.
 library;
 
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,6 +167,97 @@ void main() {
       expect((results[1] as dynamic)?.id, 'cinnamon');
       expect((results[2] as List).length, 2);
     });
+
+    test(
+      'cold start keeps freshness, risks and metadata without a full read',
+      () async {
+        final time = DateTime.utc(2026, 12, 28);
+        await firestore
+            .collection(FirestoreCollections.ingredients)
+            .doc('milk')
+            .set({
+              'swedish': 'mjölk',
+              'english': 'milk',
+              'properties': ['contains-milk'],
+              'createdAt': Timestamp.fromDate(time),
+              'updatedAt': Timestamp.fromDate(time),
+              'priceCategory': 'premium',
+              'carbonFootprintCategory': 'medium',
+              'notesSv': 'kyld',
+              'notesEn': 'chilled',
+              'typicalStorage': 'fridge',
+              'typicalUnit': 'dl',
+              'avgPriceSek': 16.5,
+            });
+        final persisted = Completer<String>();
+        final first = FirebaseIngredientRepository(
+          firestore: firestore,
+          readDiskCache: () async => null,
+          writeDiskCache: (raw) async => persisted.complete(raw),
+        );
+        await first.loadCache();
+        final raw = await persisted.future;
+        expect(FirebaseIngredientRepository.hasValidSnapshotShape(raw), isTrue);
+        for (final field in [
+          'maxUpdatedAtSeconds',
+          'maxUpdatedAtNanoseconds',
+          'items',
+        ]) {
+          final damaged = jsonDecode(raw) as Map<String, dynamic>;
+          damaged[field] = 'invalid';
+          final invalid = jsonEncode(damaged);
+          expect(
+            FirebaseIngredientRepository.hasValidSnapshotShape(invalid),
+            isFalse,
+            reason: field,
+          );
+          final fallback = FirebaseIngredientRepository(
+            firestore: firestore,
+            readDiskCache: () async => invalid,
+            writeDiskCache: (_) async {},
+          );
+          await fallback.loadCache();
+          expect(
+            (await fallback.findByName('mjölk'))?.properties,
+            contains('contains-milk'),
+            reason: field,
+          );
+        }
+        final next = FirebaseIngredientRepository(
+          firestore: FakeFirebaseFirestore(),
+          readDiskCache: () async => raw,
+        );
+        await next.loadCache();
+        final milk = (await next.findByName('mjölk'))!;
+        expect(await next.readAt(), time);
+        expect(milk.properties, contains('contains-milk'));
+        expect(milk.createdAt?.toUtc(), time);
+        expect(milk.updatedAt?.toUtc(), time);
+        expect(milk.priceCategory, 'premium');
+        expect(milk.carbonFootprintCategory, 'medium');
+        expect(milk.notesSv, 'kyld');
+        expect(milk.notesEn, 'chilled');
+        expect(milk.typicalStorage, 'fridge');
+        expect(milk.typicalUnit, 'dl');
+        expect(milk.avgPriceSek, 16.5);
+
+        // Never use a partial snapshot as the starting point for delta reads.
+        final broken = jsonDecode(raw) as Map<String, dynamic>;
+        (broken['items'] as List).add(null);
+        final recovery = FirebaseIngredientRepository(
+          firestore: firestore,
+          readDiskCache: () async => jsonEncode(broken),
+          writeDiskCache: (_) async {},
+        );
+        await seedIngredient('pepper', swedish: 'peppar');
+        await recovery.loadCache();
+        expect((await recovery.findByName('peppar'))?.id, 'pepper');
+        expect(
+          (await recovery.findByName('mjölk'))?.properties,
+          contains('contains-milk'),
+        );
+      },
+    );
 
     // Reference helper kept to document why we measure via cache
     // observability instead of read counters.

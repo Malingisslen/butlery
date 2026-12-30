@@ -208,6 +208,7 @@ void main() {
 
     // No friend-category household unless a test says so.
     final friends = _MockFriendsService();
+    when(() => friends.isInitialized).thenReturn(true);
     categoriesOps = _MockCategoriesOps();
     when(() => friends.categories).thenReturn(categoriesOps);
     when(() => categoriesOps.categoriesList).thenReturn(const []);

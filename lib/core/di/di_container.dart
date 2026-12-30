@@ -287,15 +287,34 @@ class DIContainer {
     }
   }
 
-  /// Check health of all services across all modules.
+  /// Check health of all services across all modules without instantiating
+  /// factory registrations (which would leak transient ViewModels and trigger
+  /// unnecessary constructor reads).
   Future<HealthReport> checkHealth() async {
     final serviceMap = <String, dynamic>{};
+    final factoryResults = <HealthCheckResult>[];
 
     for (final module in _modules) {
+      final factories = module is HasFactoryTypes
+          ? (module as HasFactoryTypes).factoryTypes
+          : const <Type>{};
       for (final serviceType in module.provides) {
+        final name = '${module.name}.$serviceType';
+        if (factories.contains(serviceType)) {
+          final registered = _container.isRegistered(type: serviceType);
+          factoryResults.add(
+            registered
+                ? HealthCheckResult.healthy(name, message: 'Factory registered')
+                : HealthCheckResult.unhealthy(
+                    name,
+                    message: 'Factory is not registered',
+                  ),
+          );
+          continue;
+        }
         try {
           final service = _container.get(type: serviceType);
-          serviceMap['${module.name}.${serviceType.toString()}'] = service;
+          serviceMap[name] = service;
         } catch (e) {
           if (kDebugMode) {
             AppLogger.warning(
@@ -306,7 +325,8 @@ class DIContainer {
       }
     }
 
-    return await HealthChecker.checkServices(serviceMap);
+    final report = await HealthChecker.checkServices(serviceMap);
+    return HealthReport([...report.results, ...factoryResults]);
   }
 
   /// Get a service from the container.

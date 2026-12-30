@@ -511,6 +511,24 @@ class IngredientLookupService extends BaseService {
       'liten',
       'lilla',
       'sma',
+      // English modifiers & redundant diet prefixes (FreeOfClaim still guards
+      // foods that actually carry the allergen, e.g. "gluten-free pasta").
+      'fresh',
+      'dried',
+      'chopped',
+      'diced',
+      'sliced',
+      'minced',
+      'grated',
+      'shredded',
+      'large',
+      'small',
+      'medium',
+      'gluten-free',
+      'gluten free',
+      'glutenfri',
+      'glutenfritt',
+      'glutenfria',
     ];
 
     for (final adj in adjectives) {

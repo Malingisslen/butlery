@@ -305,6 +305,8 @@ class MealAllergenScope {
     required OwnProfileReader userService,
     required WeeklyMenuPlan? plan,
   }) async {
+    // _householdPrefs awaits the roster inside its guarded read so a failed
+    // initial load still applies the common-allergen floor.
     final (household, isComplete) = await _householdPrefs(userService);
     if (plan == null) {
       return MealAllergenScope(household: household, isComplete: isComplete);

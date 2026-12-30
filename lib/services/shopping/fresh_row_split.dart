@@ -275,8 +275,8 @@ class FreshRowSplit {
     return (bought.amount ?? 0) >= need - _nothing;
   }
 
-  /// The rows of a food that keeps, over weeks sent together. Nothing is
-  /// written for a week a settled row answers for.
+  /// Pass local purchases to the reconciler so it can retain any increase.
+  /// A purchase on another list still answers for its weeks there.
   List<MenuShoppingMergeLine> _overWeeks(
     MenuShoppingPantryRow passed,
     MenuShoppingMergeLine line,
@@ -302,7 +302,9 @@ class FreshRowSplit {
       computed: sent.weeks,
       settled: settled,
     );
-    if (buckets.every((bucket) => bucket.settled != null)) return const [];
+    if (buckets.every((bucket) => bucket.settled?.elsewhere == true)) {
+      return const [];
+    }
     if (buckets.length == 1) return [line.withWeeks(_span(needed))];
 
     final rows = <int, AggregatedShoppingItem>{};
@@ -327,7 +329,7 @@ class FreshRowSplit {
     );
     return [
       for (final (index, bucket) in buckets.indexed)
-        if (bucket.settled == null)
+        if (bucket.settled?.elsewhere != true)
           ?left[index]?.withWeeks(_span(bucket.weeks)),
     ];
   }

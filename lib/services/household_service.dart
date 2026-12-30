@@ -45,6 +45,20 @@ class HouseholdService extends BaseService {
   final UserService _userService;
   final HouseholdLinks _links;
 
+  /// Ensures the underlying friends/group roster has been loaded before
+  /// reading [hasHousehold] or [getHouseholdMemberIds] (BUT-2801).
+  /// Safe no-op when already initialized or when the injected
+  /// [FriendsActions] does not implement [FriendsSession].
+  Future<void> ensureReady() async {
+    final friends = _friendsService;
+    if (friends is FriendsReader && (friends as FriendsReader).isInitialized) {
+      return;
+    }
+    if (friends is FriendsSession) {
+      await (friends as FriendsSession).initialize();
+    }
+  }
+
   /// Find the household group (first category marked as household).
   FriendCategory? getHousehold() {
     try {

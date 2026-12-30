@@ -1063,14 +1063,22 @@ void main() {
     group('what went into the pantry, and Ångra (H-39)', () {
       final receipt = createdReceipt();
 
-      void seed({required bool bought, bool household = false}) {
+      void seed({
+        required bool bought,
+        bool household = false,
+        bool friends = false,
+      }) {
         final id = household ? UnifiedShoppingList.householdListId : testListId;
         mockShoppingService.setShoppingState(
           lists: [
             ShoppingListFactory.build(
               id: id,
               ownerId: testUserId,
-              type: household ? ListType.household : ListType.personal,
+              type: friends
+                  ? ListType.collaborative
+                  : household
+                  ? ListType.household
+                  : ListType.personal,
               items: [
                 ShoppingListFactory.buildItem(
                   id: 'item-1',
@@ -1095,6 +1103,23 @@ void main() {
           () => mockCheckoff.takeBack(any(), any()),
         ).thenAnswer((_) async {});
       });
+
+      test(
+        'a check-off on a friends list never fills the home pantry',
+        () async {
+          seed(bought: false, friends: true);
+          expect(await viewModel.toggleItemBought('item-1'), isTrue);
+          await pumpEventQueue();
+          verifyNever(
+            () => mockCheckoff.onItemCheckedOff(
+              any(),
+              any(),
+              wasBought: any(named: 'wasBought'),
+            ),
+          );
+          expect(viewModel.consumePantryAdded(), isNull);
+        },
+      );
 
       for (final household in [false, true]) {
         test('a check-off on the ${household ? 'household' : 'own'} list '

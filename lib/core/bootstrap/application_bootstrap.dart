@@ -435,9 +435,9 @@ class ApplicationBootstrap {
 
   /// Perform final validation after all initialization is complete.
   Future<void> _validateInitialization() async {
-    // Skip full health check when no user scope is active (cold start).
-    // Many services are user-scoped and cannot be resolved until login.
-    // The DIContainer already gates its own health check the same way.
+    // Health checking already ran inside DIContainer.initialize() (Step 4)
+    // when a user session scope is active. Running checkHealth() a second
+    // time here duplicated work during startup without checking anything new.
     if (!_diContainer.hasUserScope) {
       if (kDebugMode) {
         AppLogger.info('🔍 Skipping full validation (no user session scope)');
@@ -446,31 +446,8 @@ class ApplicationBootstrap {
     }
 
     if (kDebugMode) {
-      AppLogger.info('🔍 Performing final validation...');
-    }
-
-    try {
-      // Check DI container health
-      final healthReport = await _diContainer.checkHealth();
-      if (!healthReport.isHealthy) {
-        throw BootstrapException(
-          'Validation',
-          'health_check',
-          'Health check failed: ${healthReport.unhealthyServices.map((s) => s.serviceName).join(', ')}',
-        );
-      }
-
-      if (kDebugMode) {
-        AppLogger.success(
-          '✅ Final validation passed - ${healthReport.healthyCount} services healthy',
-        );
-      }
-    } catch (e) {
-      throw BootstrapException(
-        'Validation',
-        'final_check',
-        'Final validation failed',
-        e,
+      AppLogger.success(
+        '✅ Final validation complete (verified by DIContainer)',
       );
     }
   }

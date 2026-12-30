@@ -218,12 +218,12 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(seen, {0: true, 1: false, 2: false, 3: false});
+    expect(seen, {0: true});
 
     await tester.tap(
       find.byKey(const ValueKey('test-nav-${Routes.shoppingList}')),
     );
     await tester.pump();
-    expect(seen, {0: false, 1: false, 2: true, 3: false});
+    expect(seen, {0: false, 2: true});
   });
 }
