@@ -111,6 +111,22 @@ Future<void> _seedHousehold2(FakeFirebaseFirestore fs) {
 
 void main() {
   group('guardian evidence', () {
+    test('a consent timestamp at the Unix epoch is invalid', () async {
+      final fs = FakeFirebaseFirestore();
+      await _seedHousehold(fs);
+      final child = _kid(
+        consent: _consent().copyWith(
+          at: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        ),
+      );
+      await expectLater(
+        _repo(fs).create(child),
+        throwsA(isA<SecurityViolationException>()),
+      );
+      expect((await fs.collection('diner_profiles').get()).docs, isEmpty);
+      expect((await fs.collection('audit_logs').get()).docs, isEmpty);
+    });
+
     test(
       'only changes in consent write a separate record without names or food',
       () async {
@@ -454,10 +470,27 @@ void main() {
 
       // Stranger submits a same-household, consent-valid update → permission denied.
       final asStranger = _repo(fs, authedUserId: _stranger);
-      expect(
-        () => asStranger.update(created.copyWith(name: 'Hijack')),
-        throwsA(isA<PermissionDeniedException>()),
+      await expectLater(
+        asStranger.update(created.copyWith(name: 'Hijack')),
+        throwsA(
+          isA<PermissionDeniedException>().having(
+            (error) => error.message,
+            'operation',
+            contains('Cannot update'),
+          ),
+        ),
       );
+      await expectLater(
+        asStranger.delete(created.id),
+        throwsA(
+          isA<PermissionDeniedException>().having(
+            (error) => error.message,
+            'operation',
+            contains('Cannot delete'),
+          ),
+        ),
+      );
+      expect((await _repo(fs).read(created.id))?.name, created.name);
     });
 
     test('a valid member update is persisted', () async {
