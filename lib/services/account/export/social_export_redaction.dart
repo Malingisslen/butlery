@@ -22,6 +22,34 @@ import 'package:butlery/services/account/export/shared_shopping_list_export.dart
 ///   * BUT-1798 — `shared_content` recipients' UIDs and the sharer's name kept
 ///   * BUT-1798 — inside a shared list's nested copy, other members' names go
 mixin SocialExportRedaction {
+  /// Only the submission. A profile's contentId is itself the reported uid.
+  /// Never forward arbitrary maps (even under a recognised scalar key).
+  Map<String, dynamic> filedReport(Object? raw, String requester) {
+    if (raw is! Map ||
+        (raw['reporterId'] != null && raw['reporterId'] != requester)) {
+      return const {};
+    }
+    final content = raw['contentId'];
+    final date = raw['createdAt'];
+    return {
+      if (raw['reporterId'] == requester) 'reporterId': requester,
+      for (final key in [
+        'contentType',
+        'reason',
+        'description',
+        'guidelineVersion',
+        'dishId',
+      ])
+        if (raw[key] is String) key: raw[key],
+      if (content is String &&
+          raw['contentType'] != 'profile' &&
+          content != raw['contentOwnerId'])
+        'contentId': content,
+      if (date != null && date is! Map && date is! Iterable)
+        'createdAt': sanitizeForJson(date),
+    };
+  }
+
   /// The ONE implementation of Malin's avatar rule, shared by the conversations
   /// section and the shared-content section so the two cannot drift apart
   /// (BUT-1772, extended to `shared_content` by BUT-1775). An avatar URL is
