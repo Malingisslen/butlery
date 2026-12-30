@@ -46,6 +46,11 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
 
   Future<void> _loadBlockedUsers() async {
     final friendsService = ServiceLocator.get<FriendsActions>();
+    if (friendsService is FriendsReader &&
+        !(friendsService as FriendsReader).isInitialized &&
+        friendsService is FriendsSession) {
+      await (friendsService as FriendsSession).initialize();
+    }
     final blocked = friendsService.management.getBlockedUsers();
 
     // Batch-fetch display names for all blocked users

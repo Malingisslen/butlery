@@ -117,6 +117,7 @@ class _MinaReceptViewState extends State<MinaReceptView> {
   late final RecipeListViewModel _recipeListViewModel;
   late final RecipeQueryViewModel _queryViewModel;
   late final FriendsViewModel _friendsViewModel;
+  late final SharedContentCoordinatorViewModel _sharedContentViewModel;
   late final HemViewModel _hemViewModel;
 
   /// Null while recipe invitations are off (BUT-2660).
@@ -130,6 +131,8 @@ class _MinaReceptViewState extends State<MinaReceptView> {
     _recipeListViewModel = ServiceLocator.get<RecipeListViewModel>();
     _queryViewModel = RecipeQueryViewModel();
     _friendsViewModel = ServiceLocator.get<FriendsViewModel>();
+    _sharedContentViewModel =
+        ServiceLocator.get<SharedContentCoordinatorViewModel>();
     _hemViewModel = HemViewModel.fromServices();
     // HEM-HERO: the week is often read before the library has loaded; the
     // hero picks up its recipe (Börja laga, minutes, pantry) when it lands,
@@ -143,6 +146,7 @@ class _MinaReceptViewState extends State<MinaReceptView> {
     _recipeListViewModel.dispose();
     _queryViewModel.dispose();
     _friendsViewModel.dispose();
+    _sharedContentViewModel.dispose();
     _hemViewModel.dispose();
     _invitations?.dispose();
     super.dispose();
@@ -163,8 +167,8 @@ class _MinaReceptViewState extends State<MinaReceptView> {
           value: _friendsViewModel,
         ),
         // Shared content and notification management (modular coordinator)
-        ChangeNotifierProvider.value(
-          value: ServiceLocator.get<SharedContentCoordinatorViewModel>(),
+        ChangeNotifierProvider<SharedContentCoordinatorViewModel>.value(
+          value: _sharedContentViewModel,
         ),
         // Offline functionality and synchronization service
         ChangeNotifierProvider.value(
@@ -298,7 +302,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _safeLoadSocialData();
         _safeLoadRecipeData();
         // Initialize personal tags now that user is authenticated
         context.read<PersonalTagViewModel>().initialize();
@@ -310,41 +313,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         _restoreScrollOffset();
       }
     });
-  }
-
-  /// Load social data with delayed refresh and mount safety checks.
-  void _safeLoadSocialData() {
-    try {
-      // 🚀 PERFORMANCE FIX: Only refresh if content hasn't been loaded yet
-      // SocialRecipeService handles initial loading automatically via auth listener
-      Future.delayed(const Duration(milliseconds: 1500), () {
-        if (!mounted) return;
-
-        try {
-          final friendsViewModel = context.read<FriendsViewModel>();
-
-          // Only refresh friends - SharedContentCoordinatorViewModel loads automatically via service
-          AppLogger.info(
-            '🔄 Refreshing friends data for MinaReceptView (delayed)...',
-          );
-          friendsViewModel.refresh();
-
-          AppLogger.success(
-            '✅ Friends data refreshed for MinaReceptView (delayed)',
-          );
-        } catch (e) {
-          AppLogger.error(
-            '❌ Error during delayed friends data refresh in MinaReceptView',
-            e,
-          );
-        }
-      });
-    } catch (e) {
-      AppLogger.error(
-        '❌ Error setting up delayed friends refresh in MinaReceptView',
-        e,
-      );
-    }
   }
 
   /// Load recipe data through RecipeListViewModel with mount safety checks.

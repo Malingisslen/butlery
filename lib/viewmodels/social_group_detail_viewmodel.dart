@@ -233,6 +233,13 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   /// traffic on back-navigation. Use refreshData() for explicit pull-to-refresh.
   Future<void> loadGroupData() async {
     await executeAsync(() async {
+      if (!_friendsService.isInitialized) {
+        try {
+          await _friendsService.initialize();
+        } catch (e) {
+          AppLogger.warning('Lazy friends initialize failed: $e');
+        }
+      }
       final now = clock.now();
       if (_lastRefresh == null ||
           now.difference(_lastRefresh!).inSeconds > 30) {

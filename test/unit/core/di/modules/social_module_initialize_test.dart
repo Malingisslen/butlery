@@ -1,5 +1,4 @@
-/// The friends list starts loading at sign-in, so share dialogs rarely have
-/// to wait for it.
+/// Signing in must leave the friends list idle until a feature needs it.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +38,7 @@ void main() {
     await getIt.reset();
   });
 
-  test('signing in loads the friends list', () async {
+  test('signing in leaves the friends list unloaded', () async {
     final friends = _MockFriendsService();
     when(friends.initialize).thenAnswer((_) async {});
     getIt.registerSingleton<UnifiedFriendsService>(friends);
@@ -47,16 +46,17 @@ void main() {
     await SocialModule().initialize();
     await pumpEventQueue();
 
-    verify(friends.initialize).called(1);
+    verifyNever(friends.initialize);
   });
 
-  test('a failed friends load does not fail the module', () async {
+  test('sign-in succeeds even when the friends backend is down', () async {
     final friends = _MockFriendsService();
     when(friends.initialize).thenAnswer((_) async => throw Exception('down'));
     getIt.registerSingleton<UnifiedFriendsService>(friends);
 
     await expectLater(SocialModule().initialize(), completes);
     await pumpEventQueue();
+    verifyNever(friends.initialize);
   });
 
   test('before sign-in there is no friends service to load', () async {

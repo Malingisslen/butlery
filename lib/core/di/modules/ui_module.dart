@@ -99,7 +99,7 @@ import 'package:butlery/core/di/modules/messaging_module.dart';
 /// This module registers all ViewModels that can be registered in DI.
 /// ViewModels requiring instance-specific data (like RecipeDetailViewModel)
 /// must be created manually in views.
-class UIModule implements DIModule {
+class UIModule implements DIModule, HasFactoryTypes {
   @override
   String get name => 'UI';
 
@@ -175,6 +175,19 @@ class UIModule implements DIModule {
     MyReportsViewModel,
     MyContentDecisionsViewModel,
   ];
+
+  /// Singletons registered in [configureUserScope]; every other type in
+  /// [provides] is a `registerFactory` registration that health checks must
+  /// verify with `isRegistered` instead of instantiating.
+  static const Set<Type> _userScopedSingletons = {
+    PersonalTagViewModel,
+    CookbookViewModel,
+    BackgroundImport,
+  };
+
+  @override
+  Set<Type> get factoryTypes =>
+      provides.where((t) => !_userScopedSingletons.contains(t)).toSet();
 
   @override
   int get priority => 100; // UI has lowest priority, runs after all other modules

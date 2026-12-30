@@ -2,6 +2,8 @@
 
 // lib/views/social/friend_profile_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/saffron_round_button.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -17,6 +19,7 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/widgets/social/block_user_action.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/views/messaging/chat_view/chat_view_facade.dart';
@@ -52,6 +55,20 @@ class _FriendProfileViewState extends State<FriendProfileView> {
   @override
   void initState() {
     super.initState();
+    final reader = ServiceLocator.get<FriendsReader>();
+    if (!reader.isInitialized) {
+      try {
+        unawaited(
+          ServiceLocator.get<FriendsSession>().initialize().catchError((
+            Object e,
+          ) {
+            AppLogger.warning('Lazy friends initialize failed: $e');
+          }),
+        );
+      } catch (e) {
+        AppLogger.warning('Lazy friends initialize failed: $e');
+      }
+    }
     _friendsViewModel = ServiceLocator.get<FriendsViewModel>();
   }
 

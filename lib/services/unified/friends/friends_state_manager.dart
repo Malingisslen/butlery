@@ -283,6 +283,7 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
     _friendsLoadFailed = false;
     _generation++;
     _initializing = null;
+    _refreshing = null;
     _isInitialized = false;
     _isLoading = false;
     _error = null;
@@ -506,12 +507,25 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
     }
   }
 
+  Future<void>? _refreshing;
+
   Future<void> refresh() async {
     if (!_isInitialized) {
       await initialize();
       return;
     }
 
+    final inFlight = _refreshing;
+    if (inFlight != null) return inFlight;
+
+    final load = _refreshOnce();
+    _refreshing = load;
+    return load.whenComplete(() {
+      if (identical(_refreshing, load)) _refreshing = null;
+    });
+  }
+
+  Future<void> _refreshOnce() async {
     final currentUserId = _repository.currentUserId;
     if (currentUserId == null) {
       _error = AppLocale.current.authRequiredError;

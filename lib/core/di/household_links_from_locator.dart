@@ -1,4 +1,5 @@
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_allergen_share_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
@@ -16,7 +17,17 @@ HouseholdLinks householdLinksFromLocator() => HouseholdLinks(
   dinerProfiles: ServiceLocator.tryGet<DinerProfileRepository>,
   roster: ServiceLocator.tryGet<HouseholdRosterService>,
   householdService: ServiceLocator.tryGet<HouseholdService>,
+  ensureFriendsReady: ensureHouseholdFriendsReady,
   allergenShares: ServiceLocator.tryGet<HouseholdAllergenShareRepository>,
   currentUserId: () =>
       ServiceLocator.tryGet<PermissionService>()?.currentUserId,
 );
+
+/// Read the current user scope on demand. A missing session before sign-in
+/// is normal. A failed load must reach the caller's allergen error handling.
+Future<void> ensureHouseholdFriendsReady() async {
+  final session = ServiceLocator.tryGet<FriendsSession>();
+  if (session == null) return;
+  if (ServiceLocator.tryGet<FriendsReader>()?.isInitialized ?? false) return;
+  await session.initialize();
+}
