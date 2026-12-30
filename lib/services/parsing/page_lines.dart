@@ -45,6 +45,27 @@ Iterable<String> pageLines(
       .where((line) => line.isNotEmpty);
 }
 
+// Match only comment containers, never a partial class like "no-comments".
+// A structured recipe inside the box always takes precedence.
+const _discussions = {
+  'comments',
+  'comment-list',
+  'commentlist',
+  'comments-area',
+  'wp-block-comments',
+  'disqus_thread',
+  'kommentarer',
+};
+
+bool _readerDiscussion(Element node) =>
+    (_discussions.contains(node.id.toLowerCase()) ||
+        node.classes.any((c) => _discussions.contains(c.toLowerCase()))) &&
+    !node.attributes.containsKey('itemprop') &&
+    node.querySelector(
+          '[itemprop="recipeIngredient"], [itemprop="recipeInstructions"], [itemtype*="Recipe"]',
+        ) ==
+        null;
+
 const _inline = {'a', 'b', 'em', 'i', 'small', 'span', 'strong', 'u'};
 
 /// "Linsgryta | Matbloggen": the dish, when a box on the page says just that.
@@ -65,7 +86,10 @@ String? dishBesideSiteName(Document document) {
 /// so a recipe behind a "show recipe" button is there. The AI was measured on
 /// exactly these lines (BUT-2609): changing what a line is needs a new
 /// measurement.
-List<String> pageTextLines(Document document) {
+List<String> pageTextLines(
+  Document document, {
+  void Function()? onCommentsOmitted,
+}) {
   final body = document.body;
   if (body == null) return const [];
   final lines = <String>[];
@@ -88,6 +112,11 @@ List<String> pageTextLines(Document document) {
         final name = child.localName;
         if (name == 'br') {
           flush();
+          continue;
+        }
+        if (onCommentsOmitted != null && _readerDiscussion(child)) {
+          flush();
+          onCommentsOmitted();
           continue;
         }
         if (_notText.contains(name) ||

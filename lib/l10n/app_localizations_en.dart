@@ -26811,6 +26811,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get importReaderCommentsOmitted =>
+      'Reader comments were left out of the recipe.';
+
+  @override
   String get importWaitingFull =>
       'The waiting list is full. Remove a link first.';
 

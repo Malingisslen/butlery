@@ -24,6 +24,9 @@ class ParsedRecipe {
   /// Cooking instructions.
   final FieldResult<List<String>> instructions;
 
+  /// Same order as the steps. Empty strings mean a step has no heading.
+  final List<String>? instructionSections;
+
   /// Total cooking time.
   final FieldResult<Duration> totalTime;
 
@@ -60,6 +63,7 @@ class ParsedRecipe {
     this.yieldText,
     required this.ingredients,
     required this.instructions,
+    this.instructionSections,
     required this.totalTime,
     this.prepTime = const FieldResult(confidence: ParseConfidence.failed),
     this.cookTime = const FieldResult(confidence: ParseConfidence.failed),
@@ -154,6 +158,7 @@ class ParsedRecipe {
     String? yieldText,
     FieldResult<List<ParsedIngredient>>? ingredients,
     FieldResult<List<String>>? instructions,
+    List<String>? instructionSections,
     FieldResult<Duration>? totalTime,
     FieldResult<Duration>? prepTime,
     FieldResult<Duration>? cookTime,
@@ -170,6 +175,9 @@ class ParsedRecipe {
     yieldText: yieldText ?? this.yieldText,
     ingredients: ingredients ?? this.ingredients,
     instructions: instructions ?? this.instructions,
+    instructionSections:
+        instructionSections ??
+        (instructions == null ? this.instructionSections : null),
     totalTime: totalTime ?? this.totalTime,
     prepTime: prepTime ?? this.prepTime,
     cookTime: cookTime ?? this.cookTime,
@@ -197,6 +205,7 @@ class ParsedRecipe {
           .map((i) => RecipeIngredient.fromParsed(i).toJson())
           .toList(),
     if (instructions.hasValue) 'instructions': instructions.value,
+    'instructionSections': ?instructionSections,
     if (totalTime.hasValue) 'timeMinutes': totalTime.value!.inMinutes,
     if (prepTime.hasValue) 'prepTimeMinutes': prepTime.value!.inMinutes,
     if (cookTime.hasValue) 'cookTimeMinutes': cookTime.value!.inMinutes,
@@ -218,6 +227,7 @@ class ParsedRecipe {
       (list) => list.map((i) => i.toJson()).toList(),
     ),
     'instructions': instructions.toJson(),
+    'instructionSections': ?instructionSections,
     'totalTime': totalTime.toJson(
       (duration) => duration.inMinutes,
     ),
@@ -254,6 +264,12 @@ class ParsedRecipe {
           )
           .toList(),
     ),
+    instructionSections: switch (json['instructionSections']) {
+      final List values => [
+        for (final value in values) value is String ? value : '',
+      ],
+      _ => null,
+    },
     instructions: FieldResult.fromJson(
       json['instructions'] as Map<String, dynamic>? ?? {},
       (v) => (v is List ? v : []).map((e) => e.toString()).toList(),

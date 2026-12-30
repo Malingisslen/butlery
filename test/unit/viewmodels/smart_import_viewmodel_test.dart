@@ -687,21 +687,27 @@ void main() {
       return () => seen;
     }
 
-    test('a web link gives up after 45 seconds and cancels its work', () {
-      fakeAsync((async) {
-        final switchOf = hangingImport();
-        viewModel.updateInput('https://www.ica.se/recept/pannkakor-123');
+    test(
+      'a web link gives a 60-second response time to arrive and cancels at 75 seconds',
+      () {
+        fakeAsync((async) {
+          final switchOf = hangingImport();
+          viewModel.updateInput('https://www.ica.se/recept/pannkakor-123');
 
-        viewModel.startImport();
-        async.elapse(const Duration(seconds: 44));
-        expect(viewModel.isImporting, isTrue);
-        expect(switchOf()!.isCancelled, isFalse);
+          viewModel.startImport();
+          async.elapse(const Duration(seconds: 60));
+          expect(viewModel.isImporting, isTrue);
+          expect(switchOf()!.isCancelled, isFalse);
+          async.elapse(const Duration(seconds: 14));
+          expect(viewModel.isImporting, isTrue);
+          expect(switchOf()!.isCancelled, isFalse);
 
-        async.elapse(const Duration(seconds: 1));
-        expect(viewModel.error, AppLocale.current.errorImportTimeout);
-        expect(switchOf()!.isCancelled, isTrue);
-      });
-    });
+          async.elapse(const Duration(seconds: 1));
+          expect(viewModel.error, AppLocale.current.errorImportTimeout);
+          expect(switchOf()!.isCancelled, isTrue);
+        });
+      },
+    );
 
     for (final (what, input) in [
       ('a TikTok link', 'https://www.tiktok.com/@a/video/123'),
@@ -1070,6 +1076,7 @@ Blanda allt och rulla till bollar.''';
           strategy: 'text',
           metadata: {
             'relatedRecipeNames': ['Pressgurka'],
+            'commentsOmitted': true,
           },
         ),
       );
@@ -1081,6 +1088,7 @@ Blanda allt och rulla till bollar.''';
       final r = await viewModel.startImport();
 
       expect((r as ImportSucceeded).relatedNames, ['Pressgurka']);
+      expect(r.commentsOmitted, isTrue);
     });
 
     test('one recipe still goes through autoImport', () async {

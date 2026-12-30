@@ -1,3 +1,4 @@
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/page_lines/page_words.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/ingredient_line_splitter.dart';
@@ -23,6 +24,7 @@ class PointedReading {
     required this.rows,
     required this.steps,
     required this.stepLines,
+    this.stepSections,
     required this.headLines,
     required this.groupHeads,
     required this.titleLines,
@@ -35,6 +37,7 @@ class PointedReading {
 
   final List<PageRow> rows;
   final List<String> steps;
+  final List<String>? stepSections;
   final Set<int> stepLines;
 
   /// Lines the AI took for group headings over no rows and that are no sure
@@ -123,9 +126,13 @@ class PointedReading {
     }
 
     final steps = <String>[];
+    final sections = <String>[];
+    final seenSteps = <(String, String)>{};
     final stepLines = <int>{};
     for (final step in pointed.steps) {
       stepLines.addAll(step.lines);
+      final head = step.head;
+      final heading = head == null ? '' : _heading(page[head]).orEmpty();
       final line = joined(step.lines, page);
       final said = [
         for (final quote in step.quotes)
@@ -137,7 +144,10 @@ class PointedReading {
       ];
       for (final text in step.quotes.isEmpty ? [line] : said) {
         final clean = text.replaceFirst(_stepNumber, '').trim();
-        if (clean.isNotEmpty && !steps.contains(clean)) steps.add(clean);
+        if (clean.isNotEmpty && seenSteps.add((heading, clean))) {
+          steps.add(clean);
+          sections.add(heading);
+        }
       }
     }
 
@@ -150,6 +160,7 @@ class PointedReading {
     return PointedReading(
       rows: rows,
       steps: steps,
+      stepSections: sections.any((s) => s.isNotEmpty) ? sections : null,
       stepLines: stepLines,
       headLines: emptyHeads,
       groupHeads: groupHeads,

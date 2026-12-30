@@ -26545,6 +26545,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get importReaderCommentsOmitted =>
+      'Läsarnas kommentarer togs inte med i receptet.';
+
+  @override
   String get importWaitingFull =>
       'Listan Väntar är full. Ta bort en länk först.';
 

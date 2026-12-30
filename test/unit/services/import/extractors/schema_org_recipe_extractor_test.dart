@@ -7,6 +7,30 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.dart';
 
 void main() {
+  test('section names follow nested directions without becoming steps', () {
+    final recipe = SchemaOrgRecipeExtractor.createRecipe({
+      'name': 'Scones',
+      'difficulty': 'easy',
+      'recipeInstructions': [
+        {
+          '@type': 'HowToSection',
+          'name': 'Deg &amp; smör',
+          'itemListElement': [
+            {
+              '@type': 'HowToStep',
+              'itemListElement': {'@type': 'HowToDirection', 'text': 'Blanda.'},
+            },
+            'Grädda.',
+          ],
+        },
+        'Servera.',
+      ],
+    }, 'https://example.com/scones');
+    expect(recipe.instructions, ['Blanda.', 'Grädda.', 'Servera.']);
+    expect(recipe.core.instructionSections, ['Deg & smör', 'Deg & smör', '']);
+    expect(recipe.difficulty, 'easy');
+  });
+
   group('extractTitle', () {
     test('returns name when present', () {
       expect(

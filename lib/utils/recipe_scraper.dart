@@ -405,29 +405,34 @@ List<String> _linesSplitAtBreaks(Element element) {
 /// Any level may also be a lone object instead of a list: Dietdoctor serves
 /// `recipeInstructions` as one `HowToSection`, and each of its `HowToStep`s
 /// carries its text in one nested `HowToDirection`.
-List<dynamic> flattenRecipeInstructions(dynamic value) {
+List<dynamic> flattenRecipeInstructions(dynamic value) => [
+  for (final row in _nestedInstructions(value, '')) row.entry,
+];
+
+Iterable<({dynamic entry, String section})> _nestedInstructions(
+  dynamic value,
+  String parent,
+) sync* {
   final entries = switch (value) {
     List() => value,
     Map() => [value],
     _ => const [],
   };
-
-  final flattened = <dynamic>[];
   for (final entry in entries) {
-    if (entry is! Map) {
-      flattened.add(entry);
-      continue;
+    if (entry is Map) {
+      final nested = entry['itemListElement'];
+      if ((nested is List && nested.isNotEmpty) || nested is Map) {
+        final name = entry['name'];
+        final heading =
+            _isSchemaType(entry['@type'], 'HowToSection') && name is String
+            ? decodeHtmlEntities(name).trim()
+            : '';
+        yield* _nestedInstructions(nested, heading.isEmpty ? parent : heading);
+        continue;
+      }
     }
-
-    final nested = entry['itemListElement'];
-    if ((nested is List && nested.isNotEmpty) || nested is Map) {
-      flattened.addAll(flattenRecipeInstructions(nested));
-      continue;
-    }
-
-    flattened.add(entry);
+    yield (entry: entry, section: parent);
   }
-  return flattened;
 }
 
 /// The step texts of a `recipeInstructions` list: sections are flattened
@@ -437,9 +442,9 @@ List<dynamic> flattenRecipeInstructions(dynamic value) {
 ///
 /// JSON-LD sits in a script block, where the HTML parser decodes no entities,
 /// so a step's `&amp;` arrives verbatim and is decoded here.
-List<String> recipeInstructionTexts(dynamic value) {
+List<String> recipeInstructionTexts(dynamic value, {List<String>? sections}) {
   final steps = <String>[];
-  for (final entry in flattenRecipeInstructions(value)) {
+  for (final (:entry, :section) in _nestedInstructions(value, '')) {
     final text = switch (entry) {
       String() => entry,
       Map() => _stepText(entry),
@@ -447,9 +452,17 @@ List<String> recipeInstructionTexts(dynamic value) {
     };
     if (text == null) continue;
     final trimmed = decodeHtmlEntities(text).trim();
-    if (trimmed.isNotEmpty) steps.add(trimmed);
+    if (trimmed.isNotEmpty) {
+      steps.add(trimmed);
+      sections?.add(section);
+    }
   }
-  return steps.length == 1 ? _splitAtNumbers(steps.single) : steps;
+  if (steps.length != 1) return steps;
+  final split = _splitAtNumbers(steps.single);
+  if (sections != null && split.length > 1) {
+    sections.addAll(List.filled(split.length - 1, sections.last));
+  }
+  return split;
 }
 
 /// A whole method in one text with its own numbers ("… 1. Rör. 2. Grädda.

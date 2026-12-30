@@ -596,7 +596,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     r'skiva|tärna|bryn|smaka|mät|arbeta|kärna|rensa|bryt|smula|fördela|mosa|'
     r'passera|sila|tryck|ansa|sänk|klicka|lyft|vispa|fortsätt|sprid|kör|'
     r'ringla|skumma|täck|dra|skjut|stäng|öppna|tillaga|lös)'
-    r'(?=[\s,])',
+    r'(?=[\s,.!?]|$)',
     caseSensitive: false,
   );
 
@@ -1776,6 +1776,15 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         titleConsumed = true; // first non-title line — fall through to parse it
       }
 
+      // "Servera:" can introduce a group. A bare final "Servera" after
+      // cooking directions is the direction itself.
+      if ((inInstructions || instructions.isNotEmpty) &&
+          i == lines.length - 1 &&
+          (lowerLine == 'servera' || lowerLine == 'serve')) {
+        takeStep(i, line, _parseInstructionLine(line)!);
+        continue;
+      }
+
       // Check section headers BEFORE isGarbage. The garbage detector
       // filters short section-header-like strings ("Steg", "Instruktion")
       // as orphan fragments, but that also catches legitimate
@@ -2093,7 +2102,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             (instructions.isNotEmpty ||
                 (readsAsRecipe && _rowsAbove(lines, i) >= 2))) {
           final instruction = _parseInstructionLine(line);
-          if (instruction != null && instruction.length > 10) {
+          if (instruction != null && _isInstruction(instruction)) {
             takeStep(i, line, instruction);
           }
           afterIngredientRow = false;
@@ -2161,7 +2170,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           }
         }
         final instruction = _parseInstructionLine(line);
-        if (instruction != null && instruction.length > 10) {
+        if (instruction != null && _isInstruction(instruction)) {
           takeStep(i, line, instruction);
         } else {
           shortStep |= line.endsWith('.');
@@ -2178,7 +2187,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           (listStarted && _opensMethod(line)) ||
           _isSentenceTail(line, rowsSeen: listStarted)) {
         final instruction = _parseInstructionLine(line);
-        if (instruction != null && instruction.length > 10) {
+        if (instruction != null && _isInstruction(instruction)) {
           takeStep(i, line, instruction);
         }
         afterIngredientRow = false;
@@ -2247,7 +2256,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       final introSteps = <String>[];
       for (final line in introLines) {
         final instruction = _parseInstructionLine(line);
-        if (instruction != null && instruction.length > 10) {
+        if (instruction != null && _isInstruction(instruction)) {
           introSteps.add(instruction);
           stepLines.add(line);
         }
@@ -2420,7 +2429,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final cleanedInstructions = _joinParagraphSteps(
       _dropRepeatedStepRuns(
         instructions
-            .where((i) => !RecipeSectionDetector.isGarbage(i) && i.length > 10)
+            .where(
+              (i) => !RecipeSectionDetector.isGarbage(i) && _isInstruction(i),
+            )
             .toList(),
       ),
       titleSource,
@@ -3006,6 +3017,20 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     r'\btill\s+exempel\b',
     caseSensitive: false,
   );
+
+  // Brief imperatives are complete directions. Keep the noise filter on
+  // captions, labels and isolated food words.
+  static final _shortAction = RegExp(
+    r'^(?:smält|svalna|kyl|frys|jäs|njut|vila|sila|salta|peppra|'
+    r'serve|stir|mix|bake|rest|chill|cool|fold|fry|whisk|drain|simmer|cook|let|enjoy)'
+    r'(?=[\s.!?,]|$)',
+    caseSensitive: false,
+  );
+
+  bool _isInstruction(String step) =>
+      step.length > 10 ||
+      _imperativeOpening.hasMatch(step) ||
+      _shortAction.hasMatch(step);
 
   String? _parseInstructionLine(String line) {
     String cleaned = line.replaceAll(RegExp(r'^\d+\.\s*'), '').trim();

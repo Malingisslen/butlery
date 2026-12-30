@@ -36,6 +36,16 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
+## v4.7.0 — 2026-12-30 (BUT-2797)
+
+**What changed:** Ask all recipe readers to retain parenthesized choices, weights and foods after a purpose phrase. PageLines lines-1.2.0 accepts a preceding line number as the heading of each step. The previous answer format remains valid.
+
+**Why:** An ingredient alternative can carry an allergen. Losing a section heading also makes it hard to tell which part of a dish a step belongs to.
+
+**Expected impact:** More complete ingredient lines and step groups. No new call. A few extra tokens for grouped instructions. The server validates heading references against the original page.
+
+**Linked metrics / tickets:** BUT-2797. Covered by the page-lines and recipe extraction tests. No paid model measurement in this change.
+
 ## v4.6.0 — 2026-12-26 (current)
 
 **What changed:** Photo calls only. `section` is required (and may be null) on every ingredient and comes first in the answer, and both image prompts say how to fill it in, with a short example. The text schema is unchanged. The parser reads the word "null", "none" or "ingen" in the field as no group.

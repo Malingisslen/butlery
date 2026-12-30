@@ -574,10 +574,28 @@ class LlmTier extends ParsingTier with QualityScoring {
               'LLM extraction',
             )
           : FieldResult.failed('No valid time from LLM'),
+      prepTime: _sourceTime(extracted.prepTimeMinutes),
+      cookTime: _sourceTime(extracted.cookTimeMinutes),
+      difficulty:
+          extracted.difficulty != null &&
+              !validationErrors.contains('invalid_difficulty')
+          ? FieldResult.mediumConfidence(
+              extracted.difficulty!,
+              'LLM extraction',
+            )
+          : FieldResult.failed('No stated difficulty'),
       metadata: metadata,
       description: extracted.description,
     );
   }
+
+  FieldResult<Duration> _sourceTime(int? minutes) =>
+      minutes != null && minutes > 0 && minutes <= 2880
+      ? FieldResult.mediumConfidence(
+          Duration(minutes: minutes),
+          'LLM extraction',
+        )
+      : FieldResult.failed('No stated time');
 
   ParseMetadata _buildMetadata(ParsingContext context) {
     return ParseMetadata(

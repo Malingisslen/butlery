@@ -206,6 +206,7 @@ export async function runPageLines(
 
     const answer = {
       success: true,
+      ...(input.commentsOmitted ? { commentsOmitted: true } : {}),
       estimatedCost: cost,
       promptVersion: PAGE_LINES_PROMPT_VERSION,
       modelId,
