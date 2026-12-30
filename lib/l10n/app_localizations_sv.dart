@@ -27924,6 +27924,16 @@ class AppLocalizationsSv extends AppLocalizations {
       'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
 
   @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Hushållets allergier: innehåller $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Ej kontrollerat för hushållet: $allergens';
+  }
+
+  @override
   String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';
 
   @override

@@ -9,6 +9,8 @@ import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/guest_needs.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/cooking/active_allergens.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
@@ -241,6 +243,10 @@ class CookingModeView extends StatefulWidget {
   /// What the guests need when the dish is cooked for a party (BUT-2546).
   final GuestNeeds? guestNeeds;
 
+  /// Optional override for the household's tracked allergens (tests); null
+  /// reads the signed-in profile and cached household sources.
+  final UserAllergenPreferences? householdAllergens;
+
   /// BUT-1613: members home for this meal when launched from a planned
   /// weekly-menu slot — opens cooking mode pre-scaled to who's home. Null for
   /// every other entry point (→ household default).
@@ -266,6 +272,7 @@ class CookingModeView extends StatefulWidget {
     required this.recipe,
     this.weekVariants = const [],
     this.guestNeeds,
+    this.householdAllergens,
     this.presentServings,
     this.chosenPortions,
     this.batch = BatchSize.one,
@@ -302,6 +309,7 @@ class _CookingModeViewState extends State<CookingModeView> {
       recipe: widget.recipe,
       weekVariants: widget.weekVariants,
       guestNeeds: widget.guestNeeds,
+      householdAllergens: widget.householdAllergens,
       presentServings: widget.presentServings,
       chosenPortions: widget.chosenPortions,
       batch: widget.batch,
@@ -408,21 +416,25 @@ class _CookingModeViewState extends State<CookingModeView> {
     // UI — show the drawn empty state with a way on instead.
     final voiceController = _voiceController;
     if (!_vm.hasSteps || voiceController == null) {
-      return CookingNoStepsState(
-        swaps: _vm.allSwaps,
-        guestVerdict: _vm.guestVerdict,
-        hasIngredients: widget.recipe.ingredients.any(
-          (line) => line.trim().isNotEmpty,
+      return ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => CookingNoStepsState(
+          swaps: _vm.allSwaps,
+          guestVerdict: _vm.guestVerdict,
+          householdVerdict: _vm.householdVerdict,
+          hasIngredients: widget.recipe.ingredients.any(
+            (line) => line.trim().isNotEmpty,
+          ),
+          copyInsteadOfEdit: widget.copyInsteadOfEdit,
+          onWriteSteps: () => Navigator.of(context).pop(
+            widget.copyInsteadOfEdit
+                ? CookingModeExit.saveCopy
+                : CookingModeExit.editRecipe,
+          ),
+          onToShoppingList: () =>
+              Navigator.of(context).pop(CookingModeExit.toShoppingList),
+          onClose: () => Navigator.of(context).pop(),
         ),
-        copyInsteadOfEdit: widget.copyInsteadOfEdit,
-        onWriteSteps: () => Navigator.of(context).pop(
-          widget.copyInsteadOfEdit
-              ? CookingModeExit.saveCopy
-              : CookingModeExit.editRecipe,
-        ),
-        onToShoppingList: () =>
-            Navigator.of(context).pop(CookingModeExit.toShoppingList),
-        onClose: () => Navigator.of(context).pop(),
       );
     }
     return MultiProvider(
@@ -475,6 +487,7 @@ class CookingNoStepsState extends StatelessWidget {
     required this.onClose,
     this.swaps = const [],
     this.guestVerdict,
+    this.householdVerdict,
   });
 
   final bool hasIngredients;
@@ -484,6 +497,9 @@ class CookingNoStepsState extends StatelessWidget {
 
   /// What the dish is to a party's guests.
   final GuestDishVerdict? guestVerdict;
+
+  /// What the dish is to the household's tracked allergens.
+  final HouseholdCookingVerdict? householdVerdict;
 
   /// Q6-05 = C: "Spara min kopia" in place of "Skriv stegen".
   final bool copyInsteadOfEdit;
@@ -531,7 +547,10 @@ class CookingNoStepsState extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CookingGuestNeeds(guestVerdict),
+                          CookingGuestNeeds(
+                            guestVerdict,
+                            householdVerdict: householdVerdict,
+                          ),
                           CookingPortionApart(swaps),
                           ExcludeSemantics(
                             child: ButleryIcon(
@@ -647,7 +666,10 @@ class _CookingModeContent extends StatelessWidget {
               // Self-hides (SizedBox.shrink) when online, so the split layout is
               // untouched with a connection.
               LayoutComponents.offlineIndicator(),
-              CookingGuestNeeds(vm.guestVerdict),
+              CookingGuestNeeds(
+                vm.guestVerdict,
+                householdVerdict: vm.householdVerdict,
+              ),
               CookingPortionApart(vm.allSwaps),
               _buildTopBar(context, vm, voiceController),
               Expanded(
@@ -1253,15 +1275,23 @@ class _IngredientsPanel extends StatelessWidget {
 
     // One that cannot stand in the line ("4 kycklingfiléer") is left out,
     // unless nothing here can be replaced and the list is for reading.
-    final suggestions = service == null
+    final extraAvoided = vm.householdAllergens;
+    final guestNeeds = vm.guestNeedsKeys;
+    final offered = service == null
         ? const <IngredientSubstitution>[]
-        : [
-            for (final swap in await service.suggestFor(ingredientLine))
-              if (cannotReplace != null ||
-                  swappedIngredientLine(vm.recipe.ingredients[index], swap) !=
-                      null)
-                swap,
-          ];
+        : (extraAvoided != null || guestNeeds.isNotEmpty)
+        ? await service.suggestForAvoided(
+            ingredientLine,
+            extraAvoided: extraAvoided,
+            guestNeeds: guestNeeds,
+          )
+        : await service.suggestFor(ingredientLine);
+    final suggestions = [
+      for (final swap in offered)
+        if (cannotReplace != null ||
+            swappedIngredientLine(vm.recipe.ingredients[index], swap) != null)
+          swap,
+    ];
 
     // BUT-1360: the lexicon lookup needs Firestore, so an empty result while
     // offline almost always means "couldn't reach the data" rather than "no
@@ -1425,7 +1455,9 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
           // BUT-1199: first-use hint for the long-press-step → timer gesture.
           // The step text keeps the height on a low window and under a guest
           // warning. Unmounted, the hint is not counted as seen.
-          if (!_lowForText(context) && vm.guestVerdict == null)
+          if (!_lowForText(context) &&
+              vm.guestVerdict == null &&
+              vm.householdVerdict == null)
             SwipeHintBanner(
               seenKey: SwipeHintBanner.cookingStepSeenKey,
               icon: ButleryIcons.hand,

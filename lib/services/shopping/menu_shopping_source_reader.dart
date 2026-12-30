@@ -1,15 +1,19 @@
 // lib/services/shopping/menu_shopping_source_reader.dart
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/menu_week_placements.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 /// Lays something over a week in memory before its amounts are computed;
 /// the result is read, never saved.
@@ -149,21 +153,61 @@ class MenuShoppingSourceReader {
 
   /// The generated menu in list mode (not yet placed in a week): each dish
   /// once, at its authored amounts. Its rows land in the list of the week
-  /// [week] falls in.
+  /// [week] falls in. [variantsByRecipe] carries any explicit swaps or choices
+  /// per recipe id, and [avoided] fills in choices for choice lines not already
+  /// covered by [variantsByRecipe].
   static MenuShoppingSource sourceForMenu(
     Map<String, List<Recipe>> menu,
-    DateTime week,
-  ) {
+    DateTime week, {
+    Map<String, List<EntryVariant>> variantsByRecipe = const {},
+    UserAllergenPreferences? avoided,
+  }) {
     final placements = <ScaledRecipe>[
       for (final recipes in menu.values)
         for (final recipe in recipes) (recipe: recipe, factor: 1.0),
     ];
+    final hasAvoided =
+        avoided != null &&
+        (avoided.trackedAllergens.isNotEmpty ||
+            avoided.trackedDietary.isNotEmpty);
+    final choices = variantsByRecipe.isEmpty && !hasAvoided
+        ? null
+        : List<List<EntryVariant>>.unmodifiable([
+            for (final p in placements)
+              _variantsForMenuRecipe(
+                p.recipe,
+                variantsByRecipe[p.recipe.id] ?? const [],
+                hasAvoided ? avoided : null,
+              ),
+          ]);
     return MenuShoppingSource(
       week: week,
       placements: List.unmodifiable(placements),
+      choices: choices,
       recipeCount: placements.map((p) => p.recipe.id).toSet().length,
       origin: ShoppingRowOrigin.menu,
     );
+  }
+
+  static List<EntryVariant> _variantsForMenuRecipe(
+    Recipe recipe,
+    List<EntryVariant> explicit,
+    UserAllergenPreferences? avoided,
+  ) {
+    if (avoided == null) return explicit;
+    final cooked = SwappedRows.shown(recipe, explicit);
+    final derived = EntryChoiceWriter.choicesFor(
+      cooked,
+      allergens: avoided.trackedAllergens,
+      diets: avoided.trackedDietary,
+    );
+    if (derived.isEmpty) return explicit;
+    final covered = {for (final v in explicit) v.ingredientIndex};
+    return List.unmodifiable([
+      ...explicit,
+      for (final v in derived)
+        if (!covered.contains(v.ingredientIndex)) v,
+    ]);
   }
 
   /// Reads the signed-in user's pantry. A failed or slow read gives

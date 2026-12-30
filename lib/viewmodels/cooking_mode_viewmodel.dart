@@ -1,8 +1,11 @@
 // lib/viewmodels/cooking_mode_viewmodel.dart
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import 'package:butlery/services/cooking/active_allergens.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/menu/guest_dish_verdict.dart';
@@ -13,9 +16,11 @@ import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/viewmodels/cooking/cooking_analytics.dart';
 import 'package:butlery/viewmodels/cooking/cooking_portion_rows.dart';
 import 'package:butlery/viewmodels/cooking/portion_lines.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -34,9 +39,59 @@ class CookingModeViewModel extends ChangeNotifier {
 
   final GuestNeeds? _guestNeeds;
 
+  /// Party guest allergen/diet keys on this dish, empty outside a party.
+  Set<String> get guestNeedsKeys => _guestNeeds?.keys ?? const {};
+
   /// What the dish is to the party's guests; null when nothing is to be said.
   GuestDishVerdict? get guestVerdict =>
       GuestDishVerdict.of(_recipe, _guestNeeds, shown: _weekVariants);
+
+  /// Explicitly supplied household allergens (tests/callers), or null when
+  /// read from the signed-in profile and [HouseholdChoiceSources].
+  final UserAllergenPreferences? _explicitHouseholdAllergens;
+
+  /// Household allergens loaded from [HouseholdChoiceSources] (diner profiles
+  /// and valid shares); cached in memory across views.
+  UserAllergenPreferences? _householdFromSources;
+
+  /// Own allergen preferences last seen on [_userService], so late profile
+  /// loads refresh the banner without redundant notifications.
+  UserAllergenPreferences? _ownAllergens;
+
+  bool _disposed = false;
+
+  /// Active household allergen/diet set (own + diner profiles + valid shares),
+  /// or null when none are tracked. Reused by long-press/voice substitutions
+  /// and the top household allergen notice without extra Firestore reads.
+  UserAllergenPreferences? get householdAllergens {
+    final explicit = _explicitHouseholdAllergens;
+    if (explicit != null) {
+      return explicit.trackedAllergens.isEmpty &&
+              explicit.trackedDietary.isEmpty
+          ? null
+          : explicit;
+    }
+    final merged = mergeActiveAllergens(
+      own: _ownAllergens,
+      household: _householdFromSources,
+    );
+    return merged.trackedAllergens.isEmpty && merged.trackedDietary.isEmpty
+        ? null
+        : merged;
+  }
+
+  /// What the dish as cooked (respecting week choices and swaps) is to the
+  /// household's tracked allergens; null when everything is known free or
+  /// already resolved by the dish's active week choice/swap.
+  HouseholdCookingVerdict? get householdVerdict {
+    final allergens = householdAllergens?.trackedAllergens;
+    if (allergens == null || allergens.isEmpty) return null;
+    return HouseholdCookingVerdict.of(
+      _recipe,
+      allergens: allergens,
+      variants: _weekVariants,
+    );
+  }
 
   /// [recipe] with the week dish's swapped rows in place, worked out again
   /// whenever the recipe changes. Never saved.
@@ -67,9 +122,12 @@ class CookingModeViewModel extends ChangeNotifier {
   Map<int, String> get weekPicks =>
       EntryChoices.picksToCook(_cooked, _weekVariants);
 
-  /// Which steps name a swapped food.
+  /// Which steps name a swapped food or a week's chosen alternative.
   ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) get stepSwaps =>
-      ShownSwaps.inSteps(instructions, allSwaps);
+      ShownSwaps.inSteps(
+        instructions,
+        ShownSwaps.all(_recipe, _weekVariants, includeChoices: true),
+      );
 
   late int _currentPortions;
   BatchSize _batch = BatchSize.one;
@@ -116,13 +174,15 @@ class CookingModeViewModel extends ChangeNotifier {
     required Recipe recipe,
     List<EntryVariant> weekVariants = const [],
     GuestNeeds? guestNeeds,
+    UserAllergenPreferences? householdAllergens,
     this.presentServings,
     int? chosenPortions,
     BatchSize batch = BatchSize.one,
     int initialStepIndex = 0,
   }) : _recipe = recipe,
        _weekVariants = weekVariants,
-       _guestNeeds = guestNeeds {
+       _guestNeeds = guestNeeds,
+       _explicitHouseholdAllergens = householdAllergens {
     if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
       _currentStepIndex = initialStepIndex;
       _maxVisitedIndex = initialStepIndex;
@@ -187,7 +247,30 @@ class CookingModeViewModel extends ChangeNotifier {
     // already set the target (the sharper signal, which must stick).
     try {
       _userService = ServiceLocator.tryGet<OwnProfileReader>();
+      _ownAllergens = _userService?.currentUserProfile?.allergenPreferences;
       _userService?.addListener(_onUserServiceChanged);
+    } catch (_) {}
+
+    if (_explicitHouseholdAllergens == null) {
+      _loadHouseholdAllergens();
+    }
+  }
+
+  void _loadHouseholdAllergens() {
+    try {
+      final sources = ServiceLocator.tryGet<HouseholdChoiceSources>();
+      if (sources == null) return;
+      _householdFromSources = sources.latestActive?.avoided;
+      if (sources.hasFreshActive) return;
+      unawaited(
+        sources.ensureActive(includeNames: false).then((snapshot) {
+          if (_disposed || snapshot == null) return;
+          final next = snapshot.avoided;
+          if (next == _householdFromSources) return;
+          _householdFromSources = next;
+          notifyListeners();
+        }),
+      );
     } catch (_) {}
   }
 
@@ -220,16 +303,31 @@ class CookingModeViewModel extends ChangeNotifier {
   /// UserService notifications (online status, FCM token, allergen prefs)
   /// don't re-scale or re-log.
   void _onUserServiceChanged() {
-    if (_manualPortionOverride || _presenceSourced) return;
-    final declared = recipe.portions;
-    if (declared == null || declared <= 0) return;
-    final household = _resolveHouseholdDefault();
-    if (household == null || household == _currentPortions) return;
-
-    _currentPortions = household;
-    _scaledIngredients = _scaleTo(declared, household, 'household_default');
-    _rebuildIngredientRows();
-    notifyListeners();
+    var changed = false;
+    if (_explicitHouseholdAllergens == null) {
+      final nextOwn = _userService?.currentUserProfile?.allergenPreferences;
+      if (nextOwn != _ownAllergens) {
+        _ownAllergens = nextOwn;
+        changed = true;
+      }
+    }
+    if (!_manualPortionOverride && !_presenceSourced) {
+      final declared = recipe.portions;
+      if (declared != null && declared > 0) {
+        final household = _resolveHouseholdDefault();
+        if (household != null && household != _currentPortions) {
+          _currentPortions = household;
+          _scaledIngredients = _scaleTo(
+            declared,
+            household,
+            'household_default',
+          );
+          _rebuildIngredientRows();
+          changed = true;
+        }
+      }
+    }
+    if (changed) notifyListeners();
   }
 
   /// BUT-1613: scale [recipe]'s ingredients from its declared [base] portions to
@@ -541,6 +639,7 @@ class CookingModeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     // BUT-1515: drop the boot-race listener before tearing down.
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();

@@ -28193,6 +28193,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
 
   @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Household allergies: contains $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Not checked for the household: $allergens';
+  }
+
+  @override
   String get weekTemplateDietUnchecked => 'Diet not checked';
 
   @override

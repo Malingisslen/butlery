@@ -195,7 +195,10 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       variants,
       portions: currentPortions,
     );
-    _stepSwaps = ShownSwaps.inSteps(viewModel.recipe.instructions, _allSwaps);
+    _stepSwaps = ShownSwaps.inSteps(
+      viewModel.recipe.instructions,
+      ShownSwaps.all(viewModel.recipe, variants, includeChoices: true),
+    );
     _swappedLines = _swaps.isEmpty
         ? const []
         : scaleLines(
@@ -890,6 +893,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       maxHeightFraction: 0.6,
       builder: (_) => IngredientSubstitutionSheet(
         ingredientName: ingredientName,
+        guestNeeds: viewModel.guestNeeds,
       ),
     );
   }
