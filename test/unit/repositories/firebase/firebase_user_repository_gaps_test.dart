@@ -33,6 +33,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
+import 'package:butlery/repositories/firebase/startup_account_fields.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
     show AllergenListChangedException;
 
@@ -1150,6 +1151,30 @@ void main() {
     });
   });
   group('fetchSessionsRevokedAt (BUT-2481)', () {
+    test('only the same sign-in reuses the notice for winback', () async {
+      final store = FakeFirebaseFirestore();
+      final ref = store.collection('users').doc(_alice);
+      await ref.set({'lastWinBackVariant': 'before'});
+      final repo = _repo(store);
+      await repo.fetchSessionsRevokedAt(_alice);
+      await ref.update({'lastWinBackVariant': 'after'});
+      Future<String?> read(DateTime signIn) async {
+        final fields = await StartupAccountFields.read(
+          firestore: store,
+          userId: _alice,
+          lastSignIn: signIn,
+          reader: AccountReader.winback,
+          load: () async => (await ref.get()).data(),
+        );
+        return fields['lastWinBackVariant'] as String?;
+      }
+
+      expect(await read(_SignInMetadata().lastSignInTime), 'before');
+      await repo.fetchSessionsRevokedAt(_alice);
+      await ref.update({'lastWinBackVariant': 'new session'});
+      expect(await read(DateTime.utc(2026, 12, 31)), 'new session');
+    });
+
     test('reads the server stamp from users/{uid}', () async {
       final firestore = FakeFirebaseFirestore();
       final at = DateTime.utc(2026, 11, 7, 12);

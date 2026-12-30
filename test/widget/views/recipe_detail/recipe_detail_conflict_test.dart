@@ -293,6 +293,12 @@ void main() {
       );
       expect(find.byKey(restoreRow), findsOneWidget);
       expect(find.text(l10n.overwrittenRestoreAction), findsOneWidget);
+      verify(
+        () => overwritten.watch(
+          entity: ConflictEntity.recipeOwn,
+          resourceId: ownedRecipe.id,
+        ),
+      ).called(1);
     });
 
     testWidgets('nothing kept, no row', (tester) async {
@@ -316,6 +322,12 @@ void main() {
       await openMore(tester);
 
       expect(find.byKey(restoreRow), findsNothing);
+      verifyNever(
+        () => overwritten.watch(
+          entity: any(named: 'entity'),
+          resourceId: any(named: 'resourceId'),
+        ),
+      );
     });
   });
 

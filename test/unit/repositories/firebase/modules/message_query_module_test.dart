@@ -554,6 +554,24 @@ void main() {
       },
     );
 
+    test('the first chat page waits for every visible poll', () async {
+      final ref = FakeFirebaseFirestore().collection('messages');
+      await seedPollMessage(ref);
+      await seedPollMessage(
+        ref,
+        id: 'poll-2',
+        sentAt: DateTime.utc(2026, 1, 1, 11),
+      );
+      await castVote(ref, 'poll-1', 'alice', ['opt-a']);
+      await castVote(ref, 'poll-2', 'bob', ['opt-a']);
+      final page = await MessageQueryModule(
+        messagesRef: ref,
+      ).getConversationMessages(conversationId: _conversationId).first;
+      expect(page.map((message) => message.id), ['poll-1', 'poll-2']);
+      expect(votersFor(page.first, 'opt-a'), ['alice']);
+      expect(votersFor(page.last, 'opt-a'), ['bob']);
+    });
+
     test('getMessage folds the subcollection into voterIds', () async {
       // This path is not cosmetic: `MessagingService.closePoll` reads the poll
       // through `getMessage` and picks the winner by vote count.
