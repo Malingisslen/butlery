@@ -206,6 +206,7 @@ const _partsOfADish = {
   'spettekaka',
   'streusel',
   'stuvade makaroner',
+  'tapenade',
   'tartarsås',
   'tempurasmet',
   'toscakaka',
