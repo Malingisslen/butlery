@@ -35,7 +35,16 @@ class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
     _householdService = ServiceLocator.tryGet<HouseholdService>();
     _userService = ServiceLocator.get<OwnProfileReader>();
     _userService.addListener(_onProfileChanged);
-    _resolveSharing();
+    _ensureHouseholdAndSharing();
+  }
+
+  Future<void> _ensureHouseholdAndSharing() async {
+    final service = _householdService;
+    if (service != null) {
+      await service.ensureReady();
+      if (mounted) setState(() {});
+    }
+    await _resolveSharing();
   }
 
   @override

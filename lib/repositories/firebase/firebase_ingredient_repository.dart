@@ -71,6 +71,10 @@ class FirebaseIngredientRepository
   final Future<void> Function(String json)? _writeDiskCache;
   final Future<void> Function()? _deleteDiskCache;
 
+  /// Monotonically bumped on [clearCache] so an in-flight background
+  /// [_persistToDisk] never resurrects stale cache after a clear.
+  int _diskEpoch = 0;
+
   /// In-flight refresh so concurrent callers coalesce to one fetch.
   Future<void>? _inFlightLoad;
 
@@ -425,6 +429,16 @@ class FirebaseIngredientRepository
       final decoded = await compute(_decodeIngredientDiskCache, raw);
       if (decoded == null) return false;
 
+      // Parse every item into a local list BEFORE mutating _cache so a corrupt
+      // entry never leaves the repository half-hydrated on offline fallback.
+      final parsed = <IngredientData>[];
+      for (final map in decoded.items) {
+        final ingredient = IngredientData.fromMap(map);
+        if (ingredient.status != _deletedStatus) {
+          parsed.add(ingredient);
+        }
+      }
+
       _cache.clear();
       _swedishNameIndex.clear();
       _englishNameIndex.clear();
@@ -432,11 +446,8 @@ class FirebaseIngredientRepository
       _compoundNames.clear();
       _idsByKey.clear();
       _riskNames = null;
-      for (final map in decoded.items) {
-        final ingredient = IngredientData.fromMap(map);
-        if (ingredient.status != _deletedStatus) {
-          _addToCache(ingredient);
-        }
+      for (final ingredient in parsed) {
+        _addToCache(ingredient);
       }
       _maxUpdatedAt = Timestamp(
         decoded.maxUpdatedAtSeconds,
@@ -462,6 +473,7 @@ class FirebaseIngredientRepository
   Future<void> _persistToDisk() async {
     final maxTs = _maxUpdatedAt;
     if (maxTs == null || _cache.isEmpty) return;
+    final epoch = _diskEpoch;
     try {
       final items = _cache.values.map(_ingredientToDiskJson).toList();
       final payload = _IngredientDiskPayload(
@@ -471,6 +483,8 @@ class FirebaseIngredientRepository
         items: items,
       );
       final encoded = await compute(_encodeIngredientDiskCache, payload);
+      // Skip writing if clearCache() ran while encoding in the isolate.
+      if (epoch != _diskEpoch) return;
       await _writeDiskCacheRaw(encoded);
     } catch (e) {
       AppLogger.warning('Failed to persist ingredient disk cache: $e');
@@ -495,8 +509,10 @@ class FirebaseIngredientRepository
     }
     if (kIsWeb) return;
     final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}/$_diskCacheFileName');
-    await file.writeAsString(json, flush: true);
+    final target = File('${dir.path}/$_diskCacheFileName');
+    final tmp = File('${dir.path}/$_diskCacheFileName.tmp');
+    await tmp.writeAsString(json, flush: true);
+    await tmp.rename(target.path);
   }
 
   Future<void> _clearDiskCache() async {
@@ -1101,6 +1117,7 @@ class FirebaseIngredientRepository
     _cacheLoadedAt = null;
     _maxUpdatedAt = null;
     _readAt = null;
+    _diskEpoch++;
     unawaited(_clearDiskCache());
   }
 

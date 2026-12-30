@@ -38,6 +38,9 @@ abstract final class SharedHouseholdPool {
     // The whole household's preferences exist only with the household
     // filter on and a household to union; otherwise nothing is shared in.
     final householdService = ServiceLocator.tryGet<HouseholdService>();
+    if (user.useHouseholdAllergens && householdService != null) {
+      await householdService.ensureReady();
+    }
     if (!user.useHouseholdAllergens ||
         !(householdService?.hasHousehold ?? false)) {
       return own;

@@ -33,13 +33,22 @@ class HouseholdAllergensSheet extends StatefulWidget {
 }
 
 class _HouseholdAllergensSheetState extends State<HouseholdAllergensSheet> {
-  late final bool _hasHousehold;
+  late bool _hasHousehold;
 
   @override
   void initState() {
     super.initState();
-    _hasHousehold =
-        ServiceLocator.tryGet<HouseholdService>()?.hasHousehold ?? false;
+    final service = ServiceLocator.tryGet<HouseholdService>();
+    _hasHousehold = service?.hasHousehold ?? false;
+    if (!_hasHousehold && service != null) {
+      service.ensureReady().then((_) {
+        if (!mounted) return;
+        final ready = service.hasHousehold;
+        if (ready != _hasHousehold) {
+          setState(() => _hasHousehold = ready);
+        }
+      });
+    }
   }
 
   // BUT-1465, BUT-2362, BUT-1693.

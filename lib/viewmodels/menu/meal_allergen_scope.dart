@@ -305,6 +305,9 @@ class MealAllergenScope {
     required OwnProfileReader userService,
     required WeeklyMenuPlan? plan,
   }) async {
+    if (userService.currentUserProfile?.useHouseholdAllergens ?? true) {
+      await ServiceLocator.tryGet<HouseholdService>()?.ensureReady();
+    }
     final (household, isComplete) = await _householdPrefs(userService);
     if (plan == null) {
       return MealAllergenScope(household: household, isComplete: isComplete);

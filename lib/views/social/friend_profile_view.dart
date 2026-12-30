@@ -53,8 +53,8 @@ class _FriendProfileViewState extends State<FriendProfileView> {
   @override
   void initState() {
     super.initState();
-    final friendsService = ServiceLocator.tryGet<UnifiedFriendsService>();
-    if (friendsService != null && !friendsService.isInitialized) {
+    final friendsService = ServiceLocator.get<UnifiedFriendsService>();
+    if (!friendsService.isInitialized) {
       friendsService.initialize().catchError((Object e) {
         AppLogger.warning('Lazy friends initialize failed: $e');
       });
