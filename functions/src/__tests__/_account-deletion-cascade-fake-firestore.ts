@@ -137,6 +137,7 @@ interface FakeRef {
   parent: FakeCollectionRef;
   /** BUT-2046: a document read by id, for the moderation-record probe leg. */
   get(): Promise<{ exists: boolean; data(): DocData | undefined }>;
+  set(data: DocData): Promise<void>;
   delete(): Promise<void>;
   update(data: DocData): Promise<void>;
   collection(name: string): FakeSubcollection;
@@ -298,6 +299,9 @@ export class FakeFirestore {
         }
         const data = this.docs.get(path);
         return { exists: data !== undefined, data: () => data };
+      },
+      set: async (data: DocData) => {
+        this.docs.set(path, data);
       },
       delete: async () => {
         if (this.deleteFailures.has(path)) {

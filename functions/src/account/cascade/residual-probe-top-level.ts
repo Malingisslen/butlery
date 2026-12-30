@@ -33,6 +33,8 @@ export async function probeUserIdCollections(
     "ingredient_suggestions",
     // BUT-1693: the collection `deleteHouseholdAllergenShares` erases.
     "household_allergen_shares",
+    // BUT-2788: beta feedback rows `deleteFeedback` erases before the probe.
+    "feedback",
   ] as const;
   let residual = 0;
   for (const col of probes) {

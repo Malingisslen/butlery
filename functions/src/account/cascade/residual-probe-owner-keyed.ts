@@ -7,6 +7,7 @@ import { APPELLANT_ID, MODERATION_APPEALS } from "../../moderation/appeals";
 import { REPORTS } from "../../moderation/report-status";
 import { COPY_SENDER_ID } from "../../social/share-sender";
 import { SYSTEM_EVENTS } from "./moderation";
+import { LEGACY_FRIEND_REQUESTS } from "./erasure-sync-steps";
 
 export async function probeNotificationDelivery(
   db: Firestore,
@@ -18,19 +19,13 @@ export async function probeNotificationDelivery(
   // realtime_recipes wrong-field trap.
   //
   // BUT-1450: notification_delivery (senderId / targetUserId).
-  //
-  // `friend_requests` is NOT here, and neither is `social_requests`, for the
-  // same reason `TRIGGER_OWNED_SUBCOLLECTIONS` exists: both are swept by
-  // `onUserDeleted`, which `requestAccountDeletion` fires AFTER this probe. A
-  // leg here would count rows the trigger erases seconds later and turn every
-  // affected erasure into `gdprCompliant: false` and `success: false` — a false
-  // failure on an Art. 17 path. What DOES surface an
-  // orphaned spelling is the dry run's unknown-collection report (BUT-2043) —
-  // it reads the database, not the erasure path.
+  // BUT-2788: scheduled_notifications (userId / senderId) is now erased
+  // synchronously in the main cascade before this probe runs.
   const pairProbes: ReadonlyArray<readonly [string, readonly string[]]> = [
     ["notification_delivery", ["senderId", "targetUserId"]],
     // The `userId` side is probed with the other `userId` collections.
     ["notification_history", ["senderId"]],
+    ["scheduled_notifications", ["userId", "senderId"]],
   ];
   for (const [collection, fields] of pairProbes) {
     for (const field of fields) {
@@ -198,6 +193,15 @@ export async function probeOwnerKeyedDocs(
     // open one, so either way this counts zero after a clean run. Never gated
     // on `held`: that is the REPORTED person's hold, a different axis.
     [REPORTS, "reporterId", "=="],
+    // BUT-2788: `anonymizeReportedContentOwner` nulls `contentOwnerId` when no
+    // legal hold stands; skipped under `held` to match the deleter 1:1.
+    ...(held ? [] : ([[REPORTS, "contentOwnerId", "=="]] as const)),
+    // BUT-2788: `deleteSocialRequests` sweeps both current and legacy spellings
+    // in both directions before this probe runs.
+    [Collections.socialRequests, "fromUserId", "=="],
+    [Collections.socialRequests, "toUserId", "=="],
+    [LEGACY_FRIEND_REQUESTS, "fromUserId", "=="],
+    [LEGACY_FRIEND_REQUESTS, "toUserId", "=="],
     // BUT-2353: `deleteAppealsByAppellant`, both roles. Never gated on `held`:
     // a hold keeps the evidence of an open case, and an appeal is only ever on
     // a closed one.

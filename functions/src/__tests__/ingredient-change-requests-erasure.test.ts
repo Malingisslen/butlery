@@ -257,7 +257,7 @@ function callSitePins(): void {
   const trigger = fs.readFileSync(path.join(SRC, "cleanup", "on-user-deleted.ts"), "utf8");
   check(
     "onUserDeleted runs the scrub",
-    /await scrubIngredientChangeRequestAuthors\(db, userId\);/.test(trigger),
+    /runBoolStep\("ingredient_change_requests",\s*\(\)\s*=>\s*scrubIngredientChangeRequestAuthors\(database,\s*userId\)\s*\)/.test(trigger),
   );
 }
 

@@ -554,5 +554,7 @@ export async function anonymizeReportsUnlessHeldWithDb(
     }
     return 0;
   }
-  return anonymizeReportsByContentOwnerWithDb(database, userId);
+  return anonymizeReportsByContentOwnerWithDb(database, userId, {
+    strict: "attempt-all",
+  });
 }

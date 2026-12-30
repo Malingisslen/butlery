@@ -13,7 +13,10 @@ import {
   probeLiveMenuBallots,
 } from "./residual-probe-votes";
 import { probeModerationRecords } from "./residual-probe-moderation";
-import { probeUidKeyedAccountDocs } from "./residual-probe-account-docs";
+import {
+  probeRecipeCookEvents,
+  probeUidKeyedAccountDocs,
+} from "./residual-probe-account-docs";
 import {
   probeRatingOwnerStamps,
   probeCommentStamps,
@@ -97,6 +100,7 @@ export async function probeResidualData(
   residual += await probeLiveMenuBallots(db, uid);
   residual += await probeModerationRecords(db, uid, held);
   residual += await probeUidKeyedAccountDocs(db, uid);
+  residual += await probeRecipeCookEvents(db, uid);
   residual += await probeRatingOwnerStamps(db, uid);
   residual += await probeCommentStamps(db, uid);
   residual += await probeRecipeMemberKeys(db, uid);
