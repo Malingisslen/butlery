@@ -26,6 +26,12 @@ void main() {
       expect((await ratings.forRecipe('mine', maximum: 104)).length, 104);
       expect(await ratings.given('reader'), 206);
       expect(await ratings.forRecipes(['none']), isEmpty);
+      final query = rows.orderBy('rating');
+      for (final limit in [0, FirebasePages.size, FirebasePages.size + 1]) {
+        final page = await FirebasePages.collect(query, maximum: limit);
+        expect(page.length, limit);
+        expect(page.map((row) => row.id).toSet().length, limit);
+      }
       final tied = await FirebasePages.collect(rows.orderBy('rating'));
       expect(tied.map((e) => e.id).toSet().length, 206);
     },

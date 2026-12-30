@@ -49,7 +49,7 @@ const WRITERS: ReadonlyArray<{ file: string; from: string; to: string; atLeast: 
     atLeast: ["menuTitle", "menuSnapshot", "templateEntries"],
   },
   {
-    file: lib("services/unified/operations/menu_share_writes.dart"),
+    file: lib("repositories/firebase/menu_share_writes.dart"),
     from: "...shared.toFirestore(),",
     to: "};",
     atLeast: ["title", "originalMenuId"],

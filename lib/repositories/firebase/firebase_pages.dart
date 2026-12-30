@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -15,7 +17,7 @@ class FirebasePages {
     final rows = <FirebaseRow>[];
     while (maximum == null || rows.length < maximum) {
       final remaining = maximum == null ? size : maximum - rows.length;
-      final count = remaining < size ? remaining : size;
+      final count = math.min(remaining, size);
       final next = rows.isEmpty ? query : query.startAfterDocument(rows.last);
       final page = await next.limit(count).get();
       rows.addAll(page.docs);
