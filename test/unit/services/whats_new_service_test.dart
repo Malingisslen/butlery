@@ -180,8 +180,40 @@ void main() {
 
     final shown = await service.releasesToShow();
 
+    expect(shown.map((r) => r.version), ['0.12.0', '0.11.0']);
+    expect(shown.first.items, hasLength(3));
+    expect(shown.last.items, whatsNewReleases[1].items.take(2));
+    expect(shown.expand((r) => r.items), hasLength(WhatsNewService.maxItems));
+  });
+
+  test('the previous release still has all five entries', () async {
+    final service = await _service(
+      current: '0.11.0+33',
+      stored: '0.10.0',
+      catalog: whatsNewReleases,
+    );
+    final shown = await service.releasesToShow();
+
     expect(shown.map((r) => r.version), ['0.11.0']);
     expect(shown.single.items, hasLength(5));
+  });
+
+  test('an update from 0.11 shows only the new entries once', () async {
+    final version = RegExp(
+      r'^version: (\S+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1)!;
+    final service = await _service(
+      current: version,
+      stored: '0.11.0',
+      catalog: whatsNewReleases,
+    );
+
+    final shown = await service.releasesToShow();
+
+    expect(shown.single.version, '0.12.0');
+    expect(shown.single.items, hasLength(3));
+    expect(await service.releasesToShow(), isEmpty);
   });
 
   test('a version name with a suffix is read as its numbers', () async {

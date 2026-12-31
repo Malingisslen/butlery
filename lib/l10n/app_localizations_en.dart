@@ -18111,6 +18111,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Search in the app and get the recipe into your cookbook.';
 
   @override
+  String get whatsNewFirstWeekTitle => 'Weekly menu';
+
+  @override
+  String get whatsNewFirstWeekBody =>
+      'When you start using Butlery, you can get four dinners starting today. Days you’ve already planned stay as they are.';
+
+  @override
+  String get whatsNewImportDetailsTitle => 'Recipe import';
+
+  @override
+  String get whatsNewImportDetailsBody =>
+      'More recipes keep their headings, times and ingredients when you import them.';
+
+  @override
+  String get whatsNewShoppingRangeTitle => 'Shopping list';
+
+  @override
+  String get whatsNewShoppingRangeBody =>
+      'If a recipe calls for 2–3 dl, we add 3 dl to your shopping list.';
+
+  @override
   String get whatsNewPartyDinnerTitle => 'Plan a dinner party';
 
   @override

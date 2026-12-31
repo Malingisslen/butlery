@@ -30,6 +30,22 @@ class WhatsNewRelease {
 /// Entries are added per release once the texts are approved.
 const List<WhatsNewRelease> whatsNewReleases = [
   WhatsNewRelease(
+    version: '0.12.0',
+    items: [
+      WhatsNewItem(
+        title: _firstWeekTitle,
+        body: _firstWeekBody,
+        route: Routes.weeklyMenu,
+      ),
+      WhatsNewItem(title: _importDetailsTitle, body: _importDetailsBody),
+      WhatsNewItem(
+        title: _shoppingRangeTitle,
+        body: _shoppingRangeBody,
+        route: Routes.shoppingList,
+      ),
+    ],
+  ),
+  WhatsNewRelease(
     version: '0.11.0',
     items: [
       WhatsNewItem(
@@ -65,6 +81,16 @@ const List<WhatsNewRelease> whatsNewReleases = [
   ),
 ];
 
+String _firstWeekTitle(AppLocalizations l10n) => l10n.whatsNewFirstWeekTitle;
+String _firstWeekBody(AppLocalizations l10n) => l10n.whatsNewFirstWeekBody;
+String _importDetailsTitle(AppLocalizations l10n) =>
+    l10n.whatsNewImportDetailsTitle;
+String _importDetailsBody(AppLocalizations l10n) =>
+    l10n.whatsNewImportDetailsBody;
+String _shoppingRangeTitle(AppLocalizations l10n) =>
+    l10n.whatsNewShoppingRangeTitle;
+String _shoppingRangeBody(AppLocalizations l10n) =>
+    l10n.whatsNewShoppingRangeBody;
 String _partyDinnerTitle(AppLocalizations l10n) =>
     l10n.whatsNewPartyDinnerTitle;
 String _partyDinnerBody(AppLocalizations l10n) => l10n.whatsNewPartyDinnerBody;
