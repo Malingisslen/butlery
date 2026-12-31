@@ -277,15 +277,28 @@ const CASES: Case[] = [
     household: [KID],
   },
   {
-    // The adults' own shares are not part of what is purged.
+    // The old schedule did not warn about allergy shares. The new warning
+    // must protect all the data for a full month before the sweep.
     name: "a dormant household is purged",
     event: async () => {
-      const { purged, failed: failures } = await runDormantFamilyPurge(
-        db, new Date(), 240_000, Date.now, { newestMemberUse: async () => 0, push: noWait });
+      const sweep = (day: number) => runDormantFamilyPurge(
+        db, new Date(Date.UTC(2027, 0, 1 + day)), 240_000, Date.now,
+        { newestMemberUse: async () => 0, push: noWait });
+      const notice = await sweep(0);
+      check("a previous notice gets renewed for the shares",
+        notice.warned === 1 && notice.purged === 0 && notice.failed === 0);
+      check("the grace period protects child and adult data",
+        (await sweep(29)).purged === 0 && !!await read(`diner_profiles/${KID}`) &&
+          !!await read(shareOf(ANNA)));
+      const { purged, failed: failures } = await sweep(30);
       check("the purge took the household", purged === 1 && failures === 0, `${purged}/${failures}`);
+      for (const uid of ACCOUNTS) {
+        check(`${uid} keeps private settings but no household grant`,
+          !!await read(settingsOf(uid)) && !await read(shareOf(uid)));
+      }
     },
-    own: { [ANNA]: [KID], [BO]: [KID], [TEEN]: [KID] },
-    household: [KID],
+    own: { [ANNA]: [KID, BO, TEEN], [BO]: [KID, ANNA, TEEN], [TEEN]: [KID, ANNA, BO] },
+    household: [KID, ...ACCOUNTS],
   },
 ];
 

@@ -79,7 +79,7 @@ const _readers = <String, (int, String)>{
     'retagging writes the recipe',
   ),
   'lib/viewmodels/recipe_list/recipe_delete_manager.dart': (2, 'deletes'),
-  'lib/views/cooking_mode_view.dart': (1, 'writes'),
+  'lib/views/cooking_ingredient_swaps.dart': (1, 'writes'),
   'lib/viewmodels/recipe_compare_viewmodel.dart': (
     5,
     'takes rows from the original into the recipe, and undoes it',

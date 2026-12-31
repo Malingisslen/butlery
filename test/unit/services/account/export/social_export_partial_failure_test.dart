@@ -154,6 +154,64 @@ void main() {
   SocialExportManager managerFor(_ScriptedRepository repo) =>
       SocialExportManager(dataExportRepository: repo);
 
+  test(
+    'filed reports keep the submission, never the subject or review trail',
+    () async {
+      const submitted = {
+        'reporterId': 'user-uid',
+        'contentType': 'recipe',
+        'contentId': 'recipe-1',
+        'reason': 'spam',
+        'description': 'Repeated link',
+        'createdAt': '2026-11-12',
+        'guidelineVersion': 'v2',
+      };
+      final repo = _ScriptedRepository(
+        rows: {
+          'exportReportsByReporter': [
+            {
+              'id': 'r1',
+              'data': {
+                ...submitted,
+                'contentOwnerId': _foreignUid,
+                'contentOwnerAnonymizedAt': 'private-date',
+                'status': 'resolved',
+                'reviewRound': 2,
+                'moderatorAction': 'review',
+                'reopenedAt': 'private-date',
+                'futureServerField': {'uid': _foreignUid},
+              },
+            },
+            {
+              'id': 'r2',
+              'data': {
+                ...submitted,
+                'contentType': 'profile',
+                'contentId': _foreignUid,
+                'contentOwnerId': _foreignUid,
+              },
+            },
+            {
+              'id': 'r3',
+              'data': {
+                ...submitted,
+                'contentId': _foreignUid,
+                'contentOwnerId': _foreignUid,
+                'description': {'uid': _foreignUid},
+              },
+            },
+          ],
+        },
+      );
+      final result = await managerFor(repo).exportReports('user-uid');
+      final rows = result['reports'] as List;
+      expect(rows.first, {'report_id': 'r1', 'data': submitted});
+      expect(rows, hasLength(3));
+      expect(jsonEncode(result), isNot(contains(_foreignUid)));
+      expect(jsonEncode(result), isNot(contains('private-date')));
+    },
+  );
+
   group('exportFriends read isolation (BUT-2008)', () {
     // key, id key, total key, repository method, row prefix
     const legs = [

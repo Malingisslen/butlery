@@ -1,5 +1,6 @@
 // lib/services/unified/unified_menu_service.dart
 
+import 'package:butlery/repositories/firebase/modules/menu_library_module.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/services/attribution_source.dart';
 import 'package:clock/clock.dart';
@@ -21,7 +22,6 @@ import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.da
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
 
-import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 
@@ -57,14 +57,14 @@ class MenuImportResult {
 /// **What This Service Does NOT Contain:**
 /// - Business logic implementation (delegated to specialized modules for focused responsibility)
 /// - Direct Firebase operations (handled by modules and repository layers for proper abstraction)
-/// - Authentication management (handled by FirebaseAuthRepository and authentication mixins)
+/// - Authentication management (handled by AuthModule and authentication mixins)
 /// **Usage Examples:**
 /// ```dart
 /// final menuService = UnifiedMenuService(firestore, authRepository);
 /// await menuService.initialize();
 /// ```
 class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
-  final FirebaseFirestore _firestore;
+  final MenuLibraryModule _library;
   final FirestoreRepository _firestoreRepository;
 
   // Core services
@@ -123,7 +123,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
     required ShareRecipientFilter filterShareRecipients,
     FirebaseSharedMenuRepository? sharedMenuRepository,
   }) : _firestoreRepository = firestoreRepository,
-       _firestore = firestoreRepository.firestore,
+       _library = MenuLibraryModule(firestoreRepository.firestore),
        _userServiceLink = userService,
        _realtimeMenuServiceLink = realtimeMenuService,
        _permissionServiceLink = permissionService,
@@ -190,13 +190,10 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
       _menus.clear();
 
       // Load user's own menus from Firestore
-      final querySnapshot = await _firestore
-          .collection(FirestoreCollections.menus)
-          .where('sharedByUserId', isEqualTo: userId)
-          .get();
+      final owned = await _library.owned(userId);
       if (generation != _generation) return;
 
-      for (final doc in querySnapshot.docs) {
+      for (final doc in owned) {
         try {
           final menu = SharedMenu.fromFirestore(doc.data(), doc.id);
           // BUT-2522: a week template is never shared, so it stays out of
@@ -211,13 +208,10 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
       // Joined menus share the live resource collection with other types.
       final seenIds = _menus.map((m) => m.id).toSet();
       try {
-        final snapshot = await _firestore
-            .collection('realtime_resources')
-            .where('participantIds', arrayContains: userId)
-            .get();
+        final joined = await _library.joined(userId);
         if (generation != _generation) return;
 
-        for (final doc in snapshot.docs) {
+        for (final doc in joined) {
           try {
             final data = doc.data();
             // realtime_resources holds other resource types too; filtering
@@ -318,9 +312,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
       );
 
       final menuData = menu.toFirestore();
-      final docRef = await _firestore
-          .collection(FirestoreCollections.menus)
-          .add(menuData);
+      final docRef = await _library.create(menuData);
       final createdMenu = SharedMenu.fromFirestore(menuData, docRef.id);
       _menus.add(createdMenu);
       notifyListeners();
@@ -335,10 +327,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
     final result = await safeExecute(() async {
       try {
         final menuData = menu.toFirestore();
-        await _firestore
-            .collection(FirestoreCollections.menus)
-            .doc(menu.id)
-            .update(menuData);
+        await _library.update(menu.id, menuData);
 
         final index = _menus.indexWhere((m) => m.id == menu.id);
         if (index != -1) {
@@ -360,10 +349,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
   Future<bool> deleteMenu(String menuId) async {
     final result = await safeExecute(() async {
       try {
-        await _firestore
-            .collection(FirestoreCollections.menus)
-            .doc(menuId)
-            .delete();
+        await _library.remove(menuId);
         _menus.removeWhere((m) => m.id == menuId);
         notifyListeners();
 

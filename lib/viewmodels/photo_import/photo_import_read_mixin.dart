@@ -24,6 +24,8 @@ import 'package:butlery/services/ocr/text_layout.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
+part 'photo_ai_pages.dart';
+
 /// Reading the staged pages: OCR, the AI reading offer, combining the pages
 /// and the auto-parse.
 mixin PhotoImportReadMixin
@@ -306,19 +308,23 @@ mixin PhotoImportReadMixin
     setError(_aiFailureText(result));
   }
 
-  /// The limiter's own message; at a daily cap it also says the recipe can be
-  /// written in by hand, since AI will not read the photo until tomorrow.
-  String _aiFailureText(ImportManagerResult result) {
-    final denied = result.rateLimitDenied;
-    if (denied == null) {
-      return result.errorMessage ?? AppLocale.current.errorGeneric;
-    }
-    final daily =
-        denied.limitType == LimitType.perDay ||
-        denied.limitType == LimitType.llmDaily;
-    return daily
-        ? '${denied.swedishMessage} ${AppLocale.current.photoAiCapWriteByHand}'
-        : denied.swedishMessage;
+  /// Shows what the AI found on [pages] and keeps those recipes in the draft.
+  void _showAiPages(List<PhotoAiRecipes> pages) {
+    // The phone's reading confidence says nothing about the AI's text.
+    lastConfidence = null;
+    final names = {for (final p in pages) ...p.relatedNames}.toList();
+    final recipes = showAiRecipes(pages, relatedNames: names);
+    unawaited(
+      persistPhotoDraft(
+        imageBytes: photoBytes,
+        ocrText: photoOcrText,
+        aiRecipes: PhotoAiRecipes(
+          recipes,
+          droppedRecipeCount: droppedRecipeCount,
+          relatedNames: names,
+        ),
+      ),
+    );
   }
 
   /// "Saknas något?" is offered under a recipe the phone found, until AI has
@@ -339,39 +345,6 @@ mixin PhotoImportReadMixin
     }
     await offerAi(PhotoAiOfferReason.userAsked);
   }
-
-  PhotoAiRecipes _aiRecipesOf(ImportManagerResult result) {
-    final found = result.aiRecipes;
-    return PhotoAiRecipes(
-      found?.recipes ?? [result.recipe!],
-      firstContinuesFromPreviousPage:
-          found?.firstContinuesFromPreviousPage ?? false,
-      droppedRecipeCount: found?.droppedRecipeCount ?? 0,
-      relatedNames: result.relatedRecipeNames,
-    );
-  }
-
-  /// Shows what the AI found on [pages] and keeps those recipes in the draft.
-  void _showAiPages(List<PhotoAiRecipes> pages) {
-    // The phone's reading confidence says nothing about the AI's text.
-    lastConfidence = null;
-    final names = {for (final p in pages) ...p.relatedNames}.toList();
-    final recipes = showAiRecipes(pages, relatedNames: names);
-    unawaited(
-      persistPhotoDraft(
-        imageBytes: photoBytes,
-        ocrText: photoOcrText,
-        aiRecipes: PhotoAiRecipes(
-          recipes,
-          droppedRecipeCount: droppedRecipeCount,
-          relatedNames: names,
-        ),
-      ),
-    );
-  }
-
-  String _reviewTextOf(List<Recipe> recipes) =>
-      recipes.map(recipeToReviewText).join('\n\n');
 
   /// BUT-903: rebuild the combined OCR text from every page in order, keep the
   /// first page as the live preview/heirloom image, persist the draft, then run

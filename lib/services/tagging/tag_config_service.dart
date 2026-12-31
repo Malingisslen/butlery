@@ -7,6 +7,7 @@
 /// - Version check on app resume
 library;
 
+import 'package:butlery/repositories/firebase/modules/tag_config_module.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -16,7 +17,6 @@ import 'package:butlery/models/tagging/firebase_tag_config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
 
 /// Exception thrown when tag config validation fails.
 class TagConfigValidationException implements Exception {
@@ -52,7 +52,7 @@ class TagConfigService extends BaseService {
   static const String _versionKey = 'tag_config_version';
   static const int _maxRetries = 3;
 
-  final FirebaseFirestore _firestore;
+  final TagConfigModule _documents;
   final Duration _initialRetryDelay;
 
   /// In-memory cache for the current session.
@@ -68,7 +68,7 @@ class TagConfigService extends BaseService {
     required FirebaseFirestore firestore,
     @visibleForTesting
     Duration initialRetryDelay = const Duration(milliseconds: 500),
-  }) : _firestore = firestore,
+  }) : _documents = TagConfigModule(firestore),
        _initialRetryDelay = initialRetryDelay;
 
   @override
@@ -220,16 +220,7 @@ class TagConfigService extends BaseService {
 
   /// Loads config from Firebase.
   Future<FirebaseTagConfig> _loadFromFirebase() async {
-    final collection = _firestore.collection(FirestoreCollections.tagConfigs);
-
-    // Fetch all documents in parallel
-    final results = await Future.wait([
-      collection.doc('allergens').get(),
-      collection.doc('dietary').get(),
-      collection.doc('cuisines').get(),
-      collection.doc('properties').get(),
-      collection.doc('display').get(),
-    ]);
+    final results = await _documents.read();
 
     final allergensData = results[0].data();
     final dietaryData = results[1].data();
@@ -276,15 +267,7 @@ class TagConfigService extends BaseService {
 
   /// Fetches just the version numbers for quick comparison.
   Future<int> _fetchRemoteVersion() async {
-    final collection = _firestore.collection(FirestoreCollections.tagConfigs);
-
-    final results = await Future.wait([
-      collection.doc('allergens').get(const GetOptions(source: Source.server)),
-      collection.doc('dietary').get(const GetOptions(source: Source.server)),
-      collection.doc('cuisines').get(const GetOptions(source: Source.server)),
-      collection.doc('properties').get(const GetOptions(source: Source.server)),
-      collection.doc('display').get(const GetOptions(source: Source.server)),
-    ]);
+    final results = await _documents.read(serverOnly: true);
 
     final versions = <int>[];
     for (final result in results) {

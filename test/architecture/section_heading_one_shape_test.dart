@@ -32,7 +32,7 @@ final _uppercaseOverline = RegExp(
 const _notSectionHeadings = {
   'lib/views/admin/widgets/admin_stat_card.dart',
   'lib/views/cooking_mode/cooking_step_card.dart',
-  'lib/views/cooking_mode_view.dart',
+  'lib/views/cooking_ingredients_panel.dart',
   'lib/widgets/admin/admin_table.dart',
   'lib/widgets/common/badges/unified_badge.dart',
   'lib/widgets/common/diff_field_row.dart',

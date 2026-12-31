@@ -1,12 +1,13 @@
 // lib/services/realtime/resource_parser_module.dart
 
+import 'package:butlery/repositories/firebase/modules/resource_module.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/models/realtime/realtime_recipe.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
+
 import 'package:butlery/core/l10n/app_locale.dart';
 
 /// Module handling resource parsing and fetching for realtime sync.
@@ -20,9 +21,7 @@ class ResourceParserModule {
 
   /// Get DocumentReference for a resource
   DocumentReference<Map<String, dynamic>> getResourceDocRef(String resourceId) {
-    return firestoreRepository.firestore
-        .collection(FirestoreCollections.realtimeResources)
-        .doc(resourceId);
+    return ResourceModule(firestoreRepository).getResourceDocRef(resourceId);
   }
 
   /// Parse resource from Firestore snapshot with type safety

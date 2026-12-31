@@ -655,7 +655,12 @@ service cloud.firestore {
       return data.ageBand == 'adult'
         ? !('allergenPreferences' in data)
         : data.ageBand in ['toddler', 'child', 'teen']
-          && 'guardianConsent' in data && data.guardianConsent != null
+          && 'guardianConsent' in data && data.guardianConsent is map
+          && data.guardianConsent.get('consentVersion', '') in ['1.0', 'v1', 'v2']
+          && data.guardianConsent.get('at', null) is timestamp
+          && data.guardianConsent.at > timestamp.date(1970, 1, 1)
+          && data.guardianConsent.at <= request.time + duration.value(5, 'm')
+          && data.guardianConsent.get('includesAllergenConsent', false) is bool
           && (!dinerHasAllergenData(data)
               || data.guardianConsent.get('includesAllergenConsent', false) == true);
     }
@@ -2230,6 +2235,8 @@ service cloud.firestore {
         && !('usualWeeks' in request.resource.data)
         && !('usualWeeksEpoch' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
+        && !request.resource.data.keys().hasAny(['familyDataPurgeScheduledAt',
+             'familyDataPurgedAt', 'familyDataWarningAt'])
         && !('pantryMergedBy' in request.resource.data)
         && !('mealBoxesMergedBy' in request.resource.data)
         && hasRequiredFields(['name', 'members', 'memberUserIds',
@@ -2244,6 +2251,7 @@ service cloud.firestore {
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
+             'familyDataPurgeScheduledAt', 'familyDataPurgedAt', 'familyDataWarningAt',
              'pantryMergedBy', 'mealBoxesMergedBy',
              'ingredientMeanings', 'ingredientMeaningKey', 'mealFit',
              'usualWeeks', 'usualWeeksEpoch'])

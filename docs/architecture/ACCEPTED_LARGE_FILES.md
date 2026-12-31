@@ -95,17 +95,17 @@ Already modular services or well-organized modules within service facades. Furth
 | `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
-| `unified_menu_service.dart` | 665 | Menu service facade |
+| `unified_menu_service.dart` | 664 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
 | `tagging_service.dart` | 642 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 3257 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-28. |
 | `ingredient_line_parts.dart` | 651 | One reading of an ingredient row into the names the tagger looks up; the steps rewrite the same text in a fixed order. |
-| `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
+| `friends_management_operations.dart` | 789 | Add/remove/block friends operations |
 | `friend_categories_operations.dart` | 720 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
-| `rating_statistics.dart` | 682 | Recipe rating stats calculations |
+| `rating_statistics.dart` | 670 | Recipe rating stats calculations |
 | `personal_shopping_operations.dart` | 621 | Personal shopping list CRUD |
 | `social_recipe_sharing_service.dart` | 587 | The universal-share-dialog path: resolves friend categories to members, converts personal → collaborative, and writes the secondary `shared_content` row with bounded self-heal (BUT-1503). Crossed 500 in BUT-1797 (+56): the `grantsByUserId` attribution captured before the member union, and the two `RecipeShareGrants.forShare`/`mergeCategoryIds` call sites. The grant algebra itself was deliberately lifted OUT to `recipe_share_grants.dart` rather than kept here. Splitting the remaining group-resolution half would separate the union from the attribution it exists to preserve. |
 | `fcm_token_manager.dart` | | FCM token lifecycle management |
@@ -126,11 +126,11 @@ Already modular services or well-organized modules within service facades. Furth
 | `shared_recipe_viewmodel.dart` | 526 | Sub-VM for received recipes; every way of saving one (plain, new title, sent copy) shares one import with the same duplicate guard |
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
-| `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
+| `social_engagement_metrics.dart` | 505 | SRP module: engagement calculation only (explicit "does not contain" comment) |
 | `url_import_strategy.dart` | 990 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
-| `weekly_menu_plan_service.dart` | 1516 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
+| `weekly_menu_plan_service.dart` | 1190 | Week operations. Distribution, copying a week and overflow are now separate parts of the service (BUT-2806). |
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `week_review_service.dart` | 608 | One flow, from finding the week to closing it: read, silent deduction, the card's answer and undo share the same guards against closing a week twice. Plan, store, window and quantities already live in their own files under `week_review/` (BUT-2725) |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
@@ -184,7 +184,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_parser_service.dart` | 826 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1519 | Recipe detail screen (comparing with the original in recipe_detail/recipe_compare_view.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
-| `weekly_menu_plan_viewmodel.dart` | 2488 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
+| `weekly_menu_plan_viewmodel.dart` | 2446 | Holds the week state and public commands. Loading, writes, generation and overflow each live in a private part of this library (BUT-2806). |
 | `personal_tag_viewmodel.dart` | 824 | Personal tag management VM |
 | `recipe_detail_content.dart` | 1057 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 778 | The shared top bar; a split is not yet designed (BUT-2394) |
@@ -216,7 +216,6 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `notification_preferences_view.dart` | 427 | Notification preferences settings screen — category toggles + quiet hours. Row refreshed 2026-08-14 (585 → 524 when BUT-1783 removed the sound/vibration section, → 527 when the digest dropdown became enum-driven). Still over 500, so the row stays. |
 | `smart_import_viewmodel.dart` | 969 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
-| `cooking_mode_view.dart` | 1453 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
 | `unified_shopping_viewmodel.dart` | 1023 | Shopping list VM — personal + collaborative, sync |
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |
 | `menu_content_widgets.dart` | 313 | **candidate**: multiple static widget builders for distinct menu sections — splittable by section type |

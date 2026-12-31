@@ -1,3 +1,4 @@
+import 'package:butlery/repositories/firebase/modules/menu_sharing_module.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -7,13 +8,11 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/unified/operations/menu_share_writes.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
+
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
-import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_menu_owner_lookup.dart';
+
 import 'package:butlery/models/user_profile.dart';
 
 /// Social menu operations for friend-based and group sharing with import/export and activity tracking.
@@ -24,7 +23,7 @@ import 'package:butlery/models/user_profile.dart';
 /// await ops.importSharedMenu(sharedMenuId);
 /// ```
 class SocialMenuOperations {
-  final FirebaseFirestore _firestore;
+  final MenuSharingModule _shares;
   final UnifiedFriendsService _friendsService;
   final PermissionService _permissionService;
   final UserService _userService;
@@ -36,7 +35,7 @@ class SocialMenuOperations {
     required PermissionService permissionService,
     required UserService userService,
     required ShareRecipientFilter filterShareRecipients,
-  }) : _firestore = firestore,
+  }) : _shares = MenuSharingModule(firestore),
        _filterShareRecipients = filterShareRecipients,
        _friendsService = friendsService,
        _permissionService = permissionService,
@@ -125,55 +124,12 @@ class SocialMenuOperations {
         originalMenuId: originalMenuId,
       );
 
-      // The shared document, every recipient's record and both rate-limit
-      // stamps commit together, so a refused record cannot leave a shared
-      // document that reaches nobody. Every record carries the shared
-      // document's id, which is the id both stamps are keyed on.
-      final sharedMenuRef = _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc();
-      final batch = _firestore.batch();
-      batch.set(sharedMenuRef, menuData);
-      stampRateLimit(
-        batch,
-        _firestore,
+      if (!await _shares.share(
         userId: currentUser.uid,
-        type: 'shared_content',
-        guardedDocId: sharedMenuRef.id,
-      );
-      stampRateLimit(
-        batch,
-        _firestore,
-        userId: currentUser.uid,
-        type: 'received_menu',
-        guardedDocId: sharedMenuRef.id,
-      );
-
-      for (final friendId in friendUserIds) {
-        final shareRecordRef = _firestore
-            .collection(FirestoreCollections.userSharedMenus)
-            .doc(friendId)
-            .collection(FirestoreCollections.receivedMenus)
-            .doc(sharedMenuRef.id);
-
-        batch.set(shareRecordRef, {
-          'menuId': sharedMenuRef.id,
-          'sharedMenuId': sharedMenuRef.id,
-          'sharedByUserId': currentUser.uid,
-          'sharedByDisplayName': sharedByDisplayName,
-          'menuTitle': menuTitle,
-          'sharedAt': FieldValue.serverTimestamp(),
-          'isViewed': false,
-          'isImported': false,
-        });
-      }
-
-      await batch.commit();
-      if (!await addMenuShareMembersOrWithdraw(
-        _firestore,
-        sharedMenuRef,
-        sharerId: currentUser.uid,
-        recipientIds: friendUserIds,
+        sharedByDisplayName: sharedByDisplayName,
+        menuTitle: menuTitle,
+        menuData: menuData,
+        friendUserIds: friendUserIds,
       )) {
         return false;
       }
@@ -192,10 +148,7 @@ class SocialMenuOperations {
   Future<Map<String, Set<String>>> getOwnMenuShares() async {
     final uid = _permissionService.currentUserId;
     if (uid == null) return {};
-    return SharedMenuOwnerLookup(
-      _firestore.collection(FirestoreCollections.sharedContent),
-      () => uid,
-    ).recipientsByMenu();
+    return _shares.recipients(uid);
   }
 
   Future<List<UserProfile>> getShareRecipientProfiles(List<String> ids) async =>
@@ -248,15 +201,9 @@ class SocialMenuOperations {
       final currentUserId = _permissionService.currentUserId;
       if (currentUserId == null) return [];
 
-      final querySnapshot = await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .where('contentType', isEqualTo: 'menu')
-          .where('sharedByUserId', isEqualTo: currentUserId)
-          .where('isActive', isEqualTo: true)
-          .orderBy('sharedAt', descending: true)
-          .get();
+      final rows = await _shares.own(currentUserId);
 
-      return querySnapshot.docs.map((doc) {
+      return rows.map((doc) {
         final data = doc.data();
         return {
           'id': doc.id,
@@ -281,14 +228,7 @@ class SocialMenuOperations {
       final currentUserId = _permissionService.currentUserId;
       if (currentUserId == null) return [];
 
-      final querySnapshot = await _firestore
-          .collection(FirestoreCollections.userSharedMenus)
-          .doc(currentUserId)
-          .collection(FirestoreCollections.receivedMenus)
-          .orderBy('sharedAt', descending: true)
-          .get();
-
-      final pointerDocs = querySnapshot.docs;
+      final pointerDocs = await _shares.received(currentUserId);
       if (pointerDocs.isEmpty) return [];
 
       final pointerDataById = <String, Map<String, dynamic>>{};
@@ -304,11 +244,7 @@ class SocialMenuOperations {
 
       if (sharedMenuIds.isEmpty) return [];
 
-      final menuDocsById = await fetchReadableByIds(
-        _firestore,
-        FirestoreCollections.sharedContent,
-        sharedMenuIds,
-      );
+      final menuDocsById = await _shares.readable(sharedMenuIds);
 
       final sharedMenus = <Map<String, dynamic>>[];
       for (final sharedMenuId in sharedMenuIds) {
@@ -347,10 +283,7 @@ class SocialMenuOperations {
       if (currentUserId == null) return false;
 
       // Get shared menu data
-      final menuDoc = await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc(sharedMenuId)
-          .get();
+      final menuDoc = await _shares.read(sharedMenuId);
 
       if (!menuDoc.exists) {
         AppLogger.error('Shared menu not found');
@@ -369,15 +302,7 @@ class SocialMenuOperations {
       }
 
       // Mark as imported in user's received menus
-      await _firestore
-          .collection(FirestoreCollections.userSharedMenus)
-          .doc(currentUserId)
-          .collection(FirestoreCollections.receivedMenus)
-          .doc(sharedMenuId)
-          .update({
-            'isImported': true,
-            'importedAt': FieldValue.serverTimestamp(),
-          });
+      await _shares.imported(currentUserId, sharedMenuId);
 
       AppLogger.success('✅ Menu imported successfully');
       return true;
@@ -395,15 +320,7 @@ class SocialMenuOperations {
       final currentUserId = _permissionService.currentUserId;
       if (currentUserId == null) return;
 
-      await _firestore
-          .collection(FirestoreCollections.userSharedMenus)
-          .doc(currentUserId)
-          .collection(FirestoreCollections.receivedMenus)
-          .doc(sharedMenuId)
-          .update({
-            'isViewed': true,
-            'viewedAt': FieldValue.serverTimestamp(),
-          });
+      await _shares.viewed(currentUserId, sharedMenuId);
 
       AppLogger.debug('Menu marked as viewed: $sharedMenuId');
     } catch (e) {
@@ -420,10 +337,7 @@ class SocialMenuOperations {
       if (currentUserId == null) return null;
 
       // Get shared menu data
-      final menuDoc = await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc(sharedMenuId)
-          .get();
+      final menuDoc = await _shares.read(sharedMenuId);
 
       if (!menuDoc.exists || menuDoc.data()!['isActive'] != true) {
         AppLogger.error('Shared menu not found or inactive');
@@ -471,10 +385,7 @@ class SocialMenuOperations {
       if (currentUserId == null) return false;
 
       // Get shared menu to verify ownership
-      final menuDoc = await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc(sharedMenuId)
-          .get();
+      final menuDoc = await _shares.read(sharedMenuId);
 
       if (!menuDoc.exists) {
         AppLogger.error('Shared menu not found');
@@ -488,13 +399,7 @@ class SocialMenuOperations {
       }
 
       // Soft delete (mark as inactive)
-      await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc(sharedMenuId)
-          .update({
-            'isActive': false,
-            'deletedAt': FieldValue.serverTimestamp(),
-          });
+      await _shares.withdraw(sharedMenuId);
 
       AppLogger.success('✅ Shared menu deleted successfully');
       return true;
@@ -513,25 +418,14 @@ class SocialMenuOperations {
       if (currentUserId == null) return {};
 
       // Get menus shared by user
-      final sharedByMeQuery = await _firestore
-          .collection(FirestoreCollections.sharedContent)
-          .where('contentType', isEqualTo: 'menu')
-          .where('sharedByUserId', isEqualTo: currentUserId)
-          .where('isActive', isEqualTo: true)
-          .get();
+      final own = await _shares.own(currentUserId, ordered: false);
+      final received = await _shares.received(currentUserId, ordered: false);
 
-      // Get menus shared with user
-      final sharedWithMeQuery = await _firestore
-          .collection(FirestoreCollections.userSharedMenus)
-          .doc(currentUserId)
-          .collection(FirestoreCollections.receivedMenus)
-          .get();
-
-      final totalSharedByMe = sharedByMeQuery.docs.length;
-      final totalSharedWithMe = sharedWithMeQuery.docs.length;
+      final totalSharedByMe = own.length;
+      final totalSharedWithMe = received.length;
 
       // Calculate total friends shared with
-      final totalFriendsSharedWith = sharedByMeQuery.docs
+      final totalFriendsSharedWith = own
           .expand(
             (doc) => List<String>.from(doc.data()['sharedToUserIds'] ?? []),
           )

@@ -27,6 +27,8 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
 
 ## Safety and privacy (decided, not open)
 
+- BUT-2789 (2026-12-29) supersedes the BUT-2748 exclusion for adult allergy shares. The two-year cleanup requires a fresh 30-day warning that mentions shares. A recent share or return stops removal. A child's profile and its consent receipt are written together. Consent events keep no names or foods and use the 730-day class. Export a reporter's own fields only. See rows 35–39, 41 and 42 in the Art. 15(4) register.
+
 - Draft ingredients keep full verdict authority, including FREE (2026-07-01)
 - Weekly-menu presence never scopes menu generation (BUT-1625, 2026-07-17)
 - SUPERSEDES the scope of the line above: presence now steers DISLIKES — placement and a 0.05× generation weight (`MealDislikes`); the allergen pool is still never presence-scoped (BUT-1625, 2026-10-10)

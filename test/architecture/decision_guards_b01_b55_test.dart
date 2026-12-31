@@ -139,7 +139,7 @@ void main() {
   test('B-47 svep-tipset ritas där det beslutades', () {
     for (final path in const [
       'lib/views/mina_recept_view.dart',
-      'lib/views/cooking_mode_view.dart',
+      'lib/views/cooking_instructions_panel.dart',
       'lib/views/social/collaborative_shopping/collaborative_shopping_items.dart',
     ]) {
       expect(_source(path).contains('SwipeHintBanner'), isTrue, reason: path);

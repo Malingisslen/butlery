@@ -610,6 +610,13 @@ test("diner_profiles: minor without guardianConsent is denied (consent invariant
   );
 });
 
+test("even the household admin cannot issue or shorten the server's warning", async () => {
+  const hh = env.authenticatedContext(ADMIN_MEMBER).firestore().doc(`households/${HOUSEHOLD_ID}`);
+  for (const key of ["familyDataWarningAt", "familyDataPurgeScheduledAt", "familyDataPurgedAt"]) {
+    await assertFails(hh.update({[key]: new Date()}));
+  }
+});
+
 // D4: minor WITH guardianConsent => allowed.
 test("diner_profiles: minor with guardianConsent is allowed", async () => {
   const ctx = env.authenticatedContext(ADMIN_MEMBER);
@@ -751,6 +758,20 @@ const fullConsent = {
   consentVersion: "v2",
   includesAllergenConsent: true,
 };
+for (const [label, invalid] of Object.entries({
+  empty: {consentVersion: ""},
+  unknown: {consentVersion: "v99"},
+  missingDate: {at: null},
+  textDate: {at: "2026-12-30"},
+  future: {at: new Date(Date.now() + 86400000)},
+})) {
+  test(`diner_profiles: invalid guardian record (${label}) is refused`, async () => {
+    await assertFails(env.authenticatedContext(ADMIN_MEMBER).firestore()
+      .doc(`diner_profiles/bad-${label}-${RUN}`)
+      .set(validDinerBody({ageBand:"child", guardianConsent:{...fullConsent, ...invalid}})));
+  });
+}
+
 const gluten = { trackedAllergens: ["gluten"], trackedDietary: [] };
 for (const [name, allergenPreferences] of Object.entries({
   "an allergy": gluten,

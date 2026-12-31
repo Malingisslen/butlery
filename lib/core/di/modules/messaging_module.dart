@@ -42,7 +42,6 @@ import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/messaging/message_reactions_service.dart';
 import 'package:butlery/services/presence_service.dart';
-import 'package:firebase_database/firebase_database.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
@@ -146,7 +145,6 @@ class MessagingModule implements DIModule {
       () => PresenceService(
         firestoreRepository: appScope<FirestoreRepository>(),
         authRepository: appScope<AuthRepository>(),
-        database: FirebaseDatabase.instance,
       ),
       dispose: (s) => s.dispose(),
     );

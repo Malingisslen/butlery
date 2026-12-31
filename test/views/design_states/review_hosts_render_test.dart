@@ -8,9 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'hosts/review_hosts.dart';
 import 'state_harness.dart';
+import 'state_hosts.dart';
 import 'state_runner.dart';
 
 void main() {
+  setUpAll(registerHostFallbacks);
+
   for (final entry in reviewHosts.entries) {
     testWidgets('${entry.key} builds without a framework error', (
       tester,

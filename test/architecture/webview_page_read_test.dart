@@ -12,6 +12,7 @@ final _browser = RegExp(r'\b(?:Headless)?InAppWebView\(');
 
 const _browsers = {
   'lib/services/extraction/web_scraper.dart',
+  'lib/services/extraction/web_page_loading.dart',
   'lib/widgets/recipe/original_web_page.dart',
 };
 
@@ -24,7 +25,16 @@ void main() {
       final path = entity.path.replaceAll(r'\', '/');
       final code = stripComments(entity.readAsStringSync());
       if (_ownRequests.hasMatch(code)) offenders.add(path);
-      if (_browser.hasMatch(code)) browsers.add(path);
+      if (!_browser.hasMatch(code)) continue;
+      browsers.add(path);
+      expect(_browser.allMatches(code), hasLength(1), reason: path);
+      expect(code, contains('useShouldOverrideUrlLoading: true'), reason: path);
+      expect(code, contains('shouldOverrideUrlLoading:'), reason: path);
+      if (path == 'lib/services/extraction/web_page_loading.dart') {
+        expect(code, contains("part of 'web_scraper.dart';"));
+        expect(code, contains('_judge(action, hosts)'));
+        expect(code, contains('PublicHosts('));
+      }
     }
     expect(offenders, isEmpty, reason: 'Use PageMarkup.read.');
     expect(

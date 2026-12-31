@@ -8,6 +8,7 @@ import 'package:sembast_web/sembast_web.dart';
 const _dbName = 'butlery_cache.db';
 
 final _jsonStore = stringMapStoreFactory.store('json_cache');
+final _registries = stringMapStoreFactory.store('ingredient_registry');
 final _parseStore = stringMapStoreFactory.store('parse_cache');
 
 /// IndexedDB-backed CacheDao for the web platform.
@@ -28,6 +29,21 @@ class CacheDao {
   Future<void> close() async {
     await _db?.close();
     _db = null;
+  }
+
+  // This registry holds shared foods only. The startup sweep must still
+  // remove every account-scoped record outside the active account.
+  Future<String?> readIngredientRegistry(String key) async {
+    final row = await _registries.record(key).get(await _database);
+    return row?['value'] as String?;
+  }
+
+  Future<void> putIngredientRegistry(String key, String value) async {
+    await _registries.record(key).put(await _database, {'value': value});
+  }
+
+  Future<void> deleteIngredientRegistry(String key) async {
+    await _registries.record(key).delete(await _database);
   }
 
   // JSON cache

@@ -482,6 +482,7 @@ async function main(): Promise<void> {
       warning?.sentAt?.toMillis() === NOW.getTime() &&
       warning?.data?.title !== "" &&
       String(warning?.data?.body).includes("matprofiler") &&
+      String(warning?.data?.body).includes("delade allergier") &&
       warning?.data?.route === "/home",
     "the warning carries what the list shows, sorts by and opens"
   );
@@ -655,6 +656,7 @@ async function main(): Promise<void> {
   await cursorScenario();
   await appUseScenario();
   await authAndPushScenario();
+  await allergyScenario();
 
   console.log(`\n${failed === 0 ? "ALL PASS" : `${failed} FAILED`}`);
   if (failed > 0) process.exit(1);
@@ -843,6 +845,31 @@ async function appUseScenario(): Promise<void> {
  * advances one second per reading and the budget is 2.5 s, so each run
  * processes three households and defers the rest.
  */
+async function allergyScenario(): Promise<void> {
+  const all = await db.collection("households").get();
+  await Promise.all(all.docs.map((d) => d.ref.delete()));
+  await db.doc(PURGE_CURSOR_DOC).delete();
+  const id = (s: string) => `allergy-${s}-${RUN}`;
+  const ref = (s: string) => db.doc(`household_allergen_shares/${id(s)}_member`);
+  for (const s of ["old", "new", "legacy", "back"]) {
+    await seedBareHousehold(id(s), id(s), s === "legacy" ? ts(-DAY) : undefined);
+    await ref(s).set({ householdId: id(s), userId: id(s), consentGrantedAt: dormant,
+      updatedAt: s === "new" ? recent : dormant });
+  }
+  await runDormantFamilyPurge(db, NOW, undefined, undefined, deps());
+  assert(await warnings(id("old")) === 1 && await warnings(id("legacy")) === 1 &&
+    (await ref("legacy").get()).exists, "even an earlier schedule requires notice for shares");
+  assert(await warnings(id("new")) === 0, "a recent share keeps the household active");
+  await ref("back").update({updatedAt: ts(5 * DAY)});
+  await runDormantFamilyPurge(db, new Date(NOW.getTime()+29*DAY), undefined, undefined, deps());
+  assert((await ref("old").get()).exists && await warnings(id("old")) === 1,
+    "one warning and a full grace period for shares alone");
+  await runDormantFamilyPurge(db, new Date(NOW.getTime()+31*DAY), undefined, undefined, deps());
+  assert(!(await ref("old").get()).exists && !(await ref("legacy").get()).exists &&
+    (await ref("new").get()).exists && (await ref("back").get()).exists &&
+    await exists("households", id("old")), "only dormant shares go; the household and renewed shares stay");
+}
+
 async function cursorScenario(): Promise<void> {
   console.log("\nresumable pass (BUT-1671)");
   const all = await db.collection("households").get();

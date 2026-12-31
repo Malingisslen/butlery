@@ -44,7 +44,7 @@
   {"a":"lib/services/extraction/site_parsers/arla_recipe_parser.dart","b":"lib/services/extraction/site_parsers/recept_recipe_parser.dart","lines":17,"decision":"slå ihop","reason":"Kravet titel och ingredienser hör hemma i basklassen"},
   {"a":"lib/services/extraction/site_parsers/koket_recipe_parser.dart","b":"lib/services/extraction/site_parsers/recept_recipe_parser.dart","lines":17,"decision":"slå ihop","reason":"Kravet titel och ingredienser hör hemma i basklassen"},
   {"a":"lib/services/import/pending_import_store.dart","b":"lib/services/import/waiting_links_store.dart","lines":14,"decision":"slå ihop","reason":"Samma länkkontroll"},
-  {"a":"lib/services/menu/weekly_menu_draft_store.dart","b":"lib/services/menu/weekly_menu_plan_service.dart","lines":15,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
+  {"a":"lib/services/menu/weekly_menu_draft_store.dart","b":"lib/services/menu/weekly_menu_overflow.dart","lines":15,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/services/parsing/line_classifier/onnx_line_classifier_service.dart","b":"lib/services/parsing/ner/onnx_ner_service.dart","lines":37,"decision":"slå ihop","reason":"Samma modelladdning och körning"},
   {"a":"lib/services/share_service.dart","b":"lib/services/share_service.dart","lines":16,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/services/tagging/phases/tag_phase1_allergen.dart","b":"lib/services/tagging/phases/tag_phase1_allergen.dart","lines":20,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
