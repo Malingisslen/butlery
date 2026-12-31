@@ -228,7 +228,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-120 | Delad lista för hushållet som mål för veckans varor | M A3 | BYGGT | Bevisat 2026-12-21 (slutgranskning, kod och tester lästa, inga körda): menu_shopping_list_writer.dart:81-114; menu_shopping_list_writer_household_test.dart:147-230. Bakom enable_household_list och enable_household_week (av som standard i koden); värdet i produktion ej kontrollerat. | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-121 | Steg 6 Inköp: Byt namn, gör om till delad lista, radera flyttas till ⋮ | M D | BYGGT | ⋮-menyn har Byt namn, Gör om till delad lista och Radera, dolda för hushållslistan (shopping_app_bar.dart); test shopping_app_bar_menu_test.dart "menu groups a personal list…" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-122 | Inga nya Firestore-läsningar och ingen AI i flödena | M E, VM  | BYGGT | Befintliga flöden: tap-test:257-261 (4 veckoläsningar, 1 skafferi). Fältet "Vad vill du ändra?": ingen AI (WeekEditReader är fasta regler) och lexikonet laddas en gång via MenuService.loadLexicon; week_edit_reads_test.dart räknar att lexikonet laddas en gång, att ingen veckoläsning görs och att språkmodellen inte anropas | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-123 | Ingen nyhetstext i appen | VM, M B2 | BYGGT | Nyhetskatalogen är tom (whats_new_catalog.dart:22); tester whats_new_service_test.dart och whats_new_sheet_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-123 | Ingen nyhetstext i appen | VM, M B2. Ersatt av V-301 | SKIPPAD | Malin 2026-12-31 godkände nyheter på båda språken. Äldre nyheter finns i #2068 och #2209. |
 | V-124 | "Veckan kunde inte sparas." vid sparfel | M C  | BYGGT | app_sv.arb weeklyMenuSaveFailed | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-125 | "Börja planera om" och "Fyll i resten" visar samma sparfel | M C  | BYGGT | Båda knapparna går genom WeekFillRest och ger weeklyMenuSaveFailed; test weekly_menu_fill_rest_viewmodel_test.dart "a save that fails says the same thing whether the week was filled in or planned again" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
@@ -373,13 +373,19 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-297 | En rätt som vinner chattens omröstning läggs aldrig på en bjudningsdag om den inte säkert klarar gästernas krav: den tar nästa dag den får stå på, och den som avslutar får veta vilken ("Rätten passar inte säkert bjudningen, så den ligger på lördag.") | koordinatorns prioritering 2026-12-27, inte Malins | BYGGT | `lib/services/messaging/poll_meal_slot.dart`, `PollWinnerMovedException` i `lib/models/messaging/poll.dart`; test `poll_meal_slot_test.dart`, `messaging_service_close_poll_test.dart`, `messaging_service_close_poll_household_test.dart`, `chat_message_stream_vote_refusal_test.dart`. Finns ingen ledig middag prövas Övrigt, och får rätten inte stå någonstans läggs den inte in: beskedet är det som redan fanns, att lägga in den själv. Bara den som avslutar ser beskedet, de andra i chatten ser resultatet av omröstningen. Gäller egen och hushållets vecka; gruppens vecka har inga bjudningar. Kvar: gör någon en bjudning på en annan telefon under tiden kan rätten hamna där, och då märker veckan den. Inte provat i körande app. Bakom den avstängda flaggan `enable_party_dinner` |
 | V-298 | Integritetspolicyn säger vad en bjudning sparar, vem som ser det, hur länge det finns kvar och vad "Senast ni bjöd" visar. Juristen läser det med resten av appen före lansering, inte före påslag | Malin 2026-12-27, kort "Godkänner du stycket om bjudningar till integritetspolicyn?" ("Ja, använd texten"); juristen: Malin 2026-12-24 | BYGGT | `assets/legal/privacy_policy_sv.md` och `assets/legal/privacy_policy_en.md` version 1.96, avsnitt 5.1; DPIA R16 i `docs/legal/dpia-household-allergen-sharing.md`. Den engelska texten är en översättning som Malin inte har godkänt för sig |
 
+## Nyheter vid uppdatering
+
+| ID | Beslut | Källa | Status | Bevis |
+| --- | --- | --- | --- | --- |
+| V-301 | I 0.12.0 visas tre nyheter på svenska och engelska om första veckan, receptimport och inköpsmängder. Tidigare nyheter finns kvar för den som hoppar över en version. | Malin 2026-12-31 godkände de tre texterna på båda språken inför testutskicket | BYGGT | `whats_new_catalog.dart`, `app_sv.arb`, `app_en.arb`, `whats_new_service_test.dart` och `whats_new_sheet_test.dart` |
+
 ## Summering
 
-- Antal rader: 289 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
-- BYGGT: 260 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- Antal rader: 292 <!-- claim-lint:ok ögonblicksbild 2026-12-31, raden skrivs om när koden ändras -->
+- BYGGT: 262 <!-- claim-lint:ok ögonblicksbild 2026-12-31, raden skrivs om när koden ändras -->
 - DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BYGGT: 5 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
-- SKIPPAD: 8 (V-16, V-17, V-35, V-83, V-95, V-106, V-119, V-242, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- SKIPPAD: 9 (V-16, V-17, V-35, V-83, V-95, V-106, V-119, V-123, V-242, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-31, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
