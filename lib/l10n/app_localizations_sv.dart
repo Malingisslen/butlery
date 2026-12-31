@@ -2121,7 +2121,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
   String get householdAllergenNoneTitle => 'Har du inga allergier?';
@@ -3935,7 +3935,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
+      'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
 
   @override
   String get consentRevokeAll => 'Återkalla alla';
@@ -18393,7 +18393,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count av 5 på';
+    return '$count av 4 på';
   }
 
   @override
@@ -20598,9 +20598,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentSocial => 'Socialt';
-
-  @override
-  String get consentSocialDescription => 'Vänner, delade listor, kommentarer.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {
@@ -26543,6 +26540,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String importWaitingRemove(String site) {
     return 'Ta bort länken från $site';
   }
+
+  @override
+  String get importReaderCommentsOmitted =>
+      'Läsarnas kommentarer togs inte med i receptet.';
 
   @override
   String get importWaitingFull =>

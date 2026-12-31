@@ -3993,7 +3993,7 @@ neither passed an `auditRepository` at all.
   cast before the poll-vote rule landed, and the app is not live, so today it covers nothing.
   Measured, not assumed: the three readers are `.where()` LIST queries, so the split does break
   them. Verified in the same review that no privacy-policy or in-app copy claims this data is
-  exported — `docs/legal/privacy_policy.md` and its Swedish twin describe the export by right,
+  exported — `assets/legal/privacy_policy_en.md` and its Swedish twin describe the export by right,
   never by section. BUT-2018, 2026-09-05
 
 - **The `blocks` read limb is NOT split, and the sentence that priced the split was false
@@ -10352,6 +10352,24 @@ after a privacy review, not Malin's decisions.
   for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
   save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.
 
+### Export, child consent and dormant shares (BUT-2789, decision 2026-12-29)
+
+Malin confirmed the defaults of rows 35–39 and 41 in the Art. 15(4) register.
+For reports people filed, return their submission and withhold the other
+account's id, erasure timing and moderation history. See [row 42](../security/article-15-4-balancing-register.md) and the short verdict in the project rules.
+[The regulation, Articles 7 and 15](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/introduktion-till-gdpr/dataskyddsforordningen-i-fulltext/)
+provides the context. The retention intervals below are product decisions.
+
+A child's profile and its consent receipt are written together. Grants,
+withdrawals, changes of scope and replacement of a guardian's record use
+the existing 730-day consent class. Receipts omit names and food choices.
+A routine profile edit does not renew the consent.
+
+The two-year household sweep now includes allergy shares. The warning
+mentions them in both languages and must give members 30 full days to return,
+including members whose first warning used the old text. A recent share or
+opening the app stops deletion. This supersedes the exclusion in BUT-2748.
+
 ### An adult who leaves, stops sharing or erases their account is no dish's reason in anyone's own weeks (BUT-2748, 2026-12-27)
 
 SUPERSEDES, in the BUT-2740 entry, "Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases
@@ -10362,7 +10380,7 @@ privacy review, not Malin's decisions.
 
 - **A premise that was wrong.** A dormant purge deletes the diner profiles but never the household document, so
   `onDinerProfileDeleted` finds the members and takes a diner's need out of their weeks. Measured in the emulator before and
-  after this change; a test holds it. The purge leaves the adults' own shares, and so their reasons.
+  after this change; a test holds it. The original exclusion of adult shares was superseded by BUT-2789.
 - **The others' weeks.** Every way out deletes or shrinks the share, and the event still holds its keys, so
   `onHouseholdAllergenShareWritten` cleans the other current members' own weeks after the household's. It never touches the
   sharer's own weeks (BUT-2569).

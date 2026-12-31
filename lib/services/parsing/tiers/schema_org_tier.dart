@@ -136,7 +136,8 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     final ingredients = await _extractIngredients(data, context, page);
 
     // Extract instructions
-    final instructions = _extractInstructions(data, page);
+    final sections = <String>[];
+    final instructions = _extractInstructions(data, page, sections);
 
     // Extract time
     final totalTime = _extractTotalTime(data);
@@ -174,6 +175,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
       yieldText: recipeYield.makes,
       ingredients: ingredients,
       instructions: instructions,
+      instructionSections: sections.any((s) => s.isNotEmpty) ? sections : null,
       totalTime: totalTime,
       prepTime: prepTime,
       cookTime: cookTime,
@@ -372,6 +374,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
   FieldResult<List<String>> _extractInstructions(
     Map<String, dynamic> data,
     Document page,
+    List<String> sections,
   ) {
     final rawInstructions = data['recipeInstructions'];
 
@@ -390,14 +393,21 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
           .toList();
       instructions.addAll(lines);
     } else if (rawInstructions is List || rawInstructions is Map) {
-      final steps = recipeInstructionTexts(rawInstructions);
+      final labels = <String>[];
+      final steps = recipeInstructionTexts(rawInstructions, sections: labels);
       final headings = isSectionCaptureEnabled
           ? _pageHeadings(page, steps)
           : const <int>{};
-      instructions.addAll([
-        for (final (i, step) in steps.indexed)
-          if (!headings.contains(i) && !_portionCalculator.hasMatch(step)) step,
-      ]);
+      var inlineHeading = '';
+      for (final (i, step) in steps.indexed) {
+        if (headings.contains(i)) {
+          inlineHeading = step;
+          continue;
+        }
+        if (_portionCalculator.hasMatch(step)) continue;
+        instructions.add(step);
+        sections.add(labels[i].isEmpty ? inlineHeading : labels[i]);
+      }
     }
 
     if (instructions.isEmpty) {

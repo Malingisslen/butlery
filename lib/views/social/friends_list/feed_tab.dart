@@ -22,6 +22,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
@@ -188,10 +189,14 @@ class FeedTab {
             id: ActivityEventType.shared.name,
             label: context.l10n.feedFilterShared,
           ),
-          QuickFilterOption(
-            id: ActivityEventType.published.name,
-            label: context.l10n.feedFilterPublished,
-          ),
+          if (ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+                FeatureFlags.enablePublishedFeed,
+              ) ==
+              true)
+            QuickFilterOption(
+              id: ActivityEventType.published.name,
+              label: context.l10n.feedFilterPublished,
+            ),
         ],
         selectedIds: {if (current != null) current.name},
         // One filter at a time: a tap on the chosen chip, or on "Allt", clears it.

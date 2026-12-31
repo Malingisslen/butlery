@@ -133,13 +133,6 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
           ),
           ButleryListRow.toggle(
             emphasis: true,
-            label: l10n.consentSocial,
-            subtitle: l10n.consentSocialDescription,
-            checked: viewModel.socialFeatures,
-            onChanged: viewModel.setSocialFeatures,
-          ),
-          ButleryListRow.toggle(
-            emphasis: true,
             label: l10n.consentPushNotifications,
             subtitle: l10n.consentPushNotificationsDescription,
             checked: viewModel.pushNotifications,

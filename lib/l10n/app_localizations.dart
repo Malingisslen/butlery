@@ -3341,7 +3341,7 @@ abstract class AppLocalizations {
   /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
@@ -6089,7 +6089,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
+  /// **'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -28426,10 +28426,10 @@ abstract class AppLocalizations {
   /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
   String moreSearchNoResults(String query);
 
-  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  /// Mer del 2: value on the Samtycken row, how many of the four optional consents are on
   ///
   /// In sv, this message translates to:
-  /// **'{count} av 5 på'**
+  /// **'{count} av 4 på'**
   String settingsConsentsCount(int count);
 
   /// Mer del 2: value on the Notisinställningar row when notifications are allowed
@@ -31785,12 +31785,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Socialt'**
   String get consentSocial;
-
-  /// Spår 6, v60: what the social consent covers
-  ///
-  /// In sv, this message translates to:
-  /// **'Vänner, delade listor, kommentarer.'**
-  String get consentSocialDescription;
 
   /// Spår 6, v60: the line that says which version, when and on which device the consent was saved; device is empty or starts with ' · '
   ///
@@ -40241,6 +40235,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ta bort länken från {site}'**
   String importWaitingRemove(String site);
+
+  /// Shown at review when the page reader skipped a discussion
+  ///
+  /// In sv, this message translates to:
+  /// **'Läsarnas kommentarer togs inte med i receptet.'**
+  String get importReaderCommentsOmitted;
 
   /// Error when the saved links list is full
   ///

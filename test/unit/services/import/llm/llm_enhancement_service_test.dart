@@ -156,6 +156,7 @@ ExtractedRecipe _extracted({
     portions: portions,
     yieldText: yieldText,
     prepTimeMinutes: prepTime,
+    difficulty: 'easy',
     cookTimeMinutes: cookTime,
     ingredients:
         ingredients ??
@@ -564,6 +565,9 @@ void main() {
       final result = await service.enhance(_partial()) as ImportSuccess;
 
       expect(result.recipe.timeMinutes, 35);
+      expect(result.recipe.prepTimeMinutes, 10);
+      expect(result.recipe.cookTimeMinutes, 25);
+      expect(result.recipe.difficulty, 'easy');
     });
 
     test(

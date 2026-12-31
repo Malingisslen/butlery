@@ -53,6 +53,23 @@ void main() {
     await BaseUnitTest.setupUnit();
   });
 
+  test('a disabled week does not promise a shared plan or a copy', () async {
+    final rig = HomeTestRig(households: [_shared, _solo]);
+    var enabled = false;
+    final vm = HomeHouseholdViewModel(
+      households: rig.service,
+      profileReader: rig.reader,
+      profileEditor: rig.editor,
+      weekEnabled: () => enabled,
+    );
+    addTearDown(vm.dispose);
+    await vm.load();
+    expect(vm.hasSharedWeek(_shared), isFalse);
+    enabled = true;
+    expect(vm.hasSharedWeek(_shared), isTrue);
+    expect(vm.hasSharedWeek(_solo), isFalse);
+  });
+
   group('the row', () {
     testWidgets('is hidden with one household', (tester) async {
       await _pump(tester, households: [_shared]);

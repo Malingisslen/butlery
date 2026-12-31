@@ -82,7 +82,9 @@ class PointedQuote {
 
 /// One ingredient or step.
 class PointedRow {
-  const PointedRow(this.lines, [this.quotes = const []]);
+  const PointedRow(this.lines, [this.quotes = const [], this.head]);
+
+  final int? head;
 
   final List<int> lines;
   final List<PointedQuote> quotes;
@@ -127,6 +129,7 @@ class PageLinesResponse implements LlmAnswer {
     required this.estimatedCost,
     this.recipe,
     this.skipped,
+    this.commentsOmitted = false,
   });
 
   /// [json] of a page with [lineCount] lines. An answer without the shape this
@@ -144,6 +147,7 @@ class PageLinesResponse implements LlmAnswer {
       estimatedCost: (json['estimatedCost'] as num?)?.toDouble() ?? 0,
       recipe: recipe,
       skipped: skipped,
+      commentsOmitted: json['commentsOmitted'] == true,
     );
   }
 
@@ -151,6 +155,8 @@ class PageLinesResponse implements LlmAnswer {
   final bool success;
   @override
   final double estimatedCost;
+
+  final bool commentsOmitted;
 
   /// The answer to the first question.
   final PointedRecipe? recipe;
@@ -218,6 +224,7 @@ class _Reader {
   PointedRow? row(Object? raw) {
     final at = lines(_of(raw, 'lines'));
     final quotes = _of(raw, 'quotes');
+    final head = line(_of(raw, 'head'));
     return at.isEmpty
         ? null
         : PointedRow(at, [
@@ -225,7 +232,7 @@ class _Reader {
               for (final quote in quotes)
                 if (_of(quote, 'text') case final String text)
                   PointedQuote(text, lines(_of(quote, 'lines'))),
-          ]);
+          ], head != null && at.every((n) => head < n) ? head : null);
   }
 
   Map<int, SkippedKind>? skipped(Object? raw) => raw is! List

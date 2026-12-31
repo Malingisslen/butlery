@@ -41,3 +41,4 @@ onPingCreated
 pingSweeperTask
 backfillRecipeCommentsDenorm
 backfillCanonicalRatings
+onRecipeDeleted

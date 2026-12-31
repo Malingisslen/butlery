@@ -39,30 +39,17 @@ class FeatureFlagService {
     'ai_enabled': true,
     'llm_parser_enabled': true,
 
-    // Phase 2 Scalability Flags
-    'enable_reference_shared_content': true,
-
-    // Phase 3 Scalability Flags
-    'enable_server_rate_limiting': true,
-    'enable_friend_category_subcollection': false,
-    'max_inline_category_members': 50,
-    'enable_activity_visibility_enum': true,
-
-    // Operational Flags
-    // BUT-1560: `audit_log_retention_days` removed — it was a dead RC default (90)
-    // that contradicted the BUT-665 tiered retention policy, which is enforced by
-    // code constants in the Cloud Functions (consent audit 730d in
-    // `purge-expired.ts`, general audit 180d in `request-account-deletion.ts`),
-    // not by this flag. Nothing read it; a stale 90 here only risked misleading a
-    // future operator into thinking it governed retention.
-    'enable_performance_monitoring': true,
+    // The corresponding server settings live under system/config.
+    // Never surface a sending switch until its backend has been enabled.
+    'enable_published_feed': false,
+    'enable_food_corrections': false,
 
     // Pooled ratings "Butlery-betyget" — OFF until the full pipeline (incr 1–6)
     // ships and the backfill/legal gates clear. Same RC key the server reads.
     'enable_pooled_ratings': false,
 
     // BUT-2490: a group's fixed days in the group week. Gates the app only.
-    'enable_group_recurring_rules': false,
+    'enable_group_recurring_rules': true,
 
     // BUT-2486 part 5: fridge and freezer boxes in the app — the Skafferiet
     // block, the boxes after "Klart" and the lunch sheet's "Ur kylen och
@@ -74,7 +61,6 @@ class FeatureFlagService {
 
     // Safety Flags (kill switches)
     'enable_social_features': true,
-    'enable_sharing': true,
     'enable_messaging': true,
     // BUT-670: full-app maintenance kill switch + Swedish copy override
     'app_maintenance_mode': false,
@@ -106,9 +92,7 @@ class FeatureFlagService {
     // off a link is read exactly as before.
     'enable_ai_page_lines': false,
 
-    // Free on-device OCR as tier 0 before the paid provider chain. The code
-    // default stays false so an unreachable Remote Config can never switch it
-    // on.
+    // Use the on-device reader before paid OCR, including offline.
     //
     // ON in production, and DELIBERATELY so despite losing its own gate. The
     // 2026-08-02 verdict rested on a harness that fed the recognizer RAW bytes
@@ -120,7 +104,7 @@ class FeatureFlagService {
     // poorly. **Do NOT flip this off citing the gate** — the gate was overridden
     // knowingly; see docs/architecture/ACCEPTED_DEVIATIONS.md. Flipping it off
     // restores the previous chain exactly.
-    'enable_on_device_ocr': false,
+    'enable_on_device_ocr': true,
     // BUT-1693: lets a household member share their own allergen list so menu
     // generation reads it instead of guessing a four-allergen floor. The
     // consent UI shipped 2026-08-12. Built since (2026-09-15): the
@@ -128,18 +112,15 @@ class FeatureFlagService {
     // (DPIA R5), and the erasure and access wiring — cascade step,
     // probeResidualData leg, reset-user-data entry and GDPR export section.
     'enable_household_allergen_sharing': true,
-    // The household's shared week (BUT-2561): which store the week menu reads
-    // and writes. Off until the policy text, the DPIA screening and a try-out
-    // with two accounts are done; the server side stands without it.
-    'enable_household_week': false,
+    // Keep an existing household week selected if the fetch fails.
+    'enable_household_week': true,
     // Hushållet del 8 "Hur gick veckan" (Malin 2026-12-22, "Slå på nu").
     'enable_week_review': true,
-    // The household's shared list and pantry (BUT-2561 del 4). Off until the
-    // policy text is published; the merge callable has its own server switch.
-    'enable_household_list': false,
+    // Household storage follows production. Merging still requires server permission.
+    'enable_household_list': true,
     // Inviting others to a recipe (BUT-2660). Never read directly: ask
     // `RecipeInvitationsGate`, which also needs the feature to be finished.
-    'enable_recipe_invitations': false,
+    'enable_recipe_invitations': true,
     // Open recipe links in the share sheet (BUT-681). Never read directly: ask
     // `RecipeLinksGate`. The server has its own switch,
     // `system/config.recipeLinksEnabled`.
@@ -328,9 +309,6 @@ class FeatureFlagService {
     // closed-testing signup allowlist is active (anonymous accounts carry no
     // allowlisted email); switch on in Remote Config at open launch.
     'enable_guest_entry': false,
-
-    // Gradual Rollout Flags
-    'new_search_rollout_percentage': 0,
 
     // Tagging Thresholds (BUT-353) — single source of truth in TaggingThresholds
     'tag_easy_max_ingredients': TaggingThresholds.easyMaxIngredients,
@@ -545,20 +523,8 @@ class FeatureFlagService {
 /// Feature flag constants for type-safe access.
 /// Use these instead of string literals.
 abstract final class FeatureFlags {
-  // Phase 2 Scalability Flags
-  static const enableReferenceSharedContent = 'enable_reference_shared_content';
-
-  // Phase 3 Scalability Flags
-  static const enableServerRateLimiting = 'enable_server_rate_limiting';
-  static const enableFriendCategorySubcollection =
-      'enable_friend_category_subcollection';
-  static const maxInlineCategoryMembers = 'max_inline_category_members';
-  static const enableActivityVisibilityEnum = 'enable_activity_visibility_enum';
-
-  // Operational Flags
-  // BUT-1560: `auditLogRetentionDays` removed — see the defaults map above. Audit
-  // retention is code-constant in the Cloud Functions, not an RC flag.
-  static const enablePerformanceMonitoring = 'enable_performance_monitoring';
+  static const enablePublishedFeed = 'enable_published_feed';
+  static const enableFoodCorrections = 'enable_food_corrections';
 
   // Pooled ratings "Butlery-betyget" display + contribution kill switch.
   // Must equal the server key in functions/src/ratings/pooled-ratings-flag.ts.
@@ -566,7 +532,6 @@ abstract final class FeatureFlags {
 
   // Safety Flags (kill switches)
   static const enableSocialFeatures = 'enable_social_features';
-  static const enableSharing = 'enable_sharing';
   static const enableMessaging = 'enable_messaging';
   // BUT-670: maintenance-mode kill switch
   static const appMaintenanceMode = 'app_maintenance_mode';
@@ -619,9 +584,6 @@ abstract final class FeatureFlags {
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
   static const enableGuestEntry = 'enable_guest_entry';
-
-  // Gradual Rollout Flags
-  static const newSearchRolloutPercentage = 'new_search_rollout_percentage';
 
   // Tagging Thresholds
   static const tagEasyMaxIngredients = 'tag_easy_max_ingredients';

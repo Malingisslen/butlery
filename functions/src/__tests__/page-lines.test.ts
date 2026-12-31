@@ -20,6 +20,12 @@ import {
   SKIPPED_LINES_SYSTEM_PROMPT,
 } from "../llm/page-lines";
 
+import {
+  RECIPE_EXTRACTION_SYSTEM_PROMPT, RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
+  IMAGE_OCR_SYSTEM_PROMPT, IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
+  SPOKEN_CONTENT_SYSTEM_PROMPT,
+} from "../llm/gemini-client";
+
 const PAGE = [
   "Mormors bullar", // 0
   "Till fyra personer", // 1
@@ -51,6 +57,39 @@ function read(answer: Record<string, unknown>): PointedRecipe {
 const rowsOf = (rows: unknown[]) => read({ groups: [{ head: null, rows }] });
 
 const cases: UnitCase[] = [
+  {
+    name: "text, photo, enhancement and spoken recipes keep alternatives",
+    fn: () => {
+      for (const prompt of [
+        RECIPE_EXTRACTION_SYSTEM_PROMPT, RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
+        IMAGE_OCR_SYSTEM_PROMPT, IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
+        SPOKEN_CONTENT_SYSTEM_PROMPT,
+      ]) {
+        assertEqual(prompt.includes("smör (eller margarin)"), true, "parenthetical choice");
+        assertEqual(prompt.includes('preparation="eller margarin"'), true, "keeps the alternative");
+      }
+    },
+  },
+  {
+    name: "step headings are references to preceding page lines",
+    fn: () => {
+      same(read({ groups: [{ rows: [3] }], steps: [
+        { l: 7, head: 2 }, { l: 7, head: 11 }, { l: 7, head: 9 }, 7,
+      ] }).steps, [{ lines: [7], head: 2 }, { lines: [7] }, { lines: [7] }, { lines: [7] }], "safe heads");
+    },
+  },
+  {
+    name: "a reader discussion can be omitted before the page limit",
+    fn: () => {
+      const comments = Array(700).fill("a reader wrote many words about the recipe ".repeat(2));
+      const source = [...PAGE, "13 kommentarer", "Lämna en kommentar", ...comments];
+      const input = prepared(source);
+      same(input.lines.length, PAGE.length, "only the discussion");
+      same(input.commentsOmitted, true, "tell the caller");
+      const ambiguous = preparePageLines([...PAGE, "Comments", "Ingredients", "2 eggs", ...comments], "");
+      same("problem" in ambiguous && ambiguous.problem, "page_too_long", "do not lose a recipe");
+    },
+  },
   {
     name: "a whole answer keeps its groups, title, portions, yield, time and steps",
     fn: () => {

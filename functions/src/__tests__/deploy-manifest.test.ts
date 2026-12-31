@@ -159,6 +159,8 @@ function testManifestIsReadable(): void {
   record("retired migrations are not callable",
     !("backfillRecipeCommentsDenorm" in entryPoint) &&
     !("backfillCanonicalRatings" in entryPoint));
+  record("recipe deletion has one deployed writer",
+    "syncPublicRecipe" in entryPoint && !("onRecipeDeleted" in entryPoint));
 
   const all = collectEndpoints();
   // A guard, not a formality — but no longer the only alarm: `gen2Endpoints()`

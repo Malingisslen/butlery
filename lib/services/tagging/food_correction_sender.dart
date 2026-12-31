@@ -26,12 +26,14 @@ class FoodCorrectionSender extends BaseService {
   FoodCorrectionSender({
     required FirebaseFunctions Function() functions,
     required UserProfile? Function() profile,
+    required bool Function() isEnabled,
     required bool Function() isGuest,
     required bool Function() isOnline,
     required Future<TagResult?> Function(Recipe recipe) judge,
     SentFoodCorrectionsStore sent = const SentFoodCorrectionsStore(),
   }) : _functions = functions,
        _profile = profile,
+       _isEnabled = isEnabled,
        _isGuest = isGuest,
        _isOnline = isOnline,
        _judge = judge,
@@ -59,6 +61,7 @@ class FoodCorrectionSender extends BaseService {
 
   final FirebaseFunctions Function() _functions;
   final UserProfile? Function() _profile;
+  final bool Function() _isEnabled;
   final bool Function() _isGuest;
   final bool Function() _isOnline;
   final Future<TagResult?> Function(Recipe recipe) _judge;
@@ -166,6 +169,7 @@ class FoodCorrectionSender extends BaseService {
 
   /// The account corrections may be sent for right now, null when none.
   String? get _sender {
+    if (!_isEnabled()) return null;
     final profile = _profile();
     if (profile == null ||
         // Until the settings are read, "on" is only the default.

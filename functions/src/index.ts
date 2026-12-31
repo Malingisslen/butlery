@@ -163,7 +163,6 @@ export { setGroupRecurringDayRules } from "./groups/set-group-recurring-day-rule
 export { ensureCategoryChat } from "./groups/ensure-category-chat";
 
 // Cleanup Functions - Event-triggered
-export { onRecipeDeleted } from "./cleanup/cleanup-recipe-storage";
 export { onTrashItemDeleted } from "./cleanup/cleanup-trash-storage";
 export {
   onRecipeCommentDeleted,

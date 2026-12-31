@@ -188,12 +188,17 @@ class _SourceKeptBand extends StatelessWidget {
 /// The video is gone or private, or YouTube cannot be read right now.
 class YouTubeImportError extends StatelessWidget {
   const YouTubeImportError.videoMissing({required this.onAction, super.key})
-    : _missing = true;
+    : onPickScreenshot = null,
+      _missing = true;
 
-  const YouTubeImportError.unavailable({required this.onAction, super.key})
-    : _missing = false;
+  const YouTubeImportError.unavailable({
+    required this.onAction,
+    required VoidCallback this.onPickScreenshot,
+    super.key,
+  }) : _missing = false;
 
   final bool _missing;
+  final VoidCallback? onPickScreenshot;
 
   /// Closes the page for a missing video, tries again when it could not be fetched.
   final VoidCallback onAction;
@@ -217,6 +222,8 @@ class YouTubeImportError extends StatelessWidget {
             : l10n.youtubeUnavailableBody,
         actionLabel: _missing ? l10n.commonClose : l10n.commonRetry,
         onAction: onAction,
+        secondaryActionLabel: _missing ? null : l10n.youtubeNoRecipePickShot,
+        onSecondaryAction: onPickScreenshot,
       ),
     );
   }

@@ -2158,7 +2158,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenNoneTitle => 'Do you have no allergies?';
@@ -3991,7 +3991,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
+      'We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
@@ -18555,7 +18555,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count of 5 on';
+    return '$count of 4 on';
   }
 
   @override
@@ -20779,9 +20779,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentSocial => 'Social';
-
-  @override
-  String get consentSocialDescription => 'Friends, shared lists, comments.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {
@@ -26809,6 +26806,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String importWaitingRemove(String site) {
     return 'Remove the link from $site';
   }
+
+  @override
+  String get importReaderCommentsOmitted =>
+      'Reader comments were left out of the recipe.';
 
   @override
   String get importWaitingFull =>

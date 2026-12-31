@@ -142,14 +142,15 @@ that day where the food would otherwise change, and it goes with their needs the
 In an own week the food stays as it was chosen, without the reason. What can remain:
 
 - **A run that fails for an hour** gives up and logs `cascade.abandoned`. The alert "Cleanup gave up"
-  mails the operator, once its policy has been created in the project, and the clean-up is then run by
+  was created and tested on 2026-12-27. It emails the operator, who runs cleanup by
   hand (`rerun-week-reason-cleanup`, BUT-2753; `docs/ops/gcp-alerting-runbook.md`). Until then the
   reasons stay. The clean-up takes the reasons, not the people in who eats, and deletes weeks left under a
   household that is gone. Each run that writes needs Malin's yes.
 - **A consent renewed more slowly than ten seconds** can cost a swap on a portion in the household's
   weeks, in the others' own weeks, and in a leaver's own weeks for another household.
-- **A dormant household that is purged:** the diners' needs leave the members' own weeks, as the
-  household document stays. The adults' own shares are not purged, so their needs stay too.
+- **A dormant household that is purged (BUT-2789):** the household stays. Removal of
+  profiles and shared allergies triggers the existing cleanup of menu reasons. The
+  personal allergy settings on the member account are separate and stay in place.
 - **Rows stored before this change** for a diner who was already gone: in the household's week until
   its next save, in an own week until the week is deleted. Not counted and not cleaned.
 - **A phone writing back:** "Behåll min" on an own week (BUT-2738), a week save queued before the
@@ -256,8 +257,9 @@ never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
-   than the line), and its newest list row's, pantry row's and meal box's
-   `updatedAt` (read only when the household otherwise looks dormant), and when a
+   than the line), its newest list row, pantry row or meal box, and the newest
+   `consentGrantedAt` or `updatedAt` across its `household_allergen_shares`
+   (read only if otherwise dormant), and when a
    member last used the app (Auth's `lastRefreshTime`, asked last, never stored). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
    below), its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
@@ -265,15 +267,16 @@ never purged the instant it becomes eligible:
    above).
 2. **Warn pass** — a household crossing the 24-month line gets a warning in
    each member's notification list (`notification_history`) and a
-   `familyDataPurgeScheduledAt = now + 30d` stamp in the same batch, then a push,
-   which quiet hours delay. A member who no longer has the app is not reached:
-   there is no email channel.
+   `familyDataPurgeScheduledAt = now + 30d` stamp and a `familyDataWarningAt` receipt
+   in the same batch, then a push subject to quiet hours. Older warnings did not name
+   shared allergies. Households with those shares must get a new warning and the full
+   grace period. A member without the app cannot be reached by email.
 3. **Purge pass** — once the grace window elapses and the household is still
-   dormant, its `diner_profiles` + `family_ratings` are deleted (strict batch:
-   a failed chunk throws → run recorded failed, never a silent partial
-   purge), and then its list, pantry and meal boxes; a household with only a
-   list, pantry or meal boxes goes through the same warning and grace. The household doc +
-   member accounts are **not** deleted here.
+   dormant, its shared allergies and dietary choices, diner profiles and ratings
+   are deleted. The sweep checks the last write before deleting a share. A failed
+   batch fails the run. The list, pantry, meal boxes and usual weeks are removed as
+   well. The same grace applies if shared allergies are the only data. The household
+   and member accounts remain.
 4. **Reactivation** at any point clears the scheduled purge; a member opening the
    app is enough.
 

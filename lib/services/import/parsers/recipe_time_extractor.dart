@@ -112,12 +112,9 @@ class RecipeTimeExtractor {
     return _minutesFrom(tail);
   }
 
-  /// `parseSwedishDuration` owns every ordinary form ("45 minuter", "1 timme",
-  /// "ca 20 min", "en halvtimme"). It cannot own the COMPOSITE — it returns
-  /// the FIRST match, so "1 timme och 10 minuter" would come back as 60. The
-  /// corpus carries that form on real pages, and
-  /// `potatisratter/PXL_20260602_192552636/recipe-01` is a verified gold of 70.
-  /// So the composite is summed here and everything else is delegated.
+  /// The step timer understands adjacent units and explicit conjunctions.
+  /// Labelled totals also allow a comma and zero-valued components such
+  /// as "12 timmar och 0 min". Never start inside a decimal or a fraction.
   static int? _minutesFrom(String line) {
     final composite = _compositePattern.firstMatch(line);
     if (composite != null) {
@@ -155,7 +152,7 @@ class RecipeTimeExtractor {
   ///   "1 timme, ca 20 min per sida" is left to `parseSwedishDuration` (60) rather
   ///   than summed into 80.
   static final RegExp _compositePattern = RegExp(
-    r'(?<![0-9,.])(\d{1,2})\s*(?:timm(?:e|ar)|tim|h)'
+    r'(?<![0-9,./])(\d{1,2})\s*(?:timm(?:e|ar)|tim|h)'
     '${SwedishWordBoundary.after}'
     r'\s*(?:och\s+|,\s*)?(\d{1,3})\s*min',
     caseSensitive: false,

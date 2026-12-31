@@ -123,13 +123,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the five optional purposes as switches, with Spara mina '
+  testWidgets('shows the four optional purposes as switches, with Spara mina '
       'val, and the two locked ones once the terms are open', (tester) async {
     await pump(tester, startWithTermsOpen: true);
 
     expect(find.text(sv.consentEssentialTitle), findsOneWidget);
     expect(find.text(sv.consentDataProcessing), findsOneWidget);
-    expect(find.byType(Switch), findsNWidgets(5));
+    expect(find.byType(Switch), findsNWidgets(4));
+    expect(find.text(sv.consentSocial), findsNothing);
     expect(tester.widget<Switch>(switchOf(sv.consentAnalytics)).value, isTrue);
     expect(
       tester.widget<Switch>(switchOf(sv.consentPushNotifications)).value,
@@ -169,6 +170,7 @@ void main() {
         verify(() => service.saveConsent(captureAny())).captured.single
             as ConsentPurposes;
     expect(saved.pushNotifications, isTrue);
+    expect(saved.socialFeatures, isFalse);
     expect(saved.analytics, isTrue);
     expect(saved.aiProcessing, isFalse);
     expect(find.text(sv.consentSaved), findsOneWidget);
@@ -208,7 +210,7 @@ void main() {
     );
     await tester.tap(find.text(sv.commonRetry));
     await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsNWidgets(5));
+    expect(find.byType(Switch), findsNWidgets(4));
   });
 
   testWidgets('consents can be taken back when they could not be read', (

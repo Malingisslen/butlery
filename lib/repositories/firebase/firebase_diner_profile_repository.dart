@@ -1,4 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:clock/clock.dart';
+import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
+import 'package:butlery/models/audit_log.dart';
+import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -52,6 +56,19 @@ class FirebaseDinerProfileRepository
         details: 'ageBand=${profile.ageBand.name}',
       );
     }
+    final consent = profile.guardianConsent;
+    if (profile.isMinor &&
+        consent != null &&
+        (consent.byUid.trim().isEmpty ||
+            !const {
+              '1.0',
+              'v1',
+              DinerProfile.currentConsentVersion,
+            }.contains(consent.consentVersion) ||
+            consent.at.millisecondsSinceEpoch <= 0 ||
+            consent.at.isAfter(clock.now().add(const Duration(minutes: 5))))) {
+      throw SecurityViolationException('Invalid guardian consent record');
+    }
     // Nobody can consent for another adult (BUT-2724). Null, not merely empty:
     // an empty map reads back as the default allergens.
     if (!profile.isMinor && profile.allergenPreferences != null) {
@@ -71,59 +88,143 @@ class FirebaseDinerProfileRepository
     }
   }
 
+  /// Write the evidence with the profile. A failed operation cannot leave
+  /// a grant behind or silently drop a withdrawal. The receipt includes
+  /// which consent was given, never the child's name or the actual choices.
+  Map<String, dynamic> _receipt(
+    String userId,
+    String id,
+    GuardianConsent consent, {
+    required bool granted,
+    required bool scopeOnly,
+  }) => AuditLog(
+    id: '',
+    userId: userId,
+    operation: granted ? 'consent_granted' : 'consent_revoked',
+    resourceType: 'diner_profile',
+    resourceId: id,
+    granted: true,
+    timestamp: clock.now(),
+    metadata: {
+      'consentVersion': consent.consentVersion,
+      'givenAt': consent.at.toUtc().toIso8601String(),
+      'scope': scopeOnly ? 'allergens' : 'profile',
+      'includesAllergenConsent': consent.includesAllergenConsent,
+    },
+  ).toFirestore();
+
   @override
   Future<DinerProfile> create(DinerProfile entity) async {
-    _assertConsentCompliant(entity);
-    return super.create(entity);
+    await createBatch([entity]);
+    return entity;
   }
 
-  /// Updates with a full-document overwrite rather than the inherited
-  /// merge-`update()`. A consent withdrawal clears `allergenPreferences`
-  /// (and flips `guardianConsent.includesAllergenConsent`), and
-  /// [DinerProfile.toFirestore] OMITS those keys when null. Firestore's
-  /// `update()` merges — it would leave the old allergen data in place, so the
-  /// withdrawal would silently fail to erase special-category data (a GDPR
-  /// breach). `set()` replaces the whole document, so an omitted field is gone.
+  @override
+  Future<void> createBatch(List<DinerProfile> entities) async {
+    final uid = requireCurrentUserId();
+    for (final entity in entities) {
+      _assertConsentCompliant(entity);
+      final allowed = await validateCreatePermission(uid, entity);
+      _check(uid, entity.id, 'create', allowed);
+      if (entity.isMinor && entity.guardianConsent?.byUid != uid) {
+        throw SecurityViolationException('Only the guardian can give consent');
+      }
+    }
+    // At most two writes per profile. Validate all members before committing.
+    for (final chunk in entities.chunked(225)) {
+      final batch = firestore.batch();
+      for (final entity in chunk) {
+        batch.set(collection.doc(entity.id), toFirestoreForCreate(entity));
+        final consent = entity.guardianConsent;
+        if (entity.isMinor && consent != null) {
+          batch.set(
+            firestore.collection(FirestoreCollections.auditLogs).doc(),
+            _receipt(uid, entity.id, consent, granted: true, scopeOnly: false),
+          );
+        }
+      }
+      await batch.commit();
+    }
+  }
+
+  void _check(String uid, String id, String operation, bool allowed) {
+    logPermissionCheck(
+      userId: uid,
+      resource: '$collectionName/$id',
+      operation: operation,
+      granted: allowed,
+      auditRepository: auditRepository,
+    );
+    if (!allowed) {
+      throw PermissionDeniedException('Cannot $operation diner profile');
+    }
+  }
+
   @override
   Future<void> update(DinerProfile entity) async {
     _assertConsentCompliant(entity);
-
-    // The permission check reads the stored doc and the set() writes it without
-    // a surrounding transaction (same read-then-write shape as the base layer —
-    // not a regression). The authoritative, atomic guard against a concurrent
-    // re-parent is the Firestore rule pinning householdId immutable on update
-    // (emulator-proven); this repo check is the client-side first line.
-    final userId = requireCurrentUserId();
-    final canUpdate = await validateUpdatePermission(userId, entity.id, entity);
-    logPermissionCheck(
-      userId: userId,
-      resource: '$collectionName/${entity.id}',
-      operation: 'update',
-      granted: canUpdate,
-      auditRepository: auditRepository,
-    );
-    if (!canUpdate) {
-      throw PermissionDeniedException(
-        'User $userId does not have permission to update diner profile '
-        '${entity.id}',
-      );
-    }
-
-    await collection.doc(entity.id).set(toFirestore(entity));
+    await _replace(entity.id, entity);
   }
 
-  /// The base `createBatch` writes directly via `batch.set`, bypassing the
-  /// [create] override — so the consent guard must be re-applied here, or a
-  /// bulk write could persist a minor's profile (or allergen data) without
-  /// consent. (`updateBatch`/`deleteBatch` live on a mixin this repo does NOT
-  /// apply and are therefore unreachable; if that mixin is ever added, override
-  /// `updateBatch` here too.)
   @override
-  Future<void> createBatch(List<DinerProfile> entities) async {
-    for (final entity in entities) {
-      _assertConsentCompliant(entity);
-    }
-    return super.createBatch(entities);
+  Future<void> delete(String id) => _replace(id, null);
+
+  /// Read and replace together so retries see the actual prior scope.
+  /// A full overwrite erases fields omitted after withdrawal.
+  Future<void> _replace(String id, DinerProfile? next) async {
+    final uid = requireCurrentUserId();
+    final ref = collection.doc(id);
+    await runTransactionWithNativeErrors<void>(firestore, (transaction) async {
+      final snapshot = await transaction.get(ref);
+      final stored = snapshot.exists ? fromFirestore(snapshot) : null;
+      final allowed =
+          stored != null &&
+          (next == null || stored.householdId == next.householdId) &&
+          await _householdRepository.isMember(stored.householdId, uid);
+      _check(uid, id, next == null ? 'delete' : 'update', allowed);
+      final before = stored?.isMinor == true ? stored?.guardianConsent : null;
+      final after = next?.isMinor == true ? next?.guardianConsent : null;
+
+      void record(
+        GuardianConsent consent, {
+        required bool grant,
+        bool scopeOnly = false,
+      }) {
+        if (grant && consent.byUid != uid) {
+          throw SecurityViolationException(
+            'Only the guardian can give consent',
+          );
+        }
+        transaction.set(
+          firestore.collection(FirestoreCollections.auditLogs).doc(),
+          _receipt(uid, id, consent, granted: grant, scopeOnly: scopeOnly),
+        );
+      }
+
+      if (before != after) {
+        if (before != null &&
+            after != null &&
+            before.byUid == after.byUid &&
+            before.consentVersion == after.consentVersion &&
+            before.at.isAtSameMomentAs(after.at)) {
+          if (before.includesAllergenConsent != after.includesAllergenConsent) {
+            record(
+              after,
+              grant: after.includesAllergenConsent,
+              scopeOnly: true,
+            );
+          }
+        } else {
+          if (before != null) record(before, grant: false);
+          if (after != null) record(after, grant: true);
+        }
+      }
+      if (next == null) {
+        transaction.delete(ref);
+      } else {
+        transaction.set(ref, toFirestore(next));
+      }
+    });
   }
 
   @override

@@ -212,6 +212,51 @@ void main() {
     });
 
     group('instruction phrase removal', () {
+      test(
+        'a later allergen or alternative survives an instruction phrase',
+        () {
+          for (final separator in ['+', 'och', 'eller', '&', '/']) {
+            final result = IngredientPreprocessor.preprocess(
+              'ägg till pensling $separator sesamfrön',
+            );
+            expect(result.cleaned, 'ägg $separator sesamfrön');
+            expect(result.hadInstruction, isTrue);
+          }
+          expect(
+            IngredientPreprocessor.preprocess(
+              'olja till stekning (eller smör)',
+            ).substitutes,
+            contains('smör'),
+          );
+        },
+      );
+
+      test(
+        'milk for porridge keeps any extra ingredient after the purpose',
+        () {
+          final row = IngredientPreprocessor.preprocess(
+            'mjölk till gröten + nötter',
+          );
+          expect(row.cleaned, 'mjölk + nötter');
+          expect(row.hadInstruction, isTrue);
+          expect(
+            IngredientPreprocessor.preprocess(
+              'mjölk till grötens topping',
+            ).cleaned,
+            'mjölk till grötens topping',
+          );
+        },
+      );
+
+      test('only further purposes are removed from an alternative', () {
+        for (final separator in ['eller', 'och', '/']) {
+          final row = IngredientPreprocessor.preprocess(
+            'olja till stekning $separator fritering eller jordnötsolja',
+          );
+          expect(row.cleaned, 'olja eller jordnötsolja');
+        }
+      });
+
       test('should remove "till formen" instruction', () {
         final result = IngredientPreprocessor.preprocess('smör till formen');
         expect(result.cleaned, 'smör');

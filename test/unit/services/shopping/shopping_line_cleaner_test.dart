@@ -402,9 +402,14 @@ void main() {
       expect(rows.map((r) => r.category).toSet(), {ShoppingCategory.fish});
     });
 
-    test('every translation has an aisle', () {
+    test('every translation has an aisle except plain tap water', () {
       for (final MapEntry(:key, :value) in englishIngredientNames.entries) {
         expect(key, key.toLowerCase());
+        if (key == 'water') {
+          expect(value, 'vatten');
+          expect(_rows([key]), isEmpty);
+          continue;
+        }
         expect(
           _rows([key]).single.category,
           isNot(ShoppingCategory.other),

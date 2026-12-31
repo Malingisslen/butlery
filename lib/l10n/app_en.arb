@@ -1456,7 +1456,7 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
+  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
@@ -2586,7 +2586,7 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
+  "consentRevokeAllMessage": "We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
   "consentRevokeAll": "Revoke all",
   "consentAllRevoked": "The choices on this page have been withdrawn",
   "consentHouseholdAllergiesTitle": "Allergies in the household",
@@ -13509,9 +13509,9 @@
       }
     }
   },
-  "settingsConsentsCount": "{count} of 5 on",
+  "settingsConsentsCount": "{count} of 4 on",
   "@settingsConsentsCount": {
-    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "description": "Mer del 2: value on the Samtycken row, how many of the four optional consents are on",
     "placeholders": {
       "count": {
         "type": "int"
@@ -16299,10 +16299,6 @@
   "consentSocial": "Social",
   "@consentSocial": {
     "description": "Spår 6, v60: social-features consent switch"
-  },
-  "consentSocialDescription": "Friends, shared lists, comments.",
-  "@consentSocialDescription": {
-    "description": "Spår 6, v60: what the social consent covers"
   },
   "consentSavedVersion": "Saved version {version} · {date}{device}. We keep the version to be able to show what you said yes to, not just that you did.",
   "@consentSavedVersion": {
@@ -22197,6 +22193,8 @@
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Remove the link from {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importReaderCommentsOmitted": "Reader comments were left out of the recipe.",
+  "@importReaderCommentsOmitted": {"description": "Shown at review when the page reader skipped a discussion"},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
   "@importWaitingFull": {"description": "Error when the saved links list is full"},
   "importPostElsewhereTitle": "The recipe isn't in the post",

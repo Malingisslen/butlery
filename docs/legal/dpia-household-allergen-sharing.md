@@ -701,7 +701,7 @@ Annex B in the shipping privacy policy.
 **2026-10-06 (BUT-2267).** The four items above are built, and so is R4's atomic
 write; the evidence is in the STATUS entries under R4 and R7. Annex B is in
 `assets/legal/privacy_policy_sv.md` §5.2 (version 1.4.0), its English twin and
-`docs/legal/privacy_policy*.md`. The flag's default is now on.
+`assets/legal/privacy_policy_*.md`. The flag's default is now on.
 
 ## 9. Controller decisions & sign-off
 
@@ -805,6 +805,12 @@ nobody new sees the list, and there are no users before the test group. Before t
 amendment the sentence ended "planeras hela hushållets meny vegansk." / "the whole
 household’s menu is planned vegan."
 
+**Test group correction, 2026-12-30 (BUT-2784).** The decision of 29 December
+restores the previous final sentence in both languages. Portion swaps are off
+for this group. Check both texts again before enabling them. The audience and
+stored fields remain the same. The December 26 entry above records the earlier
+decision.
+
 **Body v3 (SV):**
 
 > Alla i hushållet får se vilka allergier och kostval du har angett, och att de är
@@ -820,7 +826,7 @@ household’s menu is planned vegan."
 > för andra som har tillgång till listan.
 >
 > Kostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny
-> vegansk, eller så får du byten på din egen portion om hushållet har valt det.
+> vegansk.
 >
 > Du kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan
 > bort direkt, och menyn går tillbaka till att vara försiktig åt dig.
@@ -840,8 +846,7 @@ household’s menu is planned vegan."
 > to anyone else who has access to the list.
 >
 > Dietary choices count as a requirement: if you share “vegan”, the whole
-> household’s menu is planned vegan, or you get swaps on your own portion if the
-> household has chosen that.
+> household’s menu is planned vegan.
 >
 > You can stop sharing at any time with one tap under My household. The list is
 > removed immediately and the menu goes back to being cautious on your behalf.

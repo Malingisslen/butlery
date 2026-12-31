@@ -464,7 +464,7 @@ class LlmEnhancementService extends BaseService {
         .where((i) => !NeverFoodRows.matches(i.originalLine))
         .toList();
 
-    return Recipe.personal(
+    final recipe = Recipe.personal(
       title: extracted.title,
       description: extracted.description.orEmpty(),
       mealType: mealType,
@@ -477,6 +477,14 @@ class LlmEnhancementService extends BaseService {
           .toList(),
       instructions: extracted.instructions,
       sourceUrl: extracted.source,
+    );
+    return Recipe(
+      type: recipe.type,
+      core: recipe.core.copyWith(
+        prepTimeMinutes: _plausibleMinutes(extracted.prepTimeMinutes),
+        cookTimeMinutes: _plausibleMinutes(extracted.cookTimeMinutes),
+        difficulty: extracted.difficulty,
+      ),
     );
   }
 }
