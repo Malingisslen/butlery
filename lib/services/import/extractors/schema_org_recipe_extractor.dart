@@ -3,6 +3,7 @@ import 'package:clock/clock.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/never_food_rows.dart';
@@ -66,7 +67,7 @@ class SchemaOrgRecipeExtractor {
     if (name != null && name.toString().trim().isNotEmpty) {
       return _unescape.convert(name.toString().trim());
     }
-    return 'Imported Recipe';
+    return AppLocale.current.importedRecipeLabel;
   }
 
   static const maxAuthorLength = 120;

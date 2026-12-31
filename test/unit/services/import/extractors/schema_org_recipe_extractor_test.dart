@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.dart';
 
@@ -53,12 +54,17 @@ void main() {
       );
     });
 
-    test('"Imported Recipe" fallback when missing/empty', () {
-      expect(SchemaOrgRecipeExtractor.extractTitle({}), 'Imported Recipe');
+    test('uses the localized fallback when the title is absent', () {
       expect(
-        SchemaOrgRecipeExtractor.extractTitle({'name': ''}),
-        'Imported Recipe',
+        SchemaOrgRecipeExtractor.extractTitle({}),
+        AppLocale.current.importedRecipeLabel,
       );
+      for (final name in [null, '', '   ']) {
+        expect(
+          SchemaOrgRecipeExtractor.extractTitle({'name': name}),
+          AppLocale.current.importedRecipeLabel,
+        );
+      }
     });
   });
 
@@ -446,7 +452,7 @@ void main() {
         {},
         'https://example.com/r',
       );
-      expect(recipe.title, 'Imported Recipe');
+      expect(recipe.title, AppLocale.current.importedRecipeLabel);
       expect(recipe.mealType, 'Middag'); // default
       expect(recipe.ingredients, isEmpty);
     });

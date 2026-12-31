@@ -122,8 +122,8 @@ class RecipeQualityScorer {
     final title = (recipe['name']?.toString().trim()).orEmpty();
     final hasTitle =
         title.isNotEmpty &&
-        title != 'Importerat recept' &&
-        title != 'Imported Recipe' &&
+        title.toLowerCase() != 'importerat recept' &&
+        title.toLowerCase() != 'imported recipe' &&
         title.length >= 3;
 
     // Check ingredients

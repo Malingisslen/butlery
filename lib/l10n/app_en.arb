@@ -1839,9 +1839,9 @@
   "ruleHintTimeShort": "Time in minutes",
   "ruleHintRating": "Rating (1-5)",
   "ruleHintRecencyShort": "Number of days",
-  "ruleHintOwnership": "E.g. “personal”, “shared”, “collaborative”",
+  "ruleHintOwnership": "For example, “mine” or “shared”",
   "ruleHintHasImage": "true or false",
-  "ruleHintCompleteness": "E.g. “description”, “ingredients”",
+  "ruleHintCompleteness": "For example, “missing image” or “missing description”",
   "tagResultNoAllergens": "None of your allergens were found",
   "tagResultOutdated": "Tags can be updated",
   "tagResultCoverage": "Coverage",
@@ -5708,7 +5708,7 @@
   "onboardingAllergenNote": "This applies to you. You add children's allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.",
   "onboardingImportLinkHeld": "The recipe opens when the introduction is done.",
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
-  "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
+  "onboardingImportSkipNote": "{kind, select, one{You can skip this step. We have one starter recipe for you to try.} other{You can skip this step. We have {count} starter recipes for you to try.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {
       "kind": {
@@ -15923,13 +15923,6 @@
   "authContinueWithApple": "Continue with Apple",
   "@authContinueWithApple": {
     "description": "BUT-549: Sign in with Apple button on the sign-in screen"
-  },
-  "authProviderFailedWithCode": "Signing in with {provider} did not work. Try again. (Error code: {code})",
-  "@authProviderFailedWithCode": {
-    "placeholders": {
-      "provider": {"type": "String"},
-      "code": {"type": "String"}
-    }
   },
   "authProviderFailed": "Signing in with {provider} did not work. Try again.",
   "@authProviderFailed": {

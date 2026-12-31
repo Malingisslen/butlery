@@ -2715,15 +2715,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleHintRecencyShort => 'Antal dagar';
 
   @override
-  String get ruleHintOwnership =>
-      'Till exempel ”personal”, ”shared”, ”collaborative”';
+  String get ruleHintOwnership => 'Till exempel ”mina” eller ”delade”';
 
   @override
   String get ruleHintHasImage => 'true eller false';
 
   @override
   String get ruleHintCompleteness =>
-      'Till exempel ”description”, ”ingredients”';
+      'Till exempel ”saknar bild” eller ”saknar beskrivning”';
 
   @override
   String get tagResultNoAllergens => 'Inga av dina allergener hittades';
@@ -8638,27 +8637,27 @@ class AppLocalizationsSv extends AppLocalizations {
       kind,
       {
         'one':
-            'Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.',
         'two':
-            'Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.',
         'three':
-            'Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.',
         'four':
-            'Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.',
         'five':
-            'Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.',
         'six':
-            'Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.',
         'seven':
-            'Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.',
         'eight':
-            'Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.',
         'nine':
-            'Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.',
         'ten':
-            'Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.',
         'other':
-            'Hoppar du över får du $count startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har $count startrecept som du kan prova.',
       },
     );
     return '$_temp0';
@@ -15577,11 +15576,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get emailVerificationResendFailed =>
-      'Verifieringsmailet kunde inte skickas.';
+      'Vi kunde inte skicka verifieringsmejlet.';
 
   @override
   String emailVerificationResendFailedBecause(String cause) {
-    return 'Verifieringsmailet kunde inte skickas. $cause';
+    return 'Vi kunde inte skicka verifieringsmejlet. $cause';
   }
 
   @override
@@ -18006,7 +18005,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get whatsNewTitle => 'Det här är nytt';
 
   @override
-  String get whatsNewDone => 'Toppen';
+  String get whatsNewDone => 'Klar';
 
   @override
   String get whatsNewAboutTitle => 'Nyheter';
@@ -20328,11 +20327,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get authContinueWithApple => 'Fortsätt med Apple';
-
-  @override
-  String authProviderFailedWithCode(String provider, String code) {
-    return 'Inloggningen med $provider gick inte. Försök igen. (Felkod: $code)';
-  }
 
   @override
   String authProviderFailed(String provider) {

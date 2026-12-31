@@ -2756,13 +2756,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleHintRecencyShort => 'Number of days';
 
   @override
-  String get ruleHintOwnership => 'E.g. “personal”, “shared”, “collaborative”';
+  String get ruleHintOwnership => 'For example, “mine” or “shared”';
 
   @override
   String get ruleHintHasImage => 'true or false';
 
   @override
-  String get ruleHintCompleteness => 'E.g. “description”, “ingredients”';
+  String get ruleHintCompleteness =>
+      'For example, “missing image” or “missing description”';
 
   @override
   String get tagResultNoAllergens => 'None of your allergens were found';
@@ -8737,9 +8738,9 @@ class AppLocalizationsEn extends AppLocalizations {
       kind,
       {
         'one':
-            'If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.',
+            'You can skip this step. We have one starter recipe for you to try.',
         'other':
-            'If you skip, you get $count starter recipes and a ready-made example week. You never start in an empty app.',
+            'You can skip this step. We have $count starter recipes for you to try.',
       },
     );
     return '$_temp0';
@@ -20507,11 +20508,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authContinueWithApple => 'Continue with Apple';
-
-  @override
-  String authProviderFailedWithCode(String provider, String code) {
-    return 'Signing in with $provider did not work. Try again. (Error code: $code)';
-  }
 
   @override
   String authProviderFailed(String provider) {

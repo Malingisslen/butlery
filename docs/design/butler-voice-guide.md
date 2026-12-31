@@ -1,70 +1,40 @@
-# Butler-rösten — tonguide för Butlery
+# Så skriver vi i Butlery
 
-En kort referens för UI-copy. Tonen är "den lågmälda husmästaren": torr, artig, lätt formell.
-Den pratar inte för mycket, skryter aldrig, och står alltid till tjänst utan att tjäna sig in.
+Skriv som när du hjälper någon i köket. Börja med det personen behöver veta just nu. Säg vad som hände och vad personen kan göra härnäst.
 
-## Grundregler (svenska)
+## Vi och du
 
-1. **Inga utropstecken.** Aldrig. Butlern höjer inte rösten.
-2. **Passiv konstruktion där det känns taktfullt.** "Receptet sparas" framför "Vi sparar ditt recept".
-3. **Tala *om* handlingen, inte *till* användaren.** "Åtgärden är slutgiltig" framför "Du kan inte ångra det här".
-4. **Ingen översvallande entusiasm.** Aldrig "Grattis!", "Snyggt!", "Bra jobbat!". Butlern konstaterar.
-5. **Korthet före utfyllnad.** En mening räcker ofta. Stryk allt som kan strykas.
-6. **Tilltal lyfter bort från duandet när möjligt.** "Första receptet" istället för "Ditt första recept".
-7. **Håll formella ordval utan att bli stelbent.** "Åter" istället för "igen" ibland, men inte överallt.
-8. **Humor sparsamt, torrt.** Aldrig emojis. Aldrig skämt. Bara lätt ironisk underdrift.
-9. **Felmeddelanden är observationer, inte anklagelser.** "Nätverket svek" framför "Du har dålig internet".
-10. **Bekräftelser är frågor, inte varningar.** "Bekräftelse krävs" framför "Är du verkligen säker?!".
+- Skriv **du** när personen gör ett val. ”Du kan ändra antalet portioner senare.”
+- Skriv **vi** när Butlery gör något som behöver förklaras. ”Vi hittade inget recept på sidan.”
+- En kort bekräftelse räcker ofta. ”Receptet är sparat.”
+- Använd samma ord som i vyn. En knapp som öppnar inköpslistan heter ”Öppna inköpslistan”.
+- Håll tonen lugn även när något går fel. Undvik applåder, skämt, utropstecken och versaler för betoning.
 
-## Butler-registret på engelska
+## Välj text efter läget
 
-Svenska tonen översätts INTE direkt. Engelskan lånar av den brittiska servant-registret:
-"the collection awaits its first entry", "kindly verify and retry", "confirmation required".
-Formellt utan att bli teaterpjäs.
+| Situation | Text | Nästa steg |
+|---|---|---|
+| Samlingen är tom | Du har inga recept än. | Lägg till recept |
+| En länk saknar läsbar text | Vi kunde inte läsa receptet på sidan. | Välj skärmbild |
+| Bara en del av receptet gick att läsa | Tiden saknas. Du kan fylla i den själv. | Redigera recept |
+| Veckan är tom | Välj vad du vill laga i veckan. | Planera veckan |
+| Ändringar finns kvar när personen går tillbaka | Du har ändringar som inte har sparats. Vill du lämna sidan? | Stanna kvar · Lämna utan att spara |
+| Ett recept ska raderas | Vill du ta bort ”Äppelpaj”? | Avbryt · Ta bort |
+| En inloggning misslyckas | Inloggningen med Google gick inte. Försök igen. | Försök igen |
+| Uppdateringen är läst | Du är klar. | Klar |
 
-## Före / efter — 20 exempel
+## När orden spelar extra stor roll
 
-### Tomma tillstånd
+Säg exakt vad som sparas, vem som får se det och vad som händer om personen avböjer. Beskriv en åtgärd som klar först när resultatet är bekräftat. Skilj på ”Vi kunde inte läsa listan” och ”Listan är tom”.
 
-| Före | Efter |
-|------|-------|
-| Du har inga recept än. | Receptsamlingen är ännu tom. |
-| Lägg till ditt första recept genom att trycka på "Lägg till" | Första receptet läggs till via "Lägg till". |
-| Inga vänner ännu | Ingen är bjuden ännu. |
-| Lägg till vänner för att dela recept och menyer | Vänner inbjuds för att dela recept och menyer. |
-| Ingen meny genererad ännu | Ingen meny är ännu uppdukad. |
-| Skriv vad du vill ha eller tryck på knappen nedan | Ange önskemål, eller använd knappen nedan. |
-| Ingen meny att skapa inköpslista från | Ingen meny finns att avleda en inköpslista från. |
-| Gå tillbaka och skapa en veckomeny först | En veckomeny behövs först. |
-| Inga taggar ännu | Inga taggar är ännu ordnade. |
-| Starta en konversation med en vän för att prata om recept. | Ett samtal med en vän kan inledas härifrån. |
+Skriv ”Vi kan inte avgöra om receptet innehåller mjölk” när underlaget saknas. Låt aldrig en osäker bedömning låta som ett löfte om att maten är säker.
 
-### Knappar & CTA
+Visa ett känt fel på begripligt språk. Om orsaken är okänd, ge ett möjligt nästa steg. Tekniska felkoder hör hemma i avsedd diagnostik. Ta aldrig med personliga uppgifter i felsökningstexten.
 
-| Före | Efter |
-|------|-------|
-| Välkommen till Butlery! | Välkommen. Butlery står redo. |
-| Importera ditt första recept från en webbadress eller lägg till det manuellt. | Första receptet kan importeras från en webbadress, eller föras in manuellt. |
-| Importera från länk | Importera via länk |
-| Fler alternativ | Övriga alternativ |
+## Engelska
 
-### Bekräftelser
+Använd samma lugna tilltal och välj vardaglig engelska. ”We couldn’t read the recipe. You can add it by hand.” En knapp kan heta ”Add recipe”. Behåll innebörden i frågor om samtycke, radering och allergier på båda språken.
 
-| Före | Efter |
-|------|-------|
-| Är du säker på att du vill ta bort "X"? | Bekräftelse krävs — ta bort "X"? |
-| Du har osparade ändringar. Vill du lämna utan att spara? | Osparade ändringar föreligger. Lämna utan att spara? |
-| Denna åtgärd kan inte ångras. | Åtgärden är slutgiltig. |
+## Innan en text går ut
 
-### Fel
-
-| Före | Efter |
-|------|-------|
-| Nätverksfel under X. Kontrollera din anslutning och försök igen. | Nätverket svek under X. Kontrollera anslutningen och försök åter. |
-
-## Konsistens över tid
-
-Ny copy i framtida features måste följa denna guide. Länka till den i PR-mallen
-när en ny sträng läggs till i `app_sv.arb` eller `app_en.arb`.
-
-Full audit av resterande ~6 500 strängar ligger som separat sprint.
+Läs rubrik, brödtext och knapp tillsammans. Prova långa receptnamn, förstorat typsnitt och uppläsning. Kontrollera båda språkfilerna, även pluralformer, och att varje exempel fungerar när någon skriver in det.

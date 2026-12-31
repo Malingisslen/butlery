@@ -36,6 +36,38 @@ const _mine = RuleCondition(
 );
 
 void main() {
+  test('ownership and completeness accept the phrases in the rule hints', () {
+    bool check(ConditionType type, String value, {String? owner = _me}) =>
+        RuleCondition(
+          type: type,
+          operator: ConditionOperator.equals,
+          value: value,
+        ).evaluate(_recipe(createdBy: owner), null, currentUserId: _me);
+    for (final value in [' Mina ', 'mine']) {
+      expect(check(ConditionType.ownership, value), isTrue);
+      expect(check(ConditionType.ownership, value, owner: 'else'), isFalse);
+    }
+    for (final value in ['delade', 'shared']) {
+      expect(check(ConditionType.ownership, value, owner: 'else'), isTrue);
+      expect(check(ConditionType.ownership, value), isFalse);
+    }
+    for (final value in [
+      'saknar bild',
+      'missing image',
+      'missing_image',
+      'ofullständiga',
+    ]) {
+      expect(check(ConditionType.completeness, value), isTrue);
+    }
+    for (final value in [
+      'saknar beskrivning',
+      'missing description',
+      'missing_description',
+      'fullständiga',
+    ]) {
+      expect(check(ConditionType.completeness, value), isFalse);
+    }
+  });
   group('ownership "mine"', () {
     test('matches the creator when ownerId is empty', () {
       expect(_mine.evaluate(_recipe(), null, currentUserId: _me), isTrue);

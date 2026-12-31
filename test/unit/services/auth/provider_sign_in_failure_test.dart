@@ -2,7 +2,7 @@
 // in igen." although the server had made the account and accepted the sign-in.
 // A failed sign-in is now reported without personal data, a sign-in that left
 // the device signed in anyway goes through, and a code without its own text is
-// shown with the code.
+// presented with a provider-specific message. The diagnostic keeps the code.
 
 import 'dart:io';
 
@@ -126,19 +126,14 @@ void main() {
   }
 
   group('a code the app has no text for', () {
-    test('is shown with the code instead of "Autentiseringsfel"', () async {
+    test('keeps the code out of the sign-in message', () async {
       signInThrows(FirebaseAuthException(code: 'web-internal-error'));
 
       final outcome = await auth.signInWithProvider(SignInProvider.google);
 
       expect(outcome, ProviderSignInOutcome.failed);
-      expect(
-        auth.errorMessage,
-        AppLocale.current.authProviderFailedWithCode(
-          'Google',
-          'web-internal-error',
-        ),
-      );
+      expect(auth.errorMessage, AppLocale.current.authProviderFailed('Google'));
+      expect(auth.errorMessage, isNot(contains('web-internal-error')));
       expect(auth.errorMessage, isNot(AppLocale.current.errorAuthentication));
     });
 

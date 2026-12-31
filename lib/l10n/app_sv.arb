@@ -1845,9 +1845,9 @@
   "ruleHintTimeShort": "Tid i minuter",
   "ruleHintRating": "Betyg (1-5)",
   "ruleHintRecencyShort": "Antal dagar",
-  "ruleHintOwnership": "Till exempel ”personal”, ”shared”, ”collaborative”",
+  "ruleHintOwnership": "Till exempel ”mina” eller ”delade”",
   "ruleHintHasImage": "true eller false",
-  "ruleHintCompleteness": "Till exempel ”description”, ”ingredients”",
+  "ruleHintCompleteness": "Till exempel ”saknar bild” eller ”saknar beskrivning”",
   "tagResultNoAllergens": "Inga av dina allergener hittades",
   "tagResultOutdated": "Taggarna kan uppdateras",
   "tagResultCoverage": "Täckning",
@@ -5739,7 +5739,7 @@
   "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
   "onboardingImportLinkHeld": "Receptet öppnas när introduktionen är klar.",
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
-  "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
+  "onboardingImportSkipNote": "{kind, select, one{Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.} two{Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.} three{Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.} four{Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.} five{Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.} six{Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.} seven{Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.} eight{Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.} nine{Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.} ten{Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.} other{Du kan hoppa över det här steget. Vi har {count} startrecept som du kan prova.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {
       "kind": {
@@ -11131,11 +11131,11 @@
     }
   },
   "menuPreviewDecline": "Avböj",
-  "emailVerificationResendFailed": "Verifieringsmailet kunde inte skickas.",
+  "emailVerificationResendFailed": "Vi kunde inte skicka verifieringsmejlet.",
   "@emailVerificationResendFailed": {
     "description": "P5-T1: Part 1 of the error (content-style-guide.md:90) when the verification email could not be resent (auth-otp ERROR)."
   },
-  "emailVerificationResendFailedBecause": "Verifieringsmailet kunde inte skickas. {cause}",
+  "emailVerificationResendFailedBecause": "Vi kunde inte skicka verifieringsmejlet. {cause}",
   "@emailVerificationResendFailedBecause": {
     "description": "P5-T1: Part 1 with the cause, a mapped auth message such as the network or too-many-attempts text.",
     "placeholders": {
@@ -13597,7 +13597,7 @@
   "whatsNewChatRecipeShareTitle": "Dela recept i chatten",
   "whatsNewChatRecipeShareBody": "Nu går det att dela recept från chatten.",
   "whatsNewTitle": "Det här är nytt",
-  "whatsNewDone": "Toppen",
+  "whatsNewDone": "Klar",
   "whatsNewAboutTitle": "Nyheter",
   "whatsNewVersionRange": "Version {from}–{to}",
   "@whatsNewVersionRange": {
@@ -16475,14 +16475,6 @@
   "authContinueWithApple": "Fortsätt med Apple",
   "@authContinueWithApple": {
     "description": "BUT-549: Sign in with Apple button on the sign-in screen"
-  },
-  "authProviderFailedWithCode": "Inloggningen med {provider} gick inte. Försök igen. (Felkod: {code})",
-  "@authProviderFailedWithCode": {
-    "description": "BUT-2502: Google/Apple sign-in failed with a Firebase code the app has no text for; the code is shown so it can be reported.",
-    "placeholders": {
-      "provider": {"type": "String"},
-      "code": {"type": "String"}
-    }
   },
   "authProviderFailed": "Inloggningen med {provider} gick inte. Försök igen.",
   "@authProviderFailed": {

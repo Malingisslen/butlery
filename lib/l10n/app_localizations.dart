@@ -4271,7 +4271,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleHintOwnership.
   ///
   /// In sv, this message translates to:
-  /// **'Till exempel ”personal”, ”shared”, ”collaborative”'**
+  /// **'Till exempel ”mina” eller ”delade”'**
   String get ruleHintOwnership;
 
   /// No description provided for @ruleHintHasImage.
@@ -4283,7 +4283,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleHintCompleteness.
   ///
   /// In sv, this message translates to:
-  /// **'Till exempel ”description”, ”ingredients”'**
+  /// **'Till exempel ”saknar bild” eller ”saknar beskrivning”'**
   String get ruleHintCompleteness;
 
   /// No description provided for @tagResultNoAllergens.
@@ -13481,7 +13481,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingImportSkipNote.
   ///
   /// In sv, this message translates to:
-  /// **'{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}'**
+  /// **'{kind, select, one{Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.} two{Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.} three{Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.} four{Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.} five{Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.} six{Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.} seven{Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.} eight{Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.} nine{Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.} ten{Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.} other{Du kan hoppa över det här steget. Vi har {count} startrecept som du kan prova.}}'**
   String onboardingImportSkipNote(String kind, int count);
 
   /// No description provided for @onboardingStepOf.
@@ -24235,13 +24235,13 @@ abstract class AppLocalizations {
   /// P5-T1: Part 1 of the error (content-style-guide.md:90) when the verification email could not be resent (auth-otp ERROR).
   ///
   /// In sv, this message translates to:
-  /// **'Verifieringsmailet kunde inte skickas.'**
+  /// **'Vi kunde inte skicka verifieringsmejlet.'**
   String get emailVerificationResendFailed;
 
   /// P5-T1: Part 1 with the cause, a mapped auth message such as the network or too-many-attempts text.
   ///
   /// In sv, this message translates to:
-  /// **'Verifieringsmailet kunde inte skickas. {cause}'**
+  /// **'Vi kunde inte skicka verifieringsmejlet. {cause}'**
   String emailVerificationResendFailedBecause(String cause);
 
   /// P5-T1: Part 2 (content-style-guide.md:92): what was kept when a resend failed. Part 3 is the Skicka igen button under it.
@@ -27847,7 +27847,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewDone.
   ///
   /// In sv, this message translates to:
-  /// **'Toppen'**
+  /// **'Klar'**
   String get whatsNewDone;
 
   /// No description provided for @whatsNewAboutTitle.
@@ -31389,12 +31389,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Fortsätt med Apple'**
   String get authContinueWithApple;
-
-  /// BUT-2502: Google/Apple sign-in failed with a Firebase code the app has no text for; the code is shown so it can be reported.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inloggningen med {provider} gick inte. Försök igen. (Felkod: {code})'**
-  String authProviderFailedWithCode(String provider, String code);
 
   /// BUT-916: a Google/Apple sign-in failed for a reason without its own text
   ///
