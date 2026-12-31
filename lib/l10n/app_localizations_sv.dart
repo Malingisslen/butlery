@@ -17967,6 +17967,27 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sök i appen och hämta receptet till din kokbok.';
 
   @override
+  String get whatsNewFirstWeekTitle => 'Veckomeny';
+
+  @override
+  String get whatsNewFirstWeekBody =>
+      'När du börjar med Butlery kan du få fyra middagar från och med i dag. Dagar du redan har planerat lämnas i fred.';
+
+  @override
+  String get whatsNewImportDetailsTitle => 'Receptimport';
+
+  @override
+  String get whatsNewImportDetailsBody =>
+      'Fler recept behåller sina rubriker, tider och ingredienser när du importerar dem.';
+
+  @override
+  String get whatsNewShoppingRangeTitle => 'Inköpslista';
+
+  @override
+  String get whatsNewShoppingRangeBody =>
+      'Om receptet anger 2–3 dl räknar vi med 3 dl på inköpslistan.';
+
+  @override
   String get whatsNewPartyDinnerTitle => 'Planera en bjudning';
 
   @override

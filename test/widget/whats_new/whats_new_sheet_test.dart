@@ -25,9 +25,14 @@ final _releases = [
   WhatsNewRelease(version: '1.3', items: [_item('old')]),
 ];
 
-Future<void> _open(WidgetTester tester, List<WhatsNewRelease> releases) async {
+Future<void> _open(
+  WidgetTester tester,
+  List<WhatsNewRelease> releases, {
+  Locale locale = const Locale('sv'),
+}) async {
   await tester.pumpWidget(
     createLocalizedTestApp(
+      locale: locale,
       onGenerateRoute: (settings) => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => Scaffold(body: Text('route ${settings.name}')),
@@ -46,6 +51,38 @@ Future<void> _open(WidgetTester tester, List<WhatsNewRelease> releases) async {
 
 void main() {
   final sv = AppLocalizationsSv();
+
+  testWidgets('the 0.12 sheet shows the three approved release notes', (
+    tester,
+  ) async {
+    final release = whatsNewReleases.firstWhere((r) => r.version == '0.12.0');
+    await _open(tester, [release]);
+
+    expect(find.text(sv.settingsAboutVersion('0.12.0')), findsOneWidget);
+    expect(find.text('Veckomeny'), findsOneWidget);
+    expect(find.text('Receptimport'), findsOneWidget);
+    expect(find.text('Inköpslista'), findsOneWidget);
+    expect(find.textContaining('2–3 dl'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the 0.12 sheet uses English for all three changes', (
+    tester,
+  ) async {
+    final release = whatsNewReleases.firstWhere((r) => r.version == '0.12.0');
+    await _open(tester, [release], locale: const Locale('en'));
+
+    expect(find.text('Weekly menu'), findsOneWidget);
+    expect(find.textContaining('four dinners'), findsOneWidget);
+    expect(find.text('Recipe import'), findsOneWidget);
+    expect(
+      find.textContaining('headings, times and ingredients'),
+      findsOneWidget,
+    );
+    expect(find.text('Shopping list'), findsOneWidget);
+    expect(find.textContaining('we add 3 dl'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('renders the range eyebrow, heading and numbered items', (
     tester,

@@ -27778,6 +27778,42 @@ abstract class AppLocalizations {
   /// **'Sök i appen och hämta receptet till din kokbok.'**
   String get whatsNewWebSearchBody;
 
+  /// No description provided for @whatsNewFirstWeekTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomeny'**
+  String get whatsNewFirstWeekTitle;
+
+  /// No description provided for @whatsNewFirstWeekBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'När du börjar med Butlery kan du få fyra middagar från och med i dag. Dagar du redan har planerat lämnas i fred.'**
+  String get whatsNewFirstWeekBody;
+
+  /// No description provided for @whatsNewImportDetailsTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptimport'**
+  String get whatsNewImportDetailsTitle;
+
+  /// No description provided for @whatsNewImportDetailsBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler recept behåller sina rubriker, tider och ingredienser när du importerar dem.'**
+  String get whatsNewImportDetailsBody;
+
+  /// No description provided for @whatsNewShoppingRangeTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista'**
+  String get whatsNewShoppingRangeTitle;
+
+  /// No description provided for @whatsNewShoppingRangeBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om receptet anger 2–3 dl räknar vi med 3 dl på inköpslistan.'**
+  String get whatsNewShoppingRangeBody;
+
   /// No description provided for @whatsNewPartyDinnerTitle.
   ///
   /// In sv, this message translates to:
