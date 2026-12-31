@@ -10,7 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
-import 'package:butlery/services/unified/operations/menu_share_writes.dart';
+import 'package:butlery/repositories/firebase/menu_share_writes.dart';
 import 'package:butlery/services/unified/operations/social_menu_operations.dart';
 
 import '../../../../infrastructure/builders/recipe_builder.dart';
@@ -232,7 +232,37 @@ void main() {
     expect((await store.collection('shared_content').get()).docs, isEmpty);
   });
 
+  test('legacy menus skip invalid day keys and invalid dish lists', () {
+    expect(
+      menuShareDishes('old', {
+        'menu': <Object, dynamic>{1: [], 'bad': 'not a list', 'ok': []},
+      }).keys,
+      ['ok'],
+    );
+  });
+
   group('addMenuShareMembersOrWithdraw', () {
+    test(
+      'a completed batch reports success and keeps its recipients',
+      () async {
+        final store = FakeFirebaseFirestore();
+        final share = store.collection('shared_content').doc('s1');
+        await share.set({'title': 'Week'});
+        expect(
+          await addMenuShareMembersOrWithdraw(
+            store,
+            share,
+            sharerId: 'owner',
+            recipientIds: ['friend'],
+          ),
+          isTrue,
+        );
+        expect(
+          (await share.collection('members').doc('friend').get()).exists,
+          isTrue,
+        );
+      },
+    );
     test(
       'withdraws the share when the member rows cannot be written',
       () async {

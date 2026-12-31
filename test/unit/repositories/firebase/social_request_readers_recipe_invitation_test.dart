@@ -150,9 +150,9 @@ void main() {
       'lib/repositories/firebase/firebase_social_request_repository.dart',
       'lib/repositories/firebase/friends/list_invitation_repository.dart',
       // Asks for `type == friend` before it writes.
-      'lib/services/unified/friends/friends_firebase_sync.dart',
+      'lib/repositories/firebase/friends_firebase_sync.dart',
       // By the id of a row the friend readers above found.
-      'lib/services/unified/operations/friends_management_operations.dart',
+      'lib/repositories/firebase/modules/friend_lookup_module.dart',
       // The Art. 15 export, which is to carry every type.
       'lib/repositories/firebase/firebase_data_export_repository.dart',
       // Read above, through the list invitations' reader.

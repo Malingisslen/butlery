@@ -11,7 +11,8 @@ import '../../tools/design_migration_census.dart' show stripComments;
 const _rootBarFiles = {
   // The template itself, for ButleryPage.rot.
   'lib/widgets/common/layout/butlery_page.dart',
-  'lib/views/veckomeny_view.dart',
+  // The main weekly menu tab builds its bar in this part.
+  'lib/views/veckomeny_scaffold.dart',
   'lib/views/unified_shopping_view.dart',
   'lib/views/more/more_view.dart',
   // Not a main tab: Malin 2026-12-23 (V-170) chose the large title for the
@@ -23,6 +24,18 @@ const _rootBarFiles = {
 final _rootBar = RegExp(r'\b(?:ButleryTopBar|ButleryPage)\.rot\(');
 
 void main() {
+  test('the weekly menu root bar stays in its main tab', () {
+    final tab = stripComments(
+      File('lib/views/veckomeny_view.dart').readAsStringSync(),
+    );
+    final scaffold = stripComments(
+      File('lib/views/veckomeny_scaffold.dart').readAsStringSync(),
+    );
+    expect(tab, contains("part 'veckomeny_scaffold.dart';"));
+    expect(scaffold, contains("part of 'veckomeny_view.dart';"));
+    expect(_rootBar.allMatches(scaffold), hasLength(1));
+  });
+
   test('only the main tabs draw the root bar', () {
     final offenders = <String>[];
     for (final dir in ['lib/views', 'lib/widgets']) {

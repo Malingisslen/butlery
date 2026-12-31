@@ -156,7 +156,7 @@ const _foregroundCalls = {
 const _inkOnPaperSites = <String, int>{
   // The font-size plate and the X on paper plates on the cooking base
   // (cs.onPrimary behind them, paper in both modes).
-  'lib/views/cooking_mode_view.dart': 1,
+  'lib/views/cooking_no_steps_state.dart': 1,
 };
 
 void main() {

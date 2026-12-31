@@ -45,6 +45,8 @@ import 'package:butlery/services/unified/operations/friend_categories_operations
 
 export 'package:butlery/viewmodels/social_group_detail/leave_group_decision.dart';
 
+part 'social_group_events.dart';
+
 /// ViewModel for social group detail view business logic.
 /// Manages state, business logic, and service coordination for social group (FriendCategory) details.
 /// Separates concerns from UI presentation in GroupDetailView.
@@ -66,6 +68,13 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   DateTime? _lastRefresh;
   bool _isResolvingLeave = false;
   bool _disposed = false;
+
+  void _clearUnavailableGroup() {
+    if (_disposed) return;
+    _group = null;
+    notifyListeners();
+  }
+
   late final GroupMealVoteManager _mealVotes = GroupMealVoteManager(
     userService: _userService,
   );
@@ -166,66 +175,6 @@ class SocialGroupDetailViewModel extends ChangeNotifier
     final currentUserId = _permissionService.currentUserId;
     if (currentUserId == null) return false;
     return _group!.friendUserIds.contains(currentUserId);
-  }
-
-  void _initialize() {
-    _setupEventListening();
-    // executeAsync has already put the failure in errorMessage for the view.
-    loadGroupData().catchError((Object _) {});
-  }
-
-  /// Set up event listening for group changes.
-  void _setupEventListening() {
-    _eventSubscription = GroupEventBus.stream.listen((eventType) {
-      switch (eventType) {
-        case GroupEventType.created:
-          // Not relevant for existing group
-          break;
-        case GroupEventType.updated:
-        case GroupEventType.memberAdded:
-        case GroupEventType.memberRemoved:
-          // Check if current user is still a member
-          _handleMembershipChange();
-          break;
-        case GroupEventType.deleted:
-          // Check if this group was deleted
-          _handleGroupDeletion();
-          break;
-      }
-    });
-  }
-
-  /// Handle membership change events.
-  void _handleMembershipChange() {
-    final currentGroup = _friendsService.getCategoryById(groupId);
-    final currentUserId = _permissionService.currentUserId;
-
-    if (currentGroup != null && currentUserId != null) {
-      final isStillMember = currentGroup.friendUserIds.contains(currentUserId);
-
-      if (!isStillMember) {
-        // User was removed from this group
-        _group = null;
-        notifyListeners();
-        return;
-      }
-    }
-
-    // Still a member, reload data
-    loadGroupData();
-  }
-
-  /// Handle group deletion events.
-  void _handleGroupDeletion() {
-    final currentGroup = _friendsService.getCategoryById(groupId);
-    if (currentGroup == null) {
-      // Group was deleted
-      _group = null;
-      notifyListeners();
-    } else {
-      // Group still exists, reload data
-      loadGroupData();
-    }
   }
 
   /// Load group data from services.

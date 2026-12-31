@@ -23,6 +23,9 @@ import 'package:butlery/services/extraction/extractors/instagram_content_extract
 import 'package:butlery/services/extraction/extractors/recipe_site_content_extractor.dart';
 import 'package:butlery/services/extraction/extractors/social_platform_content_extractor.dart';
 
+part 'web_navigation.dart';
+part 'web_page_loading.dart';
+
 /// A wait, not motion (produktbeslut R8-9 = A).
 const Duration _instagramSettleWait = Duration(milliseconds: 350);
 
@@ -377,73 +380,6 @@ class WebScraper {
     }
   }
 
-  /// Whether the import may stand at [url], as `HttpContentFetcher` judges
-  /// each address: a public host, and never YouTube, whose terms forbid
-  /// reading its pages.
-  static Future<bool> _mayVisit(Uri url, PublicHosts hosts) async =>
-      !YouTubeLink.isYouTube('$url') && await hosts.allows(url);
-
-  /// Whether the page may take the step it asks for. An app link is stopped
-  /// because it would end the load.
-  static Future<NavigationActionPolicy> _judge(
-    NavigationAction action,
-    PublicHosts hosts,
-  ) async {
-    final url = action.request.url;
-    // An error here would be read as a yes by the browser.
-    try {
-      if (url == null || !url.hasScheme || isAppLink(url)) {
-        return NavigationActionPolicy.CANCEL;
-      }
-      final isPage = const {'http', 'https'}.contains(url.scheme);
-      final allowed =
-          !isPage ||
-          (action.isForMainFrame
-              ? await _mayVisit(url, hosts)
-              : !PublicHosts.isBlocked(url.host));
-      if (allowed) return NavigationActionPolicy.ALLOW;
-    } catch (e) {
-      AppLogger.debug('WebScraper: step not judged: ${e.runtimeType}');
-    }
-    return NavigationActionPolicy.CANCEL;
-  }
-
-  /// The markup and where it stands, null when there is none or the address
-  /// is not one the import may read.
-  static Future<({Uri address, String html})?> _readMarkup(
-    InAppWebViewController controller,
-    PublicHosts hosts,
-  ) async {
-    final page = await PageMarkup.read(controller);
-    final address = page == null ? null : Uri.tryParse(page.address);
-    if (page == null || address == null) return null;
-    if (!await _mayVisit(address, hosts)) return null;
-    return (address: address, html: page.html);
-  }
-
-  /// The markup as it stands once the text has been read, so that both show the
-  /// same page: one that builds itself may have been half built at [first].
-  /// [first] is kept when the browser now shows another site or a robot check.
-  static Future<String> _laterMarkup(
-    InAppWebViewController controller,
-    PublicHosts hosts,
-    ({Uri address, String html}) first,
-  ) async {
-    try {
-      final later = await _readMarkup(controller, hosts);
-      return later != null &&
-              _sameSite(later.address, first.address) &&
-              !isBotChallengePage(later.html)
-          ? later.html
-          : first.html;
-    } catch (_) {
-      return first.html;
-    }
-  }
-
-  static bool _sameSite(Uri a, Uri b) =>
-      a.scheme == b.scheme && a.host == b.host && a.port == b.port;
-
   /// The text of the page whose markup was read at [address], null when the
   /// browser has moved to another site meanwhile.
   Future<String?> _readText(
@@ -487,137 +423,6 @@ class WebScraper {
     userAgent: HttpConstants.mobileUserAgent,
     isLoaded: isLoaded,
   );
-
-  Future<String?> _loadHtml(
-    String url, {
-    required String userAgent,
-    bool Function(String html)? isLoaded,
-    Future<void> Function(InAppWebViewController controller, Uri address)? read,
-  }) async {
-    if (_isDisposed || ImportCancel.requested) return null;
-
-    // Clean up any previous WebView
-    if (_headlessWebView != null) {
-      try {
-        _headlessWebView?.dispose();
-      } catch (e) {
-        AppLogger.debug('WebView dispose: $e');
-      }
-      _headlessWebView = null;
-    }
-    _releaseWebData?.call();
-    _releaseWebData = WebPageData.hold();
-
-    final hosts = PublicHosts(dnsLookup: _dnsLookup);
-    final completer = Completer<String?>();
-    bool hasCompleted = false;
-    bool isReading = false;
-    // Handed out when the wait ends, so the caller can tell a robot check, or
-    // a page without what was wanted, from a page that never loaded.
-    String? latestHtml;
-
-    final timeoutTimer = Timer(_extractionTimeout, () {
-      if (!hasCompleted && !_isDisposed) {
-        hasCompleted = true;
-        completer.complete(latestHtml);
-        Future.delayed(const Duration(milliseconds: 500), () {
-          _safeCleanup();
-        });
-      }
-    });
-
-    // A cancelled import ends the load where it stands.
-    unawaited(
-      ImportCancel.current?.whenCancelled.then((_) {
-        if (hasCompleted) return;
-        hasCompleted = true;
-        timeoutTimer.cancel();
-        completer.complete(null);
-        _safeCleanup();
-      }),
-    );
-
-    try {
-      _headlessWebView = HeadlessInAppWebView(
-        initialUrlRequest: URLRequest(url: WebUri(url)),
-        initialSettings: InAppWebViewSettings(
-          userAgent: userAgent,
-          javaScriptEnabled: true,
-          useShouldOverrideUrlLoading: true,
-          domStorageEnabled: true,
-          databaseEnabled: false,
-          clearCache: true,
-        ),
-        shouldOverrideUrlLoading: (_, action) => _judge(action, hosts),
-        onProgressChanged: (controller, progress) async {
-          if (progress != 100 || isReading) return;
-          isReading = true;
-          while (!hasCompleted && !_isDisposed) {
-            // Wait briefly for JS to finish rendering
-            await Future<void>.delayed(const Duration(milliseconds: 500));
-            if (hasCompleted || _isDisposed) return;
-
-            ({Uri address, String html})? page;
-            try {
-              page = await _readMarkup(controller, hosts);
-            } catch (e) {
-              page = null;
-            }
-            final html = page?.html;
-            if (hasCompleted || _isDisposed) return;
-            if (html != null && isBotChallengePage(html)) {
-              latestHtml = html;
-              // The page itself arrives on the next load.
-              isReading = false;
-              return;
-            }
-            if (isLoaded != null && (html == null || !isLoaded(html))) {
-              latestHtml = html ?? latestHtml;
-              continue;
-            }
-            if (read != null && page != null) {
-              // What the time limit hands out if reading the text hangs.
-              latestHtml = html;
-              await read(controller, page.address);
-              if (hasCompleted || _isDisposed) return;
-              latestHtml = await _laterMarkup(controller, hosts, page);
-              if (hasCompleted || _isDisposed) return;
-            }
-            hasCompleted = true;
-            timeoutTimer.cancel();
-            completer.complete(
-              read != null && page != null ? latestHtml : html,
-            );
-
-            await Future<void>.delayed(const Duration(milliseconds: 500));
-            _safeCleanup();
-          }
-        },
-        onReceivedError: (controller, request, error) {
-          if (hasCompleted || _isDisposed) return;
-          // A picture that fails does not take the page's text with it.
-          if (request.isForMainFrame == false) return;
-          hasCompleted = true;
-          timeoutTimer.cancel();
-          completer.complete(null);
-          Future.delayed(const Duration(milliseconds: 500), () {
-            _safeCleanup();
-          });
-        },
-      );
-
-      await _headlessWebView?.run();
-    } catch (e) {
-      timeoutTimer.cancel();
-      if (!hasCompleted) {
-        hasCompleted = true;
-        completer.complete(null);
-      }
-      _safeCleanup();
-    }
-
-    return completer.future;
-  }
 
   /// Whether [url] opens an app instead of a page.
   @visibleForTesting

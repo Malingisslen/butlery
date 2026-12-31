@@ -1,3 +1,4 @@
+import 'package:butlery/repositories/firebase/modules/friend_lookup_module.dart';
 import 'package:clock/clock.dart';
 import 'dart:async';
 
@@ -22,7 +23,6 @@ import 'package:butlery/repositories/firebase/friends/friend_relationship_reposi
 import 'package:butlery/services/notifications/notification_service.dart'
     as notif;
 import 'package:butlery/services/notifications/notification_types.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
 
 /// What a block attempt actually achieved.
 ///
@@ -233,9 +233,7 @@ class FriendsManagementOperations extends BaseService {
       await _relationshipRepository.acceptFriendAtomically(
         _getCurrentUserId()!,
         request.fromUserId,
-        requestDocRef: _getFirestore()
-            .collection(FirestoreCollections.socialRequests)
-            .doc(requestId),
+        requestDocRef: FriendLookupModule(_getFirestore()).request(requestId),
       );
 
       // Update local state AFTER successful transaction
@@ -671,17 +669,9 @@ class FriendsManagementOperations extends BaseService {
       }
 
       // Query Firebase for the target user's friends
-      final firestore = _getFirestore();
-      final targetUserFriendsQuery = await firestore
-          .collection(FirestoreCollections.users)
-          .doc(userId)
-          .collection(FirestoreCollections.userFriends)
-          .get();
-
-      // Get target user's friend IDs
-      final targetUserFriendIds = targetUserFriendsQuery.docs
-          .map((doc) => doc.id)
-          .toSet();
+      final targetUserFriendIds = await FriendLookupModule(
+        _getFirestore(),
+      ).friendIds(userId);
 
       // Find intersection (mutual friends)
       final mutualFriendIds = currentUserFriends

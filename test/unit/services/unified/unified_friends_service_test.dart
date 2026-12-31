@@ -15,7 +15,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/friend_request.dart';
-import 'package:butlery/services/unified/friends/friends_firebase_sync.dart';
+import 'package:butlery/repositories/firebase/friends_firebase_sync.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';

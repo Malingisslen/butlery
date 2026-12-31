@@ -1,3 +1,4 @@
+import 'package:butlery/repositories/firebase/modules/import_usage_module.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/base/base_service.dart';
@@ -6,7 +7,6 @@ import 'package:butlery/core/utils/retry_helper.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart' as auth;
 import 'package:butlery/services/import/models/rate_limit_models.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
 
 /// Firestore-persisted rate limiter for import operations.
 ///
@@ -20,7 +20,7 @@ class ImportRateLimiter extends BaseService {
   @override
   String get serviceName => 'ImportRateLimiter';
 
-  final FirestoreRepository _firestoreRepo;
+  final ImportUsageModule _usage;
   final auth.AuthRepository _authRepo;
 
   /// BUT-1415: base delay for the recordUsage transient-retry backoff. Injected
@@ -41,7 +41,7 @@ class ImportRateLimiter extends BaseService {
     required FirestoreRepository firestoreRepository,
     required auth.AuthRepository authRepository,
     Duration retryBaseDelay = const Duration(seconds: 1),
-  }) : _firestoreRepo = firestoreRepository,
+  }) : _usage = ImportUsageModule(firestoreRepository),
        _authRepo = authRepository,
        _retryBaseDelay = retryBaseDelay;
 
@@ -71,7 +71,7 @@ class ImportRateLimiter extends BaseService {
 
       // Check LLM limits if operation requires LLM
       if (operation.requiresLlm) {
-        final cost = await _getServerLlmCost(userId, now);
+        final cost = await _usage.serverCost(userId, now);
         final llmResult = _checkLlmLimits(usage, cost, operation, now);
         if (llmResult != null) {
           return llmResult;
@@ -116,26 +116,16 @@ class ImportRateLimiter extends BaseService {
 
     try {
       final now = clock.now();
-      final docRef = _getRateLimitDoc(userId);
 
       // BUT-1415: a small bounded retry on transient Firestore codes. Retrying
       // the whole read-modify-write is safe: a thrown transaction did NOT
       // commit (Firestore transactions are atomic), so each attempt re-reads
       // the latest doc and counts this op exactly once.
       await RetryHelper.retryWithBackoff(
-        () => _firestoreRepo.firestore.runTransaction((transaction) async {
-          final doc = await transaction.get(docRef);
-          final currentData = doc.exists ? doc.data()! : <String, dynamic>{};
-          final usage = UsageLimits.fromFirestore(currentData);
-
-          // Calculate updated usage with window resets
-          final updated = _updateUsage(usage, operation, now);
-
-          // The whole document, never a merge: the rules admit only the keys
-          // `toFirestore()` writes, and a merge would carry along any other key
-          // already stored and be refused.
-          transaction.set(docRef, updated.toFirestore());
-        }),
+        () => _usage.change(
+          userId,
+          (usage) => _updateUsage(usage, operation, now),
+        ),
         maxRetries: 3,
         baseDelay: _retryBaseDelay,
         shouldRetry: _isTransientFirestoreError,
@@ -191,26 +181,6 @@ class ImportRateLimiter extends BaseService {
     return result.isAllowed;
   }
 
-  DocumentReference<Map<String, dynamic>> _getRateLimitDoc(String userId) {
-    return _firestoreRepo.firestore
-        .collection(FirestoreCollections.users)
-        .doc(userId)
-        .collection(FirestoreCollections.userRateLimits)
-        .doc('imports');
-  }
-
-  /// The server's AI cost ledger. Read on every AI check, never cached: the
-  /// server writes it after each call.
-  Future<ServerLlmCost> _getServerLlmCost(String userId, DateTime now) async {
-    final doc = await _firestoreRepo.firestore
-        .collection(FirestoreCollections.users)
-        .doc(userId)
-        .collection(FirestoreCollections.userRateLimits)
-        .doc(ServerLlmCost.docId)
-        .get();
-    return ServerLlmCost.fromFirestore(doc.data(), now);
-  }
-
   Future<UsageLimits> _getCurrentUsage(String userId) async {
     // Check cache
     if (_cachedUsage != null &&
@@ -221,12 +191,7 @@ class ImportRateLimiter extends BaseService {
     }
 
     // Fetch from Firestore
-    final doc = await _getRateLimitDoc(userId).get();
-    if (!doc.exists) {
-      _cachedUsage = UsageLimits.empty();
-    } else {
-      _cachedUsage = UsageLimits.fromFirestore(doc.data()!);
-    }
+    _cachedUsage = await _usage.read(userId);
     _cacheTimestamp = clock.now();
     _cachedUserId = userId;
 
