@@ -117,6 +117,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
     aiReading = ReadWithAiButton.forReview(
       widget.recipe?.id,
       onRead: (result) => ImportResultHandler.showAiReading(context, result),
+      hasOwnEdits: () => context.read<RecipeFormViewModel>().hasOwnEdits,
     );
     _setupUploadNotifications();
     WidgetsBinding.instance.addPostFrameCallback((_) async {

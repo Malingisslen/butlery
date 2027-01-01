@@ -22095,6 +22095,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Another import is running or waiting for your review. Try again when it is done.';
 
   @override
+  String get importReadWithAiReplacesEdits =>
+      'You have changed the recipe. If AI can read it, the recipe is replaced and your changes are not carried over.';
+
+  @override
   String get importReadingWithAi => 'AI is reading the page …';
 
   @override

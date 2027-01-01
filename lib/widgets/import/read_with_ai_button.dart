@@ -22,6 +22,7 @@ class ReadWithAiButton extends StatefulWidget {
     required this.job,
     required this.link,
     this.onRead,
+    this.hasOwnEdits,
     super.key,
   });
 
@@ -32,17 +33,27 @@ class ReadWithAiButton extends StatefulWidget {
   /// then shows in a dialog, so nothing under it changes meanwhile.
   final void Function(SmartImportResult result)? onRead;
 
+  /// Whether the user has changed the recipe on screen, which a reading
+  /// replaces. The question then says so. Asked at the press.
+  final bool Function()? hasOwnEdits;
+
   /// The button for the review of [recipeId]; null when AI could not have read
   /// its page.
   static Widget? forReview(
     String? recipeId, {
     required void Function(SmartImportResult result) onRead,
+    required bool Function() hasOwnEdits,
   }) {
     final job = ServiceLocator.tryGet<BackgroundImport>();
     final link = job?.linkAiCouldRead(recipeId);
     return job == null || link == null
         ? null
-        : ReadWithAiButton(job: job, link: link, onRead: onRead);
+        : ReadWithAiButton(
+            job: job,
+            link: link,
+            onRead: onRead,
+            hasOwnEdits: hasOwnEdits,
+          );
   }
 
   @override
@@ -57,7 +68,13 @@ class _ReadWithAiButtonState extends State<ReadWithAiButton> {
     final block = job.aiReadBlock;
     if (block != null) return _say(block);
     try {
-      final yes = await askAboutAiReading(context, AiNotRead.consentMissing);
+      final yes = await askAboutAiReading(
+        context,
+        AiNotRead.consentMissing,
+        note: (widget.hasOwnEdits?.call() ?? false)
+            ? context.l10n.importReadWithAiReplacesEdits
+            : null,
+      );
       if (!yes || !mounted) return;
       final onRead = widget.onRead;
       if (onRead == null) {

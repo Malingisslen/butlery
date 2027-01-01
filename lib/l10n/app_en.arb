@@ -18390,6 +18390,10 @@
   "@importReadWithAiBusy": {
     "description": "BUT-2808: A press on importReadWithAi while another import is running or not shown yet."
   },
+  "importReadWithAiReplacesEdits": "You have changed the recipe. If AI can read it, the recipe is replaced and your changes are not carried over.",
+  "@importReadWithAiReplacesEdits": {
+    "description": "BUT-2808: In a paragraph of its own under the AI consent question, after a press on importReadWithAi, when the user has changed the recipe under review."
+  },
   "importReadingWithAi": "AI is reading the page …",
   "@importReadingWithAi": {
     "description": "BUT-2808: In the dialog while AI reads the page again."

@@ -87,4 +87,37 @@ void main() {
       });
     }
   }
+
+  testWidgets('a note stands in a paragraph of its own, and the consent text '
+      'is word for word the same', (tester) async {
+    final l10n = lookupAppLocalizations(const Locale('sv'));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => askAboutAiReading(
+              context,
+              AiNotRead.consentMissing,
+              note: l10n.importReadWithAiReplacesEdits,
+            ),
+            child: const Text('fråga'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('fråga'));
+    await tester.pumpAndSettle();
+
+    final consent = find.text('${_old['sv']} ${_rest['sv']}');
+    final note = find.text(l10n.importReadWithAiReplacesEdits);
+    expect(consent, findsOneWidget);
+    expect(
+      tester.getTopLeft(note).dy,
+      greaterThan(tester.getBottomLeft(consent).dy),
+    );
+    expect(tester.getTopLeft(note).dx, tester.getTopLeft(consent).dx);
+  });
 }

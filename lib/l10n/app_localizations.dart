@@ -33760,6 +33760,12 @@ abstract class AppLocalizations {
   /// **'En annan import pågår eller väntar på att du granskar den. Försök igen när den är klar.'**
   String get importReadWithAiBusy;
 
+  /// BUT-2808: In a paragraph of its own under the AI consent question, after a press on importReadWithAi, when the user has changed the recipe under review.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har ändrat i receptet. Om AI kan läsa det byts receptet ut, och då följer dina ändringar inte med.'**
+  String get importReadWithAiReplacesEdits;
+
   /// BUT-2808: In the dialog while AI reads the page again.
   ///
   /// In sv, this message translates to:

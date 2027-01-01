@@ -43,6 +43,7 @@ class _Connectivity extends ChangeNotifier
 const _link = 'https://blogg.example/soppa';
 const _question = 'Vill du att AI läser texten?';
 const _reading = 'AI läser sidan …';
+const _replaces = 'dina ändringar inte med';
 
 void main() {
   late _MockImportManager manager;
@@ -103,6 +104,7 @@ void main() {
     double textScale = 1,
     bool tells = false,
     bool inBox = false,
+    bool Function()? hasOwnEdits,
   }) async {
     // Made in the test's own zone, or its answer never comes.
     page = Completer();
@@ -126,6 +128,7 @@ void main() {
                 ReadWithAiButton(
                   job: job,
                   link: _link,
+                  hasOwnEdits: hasOwnEdits,
                   onRead: inBox
                       ? null
                       : (result) {
@@ -195,6 +198,28 @@ void main() {
       expect(find.text('Läs med AI'), findsOneWidget);
     });
   }
+
+  testWidgets('the question says that own edits go, as it is at the press', (
+    tester,
+  ) async {
+    var edited = false;
+    await pumpReview(tester, textScale: 2, hasOwnEdits: () => edited);
+    await press(tester);
+    expect(find.text(_question), findsOneWidget);
+    expect(find.textContaining(_replaces), findsNothing);
+    await tester.tap(find.text('Nej tack'));
+    await tester.pumpAndSettle();
+
+    edited = true;
+    await press(tester);
+    expect(find.textContaining(_replaces), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Nej tack'));
+    await tester.pumpAndSettle();
+    expect(events, isEmpty);
+    expect(find.text('Min soppa'), findsOneWidget);
+  });
 
   testWidgets('two quick taps ask once', (tester) async {
     await pumpReview(tester);

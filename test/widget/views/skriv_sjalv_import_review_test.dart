@@ -175,13 +175,17 @@ void main() {
         });
       }
 
-      testWidgets('a yes to "Läs med AI" opens the recipe AI read in place of '
-          'the one under review', (tester) async {
+      /// A review AI could have read, which then reads it as [byAi]. Gives the
+      /// pages opened from it.
+      Future<List<RouteSettings>> pumpReadableReview(
+        WidgetTester tester,
+        Recipe byAi,
+      ) async {
+        final opened = <RouteSettings>[];
         final profiles = TestServiceLocator.get<UserService>();
         when(
           () => profiles.allergenPreferences,
         ).thenReturn(UserAllergenPreferences.defaults);
-        final byAi = RecipeFactory.build(id: 'read-by-ai', title: 'AI-soppa');
         final answers = [
           ImportManagerResult.success(
             RecipeFactory.build(id: 'imported-recipe'),
@@ -210,7 +214,6 @@ void main() {
         await tester.runAsync(job.start);
         job.take();
 
-        final opened = <RouteSettings>[];
         await tester.pumpWidget(
           createLocalizedTestApp(
             child: SkrivSjalvReceptView(
@@ -228,10 +231,25 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        return opened;
+      }
 
+      Future<void> pressReadWithAi(WidgetTester tester) async {
         await tester.ensureVisible(find.text('Läs med AI'));
         await tester.tap(find.text('Läs med AI'));
         await tester.pumpAndSettle();
+        expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
+      }
+
+      final ownEditsGo = find.textContaining('dina ändringar inte med');
+
+      testWidgets('a yes to "Läs med AI" opens the recipe AI read in place of '
+          'the one under review', (tester) async {
+        final byAi = RecipeFactory.build(id: 'read-by-ai', title: 'AI-soppa');
+        final opened = await pumpReadableReview(tester, byAi);
+
+        await pressReadWithAi(tester);
+        expect(ownEditsGo, findsNothing);
         await tester.tap(find.text('Ja, läs texten'));
         await tester.pumpAndSettle();
 
@@ -242,6 +260,28 @@ void main() {
         );
         expect(find.text('ny granskning'), findsOneWidget);
         expect(find.byType(SkrivSjalvReceptView), findsNothing);
+      });
+
+      testWidgets('"Läs med AI" says that own edits go, and a no keeps them', (
+        tester,
+      ) async {
+        final opened = await pumpReadableReview(
+          tester,
+          RecipeFactory.build(id: 'read-by-ai'),
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Test Recipe'),
+          'Min egen soppa',
+        );
+        await tester.pumpAndSettle();
+
+        await pressReadWithAi(tester);
+        expect(ownEditsGo, findsOneWidget);
+        await tester.tap(find.text('Nej tack'));
+        await tester.pumpAndSettle();
+
+        expect(opened, isEmpty);
+        expect(find.text('Min egen soppa'), findsOneWidget);
       });
 
       // A YouTube import keeps no snapshot, since the text may not be stored.

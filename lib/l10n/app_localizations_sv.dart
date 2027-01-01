@@ -21908,6 +21908,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'En annan import pågår eller väntar på att du granskar den. Försök igen när den är klar.';
 
   @override
+  String get importReadWithAiReplacesEdits =>
+      'Du har ändrat i receptet. Om AI kan läsa det byts receptet ut, och då följer dina ändringar inte med.';
+
+  @override
   String get importReadingWithAi => 'AI läser sidan …';
 
   @override
