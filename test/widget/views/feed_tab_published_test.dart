@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
@@ -32,10 +31,7 @@ class _MockActivityFeedViewModel extends Mock
 
 class _MockPublicRecipeService extends Mock implements PublicRecipeService {}
 
-class _Flags extends Mock implements FeatureFlagService {}
-
 void main() {
-  late _Flags flags;
   late _MockActivityFeedViewModel feedVm;
   late _MockPublicRecipeService publicRecipes;
   late List<RouteSettings> pushed;
@@ -46,11 +42,6 @@ void main() {
 
   setUp(() async {
     await ViewTestHelpers.setupViewTestEnvironment();
-    flags = _Flags();
-    when(
-      () => flags.isEnabled(FeatureFlags.enablePublishedFeed),
-    ).thenReturn(false);
-    TestServiceLocator.registerMock<FeatureFlagService>(flags);
     feedVm = _MockActivityFeedViewModel();
     when(() => feedVm.isLoading).thenReturn(false);
     when(() => feedVm.error).thenReturn(null);
@@ -223,18 +214,9 @@ void main() {
     expect(pushed, isEmpty);
   });
 
-  testWidgets('no publish filter when the feature is off', (tester) async {
-    await pumpFeed(tester, [published(1)]);
-    expect(find.text('Nya recept'), findsNothing);
-    expect(find.text('Allt'), findsOneWidget);
-  });
-
   testWidgets('the "Nya recept" chip filters to published rows', (
     tester,
   ) async {
-    when(
-      () => flags.isEnabled(FeatureFlags.enablePublishedFeed),
-    ).thenReturn(true);
     await pumpFeed(tester, [published(1)]);
 
     await tester.ensureVisible(find.text('Nya recept'));

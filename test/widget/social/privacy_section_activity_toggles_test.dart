@@ -102,9 +102,9 @@ Finder _rowFinder(String text) {
 ButleryListRow _rowByLabel(WidgetTester tester, String text) =>
     tester.widget<ButleryListRow>(_rowFinder(text));
 
-class _PublishFlags extends Fake implements FeatureFlagService {
+class _AllFlagsOff extends Fake implements FeatureFlagService {
   @override
-  bool isEnabled(String flag) => flag == FeatureFlags.enablePublishedFeed;
+  bool isEnabled(String flag) => false;
 }
 
 void main() {
@@ -142,19 +142,13 @@ void main() {
       },
     );
 
-    testWidgets('no publishing switch while the feed is off', (tester) async {
-      final vm = _buildVm(_profile(activityFeedEventTypes: const {}));
-      await tester.pumpWidget(_wrap(vm));
-      await tester.pump();
-      expect(find.text('När jag publicerar ett nytt recept'), findsNothing);
-      expect(find.text('När jag lagar ett recept'), findsOneWidget);
-    });
-
-    testWidgets('new recipes can be kept out of the feed (BUT-2525)', (
+    // The server alone decides whether rows are written, so no app flag may
+    // hide the person's way to say no.
+    testWidgets('new recipes can be kept out of the feed, whatever the flags', (
       tester,
     ) async {
       const label = 'När jag publicerar ett nytt recept';
-      GetIt.instance.registerSingleton<FeatureFlagService>(_PublishFlags());
+      GetIt.instance.registerSingleton<FeatureFlagService>(_AllFlagsOff());
       final vm = _buildVm(_profile(activityFeedEventTypes: const {}));
       await tester.pumpWidget(_wrap(vm));
       await tester.pump();

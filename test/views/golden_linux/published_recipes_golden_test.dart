@@ -12,7 +12,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/social/activity_event.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/recipe/public_recipe_service.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
@@ -24,8 +23,6 @@ import '../design_states/state_harness.dart';
 import 'linux_golden_helper.dart';
 
 class _MockFeed extends Mock implements ActivityFeedViewModel {}
-
-class _FeedFlags extends Mock implements FeatureFlagService {}
 
 class _MockPublicRecipes extends Mock implements PublicRecipeService {}
 
@@ -89,12 +86,6 @@ void main() {
       'flode_publicerat ($modeName)',
       (tester) async {
         size(tester, const Size(360, 640));
-        // This baseline shows a household with published activity enabled.
-        final flags = _FeedFlags();
-        when(
-          () => flags.isEnabled(FeatureFlags.enablePublishedFeed),
-        ).thenReturn(true);
-        TestServiceLocator.registerMock<FeatureFlagService>(flags);
         final feed = _MockFeed();
         when(() => feed.events).thenReturn(_events);
         when(() => feed.filteredEvents).thenReturn(_events);
@@ -112,7 +103,6 @@ void main() {
           );
           await tester.pumpAndSettle();
         });
-        expect(find.text('Nya recept'), findsOneWidget);
         if (goldenSmokeRun) return;
         await expectScreenGolden('goldens/flode_publicerat_$modeName.png');
       },
