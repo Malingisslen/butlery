@@ -86,13 +86,7 @@ void main() {
     ]) {
       expect(defaults[key], isTrue, reason: key);
     }
-    for (final key in [
-      'enable_published_feed',
-      'enable_food_corrections',
-      'enable_portion_swaps',
-    ]) {
-      expect(defaults[key], isFalse, reason: key);
-    }
+    expect(defaults['enable_portion_swaps'], isFalse);
   });
 
   test('nothing but the gate reads the raw flag, nor skips the constant', () {

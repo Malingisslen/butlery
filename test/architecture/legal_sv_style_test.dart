@@ -568,8 +568,7 @@ void main() {
       expect(
         sv,
         contains(
-          'När uppdateringar om publicerade recept är tillgängliga och '
-          'påslagna ser dina vänner också i sitt flöde att du har publicerat ett nytt '
+          'Dina vänner ser också i sitt flöde att du har publicerat ett nytt '
           'recept: ditt namn, receptets namn, tiden och receptets bild. '
           'Stänger du av ',
         ),
@@ -601,8 +600,7 @@ void main() {
       expect(
         en,
         contains(
-          'When updates about published recipes are available and turned on, '
-          'your friends also see in their feed that you have published a new '
+          'Your friends also see in their feed that you have published a new '
           "recipe: your name, the recipe's name, the time and the recipe's "
           'photo. If you turn off ',
         ),
