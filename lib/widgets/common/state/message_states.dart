@@ -9,6 +9,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 
@@ -73,10 +74,12 @@ class MessageStates {
               const SizedBox(height: AppDimensions.space32),
 
               // 1 · Vad hände
-              Text(
-                vadHande,
-                style: AppTextStyles.emptyStateTitle,
-                textAlign: TextAlign.center,
+              ShrinkToWholeWords(
+                child: Text(
+                  vadHande,
+                  style: AppTextStyles.emptyStateTitle,
+                  textAlign: TextAlign.center,
+                ),
               ),
 
               if (utforligt != null) ...[

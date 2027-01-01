@@ -1,5 +1,7 @@
 // lib/views/auth_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
@@ -7,6 +9,8 @@ import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -73,12 +77,54 @@ class _AuthViewState extends State<AuthView> {
   bool _submitAttempted = false;
   late final AuthViewModel _viewModel;
 
+  final _errorKey = GlobalKey();
+  final _providersKey = GlobalKey();
+  final _submitKey = GlobalKey();
+  String? _shownError;
+
   @override
   void initState() {
     super.initState();
     _viewModel = ServiceLocator.get<AuthViewModel>();
+    _viewModel.addListener(_revealNewError);
     _takePasswordResetHandoff();
     showPendingGuestStartFailure(this);
+  }
+
+  void _revealNewError() {
+    final error = _viewModel.errorMessage;
+    if (error == _shownError) return;
+    _shownError = error;
+    if (error == null) return;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_scrollToError()),
+    );
+  }
+
+  /// Brings the pressed button into view, then the start of the message, which
+  /// wins where large text leaves no room for both.
+  Future<void> _scrollToError() async {
+    if (!mounted || _errorKey.currentContext == null) return;
+    // Without the form there is no submit button to show.
+    final pressed = _viewModel.errorFromProvider
+        ? _providersKey.currentContext
+        : _submitKey.currentContext ?? _providersKey.currentContext;
+    if (pressed != null) {
+      await Scrollable.ensureVisible(
+        pressed,
+        duration: AppMotion.standard.respectingMotion(context),
+        curve: AppMotion.curve,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    }
+    final message = _errorKey.currentContext;
+    if (!mounted || message == null || !message.mounted) return;
+    await Scrollable.ensureVisible(
+      message,
+      duration: AppMotion.standard.respectingMotion(context),
+      curve: AppMotion.curve,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
   }
 
   /// After "Välj nytt lösenord" (BUT-2170): a saved password lands here with
@@ -216,6 +262,26 @@ class _AuthViewState extends State<AuthView> {
     final cs = Theme.of(context).colorScheme;
     final showForm =
         viewModel.isLoginMode || _emailOpen || !_providersOffered(viewModel);
+    // Google's and Apple's errors stand by their buttons, as does any error
+    // while the form is folded; the form's own stand by its submit button.
+    final errorAbove = !showForm || viewModel.errorFromProvider;
+    final errorMessage = viewModel.errorMessage;
+    final error = [
+      if (errorMessage != null) ...[
+        KeyedSubtree(
+          key: _errorKey,
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            // The message scrolls inside its own node, so the live one names it.
+            label: errorMessage,
+            excludeSemantics: true,
+            child: StateWidget.error(message: errorMessage),
+          ),
+        ),
+        const SizedBox(height: AppDimensions.space16),
+      ],
+    ];
     return Container(
       color: cs.surface,
       padding: const EdgeInsets.symmetric(
@@ -246,16 +312,13 @@ class _AuthViewState extends State<AuthView> {
                 const SizedBox(
                   height: AppDimensions.space24 + AppDimensions.space4,
                 ),
-                // Shown outside `showForm` so provider sign-in errors (such as
-                // a denied Google sign-up while the email form is folded on
-                // Android) are always visible directly above the buttons.
-                if (viewModel.errorMessage != null) ...[
-                  StateWidget.error(message: viewModel.errorMessage!),
-                  const SizedBox(height: AppDimensions.space16),
-                ],
-                SocialSignInButtons(
-                  viewModel: viewModel,
-                  onSignedIn: _enterApp,
+                if (errorAbove) ...error,
+                KeyedSubtree(
+                  key: _providersKey,
+                  child: SocialSignInButtons(
+                    viewModel: viewModel,
+                    onSignedIn: _enterApp,
+                  ),
                 ),
 
                 if (!showForm)
@@ -369,24 +432,32 @@ class _AuthViewState extends State<AuthView> {
 
                   const SizedBox(height: AppDimensions.space24),
 
+                  if (!errorAbove) ...error,
+
                   // Sign-in opens a flow (saffron); creating an account is a
                   // form (dark green, B-158 and Malin 2026-12-08).
-                  if (viewModel.isLoginMode)
-                    HeroButton(
-                      key: const ValueKey('auth.submit'),
-                      label: context.l10n.authLogin,
-                      onPressed: () => _handleSubmit(viewModel),
-                      busy: viewModel.isLoading,
-                      expand: true,
-                    )
-                  else
-                    FormButton(
-                      key: const ValueKey('auth.submit'),
-                      label: context.l10n.authCreateAccount,
-                      onPressed: () => _handleSubmit(viewModel),
-                      busy: viewModel.isLoading,
-                      expand: true,
-                    ),
+                  Column(
+                    key: _submitKey,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (viewModel.isLoginMode)
+                        HeroButton(
+                          key: const ValueKey('auth.submit'),
+                          label: context.l10n.authLogin,
+                          onPressed: () => _handleSubmit(viewModel),
+                          busy: viewModel.isLoading,
+                          expand: true,
+                        )
+                      else
+                        FormButton(
+                          key: const ValueKey('auth.submit'),
+                          label: context.l10n.authCreateAccount,
+                          onPressed: () => _handleSubmit(viewModel),
+                          busy: viewModel.isLoading,
+                          expand: true,
+                        ),
+                    ],
+                  ),
                 ],
 
                 const SizedBox(height: AppDimensions.space24),

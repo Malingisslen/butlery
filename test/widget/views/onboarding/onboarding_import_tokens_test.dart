@@ -259,6 +259,26 @@ void main() {
         );
       }
 
+      testWidgets('a link that could not be read offers another link and no '
+          'second Tillbaka', (tester) async {
+        await start(
+          tester,
+          'https://www.youtube.com/watch?v=abcdefghijk',
+          Future.value(
+            ImportManagerResult.failure(
+              'unavailable',
+              errorCode: ImportErrorCode.youtubeUnavailable,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Tillbaka'), findsNothing);
+        await tester.tap(find.text('Prova en annan länk'));
+        await tester.pumpAndSettle();
+        expect(find.text('Prova en annan länk'), findsNothing);
+        expect(find.byType(TextField), findsOneWidget);
+      });
+
       testWidgets('cancelling prevents a late result opening the editor', (
         tester,
       ) async {
