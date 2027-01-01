@@ -11891,6 +11891,7 @@
   "cookingNoStepsShopping": "To the shopping list",
   "unreadIngredientEmpty": "Could not be read, fill in",
   "unreadIngredientPartial": "Only part could be read, fill in the rest",
+  "struckIngredientNote": "Looks crossed out. Remove the line if it doesn’t belong.",
   "unreadSaveTitle": "{count, plural, =1{One line is missing} other{{count} lines are missing}}",
   "@unreadSaveTitle": {
     "placeholders": {

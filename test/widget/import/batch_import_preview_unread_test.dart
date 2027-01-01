@@ -14,6 +14,7 @@ import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/import/struck_rows.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -252,6 +253,42 @@ void main() {
         );
       }
       expect(identical(snapshots[0], snapshots[1]), isTrue);
+    });
+
+    testWidgets('a crossed-out row is still marked on a second open', (
+      tester,
+    ) async {
+      ImportCorrectionSnapshot.capture(
+        unread,
+        source: ImportSource.photo,
+        cache: cache,
+      );
+      StruckRows.note(
+        [unread],
+        [
+          (text: unread.ingredients.join('\n'), struckLines: {2}),
+        ],
+        cache: cache,
+      );
+      final snapshots = <ParsedRecipe?>[];
+      await pumpPreview(
+        tester,
+        recipes: [clean, unread],
+        popped: [],
+        editorArgs: [],
+        editorSnapshots: snapshots,
+      );
+
+      await openAndClose(tester);
+      await openAndClose(tester);
+
+      expect(
+        [for (final s in snapshots) s?.struckRows],
+        [
+          {2},
+          {2},
+        ],
+      );
     });
 
     testWidgets('a recipe imported without a snapshot opens without one', (

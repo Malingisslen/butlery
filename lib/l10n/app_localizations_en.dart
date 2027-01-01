@@ -17009,6 +17009,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only part could be read, fill in the rest';
 
   @override
+  String get struckIngredientNote =>
+      'Looks crossed out. Remove the line if it doesn’t belong.';
+
+  @override
   String unreadSaveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

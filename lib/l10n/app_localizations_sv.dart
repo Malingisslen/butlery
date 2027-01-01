@@ -16872,6 +16872,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Bara en del kunde läsas, fyll i resten';
 
   @override
+  String get struckIngredientNote =>
+      'Ser överstruken ut. Ta bort raden om den inte ska med.';
+
+  @override
   String unreadSaveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

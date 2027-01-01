@@ -12183,6 +12183,7 @@
   "cookingNoStepsShopping": "Till inköpslistan",
   "unreadIngredientEmpty": "Kunde inte läsas, fyll i",
   "unreadIngredientPartial": "Bara en del kunde läsas, fyll i resten",
+  "struckIngredientNote": "Ser överstruken ut. Ta bort raden om den inte ska med.",
   "unreadSaveTitle": "{count, plural, =1{En rad saknas} other{{count} rader saknas}}",
   "@unreadSaveTitle": {
     "placeholders": {

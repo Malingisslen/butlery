@@ -411,6 +411,57 @@ void main() {
     });
   });
 
+  group('crossed-out lines (BUT-2602)', () {
+    const struck = 'Ser överstruken ut. Ta bort raden om den inte ska med.';
+
+    testWidgets('only the marked row says so, and a screen reader hears it', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(), LineRow(struck: true)],
+          lineControllers: [line1, line2],
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('ing_struck_note_0')), findsNothing);
+      expect(find.byKey(const ValueKey('ing_struck_note_1')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(struck)), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a partly read row says both things', (tester) async {
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(unread: true, struck: true)],
+          lineControllers: [line1],
+        ),
+      );
+
+      expect(line1.text.trim(), isNotEmpty);
+      expect(find.byKey(const ValueKey('ing_unread_note_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ing_struck_note_0')), findsOneWidget);
+    });
+
+    testWidgets('a row that could not be read either does not say that twice', (
+      tester,
+    ) async {
+      final blank = TextEditingController();
+      addTearDown(blank.dispose);
+      await tester.pumpWidget(
+        build(
+          rows: const [LineRow(unread: true, struck: true)],
+          lineControllers: [blank],
+        ),
+      );
+
+      expect(find.text(struck), findsOneWidget);
+      // Only the empty field's own hint.
+      expect(find.text('Kunde inte läsas, fyll i'), findsOneWidget);
+    });
+  });
+
   group('merge link between steps (BUT-2518)', () {
     testWidgets('shows under a line whose next row is a line, and merges '
         'by line index', (tester) async {

@@ -26092,6 +26092,12 @@ abstract class AppLocalizations {
   /// **'Bara en del kunde läsas, fyll i resten'**
   String get unreadIngredientPartial;
 
+  /// No description provided for @struckIngredientNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ser överstruken ut. Ta bort raden om den inte ska med.'**
+  String get struckIngredientNote;
+
   /// No description provided for @unreadSaveTitle.
   ///
   /// In sv, this message translates to:
