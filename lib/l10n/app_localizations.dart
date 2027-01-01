@@ -32878,6 +32878,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 rad ser överstruken ut. Tryck för att granska receptet.} other{{count} rader ser överstrukna ut. Tryck för att granska receptet.}}'**
   String importPreviewStruckLines(int count);
 
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 recept sparas inte} other{{count} recept sparas inte}}'**
+  String importPreviewLeftTitle(int count);
+
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.} other{De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.}}'**
+  String importPreviewLeftMessage(int count);
+
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara de andra'**
+  String get importPreviewLeftConfirm;
+
   /// No description provided for @importPreviewReadyHeading.
   ///
   /// In sv, this message translates to:

@@ -17759,6 +17759,12 @@
       "count": {"type": "int"}
     }
   },
+  "importPreviewLeftTitle": "{count, plural, =1{1 recept sparas inte} other{{count} recept sparas inte}}",
+  "@importPreviewLeftTitle": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftMessage": "{count, plural, =1{Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.} other{De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.}}",
+  "@importPreviewLeftMessage": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftConfirm": "Spara de andra",
+  "@importPreviewLeftConfirm": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review"},
   "importPreviewReadyHeading": "Klara att spara",
   "importPhotoCameraButton": "Fota nu",
   "importPhotoLibraryButton": "Ur bildbiblioteket",

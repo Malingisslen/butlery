@@ -21358,6 +21358,33 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String importPreviewLeftTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept sparas inte',
+      one: '1 recept sparas inte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.',
+      one:
+          'Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPreviewLeftConfirm => 'Spara de andra';
+
+  @override
   String get importPreviewReadyHeading => 'Klara att spara';
 
   @override

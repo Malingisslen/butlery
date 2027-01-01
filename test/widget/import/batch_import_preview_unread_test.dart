@@ -130,6 +130,8 @@ void main() {
 
     await tester.tap(find.byWidgetPredicate((w) => w is ElevatedButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.importPreviewLeftConfirm));
+    await tester.pumpAndSettle();
     expect(popped.single, [clean]);
   });
 
@@ -174,6 +176,72 @@ void main() {
 
     await tester.tap(find.byWidgetPredicate((w) => w is ElevatedButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.importPreviewLeftConfirm));
+    await tester.pumpAndSettle();
+    expect(popped.single, [clean]);
+  });
+
+  testWidgets('saving the others says the unread recipe is not saved', (
+    tester,
+  ) async {
+    final popped = <Object?>[];
+    await pumpPreview(
+      tester,
+      recipes: [clean, unread],
+      popped: popped,
+      editorArgs: [],
+    );
+
+    await tester.tap(find.byWidgetPredicate((w) => w is ElevatedButton));
+    await tester.pumpAndSettle();
+    expect(find.text('1 recept sparas inte'), findsOneWidget);
+
+    await tester.tap(find.text(sv.commonBack));
+    await tester.pumpAndSettle();
+    expect(popped, isEmpty);
+    expect(find.byKey(const ValueKey('batch-import-unread-1')), findsOneWidget);
+  });
+
+  testWidgets('an unread recipe opened but not saved is still asked about', (
+    tester,
+  ) async {
+    final popped = <Object?>[];
+    await pumpPreview(
+      tester,
+      recipes: [clean, unread],
+      popped: popped,
+      editorArgs: [],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('batch-import-unread-1')));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('editor'))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((w) => w is ElevatedButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 recept sparas inte'), findsOneWidget);
+    expect(popped, isEmpty);
+  });
+
+  testWidgets('no question once the editor has saved the unread recipe', (
+    tester,
+  ) async {
+    final popped = <Object?>[];
+    await pumpPreview(
+      tester,
+      recipes: [clean, unread],
+      popped: popped,
+      editorArgs: [],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('batch-import-unread-1')));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('editor'))).pop(unread);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((w) => w is ElevatedButton));
+    await tester.pumpAndSettle();
+
     expect(popped.single, [clean]);
   });
 

@@ -21546,6 +21546,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String importPreviewLeftTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes will not be saved',
+      one: '1 recipe will not be saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'They need a review first. Go back and tap them, or they are lost.',
+      one: 'It needs a review first. Go back and tap it, or it is lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPreviewLeftConfirm => 'Save the others';
+
+  @override
   String get importPreviewReadyHeading => 'Ready to save';
 
   @override

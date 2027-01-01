@@ -17207,6 +17207,12 @@
       "count": {"type": "int"}
     }
   },
+  "importPreviewLeftTitle": "{count, plural, =1{1 recipe will not be saved} other{{count} recipes will not be saved}}",
+  "@importPreviewLeftTitle": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftMessage": "{count, plural, =1{It needs a review first. Go back and tap it, or it is lost.} other{They need a review first. Go back and tap them, or they are lost.}}",
+  "@importPreviewLeftMessage": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftConfirm": "Save the others",
+  "@importPreviewLeftConfirm": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review"},
   "importPreviewReadyHeading": "Ready to save",
   "importPhotoCameraButton": "Take photo",
   "importPhotoLibraryButton": "From the library",

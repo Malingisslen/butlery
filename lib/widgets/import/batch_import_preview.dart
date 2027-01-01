@@ -23,6 +23,7 @@ import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
 import 'package:butlery/views/smart_import/import_result_handler.dart';
@@ -72,6 +73,9 @@ class _Row {
   /// before every open, so a second open still shows the review.
   final ParsedRecipe? reviewSnapshot;
   bool opened = false;
+
+  /// The editor answered with the recipe it saved.
+  bool saved = false;
 
   _Row(this.recipe, {this.reviewSnapshot})
     : unread = recipe.ingredients.where(UnreadLineDetector.isUnread).length,
@@ -140,10 +144,11 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
       return;
     }
     setState(() => row.opened = true);
-    await Navigator.of(context).pushNamed(
+    final result = await Navigator.of(context).pushNamed(
       Routes.manualEntry,
       arguments: {'initialRecipe': row.recipe, 'isTemplate': true},
     );
+    if (result is Recipe) row.saved = true;
   }
 
   void _toggle(_Row row) {
@@ -209,7 +214,21 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
     setState(() => row.recipe = row.recipe.copyWith(tagResult: tags));
   }
 
-  void _confirm() {
+  /// A recipe still waiting for review is lost with the photo when the others
+  /// are saved, so say so first.
+  Future<void> _confirm() async {
+    final left = _rows.where((r) => r.needsReview && !r.saved).length;
+    if (left > 0) {
+      final l10n = context.l10n;
+      final save = await ConfirmationDialogs.showConfirmationDialog(
+        context,
+        title: l10n.importPreviewLeftTitle(left),
+        message: l10n.importPreviewLeftMessage(left),
+        confirmText: l10n.importPreviewLeftConfirm,
+        cancelText: l10n.commonBack,
+      );
+      if (!save || !mounted) return;
+    }
     Navigator.pop(context, [for (final row in _selectedInOrder) row.recipe]);
   }
 
