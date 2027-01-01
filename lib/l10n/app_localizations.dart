@@ -13478,6 +13478,12 @@ abstract class AppLocalizations {
   /// **'Hämtad ur ditt urklipp. Byt om det var fel länk.'**
   String get onboardingImportFromClipboard;
 
+  /// Button under a link import that could not be read in the introduction: clears the link so another can be tried.
+  ///
+  /// In sv, this message translates to:
+  /// **'Prova en annan länk'**
+  String get onboardingImportOtherLink;
+
   /// No description provided for @onboardingImportSkipNote.
   ///
   /// In sv, this message translates to:

@@ -93,6 +93,7 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/views/onboarding/onboarding_view.dart": ["introduktion_alder_fraga"],
     "lib/widgets/recipe/recipe_link_sheet.dart": ["ark_dela_lank"],
     "lib/widgets/recipe/recipe_share_sheet.dart": ["ark_dela_recept"],
     "lib/widgets/menu/usual_weeks/usual_weeks_sheets.dart": ["usual_ark_vecka", "usual_ark_vilken_vecka"],

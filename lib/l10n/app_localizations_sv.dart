@@ -8632,6 +8632,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hämtad ur ditt urklipp. Byt om det var fel länk.';
 
   @override
+  String get onboardingImportOtherLink => 'Prova en annan länk';
+
+  @override
   String onboardingImportSkipNote(String kind, int count) {
     String _temp0 = intl.Intl.selectLogic(
       kind,

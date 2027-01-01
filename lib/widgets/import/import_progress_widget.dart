@@ -107,6 +107,7 @@ class ImportProgressWidget extends StatelessWidget {
                   label: l10n.commonCancel,
                   onPressed: onCancel,
                   tone: ButleryTextButtonTone.muted,
+                  atMargin: true,
                 ),
             ],
           ],

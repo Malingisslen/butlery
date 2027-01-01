@@ -8733,6 +8733,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Taken from your clipboard. Change it if it was the wrong link.';
 
   @override
+  String get onboardingImportOtherLink => 'Try another link';
+
+  @override
   String onboardingImportSkipNote(String kind, int count) {
     String _temp0 = intl.Intl.selectLogic(
       kind,

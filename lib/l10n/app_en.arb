@@ -5708,6 +5708,10 @@
   "onboardingAllergenNote": "This applies to you. You add children's allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.",
   "onboardingImportLinkHeld": "The recipe opens when the introduction is done.",
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
+  "onboardingImportOtherLink": "Try another link",
+  "@onboardingImportOtherLink": {
+    "description": "Button under a link import that could not be read in the introduction: clears the link so another can be tried."
+  },
   "onboardingImportSkipNote": "{kind, select, one{You can skip this step. We have one starter recipe for you to try.} other{You can skip this step. We have {count} starter recipes for you to try.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {

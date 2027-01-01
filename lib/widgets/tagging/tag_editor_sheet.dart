@@ -211,16 +211,20 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    TagEditorTags(draft: _draft, onChanged: changed),
+                    const SizedBox(height: AppDimensions.space16),
                     SectionHeading(l10n.tagMealTypeSection),
                     const SizedBox(height: AppDimensions.space4),
                     ButlerySheetCard(
                       margin: false,
                       rows: [
                         Padding(
-                          padding: const EdgeInsets.all(AppDimensions.space12),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppDimensions.space12,
+                          ),
                           child: Wrap(
                             spacing: AppDimensions.space8,
-                            runSpacing: AppDimensions.space8,
+                            runSpacing: AppDimensions.space4,
                             children: [
                               for (final type in _mealTypeOptions)
                                 ButleryChoiceChip(
@@ -236,8 +240,6 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppDimensions.space16),
-                    TagEditorTags(draft: _draft, onChanged: changed),
                     if (_draft.allergens.isNotEmpty ||
                         _draft.diets.isNotEmpty) ...[
                       const SizedBox(height: AppDimensions.space16),

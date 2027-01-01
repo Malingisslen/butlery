@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/notification_preferences.dart';
@@ -159,7 +160,10 @@ Widget _heirloomOffline() {
   );
 }
 
-Widget _cooking({GuestNeeds? guestNeeds}) {
+Widget _cooking({
+  GuestNeeds? guestNeeds,
+  UserAllergenPreferences? householdAllergens,
+}) {
   final persistence = _MockPersistence();
   when(() => persistence.getInt(any())).thenAnswer((_) async => null);
   when(() => persistence.setInt(any(), any())).thenAnswer((_) async {});
@@ -195,9 +199,10 @@ Widget _cooking({GuestNeeds? guestNeeds}) {
     ),
     effects: const _NoEffects(),
     guestNeeds: guestNeeds,
+    householdAllergens: householdAllergens,
   );
   // A dish for guests has cream in it, and nobody has checked it for nuts.
-  if (guestNeeds != null) {
+  if (guestNeeds != null || householdAllergens != null) {
     view.recipe.core.tagResult = TagResult(
       tags: const {},
       allergenStatus: const {'laktos': TriState.contains},
@@ -209,6 +214,13 @@ Widget _cooking({GuestNeeds? guestNeeds}) {
   }
   return view;
 }
+
+/// Cooking mode where the household tracks [householdAllergens].
+StateHost cookingHost({required UserAllergenPreferences householdAllergens}) =>
+    StateHost(
+      landscape: true,
+      build: (ctx) async => _cooking(householdAllergens: householdAllergens),
+    );
 
 /// Cooking mode for a party whose guests avoid nuts and lactose (V-257).
 final guestCookingHost = StateHost(
