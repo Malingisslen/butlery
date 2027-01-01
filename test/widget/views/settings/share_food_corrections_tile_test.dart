@@ -4,7 +4,6 @@ import 'package:clock/clock.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -35,10 +34,7 @@ UserProfile _profile({bool isMinor = false, int? birthYear}) => UserProfile(
   birthYear: birthYear,
 );
 
-class _Flags extends Mock implements FeatureFlagService {}
-
 void main() {
-  late _Flags flags;
   final sv = AppLocalizationsSv();
   late _MockUserService userService;
   late _MockAuthService authService;
@@ -60,11 +56,6 @@ void main() {
     when(() => authService.currentUser).thenReturn(user);
 
     final container = DIContainer();
-    flags = _Flags();
-    when(
-      () => flags.isEnabled(FeatureFlags.enableFoodCorrections),
-    ).thenReturn(true);
-    container.container.registerSingleton<FeatureFlagService>(flags);
     container.container.registerSingleton<OwnProfileReader>(userService);
     container.container.registerSingleton<OwnProfileEditor>(userService);
     container.container.registerSingleton<AuthService>(authService);
@@ -82,17 +73,6 @@ void main() {
     );
     await tester.pump();
   }
-
-  testWidgets('no correction control without the server feature', (
-    tester,
-  ) async {
-    when(
-      () => flags.isEnabled(FeatureFlags.enableFoodCorrections),
-    ).thenReturn(false);
-    await pumpTile(tester);
-    expect(find.text(sv.shareFoodCorrectionsTitle), findsNothing);
-    expect(find.byType(ButleryListRow), findsNothing);
-  });
 
   testWidgets('is on for an adult with nothing stored', (tester) async {
     await pumpTile(tester);

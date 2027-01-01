@@ -39,11 +39,6 @@ class FeatureFlagService {
     'ai_enabled': true,
     'llm_parser_enabled': true,
 
-    // The corresponding server settings live under system/config.
-    // Never surface a sending switch until its backend has been enabled.
-    'enable_published_feed': false,
-    'enable_food_corrections': false,
-
     // Pooled ratings "Butlery-betyget" — OFF until the full pipeline (incr 1–6)
     // ships and the backfill/legal gates clear. Same RC key the server reads.
     'enable_pooled_ratings': false,
@@ -523,9 +518,6 @@ class FeatureFlagService {
 /// Feature flag constants for type-safe access.
 /// Use these instead of string literals.
 abstract final class FeatureFlags {
-  static const enablePublishedFeed = 'enable_published_feed';
-  static const enableFoodCorrections = 'enable_food_corrections';
-
   // Pooled ratings "Butlery-betyget" display + contribution kill switch.
   // Must equal the server key in functions/src/ratings/pooled-ratings-flag.ts.
   static const enablePooledRatings = 'enable_pooled_ratings';

@@ -2,7 +2,7 @@
 
 **Status:** ACTIVE — copy-paste-ready answers for the Play Console Data Safety form (BUT-561).
 
-**Cross-reference:** `ios/Runner/PrivacyInfo.xcprivacy` (BUT-568), `assets/legal/privacy_policy_{en,sv}.md` v1.97, `docs/ops/backups.md` (Firestore region, BUT-819).
+**Cross-reference:** `ios/Runner/PrivacyInfo.xcprivacy` (BUT-568), `assets/legal/privacy_policy_{en,sv}.md` v1.98, `docs/ops/backups.md` (Firestore region, BUT-819).
 
 This document is the authoritative answer set. Whenever any of the cross-references change (new SDK, new collection, new region), update this file *first* and re-submit the form.
 

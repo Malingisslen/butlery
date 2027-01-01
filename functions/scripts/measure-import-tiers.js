@@ -1,6 +1,7 @@
 /**
  * Read-only: how imports were read in recent weeks, and whether on-device OCR
- * is switched on in Remote Config.
+ * is switched on in Remote Config. Also the server switches the privacy policy
+ * describes.
  *
  * Prints the weekly aggregate documents as stored (counts per channel and
  * tier) and one Remote Config parameter. Writes nothing.
@@ -33,6 +34,14 @@ async function main() {
   for (const doc of weeks) {
     const { byChannel, truncated } = doc.data();
     console.log(`${doc.id} ${JSON.stringify({ truncated, byChannel })}`);
+  }
+
+  const config = (
+    await getFirestore().collection("system").doc("config").get()
+  ).data();
+  console.log("\n## Server switches (missing = off)");
+  for (const key of ["publishedFeedEnabled", "foodCorrectionsEnabled"]) {
+    console.log(`${key} ${JSON.stringify(config?.[key]) ?? "missing"}`);
   }
 
   console.log("\n## Remote Config");
