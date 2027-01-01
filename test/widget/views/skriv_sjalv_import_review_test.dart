@@ -2,8 +2,10 @@
 /// and a way to throw the import away.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/parsing/field_result.dart';
@@ -12,15 +14,20 @@ import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social_recipe_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
+import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
+import 'package:butlery/viewmodels/import/background_import.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
+import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
 import 'package:butlery/widgets/import/youtube_logo_link.dart';
@@ -33,6 +40,8 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
+
+class _MockImportManager extends Mock implements ImportManager {}
 
 void main() {
   group(
@@ -131,6 +140,149 @@ void main() {
           expect(find.textContaining('konfidens'), findsNothing);
         },
       );
+
+      for (final could in [true, false]) {
+        testWidgets('a page AI could ${could ? '' : 'not '}have read has '
+            '${could ? 'a' : 'no'} "Läs med AI" on its review', (tester) async {
+          final manager = _MockImportManager();
+          when(
+            () => manager.autoImport(
+              any(),
+              onProgress: any(named: 'onProgress'),
+            ),
+          ).thenAnswer(
+            (_) async => ImportManagerResult.success(
+              RecipeFactory.build(id: 'imported-recipe'),
+              metadata: {if (could) 'aiCouldRead': true},
+            ),
+          );
+          final job = BackgroundImport(
+            createViewModel: () => SmartImportViewModel(importManager: manager),
+          );
+          addTearDown(job.dispose);
+          TestServiceLocator.registerMock<BackgroundImport>(job);
+          job.viewModel.updateInput('https://blogg.example/soppa');
+          await tester.runAsync(job.start);
+          job.take();
+
+          await pumpBanner(tester);
+
+          expect(find.text('Granska importerat recept'), findsOneWidget);
+          expect(
+            find.text('Läs med AI'),
+            could ? findsOneWidget : findsNothing,
+          );
+        });
+      }
+
+      /// A review AI could have read, which then reads it as [byAi]. Gives the
+      /// pages opened from it.
+      Future<List<RouteSettings>> pumpReadableReview(
+        WidgetTester tester,
+        Recipe byAi,
+      ) async {
+        final opened = <RouteSettings>[];
+        final profiles = TestServiceLocator.get<UserService>();
+        when(
+          () => profiles.allergenPreferences,
+        ).thenReturn(UserAllergenPreferences.defaults);
+        final answers = [
+          ImportManagerResult.success(
+            RecipeFactory.build(id: 'imported-recipe'),
+            metadata: const {'aiCouldRead': true},
+          ),
+          ImportManagerResult.success(
+            byAi,
+            metadata: const {'successfulTier': 'PageLines'},
+          ),
+        ];
+        final manager = _MockImportManager();
+        when(
+          () => manager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((_) async => answers.removeAt(0));
+        final job = BackgroundImport(
+          createViewModel: () =>
+              SmartImportViewModel(importManager: manager)
+                ..grantAiConsentOverride = () async => true,
+        );
+        addTearDown(job.dispose);
+        TestServiceLocator.registerMock<BackgroundImport>(job);
+        job.viewModel.updateInput('https://blogg.example/soppa');
+        await tester.runAsync(job.start);
+        job.take();
+
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SkrivSjalvReceptView(
+              initialRecipe: RecipeFactory.build(id: 'imported-recipe'),
+              isTemplate: true,
+            ),
+            wrapInScaffold: false,
+            onGenerateRoute: (settings) {
+              opened.add(settings);
+              return MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => const Scaffold(body: Text('ny granskning')),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        return opened;
+      }
+
+      Future<void> pressReadWithAi(WidgetTester tester) async {
+        await tester.ensureVisible(find.text('Läs med AI'));
+        await tester.tap(find.text('Läs med AI'));
+        await tester.pumpAndSettle();
+        expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
+      }
+
+      final ownEditsGo = find.textContaining('dina ändringar inte med');
+
+      testWidgets('a yes to "Läs med AI" opens the recipe AI read in place of '
+          'the one under review', (tester) async {
+        final byAi = RecipeFactory.build(id: 'read-by-ai', title: 'AI-soppa');
+        final opened = await pumpReadableReview(tester, byAi);
+
+        await pressReadWithAi(tester);
+        expect(ownEditsGo, findsNothing);
+        await tester.tap(find.text('Ja, läs texten'));
+        await tester.pumpAndSettle();
+
+        expect(opened.single.name, Routes.manualEntry);
+        expect(
+          (opened.single.arguments! as Map<String, Object?>)['initialRecipe'],
+          same(byAi),
+        );
+        expect(find.text('ny granskning'), findsOneWidget);
+        expect(find.byType(SkrivSjalvReceptView), findsNothing);
+      });
+
+      testWidgets('"Läs med AI" says that own edits go, and a no keeps them', (
+        tester,
+      ) async {
+        final opened = await pumpReadableReview(
+          tester,
+          RecipeFactory.build(id: 'read-by-ai'),
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Test Recipe'),
+          'Min egen soppa',
+        );
+        await tester.pumpAndSettle();
+
+        await pressReadWithAi(tester);
+        expect(ownEditsGo, findsOneWidget);
+        await tester.tap(find.text('Nej tack'));
+        await tester.pumpAndSettle();
+
+        expect(opened, isEmpty);
+        expect(find.text('Min egen soppa'), findsOneWidget);
+      });
 
       // A YouTube import keeps no snapshot, since the text may not be stored.
       testWidgets('a recipe read from a YouTube video is reviewed too, with '

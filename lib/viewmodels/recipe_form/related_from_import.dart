@@ -44,6 +44,8 @@ class RelatedFromImport {
     return result;
   }
 
+  bool get hasChosen => _chosen.isNotEmpty;
+
   bool isChosen(String recipeId) => _chosen.contains(recipeId);
 
   void toggle(String recipeId) {

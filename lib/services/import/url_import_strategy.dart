@@ -449,6 +449,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
               'noRecipeData': true,
               if (commentsOmitted) 'commentsOmitted': true,
               ...?pointed?.llmUse,
+              if (pointed?.consentMissing ?? false) 'aiCouldRead': true,
               if (pointed?.asksConsent ?? false)
                 ...AiNotRead.consentMissing.asMetadata,
             });

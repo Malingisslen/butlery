@@ -93,6 +93,7 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/widgets/import/read_with_ai_button.dart": ["ruta_las_med_ai"],
     "lib/views/onboarding/onboarding_view.dart": ["introduktion_alder_fraga"],
     "lib/widgets/recipe/recipe_link_sheet.dart": ["ark_dela_lank"],
     "lib/widgets/recipe/recipe_share_sheet.dart": ["ark_dela_recept"],
