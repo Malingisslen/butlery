@@ -21,6 +21,7 @@ import 'package:butlery/services/ocr/device_text_recognizer.dart';
 import 'package:butlery/services/ocr/device_text_recognizer_stub.dart'
     if (dart.library.io) 'package:butlery/services/ocr/device_text_recognizer_mlkit.dart';
 import 'package:butlery/services/ocr/ocr_usage_tracker.dart';
+import 'package:butlery/services/ocr/struck_ingredient.dart';
 import 'package:butlery/services/parsing/recipe_text_heuristic.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
@@ -54,6 +55,11 @@ class OCRResult {
   /// `DocumentLayout`, in capture order.
   final PageLayout? layout;
 
+  /// Indices of the lines of [text] that look crossed out on the page. The
+  /// lines are still in [text]. Kept here for the same reason as [layout]: an
+  /// index only means something beside the text it was counted in.
+  final Set<int> struckLines;
+
   const OCRResult({
     required this.text,
     required this.confidence,
@@ -63,6 +69,7 @@ class OCRResult {
     this.isSuccessful = true,
     this.errorMessage,
     this.layout,
+    this.struckLines = const {},
   });
 
   factory OCRResult.failure({
@@ -301,7 +308,9 @@ class OCRExtractionService extends BaseService {
     return flags?.isEnabled(FeatureFlags.enableOnDeviceOcr) ?? false;
   }
 
-  /// Whether the GEOMETRY the on-device recognizer produces is used at all.
+  /// Whether the GEOMETRY the on-device recognizer produces decides the text
+  /// and the split. Crossed-out lines are looked for either way: that only adds
+  /// [OCRResult.struckLines] and never changes the text.
   ///
   /// Separate from [_onDeviceEnabled] so the rollback is real. Widening the
   /// seam changed which of two strings the parser sees for every on-device
@@ -383,10 +392,7 @@ class OCRExtractionService extends BaseService {
       );
     }
 
-    final preprocessedImage = await _preprocessImage(
-      imageBytes,
-      qualityAssessment,
-    );
+    final (preprocessedImage, page) = _preprocessImage(imageBytes);
 
     final imageHash = _generateImageHash(preprocessedImage);
     final cachedResult = _getCachedResult(imageHash);
@@ -505,6 +511,7 @@ class OCRExtractionService extends BaseService {
             // what makes a flag flip safe: the pair is always consistent, even
             // for an entry written before the flip.
             layout: useLayout ? raw?.layout : null,
+            struckLines: struckLinesOf(text, raw?.layout, page),
           );
           _cacheResult(imageHash, result, rawHash: rawHash);
           return result;
@@ -697,28 +704,10 @@ class OCRExtractionService extends BaseService {
   /// On decode failure (corrupted bytes, unsupported format) the original
   /// bytes are returned so the recognizer still gets a chance — it may have
   /// format-specific handling we don't.
-  Future<Uint8List> _preprocessImage(
-    Uint8List imageBytes,
-    ImageQualityAssessment assessment,
-  ) async {
-    return preprocessImageForOcr(imageBytes);
-  }
-
-  /// Maximum long-edge in pixels after downscale. OCR engines don't gain
-  /// accuracy beyond ~2K and larger inputs only inflate cost/latency.
-  static const int _maxLongEdge = 2048;
-
-  /// JPEG quality for re-encode. 85 is the standard "visually lossless,
-  /// half the file size" sweet spot.
-  static const int _jpegQuality = 85;
-
-  /// Pure-function preprocessing entry point — exposed for unit tests.
   ///
-  /// Idempotent in the sense that running it on already-preprocessed bytes
-  /// will produce a different (re-encoded) result, but for any single input
-  /// the output is deterministic.
-  @visibleForTesting
-  static Uint8List preprocessImageForOcr(Uint8List imageBytes) {
+  /// The page comes back beside its bytes, null when it could not be decoded:
+  /// the recognizer's boxes are measured on exactly these pixels.
+  static (Uint8List, img.Image?) _preprocessImage(Uint8List imageBytes) {
     img.Image? decoded;
     try {
       decoded = img.decodeImage(imageBytes);
@@ -727,11 +716,11 @@ class OCRExtractionService extends BaseService {
       // errors from individual decoders inside the `image` package's
       // detection loop. Treat any decode error the same as a null decode:
       // hand the original bytes through and let the OCR provider decide.
-      return imageBytes;
+      return (imageBytes, null);
     }
     if (decoded == null) {
       // Couldn't decode — let the upstream provider try the raw bytes
-      return imageBytes;
+      return (imageBytes, null);
     }
 
     // Step 1: bake EXIF orientation into pixels
@@ -761,8 +750,25 @@ class OCRExtractionService extends BaseService {
 
     // Step 4: re-encode as JPEG q=85
     final jpegBytes = img.encodeJpg(image, quality: _jpegQuality);
-    return Uint8List.fromList(jpegBytes);
+    return (Uint8List.fromList(jpegBytes), image);
   }
+
+  /// Maximum long-edge in pixels after downscale. OCR engines don't gain
+  /// accuracy beyond ~2K and larger inputs only inflate cost/latency.
+  static const int _maxLongEdge = 2048;
+
+  /// JPEG quality for re-encode. 85 is the standard "visually lossless,
+  /// half the file size" sweet spot.
+  static const int _jpegQuality = 85;
+
+  /// Pure-function preprocessing entry point — exposed for unit tests.
+  ///
+  /// Idempotent in the sense that running it on already-preprocessed bytes
+  /// will produce a different (re-encoded) result, but for any single input
+  /// the output is deterministic.
+  @visibleForTesting
+  static Uint8List preprocessImageForOcr(Uint8List imageBytes) =>
+      _preprocessImage(imageBytes).$1;
 
   /// Calculate confidence score from extracted text (universal method)
   double _calculateConfidenceFromText(String text) {

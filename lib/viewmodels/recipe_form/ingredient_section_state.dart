@@ -22,12 +22,14 @@ class HeadingRow extends IngredientRow {
 /// A placeholder for "the next ingredient line" — its text and controller are
 /// owned by the ingredients FormFieldsManager, matched by order.
 ///
-/// [unread] marks a line an import could not read; the flag lives on the row
-/// (not on the text controller) because rows move with reorder and removal
-/// while controllers are rebuilt by the line manager.
+/// [unread] marks a line an import could not read, [struck] one that looks
+/// crossed out on the photo. The flags live on the row (not on the text
+/// controller) because rows move with reorder and removal while controllers are
+/// rebuilt by the line manager.
 class LineRow extends IngredientRow {
   final bool unread;
-  const LineRow({this.unread = false});
+  final bool struck;
+  const LineRow({this.unread = false, this.struck = false});
 }
 
 /// Owns the ordered heading/line row list and the heading text controllers for
@@ -99,16 +101,27 @@ class IngredientSectionState {
       _rows.whereType<LineRow>().where((r) => r.unread).length;
 
   /// Marks the [lineIndex]-th line as unread. No-op when out of range.
-  void markLineUnread(int lineIndex) => _setUnread(lineIndex, true);
+  void markLineUnread(int lineIndex) => _mark(lineIndex, unread: true);
 
-  /// Clears the mark on the [lineIndex]-th line. Returns whether it changed.
-  bool clearLineUnread(int lineIndex) => _setUnread(lineIndex, false);
+  /// Marks the [lineIndex]-th line as crossed out. No-op when out of range.
+  void markLineStruck(int lineIndex) => _mark(lineIndex, struck: true);
 
-  bool _setUnread(int lineIndex, bool unread) {
+  /// Clears every mark on the [lineIndex]-th line. Returns whether it changed.
+  bool clearLineMarks(int lineIndex) =>
+      _mark(lineIndex, unread: false, struck: false);
+
+  bool _mark(int lineIndex, {bool? unread, bool? struck}) {
     final rowIndex = _rowIndexForLine(lineIndex);
     if (rowIndex == null) return false;
-    if ((_rows[rowIndex] as LineRow).unread == unread) return false;
-    _rows[rowIndex] = LineRow(unread: unread);
+    final row = _rows[rowIndex] as LineRow;
+    final marked = LineRow(
+      unread: unread ?? row.unread,
+      struck: struck ?? row.struck,
+    );
+    if (marked.unread == row.unread && marked.struck == row.struck) {
+      return false;
+    }
+    _rows[rowIndex] = marked;
     return true;
   }
 

@@ -4982,3 +4982,9 @@ Att läsa alla steg på samma sätt gav skräprader ("1 dl pastavatten"), så un
 Regeln: när en sparning ska nekas om någon annan hunnit ändra, följer utgångsläget med från skärmen där ändringen gjordes. Läses
 det ur en delad profil i skrivögonblicket är det redan uppdaterat, och kontrollen godkänner just den gamla kopia den skulle
 stoppa. Säkerhetsgranskningen av PR 2163 hittade det: en öppen sida Allergener & kost kunde skriva över en nyss sparad allergi.
+
+## 2027-01-01 — Ett cachat Firestore-dokument kan bestå av bara den egna ändringen (BUT-2817)
+
+Regeln: en merge-skrivning på ett dokument som aldrig lästs på telefonen lämnar en kopia med bara de skrivna fälten, och den
+läses utan nät som om den vore hel. Inställningarna såg då ut som "inga allergier". Innan ett saknat fält får betyda "inget
+valt" ska läsningen komma från servern eller bära ett fält som bara en hel kopia har.

@@ -139,7 +139,10 @@ typedef ConfigBackedPhases = ({
 /// "rulla" no longer marks simple dishes as avancerad (BUT-2793).
 /// 2.4.45: distinguish pork, game and preparation text, ignore pure section
 /// headings and year-round entries when choosing seasons.
-const String kTagGeneratorVersion = '2.4.45';
+/// 2.4.46: words of a step that are no food where they stand ("tills köttet är
+/// mört", "gräddas") no longer hold back free-from (BUT-2609), and a dish named
+/// beside the recipe's own ("servera med ostpaj") does (BUT-2812).
+const String kTagGeneratorVersion = '2.4.46';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

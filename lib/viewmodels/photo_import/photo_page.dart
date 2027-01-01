@@ -20,6 +20,10 @@ class PhotoPage {
   /// not comparable in the first place.
   final PageLayout? layout;
 
+  /// Indices of the lines of [text] that look crossed out on the photo. Only
+  /// the phone's own reading knows; empty for a page read any other way.
+  final Set<int> struckLines;
+
   /// Q4-04: false while the page waits for "Läs av N sidor".
   final bool isRead;
 
@@ -32,6 +36,7 @@ class PhotoPage {
     required this.bytes,
     required this.text,
     this.layout,
+    this.struckLines = const {},
     this.isRead = false,
     this.ai,
   });

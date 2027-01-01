@@ -148,7 +148,7 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
     final status = state.portionAmountsStatus;
     state.ingredientsManager.updateAt(index, value);
     // Any edit settles the line: the user has now seen and filled it.
-    final settled = state.ingredientSectionState.clearLineUnread(index);
+    final settled = state.ingredientSectionState.clearLineMarks(index);
     if (settled || state.portionAmountsStatus != status) notifyListeners();
   }
 

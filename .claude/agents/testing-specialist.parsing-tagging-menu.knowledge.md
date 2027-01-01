@@ -153,3 +153,4 @@
   through the whole reading, plus a plain-sentence control. Fixtures of pure noise pass while the
   rule eats the food unflagged (BUT-2609).
 - **A condition in CRF label post-processing is pinned by STUBBING `CrfViterbiDecoder`** with labels that reach only that condition; real-model rows leave most of them deletable-green.
+- **A branch that SUPPRESSES an allergen warning ("this sentence is about the recipe itself") owes serving sentences that satisfy its pattern**, beside its innocent fixtures, and with a bare dish name ("paj"): a compound ("ostpaj") is still caught through its first part and hides the hole (BUT-2812).
