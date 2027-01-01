@@ -20,6 +20,7 @@ import 'package:butlery/viewmodels/menu/menu_generator.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 
 part 'meal_portion_verdicts.dart';
+part 'meal_week_verdicts.dart';
 
 /// Which allergens a dish has to avoid at each meal of one week (BUT-2362).
 ///
@@ -86,34 +87,6 @@ class MealAllergenScope {
     return false;
   }
 
-  /// The entries in [plan] the meal's filter keeps out: [unsafe] when
-  /// someone eating it avoids an allergen the dish contains, [unchecked] when
-  /// only an allergen nobody could check keeps it out (the user's choice to
-  /// leave unknown dishes out of the menu), or a swap on it is not read yet
-  /// (BUT-2488), whatever that choice says. A party's dish is also held to what
-  /// its guests need ([PartyNeedsVerdict]). Unknown is never called contains
-  /// (B-160, BUT-2550). An entry whose recipe [recipeFor] cannot find is not
-  /// judged.
-  ({Set<String> unsafe, Set<String> unchecked}) entryVerdicts(
-    WeeklyMenuPlan plan,
-    Recipe? Function(String recipeId) recipeFor,
-  ) {
-    final (:unsafe, :unchecked) = PartyNeedsVerdict.marks(plan, recipeFor);
-    for (final entry in plan.entries) {
-      final written = recipeFor(entry.recipeId);
-      if (written == null) continue;
-      switch (_judgeEntry(plan, entry, written)) {
-        case _Judged.safe:
-          break;
-        case _Judged.unchecked:
-          unchecked.add(entry.id);
-        case _Judged.unsafe:
-          unsafe.add(entry.id);
-      }
-    }
-    return (unsafe: unsafe, unchecked: unchecked.difference(unsafe));
-  }
-
   /// What [entry]'s dish is to those of the household who eat it.
   _Judged _judgeEntry(
     WeeklyMenuPlan plan,
@@ -122,7 +95,7 @@ class MealAllergenScope {
   ) {
     final portions = _portionsOf(plan, entry, written);
     if (portions != null && portions.groups.isNotEmpty) {
-      return _judgePortions(plan, entry, written, portions);
+      return _judgePortions(plan, entry, written, portions, marking: true);
     }
     final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
       written,
@@ -220,8 +193,25 @@ class MealAllergenScope {
     portions: portions,
   );
 
+  /// This scope with every unknown allergen refused, for the marks.
+  late final MealAllergenScope _unknownMarked = MealAllergenScope(
+    household: _refusingUnknown(household),
+    byMeal: _byMeal.map((k, v) => MapEntry(k, _refusingUnknown(v))),
+    byLunchbox: _byLunchbox.map(
+      (k, v) => MapEntry(
+        k,
+        LunchboxTakerPrefs(_refusingUnknown(v.prefs), alone: v.alone),
+      ),
+    ),
+    isComplete: isComplete,
+    portions: portions,
+  );
+
   static UserAllergenPreferences _lettingUnknown(UserAllergenPreferences p) =>
       p.copyWith(includeUnknownInMenu: true);
+
+  static UserAllergenPreferences _refusingUnknown(UserAllergenPreferences p) =>
+      p.copyWith(includeUnknownInMenu: false);
 
   /// BUT-2486: whether everyone taking [day]'s lunchbox can eat [recipe],
   /// whichever source the box has and whether or not they ate the middag it
@@ -243,45 +233,6 @@ class MealAllergenScope {
     }
     if (!safeAt(recipe, at.day, at.slot)) return false;
     return takers == null || _passes(recipe, takers.prefs);
-  }
-
-  /// The boxes of [plan] someone eating them cannot eat, and the boxes whose
-  /// dish could not be judged. An unjudged box is never reported as safe.
-  ({Set<BoxSlot> unsafe, Set<BoxSlot> unjudged}) lunchboxVerdicts(
-    WeeklyMenuPlan plan,
-    Recipe? Function(String recipeId) recipeFor,
-  ) {
-    final (:unsafe, unchecked: unjudged) = PartyNeedsVerdict.boxMarks(
-      plan,
-      recipeFor,
-    );
-    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
-      final id = box.recipeIdIn(plan);
-      final written = id == null ? null : recipeFor(id);
-      if (written == null) {
-        unjudged.add(at);
-        continue;
-      }
-      // A box holds the dish as it was cooked, also when the recipe has been
-      // rewritten since.
-      final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
-        written,
-        box.variantsIn(plan),
-        alreadyCooked: true,
-      );
-      final mustKnow =
-          !settled &&
-          (household.trackedAllergens.isNotEmpty ||
-              (_byLunchbox[at]?.prefs.trackedAllergens.isNotEmpty ?? false));
-      if (mustKnow || !safeForBox(recipe, at)) {
-        if (_unknownPasses.safeForBox(recipe, at)) {
-          unjudged.add(at);
-        } else {
-          unsafe.add(at);
-        }
-      }
-    }
-    return (unsafe: unsafe, unjudged: unjudged.difference(unsafe));
   }
 
   static bool _passes(Recipe recipe, UserAllergenPreferences prefs) =>

@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
@@ -656,5 +657,84 @@ void main() {
     await tester.pumpWidget(host());
 
     expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+  });
+
+  group('what the household cannot eat is said of boxes and hidden dishes '
+      '(BUT-2761)', () {
+    const unsafe = 'Innehåller något som någon hemma undviker';
+    const unjudged = 'Ej bedömd för allergier';
+    const day = DayOfWeek.thu;
+
+    void box(MealSlot slot, LunchboxVerdict verdict, {String? title}) {
+      when(() => vm.boxAt(day, slot)).thenReturn(
+        const Lunchbox(source: LunchboxSource.prepDay, recipeId: 'r-box'),
+      );
+      when(() => vm.boxTitle(day, slot)).thenReturn(title);
+      when(() => vm.boxVerdict(day, slot)).thenReturn(verdict);
+    }
+
+    Future<void> show(WidgetTester tester, String meal) async {
+      await tester.pumpWidget(host());
+      await tester.tap(find.textContaining(meal));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (verdict, line) in [
+      (LunchboxVerdict.unsafe, unsafe),
+      (LunchboxVerdict.unjudged, unjudged),
+      (LunchboxVerdict.safe, null),
+    ]) {
+      testWidgets('a lunchbox on an ordinary day, ${verdict.name}', (
+        tester,
+      ) async {
+        box(MealSlot.lunch, verdict, title: 'Gryta');
+        await show(tester, 'Lunch');
+
+        expect(find.text('Gryta'), findsOneWidget);
+        expect(find.text(unsafe), line == unsafe ? findsOne : findsNothing);
+        expect(find.text(unjudged), line == unjudged ? findsOne : findsNothing);
+      });
+    }
+
+    testWidgets('a box without a dish is no empty place', (tester) async {
+      box(MealSlot.lunch, LunchboxVerdict.unjudged);
+      await show(tester, 'Lunch');
+
+      expect(find.text('Rätt saknas'), findsOneWidget);
+      expect(find.text(unjudged), findsOneWidget);
+    });
+
+    testWidgets('a box alone under Övrigt is shown, warned of and opened', (
+      tester,
+    ) async {
+      box(MealSlot.ovrigt, LunchboxVerdict.unsafe, title: 'Gryta');
+      await show(tester, 'Övrigt');
+
+      expect(find.text(unsafe), findsOneWidget);
+      await tester.tap(find.text('Gryta'));
+      // The sheet has the box and "Lägg till rätt".
+      expect(taps, ['ovrigt-thu']);
+    });
+
+    testWidgets('beside a dish the box and every further dish are named with '
+        'their warnings', (tester) async {
+      entries = [
+        _e(day, MealSlot.ovrigt, 'Bullar'),
+        _e(day, MealSlot.ovrigt, 'Nötkaka'),
+        _e(day, MealSlot.ovrigt, 'Saft'),
+      ];
+      when(() => vm.isAllergenUnsafe(entries[1].id)).thenReturn(true);
+      box(MealSlot.ovrigt, LunchboxVerdict.unjudged, title: 'Gryta');
+      await show(tester, 'Övrigt');
+
+      expect(find.text('Bullar'), findsOneWidget);
+      expect(find.text('Matlåda: Gryta'), findsOneWidget);
+      expect(find.text('Nötkaka'), findsOneWidget);
+      expect(find.text('Saft'), findsOneWidget);
+      expect(find.text(unsafe), findsOneWidget);
+      expect(find.text(unjudged), findsOneWidget);
+      await tester.tap(find.text('Bullar'));
+      expect(taps, ['ovrigt-thu']);
+    });
   });
 }
