@@ -115,6 +115,7 @@ class RiskSlip {
   late final Set<String> _foods = {
     ..._usual,
     ..._named,
+    ..._rest,
   }.where(_isLongEnough).toSet();
 
   static final Set<String> _named = {
@@ -132,6 +133,18 @@ class RiskSlip {
     'valnotter hasselnotter pistage pekannotter pinjenotter '
     'paranotter macadamia jordnotssmor sojasas sesamfron sesamolja '
     'tahini dijonsenap svaveldioxid',
+  );
+
+  /// Allergen names two slips from which lie too many ordinary words: the
+  /// English ones, and made foods.
+  static final _rest = _words(
+    'butter cheese cream yogurt lactose wheat barley semolina bread '
+    'salmon shrimp shrimps prawn prawns lobster crayfish shellfish '
+    'mussels clams oysters scallops squid octopus almond almonds walnut '
+    'walnuts hazelnut hazelnuts pistachio pistachios pecans cashews peanut '
+    'peanuts celery celeriac mustard sesame lupin sulfites marsipan marzipan '
+    'nougat majonnas kaviar ansjovis parmesan fetaost halloumi mozzarella '
+    'ricotta bulgur couscous havre seitan tempeh edamame rotselleri filmjolk',
   );
 
   /// The short names a slip is looked for in. One letter away from any other

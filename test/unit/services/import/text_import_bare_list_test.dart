@@ -159,6 +159,48 @@ void main() {
     }
   });
 
+  group('a food over its list is a row when no other has it (BUT-2819)', () {
+    for (final (text, expected) in [
+      ('Lax\nris\nvitlök\n$step', ['lax', 'ris', 'vitlök']),
+      ('Räkor\n1 msk olja\n$step', ['räkor', '1 msk olja']),
+      ('Lax\n\nsmör\n\n$step', ['lax', 'smör']),
+      (
+        'Tahini\n200 g ris\n2 morötter\n$step',
+        [
+          'tahini',
+          '200 g ris',
+          '2 morötter',
+        ],
+      ),
+      (
+        'Salmon\n200 g rice\n1 lemon\nMix and bake for 20 minutes.',
+        [
+          'salmon',
+          '200 g rice',
+          '1 lemon',
+        ],
+      ),
+    ]) {
+      test(text, () async => expect(await rows(text), expected));
+    }
+
+    for (final (text, expected) in [
+      ('Lax\n400 g laxfilé\nvitlök\n$step', ['400 g laxfilé', 'vitlök']),
+      ('Lax\nsmör\nlax\n$step', ['smör', 'lax']),
+      ('Kyckling\nris\nvitlök\n$step', ['ris', 'vitlök']),
+      ('Pannkakor\n2 ägg\n3 dl mjölk\n$step', ['2 ägg', '3 dl mjölk']),
+      (
+        'Pasta\n400 g kyckling\n2 dl grädde\n$step',
+        [
+          '400 g kyckling',
+          '2 dl grädde',
+        ],
+      ),
+    ]) {
+      test('not "$text"', () async => expect(await rows(text), expected));
+    }
+  });
+
   group('what stands around the list is no row', () {
     for (final (name, text, expected) in [
       (

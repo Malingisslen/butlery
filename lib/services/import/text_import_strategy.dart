@@ -966,7 +966,25 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
                     lines[0].toLowerCase(),
                     listRows,
                   )) &&
-              !lines.skip(1).any((l) => _titleKey(l) == _titleKey(lines[0])));
+              !lines.skip(1).any((l) => _titleKey(l) == _titleKey(lines[0])) ||
+          i == 0 && _isFoodNoRowHas(lines));
+
+  /// "Lax" over "smör" and "vitlök": one food alone is no name of a dish when
+  /// the list below has the allergen nowhere, so it is the list's first row
+  /// (BUT-2819). "Pannkakor" over its list is the dish.
+  bool _isFoodNoRowHas(List<String> lines) {
+    final title = _titleKey(lines[0]);
+    final below = lines.skip(1);
+    if (CompositeFood.isNamedIn(title) ||
+        below.any((l) => _titleKey(l) == title)) {
+      return false;
+    }
+    final rows = below
+        .where((l) => _isMeasuredFood(l) || _isBareListFood(l))
+        .toList();
+    return rows.isNotEmpty &&
+        DishNameAllergens.addsOne(lines[0].toLowerCase(), rows);
+  }
 
   /// Whether [line] is a bare food name in Swedish ([BareFoodRow]) or English,
   /// so a titleless English list keeps its first row too (BUT-2781). Whole
