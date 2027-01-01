@@ -67,6 +67,7 @@ void main() {
 
     mockChatGroupRepository = MockChatGroupRepository();
     mockFriends = _MockFriendsService();
+    when(() => mockFriends.isInitialized).thenReturn(true);
 
     // Default: friends list has three members.
     when(() => mockFriends.friends).thenReturn([_friend1, _friend2, _friend3]);
@@ -401,6 +402,23 @@ void main() {
 
   // -------------------------------------------------------------------------
   group('loadFriends', () {
+    test('cold start waits for the roster before reading friends', () async {
+      var ready = false;
+      when(() => mockFriends.isInitialized).thenAnswer((_) => ready);
+      when(mockFriends.initialize).thenAnswer((_) async {
+        await Future<void>.value();
+        ready = true;
+      });
+      when(() => mockFriends.friends).thenAnswer(
+        (_) => ready ? [_friend1] : [],
+      );
+
+      await viewModel.loadFriends();
+      expect(viewModel.availableFriends, [_friend1]);
+      await viewModel.loadFriends();
+      verify(mockFriends.initialize).called(1);
+    });
+
     // Intent: loadFriends must populate availableFriends from the service
     // so the UI can display the selection list.
     test('populates availableFriends from UnifiedFriendsService', () async {

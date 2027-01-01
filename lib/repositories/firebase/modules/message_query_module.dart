@@ -1,7 +1,8 @@
 // lib/repositories/firebase/modules/message_query_module.dart
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:butlery/repositories/firebase/dtos/message_dto.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/models/messaging/poll.dart';
@@ -13,9 +14,15 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 class MessageQueryModule {
   final CollectionReference<Map<String, dynamic>> messagesRef;
 
+  final Stream<QuerySnapshot<Map<String, dynamic>>> Function(String)? _votes;
+
   MessageQueryModule({
     required this.messagesRef,
-  });
+    Stream<QuerySnapshot<Map<String, dynamic>>> Function(String)? voteSnapshots,
+  }) : _votes = voteSnapshots;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _watchVotes(String id) =>
+      _votes?.call(id) ?? _pollVotesRef(id).snapshots();
 
   /// Ceiling on how many poll subcollections one page of messages may subscribe
   /// to at once. A conversation of nothing but polls would otherwise open one
@@ -54,7 +61,7 @@ class MessageQueryModule {
       }
       // A range and an orderBy on the SAME field, so the existing
       // `conversationId ASC + sentAt` composite index covers this unchanged.
-      return query
+      final pages = query
           .orderBy('sentAt', descending: true)
           .limit(limit)
           .snapshots()
@@ -68,8 +75,8 @@ class MessageQueryModule {
                 .reversed // Reverse to show oldest first
                 .toList();
             return messages;
-          })
-          .switchMap(_withLivePollVotes);
+          });
+      return _withLivePollVotes(pages);
     } catch (e) {
       AppLogger.error(
         '❌ [MessageQuery] Failed to get messages for conversation '
@@ -297,7 +304,14 @@ class MessageQueryModule {
       }),
     );
 
-    final capped = ids.capped.toSet();
+    return _applyVotes(messages, tallies, ids.capped.toSet());
+  }
+
+  List<Message> _applyVotes(
+    List<Message> messages,
+    Map<String, Map<String, List<String>>> tallies,
+    Set<String> capped,
+  ) {
     return messages.map((m) {
       if (tallies.containsKey(m.id)) return _merge(m, tallies[m.id]!);
       if (capped.contains(m.id)) {
@@ -310,60 +324,93 @@ class MessageQueryModule {
     }).toList();
   }
 
-  /// Live hydration: re-emits whenever any visible poll's votes change, so a
-  /// tap updates the bars without waiting for the next message.
-  Stream<List<Message>> _withLivePollVotes(List<Message> messages) {
-    final ids = _pollIds(messages);
-    if (ids.kept.isEmpty && ids.capped.isEmpty) return Stream.value(messages);
+  /// Each page listener owns one subscription per visible poll. Ordinary
+  /// messages only replace the page, keeping the latest confirmed tallies.
+  Stream<List<Message>> _withLivePollVotes(Stream<List<Message>> pages) =>
+      Stream.multi((out) {
+        final streams =
+            <String, StreamSubscription<Map<String, List<String>>>>{};
+        final tallies = <String, Map<String, List<String>>>{};
+        final waiting = <String>{};
+        var capped = <String>{};
+        var messages = <Message>[];
 
-    // Genuinely the same fail-open contract as the one-shot path — which took
-    // saying it in code rather than in a comment. `onErrorReturnWith` used to
-    // hand back an EMPTY tally, and an empty tally is not "no answer": it is
-    // present in `tallies`, so `_merge` ran and blanked every option's stored
-    // `voterIds`. That is fail-CLOSED, the opposite of the sentence that sat
-    // here, and the error path is live: a deleted message makes
-    // `pollMessage().data` null and the read denies on a CEL error, a removed
-    // participant fails the membership test, and `unavailable` is routine on a
-    // long-lived stream. (Not a null `metadata` — `allow read` on `poll_votes`
-    // never calls `pollIsOpen()`, so metadata SHAPE cannot deny a read. That
-    // example was wrong, and `firestore.rules` records the same mistake being
-    // corrected in this very commit.) A null entry is filtered out
-    // below instead, so the message passes through untouched, exactly as the
-    // one-shot `catch` leaves the id out of its map.
-    final perPoll = ids.kept.map(
-      (id) => _pollVotesRef(id)
-          .snapshots()
-          .map<MapEntry<String, Map<String, List<String>>>?>(
-            (s) => MapEntry(id, _tally(s)),
-          )
-          .onErrorReturnWith((e, _) {
-            // The one-shot path logs; this one used to say nothing at all, so a
-            // permanently unreadable tally was invisible until the outer
-            // message snapshot happened to re-emit.
-            AppLogger.warning('Poll votes stream failed for $id: $e');
-            return null;
-          }),
-    );
-
-    final capped = ids.capped.toSet();
-    return CombineLatestStream.list(perPoll).map((entries) {
-      final tallies = Map.fromEntries(
-        entries.whereType<MapEntry<String, Map<String, List<String>>>>(),
-      );
-      return messages.map((m) {
-        if (tallies.containsKey(m.id)) return _merge(m, tallies[m.id]!);
-        if (capped.contains(m.id)) {
-          return _markUnread(m, PollVoteHydration.capped);
+        void emit() {
+          if (waiting.isNotEmpty || out.isClosed) return;
+          out.add(_applyVotes(messages, tallies, capped));
         }
-        // A null entry — the `onErrorReturnWith` above — lands here, which is
-        // the whole point of filtering it out rather than merging an empty
-        // tally: the stored `voterIds` survive untouched AND the message now
-        // says the number beside them was never confirmed.
-        if (_isPoll(m)) return _markUnread(m, PollVoteHydration.failed);
-        return m;
-      }).toList();
-    });
-  }
+
+        void forget(String id) {
+          unawaited(streams.remove(id)?.cancel());
+          tallies.remove(id);
+          waiting.remove(id);
+        }
+
+        void follow(String id) {
+          void failed(Object error, StackTrace stack) {
+            // Preserve stored voters and retry a failed listener with the next
+            // page. Failure is distinct from a confirmed empty vote collection.
+            AppLogger.warning('Poll votes stream failed: $error');
+            forget(id);
+            emit();
+          }
+
+          try {
+            streams[id] = _watchVotes(id)
+                .map(_tally)
+                .listen(
+                  (value) {
+                    tallies[id] = value;
+                    waiting.remove(id);
+                    emit();
+                  },
+                  onError: failed,
+                  onDone: () {
+                    streams.remove(id);
+                    if (waiting.remove(id)) emit();
+                  },
+                );
+          } catch (error, stack) {
+            failed(error, stack);
+          }
+        }
+
+        final source = pages.listen(
+          (page) {
+            messages = page;
+            final ids = _pollIds(page);
+            capped = ids.capped.toSet();
+            final kept = ids.kept.toSet();
+            for (final id in streams.keys.toSet().difference(kept)) {
+              forget(id);
+            }
+            tallies.removeWhere((id, _) => !kept.contains(id));
+            final added = kept.difference(streams.keys.toSet());
+            waiting.addAll(added);
+            if (added.isEmpty) emit();
+            for (final id in added) {
+              follow(id);
+            }
+          },
+          onError: (Object error, StackTrace stack) {
+            for (final id in streams.keys.toList()) {
+              forget(id);
+            }
+            messages = [];
+            tallies.clear();
+            out.addError(error, stack);
+          },
+          onDone: out.close,
+        );
+        out.onCancel = () async {
+          await Future.wait([
+            source.cancel(),
+            for (final sub in streams.values) sub.cancel(),
+          ]);
+          streams.clear();
+          tallies.clear();
+        };
+      });
 
   /// Search messages in conversation (simplified implementation).
   /// [historyStart] carries the same obligation as the two readers above: for

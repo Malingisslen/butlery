@@ -5,6 +5,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
+import 'package:butlery/utils/text/ingredient_quantity.dart';
 
 void main() {
   group('IngredientProcessor Integration Tests', () {
@@ -13,7 +14,12 @@ void main() {
         final input = 'ca 3-5 dl mjölk';
         final result = IngredientProcessor.processRawIngredient(input);
 
-        expect(result.quantity, 5.0, reason: 'Should take maximum from range');
+        expect(result.quantity, 4.0, reason: 'Calculate with the midpoint');
+        expect(result.originalRawText, input);
+        expect(
+          IngredientQuantity.read(result.originalRawText).forShopping,
+          5.0,
+        );
         expect(result.unit, 'dl');
         expect(result.originalName, 'mjölk');
         expect(result.normalizedName, 'mjölk');
@@ -99,7 +105,11 @@ void main() {
         final input = 'cirka 2-3 dl glutenfri mjölk (kall) till gröten';
         final result = IngredientProcessor.processRawIngredient(input);
 
-        expect(result.quantity, 3.0, reason: 'Max from range');
+        expect(result.quantity, 2.5, reason: 'Calculate with the midpoint');
+        expect(
+          IngredientQuantity.read(result.originalRawText).forShopping,
+          3.0,
+        );
         expect(result.unit, 'dl');
         expect(
           result.normalizedName,
@@ -198,7 +208,11 @@ void main() {
 
         expect(results.length, 3);
         expect(results[0].quantity, 3.0);
-        expect(results[1].quantity, 3.0, reason: 'Max from range');
+        expect(results[1].quantity, 2.5, reason: 'Calculate with the midpoint');
+        expect(
+          IngredientQuantity.read(results[1].originalRawText).forShopping,
+          3.0,
+        );
         expect(results[2].quantity, 1.0);
       });
 
@@ -221,7 +235,7 @@ void main() {
         final input = 'ca 3-5 dl mjölk (kall)';
         final result = IngredientProcessor.preprocessOnly(input);
 
-        expect(result, '5 dl mjölk');
+        expect(result, '4 dl mjölk');
       });
 
       test('needsPreprocessing detects dirty text', () {
@@ -236,7 +250,7 @@ void main() {
         expect(changes['hadApproximation'], true);
         expect(changes['hadRange'], true);
         expect(changes['before'], input);
-        expect(changes['after'], '5 dl mjölk');
+        expect(changes['after'], '4 dl mjölk');
       });
     });
 
@@ -298,7 +312,12 @@ void main() {
         final withoutBullet = input.replaceAll(RegExp(r'^[•\-\*\d+\.]\s*'), '');
         final result = IngredientProcessor.processRawIngredient(withoutBullet);
 
-        expect(result.quantity, 5.0);
+        expect(result.quantity, 4.0);
+        expect(result.originalRawText, withoutBullet);
+        expect(
+          IngredientQuantity.read(result.originalRawText).forShopping,
+          5.0,
+        );
         expect(result.unit, 'dl');
         // "eller grädde" handled by normalization
       });
@@ -307,7 +326,11 @@ void main() {
         final input = '2  -  3   dl   mjölk';
         final result = IngredientProcessor.processRawIngredient(input);
 
-        expect(result.quantity, 3.0, reason: 'Max from range');
+        expect(result.quantity, 2.5, reason: 'Calculate with the midpoint');
+        expect(
+          IngredientQuantity.read(result.originalRawText).forShopping,
+          3.0,
+        );
         expect(result.unit, 'dl');
       });
 

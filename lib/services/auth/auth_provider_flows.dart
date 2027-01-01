@@ -114,16 +114,16 @@ mixin AuthProviderFlows on ChangeNotifier, StateNotifierMixin {
       'operation-not-allowed' ||
       'internal-error' ||
       'unknown' => l10n.authProviderFailed(name),
-      _ => _withUnknownCode(mapAuthErrorToMessage(error!), name, error.code),
+      _ => _providerMessage(mapAuthErrorToMessage(error!), name),
     });
   }
 
-  /// BUT-2502: the catch-all "Autentiseringsfel" says nothing we can act on,
-  /// so a code the app has no text for is shown with the code itself.
-  static String _withUnknownCode(String mapped, String name, String code) {
+  // Keep the provider code in diagnostics and give the person a next step.
+  static String _providerMessage(String mapped, String name) {
     final l10n = AppLocale.current;
-    if (mapped != l10n.errorAuthentication) return mapped;
-    return l10n.authProviderFailedWithCode(name, code);
+    return mapped == l10n.errorAuthentication
+        ? l10n.authProviderFailed(name)
+        : mapped;
   }
 
   static String providerName(SignInProvider provider) => switch (provider) {

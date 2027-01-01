@@ -252,7 +252,9 @@ async function triggers(): Promise<void> {
 
   const gone = await owner();
   const left = await open(gone);
-  await cleanupUserSocialData(gone);
+  await cleanupUserSocialData(gone, {
+    bucket: () => ({ deleteFiles: async () => undefined }),
+  });
   check("an account removed directly in Auth leaves no link", (await linkOf(left)) === undefined);
 }
 

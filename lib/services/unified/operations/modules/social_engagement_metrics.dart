@@ -1,12 +1,12 @@
 // lib/services/unified/operations/modules/social_engagement_metrics.dart
 
+import 'package:butlery/repositories/firebase/modules/rating_statistics_module.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
 
 /// Focused module for social engagement metrics
 /// This module handles ONLY social engagement calculations:
@@ -221,12 +221,11 @@ class SocialEngagementMetrics {
         for (int i = 0; i < recipeIds.length; i += batchSize) {
           final batch = recipeIds.skip(i).take(batchSize).toList();
 
-          final ratingsSnapshot = await firestore
-              .collection(FirestoreCollections.recipeRatings)
-              .where('recipeId', whereIn: batch)
-              .get();
+          final rows = await RatingStatisticsModule(
+            firestore,
+          ).forRecipes(batch);
 
-          for (final ratingDoc in ratingsSnapshot.docs) {
+          for (final ratingDoc in rows) {
             final rating = ratingDoc.data()['rating'] as double;
             totalRatingsReceived++;
             totalRatingSum += rating;
@@ -235,12 +234,9 @@ class SocialEngagementMetrics {
       }
 
       // Calculate ratings given by user (single query)
-      final givenRatingsSnapshot = await firestore
-          .collection(FirestoreCollections.recipeRatings)
-          .where('userId', isEqualTo: userId)
-          .get();
-
-      final totalRatingsGiven = givenRatingsSnapshot.docs.length;
+      final totalRatingsGiven = await RatingStatisticsModule(
+        firestore,
+      ).given(userId);
 
       // Calculate average rating received
       final averageRatingReceived = totalRatingsReceived > 0

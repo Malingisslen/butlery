@@ -144,4 +144,12 @@ void main() {
     expect(await unshown('ris, zq', [rice]), isNull);
     expect(await unshown('ris, zqx', [rice]), 'zqx');
   });
+
+  test(
+    'abbreviation periods inside parentheticals keep unknown foods',
+    () async {
+      expect(await unshown('ris (med ev. zhoug)', [rice]), 'zhoug');
+      expect(await unshown('1.5 dl ris', [rice]), isNull);
+    },
+  );
 }

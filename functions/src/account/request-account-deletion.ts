@@ -95,6 +95,12 @@ import {
   deleteConsentRecords,
   deleteUserSubcollections,
   deleteUserProfile,
+  deletePublicProfile,
+  deleteFeedback,
+  deleteSocialRequests,
+  deleteRecipeCookEvents,
+  deleteScheduledNotifications,
+  anonymizeReportedContentOwner,
   USER_MODERATION,
   userStoragePrefixes,
 } from "./account-deletion-cascade";
@@ -124,7 +130,6 @@ import {
 } from "../moderation/report-status";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
-const db = getFirestore();
 
 /** Re-auth window: ID token `auth_time` must be within this many seconds. */
 export const REAUTH_MAX_AGE_SECONDS = 5 * 60;
@@ -194,6 +199,7 @@ export const requestAccountDeletion = onCall<RequestAccountDeletionRequest>(
 
     const uid = request.auth.uid;
     const email = request.auth.token.email ?? "";
+    const db = getFirestore();
     const reason = await resolveDeletionReason(db, uid, request.data?.reason);
 
     const result = await runAccountDeletion(uid, email, reason);
@@ -263,7 +269,7 @@ export async function runAccountDeletion(
 ): Promise<RequestAccountDeletionResponse> {
   return runAccountDeletionWithDeps(
     {
-      db,
+      db: getFirestore(),
       auth: getAuth(),
       storage: getStorage(),
     },
@@ -528,7 +534,17 @@ export async function runAccountDeletionWithDeps(
       ? []
       : ([
           ["user_moderation", () => deleteModerationRecord(database, uid)],
+          // BUT-2788: anonymize reports where this user was reported, unless a
+          // legal hold stands (matches `probeOwnerKeyedDocs` 1:1).
+          [
+            "reports_content_owner",
+            () => anonymizeReportedContentOwner(database, uid),
+          ],
         ] as Array<[string, () => Promise<boolean>]>)),
+    ["public_profile", () => deletePublicProfile(database, uid)],
+    ["feedback", () => deleteFeedback(database, uid)],
+    ["recipe_cook_events", () => deleteRecipeCookEvents(database, uid)],
+    ["scheduled_notifications", () => deleteScheduledNotifications(database, uid)],
     ["fcm_tokens", () => deleteFcmTokens(database, uid)],
     [
       "notification_preferences",
@@ -675,6 +691,14 @@ export async function runAccountDeletionWithDeps(
   const keep = result.failedCollections.includes("friendships")
     ? ["friends"]
     : [];
+
+  // BUT-2788: after `friendships`, because `collectFriendIds` reads
+  // `social_requests` to locate one-sided friend rows. If `friendships` failed,
+  // leave requests standing so `onUserDeleted` can retry friend discovery.
+  await runStep("social_requests", result, async () => {
+    if (result.failedCollections.includes("friendships")) return false;
+    return deleteSocialRequests(database, uid);
+  });
 
   // Tier 2 (parallel after T1): subcollections under users/{uid}.
   const tier2: Array<[string, () => Promise<boolean>]> = [

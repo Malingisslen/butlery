@@ -320,11 +320,14 @@ export const CASES_2: SectionCase[] = [
   {
     section: "storage_files",
     idKey: "path",
-    rows: ["quarantine/recipes/r2/x.jpg", "recipes/r1/photo.jpg"],
+    rows: ["feedback/shot.png", "quarantine/recipes/r2/x.jpg", "recipes/r1/photo.jpg"],
     seed: (db) => {
       // BUT-818: the user's quarantined images are listed too, marked as such.
       stageFile(db, `quarantine/users/${UID}/recipes/r2/x.jpg`);
       stageFile(db, `quarantine/users/${OTHER}/y.jpg`);
+      // BUT-2788: the user's feedback screenshots are erased and listed too.
+      stageFile(db, `feedback/${UID}/shot.png`);
+      stageFile(db, `feedback/${OTHER}/other.png`);
       stageFile(db, `users/${UID}/recipes/r1/photo.jpg`, {
         size: "123",
         contentType: "image/jpeg",

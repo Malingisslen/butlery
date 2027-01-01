@@ -17,7 +17,6 @@ import 'package:butlery/widgets/social/groups/household_switch_flow.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
-import 'package:butlery/widgets/social/groups/remove_member_dialog.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
 /// Group dialog show methods
@@ -76,23 +75,6 @@ class GroupDialogs {
         if (!success) throw Exception('Failed to delete group');
       },
     );
-    return result ?? false;
-  }
-
-  /// Show remove member dialog
-  static Future<bool> showRemoveMemberDialog(
-    BuildContext context, {
-    required FriendCategory group,
-    required UserProfile member,
-  }) async {
-    final result = await showButleryDialog<bool>(
-      context: context,
-      builder: (context) => RemoveMemberDialog(
-        group: group,
-        member: member,
-      ),
-    );
-
     return result ?? false;
   }
 

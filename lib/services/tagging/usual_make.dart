@@ -109,7 +109,8 @@ abstract final class UsualMake {
         'bouillon-cube-chicken', 'bouillon-cube-beef', 'chicken-broth',
         'beef-broth', 'vegetable-broth', 'köttbuljong', 'svampbuljong',
         'fond', 'kalvfond', 'veal-stock-concentrate',
-        'chicken-stock-concentrate', 'grönsaksfond', 'svampfond', 'viltfond',
+        'chicken-stock-concentrate', 'grönsaksfond', 'vegetarisk-fond',
+        'svampfond', 'viltfond',
       },
       {'contains-gluten': 2, 'dairy': 0, 'soy': 1, 'celery': 17},
     ),
@@ -403,7 +404,8 @@ abstract final class UsualMake {
       {'curry-paste-green', 'curry-paste-yellow', 'massaman-curry-paste'},
       {'fish': 0, 'soy': 0},
     ),
-    _Count(4, {'tapenade'}, {'sulfites': 0, 'fish': 4}),
+    // Fish/anchovies is a registry property on tapenade (4/4 Swedish products).
+    _Count(4, {'tapenade'}, {'sulfites': 0}),
     _Count(4, {'ajvar'}, {'sulfites': 0}),
     _Count(
       6,

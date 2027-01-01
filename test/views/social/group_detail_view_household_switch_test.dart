@@ -18,6 +18,7 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/group_shared_content_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -71,7 +72,7 @@ void main() {
     ).thenReturn(const <GroupInvitation>[]);
     when(
       () => categories.toggleHousehold(any(), any()),
-    ).thenAnswer((_) async => true);
+    ).thenAnswer((_) async => HouseholdChange.saved);
     final flags = _MockFlags();
     when(() => flags.isEnabled(any())).thenReturn(false);
     final shared = _MockSharedContent();
@@ -179,7 +180,7 @@ void main() {
   testWidgets('a second tap while the change is being saved saves once', (
     tester,
   ) async {
-    final saving = Completer<bool>();
+    final saving = Completer<HouseholdChange>();
     when(
       () => categories.toggleHousehold(any(), any()),
     ).thenAnswer((_) => saving.future);
@@ -187,7 +188,7 @@ void main() {
     await tester.tap(find.text(sv.householdToggle));
     await tester.pump(const Duration(milliseconds: 300));
     verify(() => categories.toggleHousehold('g1', false)).called(1);
-    saving.complete(true);
+    saving.complete(HouseholdChange.saved);
     await tester.pump(const Duration(milliseconds: 300));
   });
 
@@ -245,17 +246,21 @@ void main() {
     });
   }
 
-  testWidgets('a change that is not saved says so and the switch stays on', (
-    tester,
-  ) async {
-    when(
-      () => categories.toggleHousehold(any(), any()),
-    ).thenAnswer((_) async => false);
-    await flip(tester, isHousehold: true, adult: true);
-    expect(find.textContaining(sv.householdChangeFailed), findsOneWidget);
-    expect(
-      find.byWidgetPredicate((w) => w is Switch && w.value),
-      findsOneWidget,
-    );
-  });
+  for (final (change, words) in [
+    (HouseholdChange.notSaved, sv.householdChangeFailed),
+    (HouseholdChange.offline, sv.errorNetwork),
+  ]) {
+    testWidgets('a change that ends ${change.name} says so and the switch '
+        'stays on', (tester) async {
+      when(
+        () => categories.toggleHousehold(any(), any()),
+      ).thenAnswer((_) async => change);
+      await flip(tester, isHousehold: true, adult: true);
+      expect(find.textContaining(words), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Switch && w.value),
+        findsOneWidget,
+      );
+    });
+  }
 }

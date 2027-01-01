@@ -84,9 +84,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonLoading => 'Loading …';
 
   @override
-  String get commonDeleting => 'Deleting …';
-
-  @override
   String get commonYou => 'You';
 
   @override
@@ -2161,7 +2158,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenNoneTitle => 'Do you have no allergies?';
@@ -2759,13 +2756,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleHintRecencyShort => 'Number of days';
 
   @override
-  String get ruleHintOwnership => 'E.g. “personal”, “shared”, “collaborative”';
+  String get ruleHintOwnership => 'For example, “mine” or “shared”';
 
   @override
   String get ruleHintHasImage => 'true or false';
 
   @override
-  String get ruleHintCompleteness => 'E.g. “description”, “ingredients”';
+  String get ruleHintCompleteness =>
+      'For example, “missing image” or “missing description”';
 
   @override
   String get tagResultNoAllergens => 'None of your allergens were found';
@@ -3746,17 +3744,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupRemoveMemberConfirmPrefix =>
-      'Are you sure you want to remove ';
-
-  @override
-  String get groupRemoveMemberFromGroup => ' from the group ';
-
-  @override
-  String get groupRemoveMemberWarning =>
-      'The member will lose access to the group\'s content.';
-
-  @override
   String groupSelectedMembers(int count) {
     return 'Selected members ($count)';
   }
@@ -4005,7 +3992,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
+      'We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
@@ -6723,9 +6710,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupLeaveGroup => 'Leave group';
-
-  @override
   String groupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6961,14 +6945,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLeave => 'Leave';
-
-  @override
-  String groupLeaveGroupConfirm(String name) {
-    return 'Do you want to leave the group $name?';
-  }
-
-  @override
-  String get groupLeftGroup => 'You have left the group';
 
   @override
   String groupMemberRemoved(String name) {
@@ -8721,6 +8697,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Is $year your birth year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'You entered $year. You need to be 15 or older to have your own account. If that was a mistake, you can change the year now; otherwise the account you started creating will be deleted.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Change year';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Yes, I was born in $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override
@@ -8744,9 +8738,9 @@ class AppLocalizationsEn extends AppLocalizations {
       kind,
       {
         'one':
-            'If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.',
+            'You can skip this step. We have one starter recipe for you to try.',
         'other':
-            'If you skip, you get $count starter recipes and a ready-made example week. You never start in an empty app.',
+            'You can skip this step. We have $count starter recipes for you to try.',
       },
     );
     return '$_temp0';
@@ -18117,6 +18111,62 @@ class AppLocalizationsEn extends AppLocalizations {
       'Search in the app and get the recipe into your cookbook.';
 
   @override
+  String get whatsNewFirstWeekTitle => 'Weekly menu';
+
+  @override
+  String get whatsNewFirstWeekBody =>
+      'When you start using Butlery, you can get four dinners starting today. Days you’ve already planned stay as they are.';
+
+  @override
+  String get whatsNewImportDetailsTitle => 'Recipe import';
+
+  @override
+  String get whatsNewImportDetailsBody =>
+      'More recipes keep their headings, times and ingredients when you import them.';
+
+  @override
+  String get whatsNewShoppingRangeTitle => 'Shopping list';
+
+  @override
+  String get whatsNewShoppingRangeBody =>
+      'If a recipe calls for 2–3 dl, we add 3 dl to your shopping list.';
+
+  @override
+  String get whatsNewPartyDinnerTitle => 'Plan a dinner party';
+
+  @override
+  String get whatsNewPartyDinnerBody =>
+      'Plan a dinner party with several dishes and account for your guests\' allergies.';
+
+  @override
+  String get whatsNewPortionSwapTitle => 'Swap for one person';
+
+  @override
+  String get whatsNewPortionSwapBody =>
+      'Swap an ingredient for just one person when someone eats differently.';
+
+  @override
+  String get whatsNewBuyLaterTitle => 'Buy later in the week';
+
+  @override
+  String get whatsNewBuyLaterBody =>
+      'The shopping list shows what is best to buy later in the week.';
+
+  @override
+  String get whatsNewSaferAllergensTitle => 'Safer allergy labelling';
+
+  @override
+  String get whatsNewSaferAllergensBody =>
+      'Safer allergy labelling when you import recipes.';
+
+  @override
+  String get whatsNewChatRecipeShareTitle => 'Share recipes in chat';
+
+  @override
+  String get whatsNewChatRecipeShareBody =>
+      'You can now share recipes from the chat.';
+
+  @override
   String get whatsNewTitle => 'What\'s new';
 
   @override
@@ -18527,7 +18577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count of 5 on';
+    return '$count of 4 on';
   }
 
   @override
@@ -20481,11 +20531,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authContinueWithApple => 'Continue with Apple';
 
   @override
-  String authProviderFailedWithCode(String provider, String code) {
-    return 'Signing in with $provider did not work. Try again. (Error code: $code)';
-  }
-
-  @override
   String authProviderFailed(String provider) {
     return 'Signing in with $provider did not work. Try again.';
   }
@@ -20751,9 +20796,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentSocial => 'Social';
-
-  @override
-  String get consentSocialDescription => 'Friends, shared lists, comments.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {
@@ -26783,6 +26825,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get importReaderCommentsOmitted =>
+      'Reader comments were left out of the recipe.';
+
+  @override
   String get importWaitingFull =>
       'The waiting list is full. Remove a link first.';
 
@@ -27006,6 +27052,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagAllergenDietSection => 'Allergens and diet';
+
+  @override
+  String get tagMealTypeSection => 'Meal type';
 
   @override
   String get tagOnlyThisRecipe => 'Applies to this recipe only.';
@@ -28163,6 +28212,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guestNeedsUnread =>
       'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
+
+  @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Household allergies: contains $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Not checked for the household: $allergens';
+  }
 
   @override
   String get weekTemplateDietUnchecked => 'Diet not checked';

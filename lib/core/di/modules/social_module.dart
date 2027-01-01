@@ -253,6 +253,7 @@ class SocialModule implements DIModule {
     container.registerLazySingleton<DinerProfileRepository>(
       () => FirebaseDinerProfileRepository(
         authRepository: container<AuthRepository>(),
+        auditRepository: container<FirebaseAuditRepository>(),
         householdRepository: container<HouseholdRepository>(),
       ),
     );
@@ -376,7 +377,10 @@ class SocialModule implements DIModule {
             AppLogger.error('SocialMenuCoordinator error: $error'),
         notifyListeners: () {},
         userService: userService,
-        getMenu: (id) async => menuService.getMenuById(id)?.menuSnapshot,
+        getMenu: (id) async {
+          await menuService.initialize();
+          return menuService.getMenuById(id)?.menuSnapshot;
+        },
         saveMenu: (Map<String, List<Recipe>> menu) async {
           try {
             final userId = authRepo.currentUserId;
@@ -684,17 +688,9 @@ class SocialModule implements DIModule {
       // persisted Firebase sessions get a permanent spinner (BUG-043).
       await container<UserService>().initialize();
 
-      // Loaded at sign-in so a share dialog rarely has to wait for it. Not
-      // awaited, so startup does not wait on it.
-      if (container.isRegistered<UnifiedFriendsService>()) {
-        unawaited(
-          container<UnifiedFriendsService>().initialize().catchError((
-            Object e,
-          ) {
-            AppLogger.warning('Friends list load at sign-in failed: $e');
-          }),
-        );
-      }
+      // BUT-2801: UnifiedFriendsService is initialized lazily when a user
+      // actually opens a social/friends or sharing surface, avoiding 7
+      // always-on listeners and ~300-450 reads on cold start.
     } catch (e) {
       throw DIModuleException(
         name,

@@ -17,6 +17,7 @@ import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/heirloom_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -95,6 +96,12 @@ class RecipeFormState extends ChangeNotifier {
   int? _portions;
   String _yieldText = '';
   int? _timeMinutes;
+  // Source facts belong to the dish, including when a template has no original.
+  int? _prepTimeMinutes;
+  int? _cookTimeMinutes;
+  String? _cuisine;
+  String? _difficulty;
+  NutritionInfo? _nutritionInfo;
   double? _rating;
   List<String> _imageUrls = [];
   String? _sourceUrl;
@@ -334,6 +341,11 @@ class RecipeFormState extends ChangeNotifier {
     _portions = recipe.portions;
     _yieldText = recipe.core.yieldText.orEmpty();
     _timeMinutes = recipe.timeMinutes;
+    _prepTimeMinutes = recipe.prepTimeMinutes;
+    _cookTimeMinutes = recipe.cookTimeMinutes;
+    _cuisine = recipe.cuisine;
+    _difficulty = recipe.difficulty;
+    _nutritionInfo = recipe.nutritionInfo;
     _rating = recipe.rating;
     _imageUrls = List<String>.from(recipe.imageUrls);
     _sourceUrl = recipe.sourceUrl;
@@ -367,7 +379,10 @@ class RecipeFormState extends ChangeNotifier {
     final instructions = recipe.instructions.isNotEmpty
         ? [...recipe.instructions, '']
         : [''];
-    final tags = recipe.personalTagIds?.isNotEmpty == true
+    // Only an edit or a copy of the viewer's own recipe can supply their
+    // personal tag IDs. Imported labels must never be saved as manual tags.
+    final ownTags = !isTemplate || _templateOwnerId != null;
+    final tags = ownTags && recipe.personalTagIds?.isNotEmpty == true
         ? [...recipe.personalTagIds!, '']
         : [''];
 
@@ -914,6 +929,11 @@ class RecipeFormState extends ChangeNotifier {
       'yieldText': _yieldText,
       'amountsPortions': portionAmounts.basis,
       'timeMinutes': _timeMinutes,
+      'prepTimeMinutes': _prepTimeMinutes,
+      'cookTimeMinutes': _cookTimeMinutes,
+      'cuisine': _cuisine,
+      'difficulty': _difficulty,
+      'nutritionInfo': _nutritionInfo?.toJson(),
       'rating': _rating,
       'sourceUrl': _sourceUrl,
       'sourceAuthor': _sourceAuthor,
@@ -953,6 +973,16 @@ class RecipeFormState extends ChangeNotifier {
       final basis = draftData['amountsPortions'];
       portionAmounts.reset(basis is int ? basis : null);
       _timeMinutes = draftData['timeMinutes'];
+      if (draftData.containsKey('prepTimeMinutes')) {
+        _prepTimeMinutes = draftData['prepTimeMinutes'] as int?;
+        _cookTimeMinutes = draftData['cookTimeMinutes'] as int?;
+        _cuisine = draftData['cuisine'] as String?;
+        _difficulty = draftData['difficulty'] as String?;
+        final facts = draftData['nutritionInfo'];
+        _nutritionInfo = facts is Map
+            ? NutritionInfo.fromJson(Map<String, dynamic>.from(facts))
+            : null;
+      }
       _rating = draftData['rating'];
       _sourceUrl = draftData['sourceUrl'];
       _sourceAuthor = draftData['sourceAuthor'] as String?;
@@ -1132,6 +1162,11 @@ class RecipeFormState extends ChangeNotifier {
         portions: _portions,
         yieldText: _yieldText,
         timeMinutes: _timeMinutes,
+        prepTimeMinutes: _prepTimeMinutes,
+        cookTimeMinutes: _cookTimeMinutes,
+        cuisine: _cuisine,
+        difficulty: _difficulty,
+        nutritionInfo: _nutritionInfo,
         rating: _rating,
         ingredients: cleanIngredients,
         structuredIngredients: structuredIngredients,
@@ -1198,6 +1233,11 @@ class RecipeFormState extends ChangeNotifier {
     _yieldText = '';
     portionAmounts.reset(null);
     _timeMinutes = null;
+    _prepTimeMinutes = null;
+    _cookTimeMinutes = null;
+    _cuisine = null;
+    _difficulty = null;
+    _nutritionInfo = null;
     _rating = null;
     _imageUrls = [];
     _sourceUrl = null;

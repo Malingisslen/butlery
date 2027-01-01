@@ -68,6 +68,10 @@ class _NewConversationDialogState extends State<NewConversationDialog> {
 
   Future<void> _loadFriends() async {
     try {
+      final friendsService = _friendsService;
+      if (!friendsService.isInitialized && friendsService is FriendsSession) {
+        await (friendsService as FriendsSession).initialize();
+      }
       // Get friends from the unified friends service
       final friends = _friendsService.friends;
 

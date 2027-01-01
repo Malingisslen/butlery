@@ -195,6 +195,67 @@ void main() {
     expect(llm.older, 0);
   });
 
+  test('the server can report a skipped discussion too', () async {
+    llm.answer = (request) {
+      final reply = _pointing(_rows, _steps)(request);
+      return PageLinesResponse(
+        success: reply.success,
+        estimatedCost: reply.estimatedCost,
+        recipe: reply.recipe,
+        skipped: reply.skipped,
+        commentsOmitted: true,
+      );
+    };
+    final result = await import(_page());
+    expect(result.metadata!['commentsOmitted'], isTrue);
+  });
+
+  test('reader comments do not crowd out the recipe or later food', () async {
+    final long = '<p>${'En läsares kommentar. ' * 220}</p>' * 11;
+    final result = await import(
+      _page().replaceFirst(
+        '<footer>',
+        '<section id="comments">$long</section><footer>',
+      ),
+    );
+    expect(result.metadata!['commentsOmitted'], isTrue);
+    expect(result.metadata!['successfulTier'], 'PageLines');
+    expect(llm.asked.first.lines, contains('Om bloggen'));
+    expect(llm.asked.first.lines.join(), isNot(contains('En läsares')));
+    expect(result.recipe!.ingredients, _rows);
+  });
+
+  test(
+    'step headings come from the page and stay beside their steps',
+    () async {
+      final html = _page().replaceFirst('<p>Vispa', '<h3>Smet:</h3><p>Vispa');
+      llm.answer = (request) {
+        final first = _pointing(_rows, _steps)(request);
+        final recipe = first.recipe;
+        if (recipe == null) return first;
+        return PageLinesResponse(
+          success: true,
+          estimatedCost: 0,
+          recipe: PointedRecipe(
+            title: recipe.title,
+            groups: recipe.groups,
+            steps: [
+              for (final step in recipe.steps)
+                PointedRow(
+                  step.lines,
+                  const [],
+                  request.lines.indexOf('Smet:'),
+                ),
+            ],
+          ),
+        );
+      };
+      final result = await import(html);
+      expect(result.recipe!.instructions, _steps);
+      expect(result.recipe!.core.instructionSections, ['Smet', 'Smet']);
+    },
+  );
+
   group('with the flag off', () {
     test('no page is asked about, and nothing new is said of it', () async {
       for (final html in [

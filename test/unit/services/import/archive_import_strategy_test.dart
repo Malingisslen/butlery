@@ -279,7 +279,17 @@ void main() {
           for (final result in results) {
             expect(result.isSuccess, isTrue);
             if (result.recipe != null) {
-              expect(result.recipe!.personalTagIds, contains(testTag));
+              final sources = strategy.getAvailableRecipes().where(
+                (r) => r.personalTagIds?.contains(testTag) ?? false,
+              );
+              expect(
+                sources.map((r) => r.title),
+                contains(result.recipe!.title),
+              );
+              expect(
+                result.recipe!.personalTagIds ?? const <String>[],
+                isEmpty,
+              );
             }
           }
         }
@@ -340,7 +350,15 @@ void main() {
 
         expect(results.map((r) => r.recipe!.title), contains(wanted.title));
         for (final result in results) {
-          expect(result.recipe!.personalTagIds, contains(tag));
+          expect(
+            strategy.getAvailableRecipes().any(
+              (r) =>
+                  r.title == result.recipe!.title &&
+                  (r.personalTagIds?.contains(tag) ?? false),
+            ),
+            isTrue,
+          );
+          expect(result.recipe!.personalTagIds ?? const <String>[], isEmpty);
           expect(result.recipe!.mealType, wanted.mealType);
           expect(
             result.recipe!.timeMinutes,

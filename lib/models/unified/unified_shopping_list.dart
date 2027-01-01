@@ -132,6 +132,10 @@ class UnifiedShoppingList {
   /// Complete collection of UnifiedShoppingItem instances that make up the shopping list content.
   final List<UnifiedShoppingItem> items;
 
+  /// Local only. An unopened personal list can have rows in its subcollection
+  /// even when the displayed header has none. Never persist this marker.
+  final bool rowsLoaded;
+
   /// Timestamp when the shopping list was originally created.
   /// Used for chronological tracking and list organization by creation date.
   final DateTime createdAt;
@@ -273,6 +277,7 @@ class UnifiedShoppingList {
     required this.ownerId,
     required this.ownerDisplayName,
     this.items = const [],
+    this.rowsLoaded = true,
     DateTime? createdAt,
     DateTime? updatedAt,
     this.lastSyncedAt,
@@ -443,6 +448,7 @@ class UnifiedShoppingList {
   }
 
   UnifiedShoppingList copyWith({
+    bool? rowsLoaded,
     String? name,
     List<UnifiedShoppingItem>? items,
     DateTime? updatedAt,
@@ -469,6 +475,7 @@ class UnifiedShoppingList {
       ownerId: ownerId,
       ownerDisplayName: ownerDisplayName,
       items: items ?? List.from(this.items),
+      rowsLoaded: rowsLoaded ?? this.rowsLoaded,
       createdAt: createdAt,
       updatedAt: updatedAt ?? clock.now(),
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,

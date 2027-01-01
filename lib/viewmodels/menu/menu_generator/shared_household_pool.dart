@@ -1,3 +1,4 @@
+import 'package:butlery/core/di/household_links_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -38,6 +39,9 @@ abstract final class SharedHouseholdPool {
     // The whole household's preferences exist only with the household
     // filter on and a household to union; otherwise nothing is shared in.
     final householdService = ServiceLocator.tryGet<HouseholdService>();
+    if (user.useHouseholdAllergens && householdService != null) {
+      await ensureHouseholdFriendsReady();
+    }
     if (!user.useHouseholdAllergens ||
         !(householdService?.hasHousehold ?? false)) {
       return own;

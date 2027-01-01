@@ -1,6 +1,12 @@
 // lib/views/recipe_detail_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/realtime/overwritten_version.dart';
+import 'package:butlery/services/realtime/overwritten_version_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_follower.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
@@ -364,10 +370,61 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
   StepTimerService? _timerService;
   UserService? _userService;
 
-  // P5-U26b: this recipe's versions of the owner's that another person's save
-  // overwrote, kept 30 days behind "Återställ". Keyed
-  // by the recipe's id, as the ConflictBanner below is.
-  RestorableVersionsWatcher? _restorable;
+  // Only watch versions while the overflow sheet can show them.
+  List<OverwrittenVersion> _versions = const [];
+  StreamSubscription<bool>? _sentInvitations;
+  bool _hasInvitations = false;
+  bool _showSnaps = false;
+
+  bool _hasAudience(Recipe recipe) {
+    final social = recipe.socialData;
+    final owner = recipe.ownerUid;
+    return !recipe.isPersonal ||
+        recipe.isPublic ||
+        recipe.showOnProfile ||
+        recipe.invitation != null ||
+        widget.shareRequest != null ||
+        _hasInvitations ||
+        (owner != null &&
+            owner != ServiceLocator.get<PermissionService>().currentUserId) ||
+        (social?.allowGuestViewing ?? false) ||
+        (social?.categoryIds?.isNotEmpty ?? false) ||
+        (social?.memberPermissions?.keys.any((id) => id != owner) ?? false);
+  }
+
+  Stream<List<ButleryMenuChoice<_MenuAction>>> _menuVersions(
+    List<ButleryMenuChoice<_MenuAction>> choices,
+  ) async* {
+    final service = ServiceLocator.tryGet<OverwrittenVersionService>();
+    if (service == null) return;
+    try {
+      await for (final versions in service.watch(
+        entity: ConflictEntity.recipeOwn,
+        resourceId: widget.recipe.id,
+      )) {
+        if (!mounted) return;
+        _versions = OverwrittenVersionService.stillKept(versions);
+        final rows = List.of(choices);
+        if (_versions.isNotEmpty) {
+          final beforeReport = rows.indexWhere(
+            (row) => row.value == _MenuAction.report,
+          );
+          rows.insert(
+            beforeReport < 0 ? rows.length : beforeReport,
+            ButleryMenuChoice(
+              itemKey: const ValueKey('test-recipe-detail-restore-version'),
+              value: _MenuAction.restoreVersion,
+              icon: ButleryIcons.history,
+              label: context.l10n.overwrittenRestoreAction,
+            ),
+          );
+        }
+        yield rows;
+      }
+    } catch (error) {
+      AppLogger.error('Could not read kept versions', error);
+    }
+  }
 
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
@@ -402,15 +459,25 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
         if (mounted) setState(() {});
       },
     );
-    // A public copy is someone else's data: nothing about it is watched.
-    if (!widget.publicCopy && widget.recipe.invitation == null) {
-      _restorable = RestorableVersionsWatcher(
-        entity: ConflictEntity.recipeOwn,
-        resourceId: widget.recipe.id,
-        onChanged: () {
-          if (mounted) setState(() {});
-        },
-      );
+    // The session already shares this feed across recipes. Invitations can
+    // grant access without changing the owner document's personal type.
+    if (!widget.publicCopy &&
+        widget.recipe.invitation == null &&
+        recipeInvitationsOn()) {
+      _sentInvitations = ServiceLocator.tryGet<UnifiedRecipeService>()
+          ?.watchSentInvitations(widget.recipe.id)
+          .map((sent) => !sent.isEmpty)
+          .distinct()
+          .listen(
+            (hasInvitations) {
+              if (mounted && _hasInvitations != hasInvitations) {
+                setState(() => _hasInvitations = hasInvitations);
+              }
+            },
+            onError: (Object error) {
+              AppLogger.warning('Could not read sent invitations: $error');
+            },
+          );
     }
 
     // BUT-1322: portion state initialized synchronously (household-size
@@ -474,7 +541,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
 
   @override
   void dispose() {
-    _restorable?.dispose();
+    unawaited(_sentInvitations?.cancel());
     _pantry.dispose();
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();
@@ -878,6 +945,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                           // item (WCAG 4.1.2).
                           tooltip: context.l10n.a11yRecipeMoreActions,
                           icon: ButleryIcons.moreVertical,
+                          watchChoices:
+                              widget.readOnly ||
+                                  widget.publicCopy ||
+                                  invited ||
+                                  !ownsMenu
+                              ? null
+                              : _menuVersions,
                           choices: [
                             // Edit — owner-only (hidden for a friend's recipe)
                             if (ownsMenu)
@@ -1019,19 +1093,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                                 value: _MenuAction.printRecipe,
                                 icon: ButleryIcons.file,
                                 label: context.l10n.recipePrint,
-                              ),
-                            // P5-U26b: only the owner's own recipe keeps
-                            // overwritten versions, and the row shows only
-                            // while one is kept.
-                            if (!widget.readOnly &&
-                                (_restorable?.versions.isNotEmpty ?? false))
-                              ButleryMenuChoice(
-                                itemKey: const ValueKey(
-                                  'test-recipe-detail-restore-version',
-                                ),
-                                value: _MenuAction.restoreVersion,
-                                icon: ButleryIcons.history,
-                                label: context.l10n.overwrittenRestoreAction,
                               ),
                             ButleryMenuChoice(
                               value: _MenuAction.report,
@@ -1246,6 +1307,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                 key: _commentsKey,
                 recipe: recipe,
                 initiallyExpanded: widget.scrollToComments,
+                loadPreview: _hasAudience(recipe),
                 onCommentPosted: () => setState(() {}),
               ),
             ],
@@ -1266,7 +1328,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
   Widget? _buildWaitingRow(Recipe recipe) {
     if (widget.publicCopy) return null;
     final me = ServiceLocator.get<PermissionService>().currentUserId;
+    final social = _hasAudience(recipe);
     return RecipeWaitingRowHost(
+      key: ValueKey((recipe.id, social)),
+      watchSuggestions: social,
       recipeId: recipe.id,
       commentsKey: _commentsKey,
       isOwner: recipe.ownerUid != null && recipe.ownerUid == me,
@@ -1283,35 +1348,43 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
         recipeAuthorId: recipe.createdBy.orEmpty(),
         recipeName: recipe.core.title,
       ),
-      child: Consumer<CookSnapViewModel>(
-        builder: (context, vm, _) {
+      child: Builder(
+        builder: (context) {
+          final vm = _showSnaps || _hasAudience(recipe)
+              ? context.watch<CookSnapViewModel>()
+              : null;
           return RecipeFoldSection(
             title: context.l10n.cookSnapSectionTitle,
             rowPadding: const EdgeInsets.symmetric(
               horizontal: AppDimensions.space16,
             ),
-            summary: vm.isLoading || vm.error != null
+            onToggle: (open) {
+              if (open && !_showSnaps) setState(() => _showSnaps = true);
+            },
+            summary: vm == null || vm.isLoading || vm.error != null
                 ? null
                 : vm.snaps.isEmpty
                 ? context.l10n.cookSnapEmptyTitle
                 : context.l10n.cookSnapFoldSummary(vm.snaps.length),
-            child: CookSnapGallery(
-              showTitle: false,
-              snaps: vm.snaps,
-              isLoading: vm.isLoading,
-              isUploading: vm.isUploading,
-              currentUserId: currentUserId,
-              error: vm.error,
-              onRetry: vm.retryLoad,
-              onAdd: () => _showAddSnapSheet(context, vm, recipe),
-              onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
-              onReport: (snap) => ReportContentDialog.show(
-                context: context,
-                contentType: ContentType.cookSnap,
-                contentId: snap.id,
-                contentOwnerId: snap.userId,
-              ),
-            ),
+            child: vm == null
+                ? const SizedBox.shrink()
+                : CookSnapGallery(
+                    showTitle: false,
+                    snaps: vm.snaps,
+                    isLoading: vm.isLoading,
+                    isUploading: vm.isUploading,
+                    currentUserId: currentUserId,
+                    error: vm.error,
+                    onRetry: vm.retryLoad,
+                    onAdd: () => _showAddSnapSheet(context, vm, recipe),
+                    onDelete: (snapId) => _deleteCookSnapWithUndo(snapId, vm),
+                    onReport: (snap) => ReportContentDialog.show(
+                      context: context,
+                      contentType: ContentType.cookSnap,
+                      contentId: snap.id,
+                      contentOwnerId: snap.userId,
+                    ),
+                  ),
           );
         },
       ),
@@ -1478,7 +1551,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
         );
         await RestoreOverwrittenVersion.start(
           context,
-          _restorable?.versions ?? const [],
+          OverwrittenVersionService.stillKept(_versions),
         );
       case _MenuAction.report when widget.link != null:
         await reportLinkedRecipe(context, widget.link!.code);

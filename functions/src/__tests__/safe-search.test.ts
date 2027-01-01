@@ -6,13 +6,16 @@
 
 import {
   LEASE_MS,
+  SAFE_SEARCH_TTL_MS,
   isExplicit,
+  overrideVerdict,
   SafeSearchScores,
   scanKey,
   scanOnce,
   shouldScan,
   toLikelihood,
 } from "../storage/safe-search";
+import { Timestamp } from "firebase-admin/firestore";
 
 type TestFn = () => Promise<void> | void;
 const tests: { name: string; fn: TestFn }[] = [];
@@ -212,30 +215,79 @@ test("scanOnce: a stale claim (crashed run) is taken over and scanned", async ()
   assertEqual(store.get(key)?.explicit, false, "verdict stored");
 });
 
-test("scanOnce: a failed Vision call caches nothing, releases the claim and returns null", async () => {
+test("scanOnce: a failed Vision call caches nothing, releases the claim and rethrows for retry (BUT-2799)", async () => {
   const store = new Map<string, Doc>();
-  const result = await scanOnce(input("users/u/a.jpg"), {
+  let threw = false;
+  try {
+    await scanOnce(input("users/u/a.jpg"), {
+      db: fakeDb(store, []),
+      sleep: noSleep,
+      annotate: async () => {
+        throw Object.assign(new Error("quota"), { code: 8 });
+      },
+    });
+  } catch (err) {
+    threw = (err as { code?: unknown }).code === 8;
+  }
+  assertEqual(threw, true, "rethrows transient Vision error");
+  assertEqual(store.size, 0, "nothing cached, claim released");
+});
+
+test("scanOnce: 404 / NOT_FOUND and emulator errors return null without throwing and release claim (BUT-2799)", async () => {
+  for (const code of [404, "404", 5, "emulator"]) {
+    const store = new Map<string, Doc>();
+    const result = await scanOnce(input("users/u/a.jpg"), {
+      db: fakeDb(store, []),
+      sleep: noSleep,
+      annotate: async () => {
+        throw Object.assign(new Error("gone"), { code });
+      },
+    });
+    assertEqual(result, null, `code ${String(code)} returns null`);
+    assertEqual(store.size, 0, `code ${String(code)} releases claim`);
+  }
+});
+
+test("scanOnce: cached verdict and overrideVerdict stamp expireAt for TTL (BUT-2799)", async () => {
+  const store = new Map<string, Doc>();
+  const key = scanKey(MD5, CRC, "1234") as string;
+  const before = Date.now();
+  await scanOnce(input("users/u/a.jpg"), {
     db: fakeDb(store, []),
     sleep: noSleep,
-    annotate: async () => {
-      throw Object.assign(new Error("quota"), { code: 8 });
-    },
+    annotate: async () => CLEAN,
   });
-  assertEqual(result, null, "null on failure");
-  assertEqual(store.size, 0, "nothing cached, claim released");
+  const stored = store.get(key);
+  assertEqual(stored?.expireAt instanceof Timestamp, true, "verdict expireAt is Timestamp");
+  const diff = (stored?.expireAt as Timestamp).toMillis() - before;
+  assertEqual(
+    diff >= SAFE_SEARCH_TTL_MS - 5_000 && diff <= SAFE_SEARCH_TTL_MS + 5_000,
+    true,
+    "verdict expireAt matches SAFE_SEARCH_TTL_MS"
+  );
+
+  await overrideVerdict(fakeDb(store, []), key);
+  const overridden = store.get(key);
+  assertEqual(overridden?.expireAt instanceof Timestamp, true, "override expireAt is Timestamp");
 });
 
 test("scanOnce: a caller that never held the claim leaves it in place when Vision fails", async () => {
   const store = new Map<string, Doc>();
   const key = scanKey(MD5, CRC, "1234") as string;
   store.set(key, { leaseAt: Date.now() });
-  await scanOnce(input("users/u/a.jpg"), {
-    db: fakeDb(store, []),
-    sleep: noSleep,
-    annotate: async () => {
-      throw new Error("quota");
-    },
-  });
+  let threw = false;
+  try {
+    await scanOnce(input("users/u/a.jpg"), {
+      db: fakeDb(store, []),
+      sleep: noSleep,
+      annotate: async () => {
+        throw new Error("quota");
+      },
+    });
+  } catch {
+    threw = true;
+  }
+  assertEqual(threw, true, "rethrows Vision failure");
   assertEqual(typeof store.get(key)?.leaseAt, "number", "the other caller's claim survives");
 });
 

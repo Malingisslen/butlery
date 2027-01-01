@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -190,4 +191,36 @@ void main() {
     await save(tester);
     expect(stored, isEmpty);
   });
+
+  testWidgets(
+    'changing only mealType saves it without logging a food correction, and undo restores it (BUT-2793)',
+    (tester) async {
+      final savedMealTypes = <String?>[];
+      when(
+        () => viewModel.updateRecipeTagOverrides(
+          any(),
+          mealType: any(named: 'mealType'),
+        ),
+      ).thenAnswer((call) async {
+        stored.add(call.positionalArguments.single as TagOverrides);
+        savedMealTypes.add(call.namedArguments[#mealType] as String?);
+        return works;
+      });
+
+      await open(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('tag-editor-meal-type-Fika')),
+      );
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(savedMealTypes, [MealTypes.fika]);
+      expect(told, isEmpty);
+      expect(find.text(sv.tagSavedForRecipe), findsOne);
+
+      await tester.tap(find.text(sv.commonUndo));
+      await tester.pumpAndSettle();
+      expect(savedMealTypes, [MealTypes.fika, MealTypes.lunch]);
+    },
+  );
 }

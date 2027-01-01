@@ -20,7 +20,16 @@
  *     node scripts/migrate-meal-type.js --project <id> [--apply]
  */
 
-const CANONICAL = ["Frukost", "Lunch", "Middag", "Dessert", "Mellanmål", "Fika"];
+const CANONICAL = [
+  "Frukost",
+  "Lunch",
+  "Middag",
+  "Dessert",
+  "Mellanmål",
+  "Fika",
+  "Tillbehör",
+  "Grundrecept",
+];
 
 // Mirrors MealTypes._synonyms in lib/models/recipe/meal_types.dart.
 const SYNONYMS = {
@@ -43,6 +52,33 @@ const SYNONYMS = {
   snack: "Mellanmål",
   snacks: "Mellanmål",
   fika: "Fika",
+  kakor: "Fika",
+  kaka: "Fika",
+  bakverk: "Fika",
+  baking: "Fika",
+  cookies: "Fika",
+  pastry: "Fika",
+  pastries: "Fika",
+  bullar: "Fika",
+  muffins: "Fika",
+  "tillbehör": "Tillbehör",
+  tillbehor: "Tillbehör",
+  side: "Tillbehör",
+  "side dish": "Tillbehör",
+  sides: "Tillbehör",
+  accompaniment: "Tillbehör",
+  grundrecept: "Grundrecept",
+  "sås": "Grundrecept",
+  sas: "Grundrecept",
+  "såser": "Grundrecept",
+  saser: "Grundrecept",
+  sauce: "Grundrecept",
+  sauces: "Grundrecept",
+  dressing: "Grundrecept",
+  marinad: "Grundrecept",
+  marinade: "Grundrecept",
+  buljong: "Grundrecept",
+  fond: "Grundrecept",
 };
 
 function synonymKey(value) {

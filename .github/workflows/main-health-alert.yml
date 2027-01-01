@@ -32,7 +32,6 @@ on:
       - Architecture & Code Quality Validation
       - Firestore Rules
       - Deploy Firebase
-      - E2E Tests
       - Dependency Audit
       - LLM Golden Tests
       - Model Version Guard
@@ -81,7 +80,6 @@ jobs:
               'Architecture & Code Quality Validation',
               'Firestore Rules',
               'Deploy Firebase',
-              'E2E Tests',
               'Dependency Audit',
               'LLM Golden Tests',
               'Model Version Guard',

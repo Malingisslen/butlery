@@ -339,20 +339,23 @@ void main() {
       expect(detail, contains('resourceId: widget.recipe.id'));
       expect(
         RegExp(
-          r'if \(!widget\.readOnly &&\s*\(_restorable\?\.versions\.isNotEmpty \?\? false\)\)',
+          r'watchChoices:\s*widget\.readOnly \|\|\s*widget\.publicCopy \|\|\s*'
+          r'invited \|\|\s*!ownsMenu\s*\? null\s*: _menuVersions',
         ).hasMatch(detail),
         isTrue,
       );
-      // Steg 10E, BUT-2660: a public copy and an invited recipe are someone
-      // else's, so nothing is watched.
+      expect(detail, contains('OverwrittenVersionService.stillKept(versions)'));
       expect(
         RegExp(
-          r'if \(!widget\.publicCopy && widget\.recipe\.invitation == null\) \{\s*'
-          r'_restorable = RestorableVersionsWatcher\(',
+          r'if \(_versions\.isNotEmpty\) \{[^}]*_MenuAction\.restoreVersion',
         ).hasMatch(detail),
         isTrue,
       );
-      expect(detail, contains('_restorable?.dispose()'));
+      // The menu owns the subscription and disposes it when the sheet closes.
+      final menu = code('lib/widgets/common/menus/butlery_menu.dart');
+      expect(menu, contains('updates: watchChoices?.call(choices)'));
+      expect(menu, contains('StreamBuilder<List<ButleryMenuChoice<T>>>'));
+      expect(menu, contains('stream: updates,'));
     });
   });
 }

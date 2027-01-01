@@ -1,106 +1,23 @@
-/**
- * Pooled ratings ("Butlery-betyget") — one-shot BACKFILL of pre-existing
- * `recipe_ratings` into the pool event store. See tasks/archive/pooled-ratings-plan.md
- * decision 14 and tasks/todo.md Increment 8.
- *
- * The Stage-A mirror (`../ratings/canonical-rating-aggregation.ts`) only fires on
- * NEW rating writes. This admin-only callable replays every EXISTING 'alla'
- * rating through the SAME server-side key derivation + eligibility gates, filing
- * the identical frozen event `users/{uid}/canonical_rating_events/{poolKey}`. It
- * NEVER trusts a client-written key — it recomputes from the rater's own recipe
- * content (`computePoolKey`), exactly like the live mirror.
- *
- * ══════════════════════════════════════════════════════════════════════════
- * ⛔ HARD GATE — DO NOT RUN A REAL BACKFILL UNTIL ALL OF THESE HOLD:
- *   1. The `enable_pooled_ratings` flag is ON in prod (this CF REFUSES a real
- *      run while it is off — dry-run is always allowed so you can preview).
- *   2. The privacy-policy EN/SV pooling disclosure (§5.3) is LIVE in the shipped
- *      app (decision 12(e); backfill is a purpose-change over already-collected
- *      ratings — the LIA covers it, but the disclosure must precede the run).
- *      NOTE: there is no code-side policy-version constant, so this precondition
- *      is OPERATIONAL — the operator confirms it before invoking; it is NOT
- *      machine-enforced here.
- *   3. The poolKey hit-rate harness (`tools/measure_poolkey_hitrate.dart`) has
- *      been re-run on ≥20–30 REAL corpus scans with 0 false merges (C6/C7/C8).
- *   4. The collectionGroup composite index `(poolKey, ratingValue)` on
- *      `canonical_rating_events` is ENABLED (Stage-B aggregate query needs it;
- *      decision 14) — each backfilled event fires the Stage-B trigger.
- * The LIA (docs/legal/pooled-ratings-lia.md) must be SIGNED OFF before (1).
- * ══════════════════════════════════════════════════════════════════════════
- *
- * **LIFECYCLE — REMOVE THIS FILE WHEN:**
- *   1. A real invocation returns `hasMore: false` (all eligible ratings mirrored),
- *      AND
- *   2. A 30-day soak window passes with no pool-correctness incident tied to the
- *      backfill.
- * Then delete this file, its `backfillCanonicalRatings` export in
- * `functions/src/index.ts`, and its `test:backfill-canonical-ratings` script in
- * `functions/package.json`. Going forward the live mirror keeps every NEW rating
- * pooled; one-shot migration code is liability after the soak.
- *
- * ── RUNBOOK ──────────────────────────────────────────────────────────────
- * • Preview:  call with { dryRun: true } — scans + logs counts, writes nothing,
- *   ignores the flag gate. Run this first and eyeball the `wouldWrite` count vs
- *   your rating total and the `skippedNoKey` (fail-closed dishes) share.
- * • Real run: call with { dryRun: false } — requires the flag ON. Paginated:
- *   each response returns `hasMore` + `nextCursor`; while `hasMore` is true,
- *   re-invoke passing `{ startAfter: <nextCursor> }` until it returns false.
- *   (Idempotent — re-running a range is safe; see below.) A dry-run also returns
- *   a cursor, so you can page a large preview the same way.
- * • Look up a pool: read `canonical_recipe_stats/{poolKey}` for count+average; list
- *   its member ratings with a collectionGroup query on `canonical_rating_events`
- *   where `poolKey == <key>` (each doc path reveals the rater uid + recipeId).
- * • Split a bad merge: delete the offending `users/{uid}/canonical_rating_events/
- *   {poolKey}` docs (Stage-B re-aggregates on the delete); the underlying
- *   `recipe_ratings` are untouched, so a corrected key on a later edit re-pools.
- * • Idempotent: re-running upserts the SAME event per (uid, poolKey), so a repeat
- *   or overlapping run re-writes identical data — safe. Per (uid, poolKey) the
- *   LAST-PROCESSED rating wins (doc-id order), matching the live mirror's
- *   last-write semantics + accepted-deviations edge #1 (self-heals on next rating).
- * ─────────────────────────────────────────────────────────────────────────
- *
- * **Region:** europe-west1.  **Auth:** admin custom claim (`requireAdmin`).
- */
-
-import {
-  onCall,
-  HttpsError,
-  CallableRequest,
-} from "firebase-functions/v2/https";
+// BUT-2803: retired. Keep this algorithm only for regression tests against
+// injected stores. Never expose a replay endpoint or run it on live ratings.
+import { HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
-import { DocumentReference, FieldPath, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { DocumentReference, FieldPath, FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 import { Auth, getAuth } from "firebase-admin/auth";
 
-import { requireAdmin } from "../shared/require-admin";
 import { computePoolKey } from "../ratings/canonical-pool-key";
-import { isPooledRatingsEnabled } from "../ratings/pooled-ratings-flag";
 import {
   isAccountMatured,
   recipeContentToKey,
   CANONICAL_EVENTS_SUBCOLLECTION,
 } from "../ratings/canonical-rating-aggregation";
 
-const REGION = "europe-west1";
 // Firestore writeBatch hard cap is 500; 450 leaves headroom (BUT-741 precedent).
 const BATCH_SIZE = 450;
 // 23 × 450 = 10,350 ratings/invocation ceiling; `maxRatings` (default 10,000)
 // short-circuits first. Re-invoke while hasMore to continue past this.
 const MAX_BATCHES_PER_INVOCATION = 23;
 
-const getDb = () => getFirestore();
-
-interface BackfillRequest {
-  /** Scan + log without writing; ignores the flag gate. Default false. */
-  dryRun?: boolean;
-  /** Hard ceiling on ratings scanned this invocation. Default 10,000. */
-  maxRatings?: number;
-  /**
-   * Resume cursor — the `nextCursor` returned by the previous invocation. Pass
-   * it back to continue where the last one stopped (the pagination is EXCLUSIVE,
-   * so no rating is re-scanned). Omit/undefined starts from the beginning.
-   */
-  startAfter?: string;
-}
 
 interface BackfillResponse {
   success: boolean;
@@ -128,8 +45,7 @@ interface BackfillResponse {
 }
 
 /**
- * Replay `recipe_ratings` into the pool event store. Exposed for unit testing
- * alongside the callable wrapper. All IO through the injected `db`/`auth`.
+ * Regression fixture for the canonical pool event store.
  */
 export async function runCanonicalRatingsBackfill(
   db: Firestore,
@@ -369,62 +285,3 @@ export async function runCanonicalRatingsBackfill(
     dryRun,
   };
 }
-
-/**
- * Admin-only callable. A REAL run (dryRun:false) REFUSES to proceed unless the
- * `enable_pooled_ratings` kill switch is ON (AC10) — so the backfill cannot run
- * before the feature is deliberately enabled. A dry-run is always permitted so
- * the merge can be previewed while the flag is still off.
- */
-export const backfillCanonicalRatings = onCall(
-  { region: REGION },
-  async (
-    request: CallableRequest<BackfillRequest>
-  ): Promise<BackfillResponse> => {
-    requireAdmin(request);
-
-    const { dryRun = false, maxRatings = 10000, startAfter } = request.data ?? {};
-
-    if (!dryRun) {
-      // Hard gate (1): a real run requires the feature flag ON. isPooledRatingsEnabled
-      // THROWS on an unreachable RC (indeterminate ≠ on), so we never run on a blip.
-      const enabled = await isPooledRatingsEnabled();
-      if (!enabled) {
-        throw new HttpsError(
-          "failed-precondition",
-          "backfill refused: enable_pooled_ratings is OFF. Turn the feature on " +
-            "(and confirm the privacy-policy pooling disclosure is live + the " +
-            "real-corpus hit-rate gate has passed) before a real backfill, or " +
-            "call with { dryRun: true } to preview."
-        );
-      }
-    }
-
-    logger.info(
-      `[backfill-canonical-ratings] starting: dryRun=${dryRun}, maxRatings=${maxRatings}, admin=${request.auth?.uid}`
-    );
-
-    try {
-      const result = await runCanonicalRatingsBackfill(getDb(), {
-        dryRun,
-        maxRatings,
-        startAfter,
-      });
-      logger.info(
-        `[backfill-canonical-ratings] done: ${JSON.stringify(result)}`
-      );
-      return result;
-    } catch (e) {
-      if (e instanceof HttpsError) throw e;
-      logger.error(
-        `[backfill-canonical-ratings] fatal: ${
-          e instanceof Error ? e.message : String(e)
-        }`
-      );
-      throw new HttpsError(
-        "internal",
-        `Backfill failed: ${e instanceof Error ? e.message : String(e)}`
-      );
-    }
-  }
-);

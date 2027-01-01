@@ -68,36 +68,9 @@ const UNREGISTERED_OK = new Map([
   // (empty — a test file with no script runs nowhere; write the script instead)
 ]);
 
-/**
- * Pre-existing debt, NOT an escape hatch for new files.
- *
- * These four suites have a `test:integration:*` script — so they look wired —
- * but no CI lane runs them: the unit runners skip `test:integration:*`, and the
- * `test:rules:all` chain the Firestore Rules job executes never names them. They
- * are emulator-backed and unverified in CI, so wiring them up is a behaviour
- * change with its own risk; it is tracked separately rather than smuggled into
- * the ticket that added this guard. Every run prints them as a warning so the
- * debt cannot go quiet. Do not extend this list to silence a NEW orphan — wire
- * the file into a lane instead.
- */
-const KNOWN_UNREACHABLE = new Map([
-  [
-    "family-rating-aggregation.integration.test.ts",
-    "BUT-1702 — emulator suite, unverified in CI",
-  ],
-  [
-    "cleanup-rate-limits.integration.test.ts",
-    "BUT-1702 — emulator suite, unverified in CI",
-  ],
-  [
-    "cleanup-shared-content-metadata.integration.test.ts",
-    "BUT-1702 — emulator suite, unverified in CI",
-  ],
-  [
-    "on-user-deleted.integration.test.ts",
-    "BUT-1702 — emulator suite, unverified in CI",
-  ],
-]);
+// All emulator suites now run via test:rules:all. Keep the warning path
+// covered by the runner fixtures, with no exemptions in the real project.
+const KNOWN_UNREACHABLE = new Map();
 
 /**
  * The guard suites that must exist, by name.

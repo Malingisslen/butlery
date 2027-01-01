@@ -1301,7 +1301,9 @@ async function erasingCopiedFrom(): Promise<void> {
   }, s.friend, keptId, before, after);
   // An account removed directly in Auth never meets the cascade.
   await db.doc(keptPath).update({ copiedFromUserId: s.owner });
-  await cleanupUserSocialData(s.owner);
+  await cleanupUserSocialData(s.owner, {
+    bucket: () => ({ deleteFiles: async () => undefined }),
+  });
   check("the Auth trigger takes it off too", !("copiedFromUserId" in (await get(keptPath) as Data)));
 
   check("it sets off no sync, no notice and no new recipe",

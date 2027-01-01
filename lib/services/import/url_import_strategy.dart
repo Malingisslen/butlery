@@ -94,7 +94,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
   final PageLinesReading? Function() _lookUpPageLines;
 
   /// Leaves the import a moment to finish before the screen gives up on it.
-  static const _timeForPage = Duration(seconds: 40);
+  static const _timeForPage = Duration(seconds: 65);
 
   @visibleForTesting
   TextImportStrategy newTextStrategy() => _newTextStrategy();
@@ -413,9 +413,18 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       final PageLinesOutcome? pointed;
+      var commentsOmitted = false;
       if (pageLines != null && bestHtml != null) {
         final document = html_parser.parse(bestHtml);
-        final lines = pageTextLines(document);
+        final lines = pageTextLines(
+          document,
+          onCommentsOmitted: () => commentsOmitted = true,
+        );
+        if (commentsOmitted) {
+          AppLogger.info(
+            'UrlImportStrategy: reader comments omitted from PageLines',
+          );
+        }
         pointed = !PageLanguage.isSwedishOrEnglish(document, lines)
             ? null
             : await pageLines.read(
@@ -438,6 +447,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           ? r
           : r.withMetadata({
               'noRecipeData': true,
+              if (commentsOmitted) 'commentsOmitted': true,
               ...?pointed?.llmUse,
               if (pointed?.asksConsent ?? false)
                 ...AiNotRead.consentMissing.asMetadata,
@@ -546,9 +556,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       url: url,
       htmlContent: htmlContent,
       useLlm: false,
-      // The page is fetched anyway, and a kept parse gives back what an older
-      // version of the app read (BUT-2609).
-      useCache: false,
+      // Reuse only the same user's versioned reading of this page and body.
+      useCache: true,
     );
     if (!parseResult.success || parseResult.recipe == null) return null;
 
@@ -932,7 +941,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final recipe = Recipe(
       core: RecipeCore(
         id: recipeId,
-        title: parsed.title.value ?? 'Imported Recipe',
+        title: parsed.title.value.orEmpty().trim().isEmpty
+            ? AppLocale.current.importedRecipeLabel
+            : parsed.title.value!,
         description: parsed.description.orEmpty(),
         ingredients: ingredients,
         // BUT-1216: persist the parser's structured form (amount/unit/name)
@@ -941,9 +952,18 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
             ?.map(RecipeIngredient.fromParsed)
             .toList(),
         instructions: instructions,
+        instructionSections:
+            parsed.instructionSections?.length == instructions.length
+            ? parsed.instructionSections
+            : null,
         portions: parsed.portions.value,
         yieldText: parsed.yieldText,
         timeMinutes: parsed.totalTime.value?.inMinutes,
+        prepTimeMinutes: parsed.prepTime.value?.inMinutes,
+        cookTimeMinutes: parsed.cookTime.value?.inMinutes,
+        cuisine: parsed.cuisine.value,
+        difficulty: parsed.difficulty.value,
+        nutritionInfo: parsed.nutrition.value,
         mealType: 'Middag',
         imageUrls: parsed.imageUrl != null ? [parsed.imageUrl!] : [],
         sourceUrl: url,

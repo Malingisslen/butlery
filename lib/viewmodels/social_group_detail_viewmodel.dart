@@ -41,8 +41,11 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/group_hand_over_outcome.dart';
 import 'package:butlery/viewmodels/social_group_detail/group_meal_vote_manager.dart';
 import 'package:butlery/viewmodels/social_group_detail/leave_group_decision.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 
 export 'package:butlery/viewmodels/social_group_detail/leave_group_decision.dart';
+
+part 'social_group_events.dart';
 
 /// ViewModel for social group detail view business logic.
 /// Manages state, business logic, and service coordination for social group (FriendCategory) details.
@@ -65,6 +68,13 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   DateTime? _lastRefresh;
   bool _isResolvingLeave = false;
   bool _disposed = false;
+
+  void _clearUnavailableGroup() {
+    if (_disposed) return;
+    _group = null;
+    notifyListeners();
+  }
+
   late final GroupMealVoteManager _mealVotes = GroupMealVoteManager(
     userService: _userService,
   );
@@ -130,9 +140,8 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   bool get isHousehold => _group?.isHousehold ?? false;
 
   /// Toggle household status. Only one group can be household at a time.
-  /// False when the change was not saved.
-  Future<bool> toggleHousehold(bool value) async {
-    if (_group == null) return false;
+  Future<HouseholdChange> toggleHousehold(bool value) async {
+    if (_group == null) return HouseholdChange.notSaved;
     return executeAsync(() async {
       final saved = await _friendsService.categories.toggleHousehold(
         _group!.id,
@@ -168,71 +177,18 @@ class SocialGroupDetailViewModel extends ChangeNotifier
     return _group!.friendUserIds.contains(currentUserId);
   }
 
-  void _initialize() {
-    _setupEventListening();
-    // executeAsync has already put the failure in errorMessage for the view.
-    loadGroupData().catchError((Object _) {});
-  }
-
-  /// Set up event listening for group changes.
-  void _setupEventListening() {
-    _eventSubscription = GroupEventBus.stream.listen((eventType) {
-      switch (eventType) {
-        case GroupEventType.created:
-          // Not relevant for existing group
-          break;
-        case GroupEventType.updated:
-        case GroupEventType.memberAdded:
-        case GroupEventType.memberRemoved:
-          // Check if current user is still a member
-          _handleMembershipChange();
-          break;
-        case GroupEventType.deleted:
-          // Check if this group was deleted
-          _handleGroupDeletion();
-          break;
-      }
-    });
-  }
-
-  /// Handle membership change events.
-  void _handleMembershipChange() {
-    final currentGroup = _friendsService.getCategoryById(groupId);
-    final currentUserId = _permissionService.currentUserId;
-
-    if (currentGroup != null && currentUserId != null) {
-      final isStillMember = currentGroup.friendUserIds.contains(currentUserId);
-
-      if (!isStillMember) {
-        // User was removed from this group
-        _group = null;
-        notifyListeners();
-        return;
-      }
-    }
-
-    // Still a member, reload data
-    loadGroupData();
-  }
-
-  /// Handle group deletion events.
-  void _handleGroupDeletion() {
-    final currentGroup = _friendsService.getCategoryById(groupId);
-    if (currentGroup == null) {
-      // Group was deleted
-      _group = null;
-      notifyListeners();
-    } else {
-      // Group still exists, reload data
-      loadGroupData();
-    }
-  }
-
   /// Load group data from services.
   /// Only force-refreshes if data is stale (>30s) to avoid unnecessary network
   /// traffic on back-navigation. Use refreshData() for explicit pull-to-refresh.
   Future<void> loadGroupData() async {
     await executeAsync(() async {
+      if (!_friendsService.isInitialized) {
+        try {
+          await _friendsService.initialize();
+        } catch (e) {
+          AppLogger.warning('Lazy friends initialize failed: $e');
+        }
+      }
       final now = clock.now();
       if (_lastRefresh == null ||
           now.difference(_lastRefresh!).inSeconds > 30) {
@@ -344,9 +300,8 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   }
 
   /// Leave the group (after any required ownership transfer).
-  /// Returns true if successfully left the group.
-  /// Throws exception if fails.
-  Future<bool> leaveGroup() async {
+  /// Null when the person left the group, otherwise why they did not.
+  Future<MemberRemovalFailure?> leaveGroup() async {
     if (_group == null) {
       throw StateError('Cannot leave group without loaded group');
     }
@@ -357,12 +312,10 @@ class SocialGroupDetailViewModel extends ChangeNotifier
     }
 
     try {
-      final success = await _friendsService.categories.removeFriendFromCategory(
-        currentUserId,
-        groupId,
-      );
+      final failure = await _friendsService.categories
+          .removeFriendFromCategoryWithReason(currentUserId, groupId);
 
-      if (success) {
+      if (failure == null) {
         await ServiceLocator.tryGet<AnalyticsService>()?.social.logGroupLeft(
           groupId: groupId,
         );
@@ -370,7 +323,7 @@ class SocialGroupDetailViewModel extends ChangeNotifier
         notifyListeners();
       }
 
-      return success;
+      return failure;
     } catch (e) {
       AppLogger.error('Failed to leave group', e);
       rethrow;

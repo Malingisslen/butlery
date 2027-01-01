@@ -32,6 +32,8 @@ const PRODUCT_STATES = new Set([
   "rostad", "rostat", "rostade",
   "bakad", "bakat", "bakade",
   "malen", "malet", "malda",
+  "smoked", "dried", "crushed", "salted", "unsalted", "sweetened", "unsweetened",
+  "marinated", "cooked", "boiled", "fried", "grilled", "roasted", "baked", "ground",
 ]);
 
 const COLOUR_STEMS = new Map<string, string>([
@@ -287,6 +289,11 @@ const UNIT_SHORT_FORMS = new Map<string, string>([
   ["tablespoons", "tbsp"], ["teaspoon", "tsp"], ["teaspoons", "tsp"], ["lbs", "lb"],
   ["pound", "lb"], ["pounds", "lb"], ["ounce", "oz"], ["ounces", "oz"],
   ["floz", "fl oz"], ["pints", "pint"], ["quarts", "quart"], ["gallons", "gallon"],
+  ["sticks", "stick"], ["cloves", "clove"], ["cans", "can"], ["tins", "tin"],
+  ["pinches", "pinch"], ["packages", "package"], ["packets", "packet"], ["packs", "pack"],
+  ["bags", "bag"], ["jars", "jar"], ["bottles", "bottle"], ["bunches", "bunch"],
+  ["cubes", "cube"], ["stalks", "stalk"], ["heads", "head"], ["handfuls", "handful"],
+  ["servings", "serving"],
 ]);
 
 /** The word lists above, for the test that compares them with the Dart ones. */

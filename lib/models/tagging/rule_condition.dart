@@ -265,7 +265,13 @@ class RuleCondition {
   /// Evaluates ownership condition.
   /// Values: 'mine', 'shared', 'collaborative', 'public'
   bool _evaluateOwnership(Recipe recipe, String? currentUserId) {
-    final ownershipValue = stringValue.toLowerCase().trim();
+    final ownershipValue = switch (stringValue.toLowerCase().trim()) {
+      'mina' => 'mine',
+      'delade' => 'shared',
+      'gemensamma' => 'collaborative',
+      'offentliga' => 'public',
+      final value => value,
+    };
 
     // Get ownership info from recipe and its socialData
     final ownerId = recipe.ownerUid;
@@ -316,7 +322,13 @@ class RuleCondition {
   /// Evaluates completeness condition.
   /// Values: 'missing_image', 'missing_description', 'incomplete'
   bool _evaluateCompleteness(Recipe recipe) {
-    final completenessValue = stringValue.toLowerCase().trim();
+    final completenessValue = switch (stringValue.toLowerCase().trim()) {
+      'saknar bild' || 'missing image' => 'missing_image',
+      'saknar beskrivning' || 'missing description' => 'missing_description',
+      'ofullständiga' => 'incomplete',
+      'fullständiga' => 'complete',
+      final value => value,
+    };
 
     final hasImage = recipe.hasImages;
     final hasDescription = recipe.description.isNotEmpty;

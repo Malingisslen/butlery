@@ -158,13 +158,6 @@ const KINDS: Kind[] = [
     }),
   },
   {
-    type: "received_list",
-    windowSeconds: 3,
-    path: (_uid, tag) =>
-      `user_shared_shopping_lists/friend-${RUN}/received_lists/l-${tag}-${RUN}`,
-    body: (uid, tag) => receipt(uid, "listId", `l-${tag}-${RUN}`),
-  },
-  {
     type: "received_menu",
     windowSeconds: 3,
     path: (_uid, tag) =>
@@ -335,11 +328,13 @@ test("rate_limits: a stamp without lastDocId is denied", async () => {
   );
 });
 
-test("received_list: one share to two recipients with one stamp is allowed", async () => {
+// BUT-2799: user_shared_shopping_lists is retired (MS-33); even a stamped
+// fanout batch is denied, while active received_menu fanout remains allowed.
+test("received_list: retired user_shared_shopping_lists is denied even with a valid stamp (BUT-2799)", async () => {
   const uid = `rl-fanout-${RUN}`;
   const listId = `l-fanout-${RUN}`;
   const body = receipt(uid, "listId", listId);
-  await assertSucceeds(
+  await assertFails(
     commit(
       uid,
       "received_list",
@@ -352,38 +347,49 @@ test("received_list: one share to two recipients with one stamp is allowed", asy
   );
 });
 
-// The shape `shopping_social_share_module` and `social_menu_operations` write:
-// the shared document, every recipient's record and both stamps in one batch.
-for (const [kind, idKey, receivedType, receivedPath, contentType] of [
-  ["list", "listId", "received_list", "user_shared_shopping_lists", "shopping_list"],
-  ["menu", "menuId", "received_menu", "user_shared_menus", "menu"],
-] as const) {
-  test(`a ${kind} share batch carrying shared_content, two records and both stamps is allowed`, async () => {
-    const uid = `rl-share-batch-${kind}-${RUN}`;
-    const id = `share-batch-${kind}-${RUN}`;
-    const friends = [`friend-a-${RUN}`, `friend-b-${RUN}`];
-    const collection = receivedType === "received_list" ? "received_lists" : "received_menus";
-    const db = env.authenticatedContext(uid, CLAIMS).firestore();
-    const batch = db.batch();
-    batch.set(db.doc(`shared_content/${id}`), {
-      contentType,
-      title: "Delat",
-      description: null,
-      sharedByUserId: uid,
-      sharedByDisplayName: "Anna",
-      sharedByAvatarUrl: null,
-      sharedAt: new Date(),
-      sharedToUserIds: friends,
-      isActive: true,
-    });
-    for (const friend of friends) {
-      batch.set(db.doc(`${receivedPath}/${friend}/${collection}/${id}`), receipt(uid, idKey, id));
-    }
-    batch.set(db.doc(`users/${uid}/rate_limits/shared_content`), stamp(id), { merge: true });
-    batch.set(db.doc(`users/${uid}/rate_limits/${receivedType}`), stamp(id), { merge: true });
-    await assertSucceeds(batch.commit());
+test("received_menu: one menu share to two recipients with one stamp is allowed", async () => {
+  const uid = `rl-menu-fanout-${RUN}`;
+  const menuId = `m-fanout-${RUN}`;
+  const body = receipt(uid, "menuId", menuId);
+  await assertSucceeds(
+    commit(
+      uid,
+      "received_menu",
+      [
+        { path: `user_shared_menus/friend-a-${RUN}/received_menus/${menuId}`, body },
+        { path: `user_shared_menus/friend-b-${RUN}/received_menus/${menuId}`, body },
+      ],
+      menuId
+    )
+  );
+});
+
+// The shape `social_menu_operations` writes: the shared document, every
+// recipient's record and both stamps in one batch.
+test("a menu share batch carrying shared_content, two records and both stamps is allowed", async () => {
+  const uid = `rl-share-batch-menu-${RUN}`;
+  const id = `share-batch-menu-${RUN}`;
+  const friends = [`friend-a-${RUN}`, `friend-b-${RUN}`];
+  const db = env.authenticatedContext(uid, CLAIMS).firestore();
+  const batch = db.batch();
+  batch.set(db.doc(`shared_content/${id}`), {
+    contentType: "menu",
+    title: "Delat",
+    description: null,
+    sharedByUserId: uid,
+    sharedByDisplayName: "Anna",
+    sharedByAvatarUrl: null,
+    sharedAt: new Date(),
+    sharedToUserIds: friends,
+    isActive: true,
   });
-}
+  for (const friend of friends) {
+    batch.set(db.doc(`user_shared_menus/${friend}/received_menus/${id}`), receipt(uid, "menuId", id));
+  }
+  batch.set(db.doc(`users/${uid}/rate_limits/shared_content`), stamp(id), { merge: true });
+  batch.set(db.doc(`users/${uid}/rate_limits/received_menu`), stamp(id), { merge: true });
+  await assertSucceeds(batch.commit());
+});
 
 // ---- the bucket itself
 

@@ -131,7 +131,18 @@ async function run_(): Promise<void> {
   await controlFeedbackRef.set({ userId: otherUser, message: "y" });
 
   // ── Run the cascade core ──
-  const res = await cleanupUserSocialData(victim);
+  const deletedStoragePrefixes: string[] = [];
+  const stubBucket = () => ({
+    deleteFiles: async (opts: { prefix: string }) => {
+      deletedStoragePrefixes.push(opts.prefix);
+    },
+  });
+  const res = await cleanupUserSocialData(victim, { bucket: stubBucket });
+  check(
+    "BUT-2788: feedback Storage prefix wiped on user delete",
+    deletedStoragePrefixes.includes(`feedback/${victim}/`),
+    JSON.stringify(deletedStoragePrefixes),
+  );
 
   // ── Reverse-friendship effect ──
   check(
@@ -219,7 +230,7 @@ async function run_(): Promise<void> {
   // friendship doc it keys off was already removed on the first run, so the
   // friend's count must NOT drop a second time. Re-run the cascade and assert
   // the count is still 2 (a regression here would show 1).
-  const retryRes = await cleanupUserSocialData(victim);
+  const retryRes = await cleanupUserSocialData(victim, { bucket: stubBucket });
   const friendProfileAfterRetry =
     await db.collection("public_profiles").doc(friend).get();
   check(
@@ -264,14 +275,14 @@ async function run_(): Promise<void> {
     provisional: false,
   });
 
-  await cleanupUserSocialData(reported);
+  await cleanupUserSocialData(reported, { bucket: stubBucket });
   check(
     "BUT-2046: with no hold, the trigger anonymizes the report as BUT-781 does",
     (await unheldReportRef.get()).data()?.contentOwnerId === null,
     JSON.stringify((await unheldReportRef.get()).data()),
   );
 
-  await cleanupUserSocialData(heldUser);
+  await cleanupUserSocialData(heldUser, { bucket: stubBucket });
   check(
     "BUT-2046: with a hold recorded, the reported person's uid SURVIVES",
     (await heldReportRef.get()).data()?.contentOwnerId === heldUser,

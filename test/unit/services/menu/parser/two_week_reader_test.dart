@@ -66,6 +66,32 @@ void main() {
       'Vi är borta i helgen. Två veckor tack',
       'jag har fått i uppgift att planera två veckor',
       'två veckor, en vecka hemma och en vecka på landet',
+      'mat 14 dgr',
+      '14-dagsmeny tack',
+      'gör dubbla veckor den här gången',
+      'dubbla veckor, en för nu och en för sen',
+      'en dubbelvecka tack',
+      'matsedel för en halv månad',
+      'en och en halv vecka',
+      'veckomeny x 2',
+      '2 x veckomeny',
+      'veckomatsedel gånger två, tack',
+      'både den här veckan och veckan därpå',
+      'nästa vecka och den efter det',
+      'denna vecka och den efterföljande',
+      'en meny för den här veckan och en för nästa',
+      'two weeks please',
+      'menu for the next two weeks',
+      'a fortnight',
+      'jag orkar inte planera varje vecka så gör två på en gång',
+      'planera varje vecka, gör två i ett svep',
+      'jag orkar inte planera varje vecka, fixa 2',
+      'Vecka 40 och 41',
+      'Vecka 40 och 41 utan nötter',
+      'Vecka 40 och 41 i rad',
+      'week 40 and 41',
+      'week 40 and 41 without nuts',
+      'sist blev det en vecka, vi ville ha två',
     ]) {
       test(wish, () {
         final parsed = read(wish);
@@ -126,10 +152,104 @@ void main() {
       'samma gryta två veckor i rad',
       'jag skrev två veckor, ändra till en vecka',
       'först tänkte jag två veckor, men ge mig en vecka med soppor',
+      '7d matplan',
+      'om 14 d kommer mamma',
+      'dubbla veckomenyn, vi är åtta',
+      'dubbla veckans portioner',
+      'inte dubbla veckor, bara en',
+      'en halv månad kvar till lön',
+      'veckomeny x2 pers',
+      'veckomeny x2 fiskrätter',
+      'veckomeny x4',
+      'fisk i veckan x2',
+      'fisk 2x vecka',
+      'nästa vecka och den som kommer på lördag är glutenfri',
+      'nästa vecka och veckan efter är vi bortresta',
+      'två veckor är vi borta, sen vill vi ha soppa',
+      'en rätt för nu och en för sen',
+      'a one week menu',
+      'in two weeks we have guests, plan dinner',
+      'menu every two weeks',
+      'we ate a two week menu',
+      'we were away for two weeks, make a menu',
+      "don't make a two week menu",
+      'do not make a two-week menu',
+      "don't plan two weeks",
+      'never generate a two week plan',
+      'skip the two week menu',
+      'fisk varje vecka, ta två',
+      'planera varje vecka, två fiskrätter',
+      'planera varje vecka, fixa 5',
+      'planera varje vecka, ta 2',
+      'jag orkar inte planera varje vecka, fixa 5',
+      '12 d vitamin',
+      '12d vitamin',
+      '10 d batterier',
+      '12 d kupa',
+      'en vecka tack, vi ville ha två barnstolar',
+      'jag ska vara glutenfri i två veckor som test, gör veckans matsedel',
+      'jag äter mjölkfri mat i två veckor, planera veckans middagar',
     ]) {
       test(wish, () {
         expect(read(wish).weeks, 1);
         expect(read(wish).weeksAsked, isNull);
+      });
+    }
+  });
+
+  group('dinners enough for two weeks or more ask for them', () {
+    for (final (wish, dinners, asked) in [
+      ('14 snabba middagar åt fyra personer', 14, null),
+      ('fjorton glutenfria middagar', 14, null),
+      ('14 middagar, gärna fisk varje vecka', 14, null),
+      ('14 middagar och 5 frukostar', 14, null),
+      ('14 middagar på två veckor', 14, null),
+      ('21 middagar tack', 21, 3),
+    ]) {
+      test(wish, () {
+        final parsed = read(wish);
+        expect(parsed.weeks, 2);
+        expect(parsed.weeksAsked, asked);
+        expect(
+          dinnersIn(parsed),
+          dinners,
+          reason: 'the dishes are still asked',
+        );
+      });
+    }
+  });
+
+  group('as many dinners, dishes or people for something else do not', () {
+    for (final wish in [
+      '10 middagar',
+      '7-14 middagar',
+      '14 måltider',
+      '14 luncher',
+      '14 middagar och luncher',
+      'vecka 14 middagar med fisk',
+      'v.14 middagar',
+      '14 middagar nästa vecka',
+      'en vecka, 14 middagar',
+      '14 middagar per vecka',
+      '14 middagar i månaden räcker',
+      '14 middagar förra månaden var pasta',
+      '14 middagar i januari var vegetariska',
+      'förra månaden lagade vi 14 middagar',
+      '14 middagar kostade 500 kr',
+      '14 middagar på en söndag',
+      'fyll frysen med 14 middagar',
+      'vi har 14 middagar kvar',
+      'jag har lagat 14 middagar',
+      'ge mig 14 middagar att välja mellan',
+      'inte 14 middagar, bara 7',
+      'jag jobbar 14 kvällar',
+      '14 middagsgäster på lördag',
+      'laga för 14, middagar med kyckling',
+    ]) {
+      test(wish, () {
+        final (on, off) = (read(wish), read(wish, readsWeeks: false));
+        expect(on.weeks, 1);
+        expect(tell(on), tell(off));
       });
     }
   });
@@ -166,6 +286,13 @@ void main() {
       'min son tål inte mjölk. två veckor tack': {'mjölk'},
       'allergisk mot fisk två veckor': {'fisk'},
       'nötallergi, två veckor': {'nötter'},
+      '14 d utan nötter': {'nötter'},
+      'inga ägg veckomeny x2': {'ägg'},
+      'veckomeny x2 glutenfritt': {'gluten'},
+      'dubbla veckor nötfritt och utan mjölk': {'nötter', 'mjölk'},
+      'utan nötter och dubbla veckor och mjölk': {'nötter', 'mjölk'},
+      'inte mjölk nästa vecka och den därpå': {'mjölk'},
+      'jag ska äta glutenfritt i två veckor, planera mat': {'gluten'},
     };
     kept.forEach((wish, allergens) {
       test(wish, () {
@@ -223,10 +350,38 @@ void main() {
     }
   });
 
+  test('Vecka 40 och 41 with modifiers never reads 41 as dinners', () {
+    for (final wish in [
+      'Vecka 40 och 41 med fisk',
+      'vecka 52 och 1 med fisk',
+      'Vecka 40 och 41 utan nötter',
+      'planera vecka 40 och 41 med 5 middagar',
+    ]) {
+      final parsed = read(wish);
+      expect(parsed.weeks, 2, reason: wish);
+      expect(dinnersIn(parsed), lessThanOrEqualTo(5), reason: wish);
+    }
+    expect(read('Vecka 40 och 41 utan nötter').globalAllergenAvoid, {'nötter'});
+  });
+
   test('a number that is not part of the range keeps its dishes', () {
     expect(read('4 - två veckor').weeks, 2);
     expect(read('4 - två veckor').weeksAsked, isNull);
     expect(read('1-2 veckor').weeks, 2);
+  });
+
+  test('words between English weeks and the menu stay in the wish', () {
+    final parsed = read('a two-week vegan meal plan without eggs');
+    expect(parsed.weeks, 2);
+    expect(
+      parsed.slotRequests.single.subRequests.single.dietaryFree,
+      contains('vegansk'),
+    );
+    expect(parsed.trace.allergyDoubts.single.phrase, 'without eggs');
+    expect(
+      read('a two week nut free menu').trace.notUnderstood.single,
+      contains('nut free'),
+    );
   });
 
   test('weeks between two refused foods are not a food to refuse', () {

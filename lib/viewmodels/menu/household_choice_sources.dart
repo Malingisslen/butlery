@@ -153,10 +153,18 @@ class HouseholdChoiceSources {
   final Future<Map<String, String>> Function(String householdId)? _namesFor;
   final Map<
     String,
-    ({DateTime at, int started, HouseholdChoiceSnapshot snapshot})
+    ({
+      DateTime at,
+      int started,
+      bool hasNames,
+      HouseholdChoiceSnapshot snapshot,
+    })
   >
   _cache = {};
   final Map<String, Future<HouseholdChoiceSnapshot?>> _inFlight = {};
+  String? _readAs;
+  ({DateTime at, String? id})? _activeHousehold;
+  Future<HouseholdChoiceSnapshot?>? _activeInFlight;
   int _generation = 0;
   int _started = 0;
 
@@ -165,11 +173,99 @@ class HouseholdChoiceSources {
   HouseholdChoiceSnapshot? latest(String householdId) =>
       _cache[householdId]?.snapshot;
 
+  /// The active household's already-loaded snapshot in memory, or the most
+  /// recently cached snapshot if only one has been read. Never triggers IO.
+  HouseholdChoiceSnapshot? get latestActive {
+    final uid = _links().currentUserId();
+    if (uid != null && _readAs != null && uid != _readAs) return null;
+    final activeId = _activeHousehold?.id;
+    if (activeId != null) return _cache[activeId]?.snapshot;
+    if (_cache.isEmpty) return null;
+    var best = _cache.values.first;
+    for (final entry in _cache.values.skip(1)) {
+      if (entry.at.isAfter(best.at)) best = entry;
+    }
+    return best.snapshot;
+  }
+
+  /// Whether a fresh snapshot for the active household is already in memory.
+  bool get hasFreshActive {
+    final uid = _links().currentUserId();
+    if (uid != null && _readAs != null && uid != _readAs) return false;
+    final active = _activeHousehold;
+    if (active != null && clock.now().difference(active.at) <= ttl) {
+      if (active.id == null) return true;
+      final hit = _cache[active.id!];
+      return hit != null && clock.now().difference(hit.at) <= ttl;
+    }
+    return _cache.values.any((e) => clock.now().difference(e.at) <= ttl);
+  }
+
   /// Forgets what was read.
   void invalidate() {
     _generation++;
     _cache.clear();
     _inFlight.clear();
+    _activeHousehold = null;
+    _activeInFlight = null;
+  }
+
+  void _syncUser(String? uid) {
+    if (uid != null && _readAs != null && uid != _readAs) invalidate();
+    if (uid != null) _readAs = uid;
+  }
+
+  /// Ensures the active household's snapshot is loaded and cached for [ttl].
+  /// Reuses any fresh snapshot already loaded (e.g. from the weekly menu)
+  /// without reading Firestore again. With [includeNames] false, skips the
+  /// extra roster-name read when only the allergen/diet sets are needed.
+  Future<HouseholdChoiceSnapshot?> ensureActive({bool includeNames = false}) {
+    final links = _links();
+    final uid = links.currentUserId();
+    if (uid == null) return Future.value();
+    _syncUser(uid);
+    final active = _activeHousehold;
+    if (active != null && clock.now().difference(active.at) <= ttl) {
+      final id = active.id;
+      if (id == null) return Future.value();
+      return _ensure(id, includeNames: includeNames);
+    }
+    // Reuse a fresh snapshot already loaded for a household (e.g. via the
+    // weekly menu) without an extra active-household lookup.
+    for (final MapEntry(key: id, value: hit) in _cache.entries) {
+      if (clock.now().difference(hit.at) <= ttl &&
+          (!includeNames || hit.hasNames)) {
+        _activeHousehold = (at: hit.at, id: id);
+        return Future.value(hit.snapshot);
+      }
+    }
+    final generation = _generation;
+    return _activeInFlight ??=
+        _readActive(
+          uid,
+          includeNames: includeNames,
+        ).whenComplete(() {
+          if (generation == _generation) _activeInFlight = null;
+        });
+  }
+
+  Future<HouseholdChoiceSnapshot?> _readActive(
+    String uid, {
+    required bool includeNames,
+  }) async {
+    final generation = _generation;
+    final households = _links().households();
+    if (households == null) return null;
+    try {
+      final household = await households.getActiveForUser(uid);
+      if (generation != _generation) return null;
+      _activeHousehold = (at: clock.now(), id: household?.id);
+      if (household == null) return null;
+      return _ensure(household.id, includeNames: includeNames);
+    } catch (e) {
+      debugPrint('HouseholdChoiceSources: active household read failed: $e');
+      return null;
+    }
   }
 
   /// The snapshot for [householdId], read again when it is missing or older
@@ -180,27 +276,51 @@ class HouseholdChoiceSources {
   Future<HouseholdChoiceSnapshot?> ensure(
     String householdId, {
     bool fresh = false,
+  }) => _ensure(householdId, fresh: fresh, includeNames: true);
+
+  Future<HouseholdChoiceSnapshot?> _ensure(
+    String householdId, {
+    bool fresh = false,
+    bool includeNames = true,
   }) {
+    _syncUser(_links().currentUserId());
     final hit = _cache[householdId];
-    if (!fresh && hit != null && clock.now().difference(hit.at) <= ttl) {
+    if (!fresh &&
+        hit != null &&
+        (!includeNames || hit.hasNames) &&
+        clock.now().difference(hit.at) <= ttl) {
       return Future.value(hit.snapshot);
     }
     if (!fresh) {
-      if (_inFlight['$householdId true'] case final fresher?) {
-        return fresher.then((snapshot) => snapshot ?? ensure(householdId));
+      if (_inFlight['$householdId true true'] case final fresher?) {
+        return fresher.then(
+          (snapshot) =>
+              snapshot ?? _ensure(householdId, includeNames: includeNames),
+        );
+      }
+      if (!includeNames) {
+        if (_inFlight['$householdId false true'] case final named?) {
+          return named.then(
+            (snapshot) => snapshot ?? _ensure(householdId, includeNames: false),
+          );
+        }
       }
     }
     final generation = _generation;
-    final flight = '$householdId $fresh';
-    return _inFlight[flight] ??= _read(householdId).whenComplete(() {
-      if (generation != _generation) return;
-      // A block body: returning the removed future would make it wait on
-      // itself.
-      _inFlight.remove(flight);
-    });
+    final flight = '$householdId $fresh $includeNames';
+    return _inFlight[flight] ??= _read(householdId, includeNames: includeNames)
+        .whenComplete(() {
+          if (generation != _generation) return;
+          // A block body: returning the removed future would make it wait on
+          // itself.
+          _inFlight.remove(flight);
+        });
   }
 
-  Future<HouseholdChoiceSnapshot?> _read(String householdId) async {
+  Future<HouseholdChoiceSnapshot?> _read(
+    String householdId, {
+    required bool includeNames,
+  }) async {
     final generation = _generation;
     final started = ++_started;
     final links = _links();
@@ -213,10 +333,12 @@ class HouseholdChoiceSources {
         shareRepo.getByHousehold(householdId),
       ).wait;
       final userId = links.currentUserId();
-      final named = {
-        for (final s in shares)
-          if (s.showsMemberName && s.userId != userId) s.userId,
-      };
+      final named = !includeNames
+          ? const <String>{}
+          : {
+              for (final s in shares)
+                if (s.showsMemberName && s.userId != userId) s.userId,
+            };
       // Display names cost a roster read, so only when a share names someone.
       final names = named.isEmpty
           ? const <String, String>{}
@@ -231,8 +353,17 @@ class HouseholdChoiceSources {
       );
       if (generation != _generation) return snapshot;
       final kept = _cache[householdId];
-      if (kept != null && kept.started > started) return kept.snapshot;
-      _cache[householdId] = (at: at, started: started, snapshot: snapshot);
+      if (kept != null &&
+          kept.started > started &&
+          (kept.hasNames || !includeNames)) {
+        return kept.snapshot;
+      }
+      _cache[householdId] = (
+        at: at,
+        started: started,
+        hasNames: includeNames,
+        snapshot: snapshot,
+      );
       return snapshot;
     } catch (e) {
       debugPrint('HouseholdChoiceSources: read failed: $e');

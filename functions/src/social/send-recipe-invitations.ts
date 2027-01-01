@@ -21,6 +21,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import {
   DocumentSnapshot,
@@ -88,7 +89,7 @@ export interface SendRecipeInvitationsResponse {
 }
 
 export const sendRecipeInvitations = onCall<SendRecipeInvitationsRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<SendRecipeInvitationsResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

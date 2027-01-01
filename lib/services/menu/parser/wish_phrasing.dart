@@ -44,7 +44,7 @@ final _timeVerb = RegExp(
 
 final _whoIsAllergic = RegExp(
   '$_l(?:jag|vi|han|hon|hen|dom|de)\\s+(?:är|blir)\\s+'
-  '(?=[a-zåäö]*(?:allerg|intoleran)|celiaki)',
+  '(?=[a-zåäö]*(?:allerg|intoleran|överkänslig|overkanslig)|celiaki)',
 );
 final _relativeIsAllergic = RegExp(
   '$_l(?:min|mitt|vår|vårt|mina|våra)\\s+'

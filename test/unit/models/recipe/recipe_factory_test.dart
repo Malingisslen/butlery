@@ -620,7 +620,7 @@ void main() {
         expect(mealTypes, contains('Lunch'));
         expect(mealTypes, contains('Middag'));
         expect(mealTypes, contains('Mellanmål'));
-        expect(mealTypes, contains('Efterrätt'));
+        expect(mealTypes, contains('Dessert'));
         expect(mealTypes, contains('Dryck'));
         expect(mealTypes, contains('Bakning'));
         expect(mealTypes.length, equals(7));

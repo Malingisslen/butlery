@@ -230,6 +230,18 @@ async function runTests(): Promise<void> {
     `  ${wired ? "PASS" : "FAIL"}  the scheduler skips users through wantsActivityDigest`
   );
 
+  // BUT-2800: per-user activity counts must use aggregation `.count().get()`
+  // rather than loading full documents via unbounded `.get()`.
+  const usesCountAgg =
+    schedulerSource.includes("q.recipes.count().get()") &&
+    schedulerSource.includes("q.comments.count().get()") &&
+    schedulerSource.includes("q.ratings.count().get()") &&
+    schedulerSource.includes("q.shares.count().get()");
+  if (!usesCountAgg) failed++;
+  console.log(
+    `  ${usesCountAgg ? "PASS" : "FAIL"}  the scheduler uses .count().get() for all activity queries`
+  );
+
   // Every count runs inside one Promise.all per user, so a single query
   // without its composite throws FAILED_PRECONDITION and ends the whole run.
   const queries = digestActivityQueries(
@@ -256,7 +268,7 @@ async function runTests(): Promise<void> {
   );
 
   const total =
-    scenarios.length + frequencyCases.length + 1 + queryNames.length + 1;
+    scenarios.length + frequencyCases.length + 2 + queryNames.length + 1;
   console.log(
     `\n${total - failed}/${total} passed` + (failed ? `, ${failed} failed` : "")
   );

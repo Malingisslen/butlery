@@ -110,6 +110,108 @@ Future<void> _seedHousehold2(FakeFirebaseFirestore fs) {
 }
 
 void main() {
+  group('guardian evidence', () {
+    test('a consent timestamp at the Unix epoch is invalid', () async {
+      final fs = FakeFirebaseFirestore();
+      await _seedHousehold(fs);
+      final child = _kid(
+        consent: _consent().copyWith(
+          at: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        ),
+      );
+      await expectLater(
+        _repo(fs).create(child),
+        throwsA(isA<SecurityViolationException>()),
+      );
+      expect((await fs.collection('diner_profiles').get()).docs, isEmpty);
+      expect((await fs.collection('audit_logs').get()).docs, isEmpty);
+    });
+
+    test(
+      'only changes in consent write a separate record without names or food',
+      () async {
+        final fs = FakeFirebaseFirestore();
+        await _seedHousehold(fs);
+        final repo = _repo(fs);
+        final audit = fs
+            .collection('audit_logs')
+            .where('resourceType', isEqualTo: 'diner_profile');
+        final child = await repo.create(
+          _kid(
+            consent: _consent(allergens: true),
+            allergens: const UserAllergenPreferences(
+              trackedAllergens: {'gluten'},
+              trackedDietary: {},
+            ),
+          ),
+        );
+        await repo.update(child.copyWith(name: 'Different'));
+        expect((await audit.get()).docs, hasLength(1));
+        await repo.update(
+          child.copyWith(
+            guardianConsent: _consent(),
+            allergenPreferences: null,
+          ),
+        );
+        await repo.delete(child.id);
+        final events = (await audit.get()).docs.map((d) => d.data()).toList();
+        expect(
+          events.map((e) => e['operation']),
+          unorderedEquals([
+            'consent_granted',
+            'consent_revoked',
+            'consent_revoked',
+          ]),
+        );
+        for (final event in events) {
+          expect(event['resourceId'], child.id);
+          expect(event['userId'], _malin);
+          expect(event['timestamp'], isNotNull);
+          expect(
+            (event['metadata'] as Map)['consentVersion'],
+            DinerProfile.currentConsentVersion,
+          );
+          expect(event.toString(), isNot(contains('gluten')));
+          expect(event.toString(), isNot(contains('Liam')));
+        }
+      },
+    );
+    test(
+      'only minors produce a grant in a batch and no grant is logged on refusal',
+      () async {
+        final fs = FakeFirebaseFirestore();
+        await _seedHousehold(fs);
+        final repo = _repo(fs);
+        final child = _kid(consent: _consent());
+        final adult = _kid(consent: null, ageBand: DinerAgeBand.adult);
+        await expectLater(
+          _repo(fs, authedUserId: _stranger).create(child),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+        await repo.createBatch([child, adult]);
+        final events =
+            (await fs
+                    .collection('audit_logs')
+                    .where('resourceType', isEqualTo: 'diner_profile')
+                    .get())
+                .docs;
+        expect(events, hasLength(1));
+        expect(events.single['resourceId'], child.id);
+        expect(events.single['operation'], 'consent_granted');
+      },
+    );
+    test('no made-up consent version can reach storage', () async {
+      final fs = FakeFirebaseFirestore();
+      await _seedHousehold(fs);
+      final child = _kid(consent: _consent().copyWith(consentVersion: ' '));
+      await expectLater(
+        _repo(fs).create(child),
+        throwsA(isA<SecurityViolationException>()),
+      );
+      expect((await fs.collection('diner_profiles').get()).docs, isEmpty);
+    });
+  });
+
   group('GDPR consent data-boundary guard', () {
     test('a minor without guardian consent cannot be created', () async {
       final fs = FakeFirebaseFirestore();
@@ -368,10 +470,27 @@ void main() {
 
       // Stranger submits a same-household, consent-valid update → permission denied.
       final asStranger = _repo(fs, authedUserId: _stranger);
-      expect(
-        () => asStranger.update(created.copyWith(name: 'Hijack')),
-        throwsA(isA<PermissionDeniedException>()),
+      await expectLater(
+        asStranger.update(created.copyWith(name: 'Hijack')),
+        throwsA(
+          isA<PermissionDeniedException>().having(
+            (error) => error.message,
+            'operation',
+            contains('Cannot update'),
+          ),
+        ),
       );
+      await expectLater(
+        asStranger.delete(created.id),
+        throwsA(
+          isA<PermissionDeniedException>().having(
+            (error) => error.message,
+            'operation',
+            contains('Cannot delete'),
+          ),
+        ),
+      );
+      expect((await _repo(fs).read(created.id))?.name, created.name);
     });
 
     test('a valid member update is persisted', () async {

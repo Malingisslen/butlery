@@ -1,5 +1,6 @@
-// BUT-2560: "kyckling och lax" gives a chicken dish, and the word the wish
-// field does not read must be on screen, or lax is lost without a notice.
+// BUT-2560: "kyckling och <unknown>" gives a chicken dish, and the word the
+// wish field does not read must be on screen, or it is lost without a notice.
+// (BUT-2794 now reads "lax", so these cases use a true unknown word.)
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +21,8 @@ void main() {
   });
 
   for (final (wish, unread) in const [
-    ('kyckling och lax', 'lax'),
-    ('helst lax', 'lax'),
+    ('kyckling och xyzflorb', 'xyzflorb'),
+    ('helst xyzflorb', 'xyzflorb'),
     ('99999999999999999999 middagar', '99999999999999999999 middagar'),
   ]) {
     testWidgets('"$wish" shows "$unread" as not understood', (tester) async {

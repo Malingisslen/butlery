@@ -65,10 +65,8 @@ flutter build web --release --dart-define-from-file=.env
 flutter build ipa --release --dart-define-from-file=.env --export-options-plist=ios/exportOptions.plist
 ```
 
-E2E staging tests:
-```bash
-flutter test test/e2e/main_e2e_staging.dart --dart-define-from-file=.env.staging
-```
+Run the manual `staging-journeys.yml` workflow on `main` for the
+synthetic-account journeys. The staging credential stays in that workflow.
 
 ## Security Best Practices
 

@@ -28,11 +28,20 @@ class DislikeVocabulary {
         'murkl',
         'ostronskivling',
         'trattkantarell',
+        // English
+        'mushroom',
+        'chanterelle',
+        'porcini',
+        'cremini',
+        'crimini',
+        'morel',
+        'enoki',
+        'maitake',
       ],
       exact: ['skogssvamp', 'skogssvampar'],
     ),
     'lök': _DislikeTerms(
-      prefixes: ['lök'],
+      prefixes: ['lök', 'onion', 'shallot', 'scallion'],
       exact: [
         'rödlök',
         'rödlökar',
@@ -46,37 +55,77 @@ class DislikeVocabulary {
         'purjolökar',
         'salladslök',
         'salladslökar',
+        'leek',
+        'leeks',
       ],
     ),
-    'vitlök': _DislikeTerms(prefixes: ['vitlök']),
-    // Never a prefix: "olivolja" is not an olive.
+    'vitlök': _DislikeTerms(prefixes: ['vitlök', 'garlic']),
+    // Never a prefix: "olivolja" / "olive oil" is not an olive.
     'oliver': _DislikeTerms(
-      exact: ['oliv', 'oliven', 'oliver', 'oliverna', 'kalamataoliver'],
+      exact: [
+        'oliv',
+        'oliven',
+        'oliver',
+        'oliverna',
+        'kalamataoliver',
+        'olive',
+        'olives',
+      ],
+      unlessFollowedBy: ['oil'],
     ),
-    'koriander': _DislikeTerms(prefixes: ['koriander']),
+    'koriander': _DislikeTerms(
+      prefixes: ['koriander', 'cilantro', 'coriander'],
+    ),
     'tomat': _DislikeTerms(
       prefixes: ['tomat'],
       exact: ['körsbärstomat', 'körsbärstomater', 'plommontomater'],
     ),
-    // The vegetable. Paprikapulver and rökt paprika are a spice, and a
+    // The vegetable. Paprikapulver / smoked paprika are a spice, and a
     // child who will not eat paprika strips does not taste them.
     'paprika': _DislikeTerms(
-      exact: ['paprika', 'paprikor', 'paprikan', 'paprikorna'],
-      unlessFollowedBy: ['pulver'],
-      unlessPrecededBy: ['rökt', 'söt', 'stark'],
+      exact: ['paprika', 'paprikor', 'paprikan', 'paprikorna', 'capsicum'],
+      phrases: [
+        ['bell', 'pepper'],
+        ['bell', 'peppers'],
+      ],
+      unlessFollowedBy: ['pulver', 'powder'],
+      unlessPrecededBy: ['rökt', 'söt', 'stark', 'smoked', 'sweet', 'ground'],
     ),
-    'aubergine': _DislikeTerms(prefixes: ['aubergin']),
-    'rödbetor': _DislikeTerms(prefixes: ['rödbet']),
+    'aubergine': _DislikeTerms(prefixes: ['aubergin', 'eggplant']),
+    'rödbetor': _DislikeTerms(
+      prefixes: ['rödbet'],
+      exact: ['beet', 'beets', 'beetroot', 'beetroots'],
+    ),
     'blåmögelost': _DislikeTerms(
-      prefixes: ['blåmögel', 'gorgonzola', 'roquefort', 'ädelost'],
+      prefixes: ['blåmögel', 'gorgonzola', 'roquefort', 'ädelost', 'stilton'],
+      phrases: [
+        ['blue', 'cheese'],
+      ],
     ),
-    'lever': _DislikeTerms(prefixes: ['lever', 'kycklinglever']),
-    'inlagd sill': _DislikeTerms(prefixes: ['sill', 'matjessill']),
+    'lever': _DislikeTerms(
+      prefixes: ['lever', 'kycklinglever'],
+      exact: ['liver', 'livers'],
+    ),
+    'inlagd sill': _DislikeTerms(prefixes: ['sill', 'matjessill', 'herring']),
     // Heat is the dislike, so the dried and bottled forms count too.
     'chili': _DislikeTerms(
-      prefixes: ['chili', 'jalapeño', 'jalapeno', 'sriracha', 'sambal'],
+      prefixes: [
+        'chili',
+        'chilli',
+        'chile',
+        'jalapeño',
+        'jalapeno',
+        'sriracha',
+        'sambal',
+        'cayenne',
+        'habanero',
+        'serrano',
+        'chipotle',
+        'tabasco',
+        'gochujang',
+      ],
     ),
-    'russin': _DislikeTerms(prefixes: ['russin']),
+    'russin': _DislikeTerms(prefixes: ['russin', 'raisin', 'sultana']),
   };
 
   /// Every chip key this table knows.
@@ -107,12 +156,14 @@ class _DislikeTerms {
   const _DislikeTerms({
     this.prefixes = const [],
     this.exact = const [],
+    this.phrases = const [],
     this.unlessFollowedBy = const [],
     this.unlessPrecededBy = const [],
   });
 
   final List<String> prefixes;
   final List<String> exact;
+  final List<List<String>> phrases;
 
   /// A match is void when the next token starts with one of these
   /// ("paprika pulver" written apart).
@@ -122,6 +173,19 @@ class _DislikeTerms {
   final List<String> unlessPrecededBy;
 
   bool matches(List<String> tokens) {
+    for (final phrase in phrases) {
+      if (phrase.isEmpty || tokens.length < phrase.length) continue;
+      for (var i = 0; i <= tokens.length - phrase.length; i++) {
+        var allMatch = true;
+        for (var j = 0; j < phrase.length; j++) {
+          if (tokens[i + j] != phrase[j]) {
+            allMatch = false;
+            break;
+          }
+        }
+        if (allMatch) return true;
+      }
+    }
     for (var i = 0; i < tokens.length; i++) {
       final token = tokens[i];
       final hit =

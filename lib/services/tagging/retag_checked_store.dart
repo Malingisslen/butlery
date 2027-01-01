@@ -41,6 +41,7 @@ class RetagCheckedStore {
     'ingredients',
     'embeddedParts',
     'title',
+    'description',
     'cuisine',
     'instructions',
     'timeMinutes',

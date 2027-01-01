@@ -780,7 +780,8 @@ async function runBlockTrigger(
     const { syncBlockMirror } = require("../social/sync-block-mirror");
     const snap = (data: Doc | undefined) => ({ data: () => data });
     await syncBlockMirror.run({
-      time: NOW.toISOString(),
+      // Fresh event timestamp so the retry event-age guard treats this as a live delivery.
+      time: new Date().toISOString(),
       params: { blockId: "blocker_blocked" },
       data: { before: snap(before), after: snap(after) },
     });

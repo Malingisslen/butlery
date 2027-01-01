@@ -110,7 +110,7 @@ export function taskSubscriber(
 export const drainAggregationsTask = taskSubscriber(
   "drainAggregations", drainAggregationsJob, { timeoutSeconds: 120 });
 export const deliverScheduledNotificationsTask = taskSubscriber(
-  "deliverScheduledNotifications", deliverScheduledNotificationsJob);
+  "deliverScheduledNotifications", deliverScheduledNotificationsJob, { timeoutSeconds: 240 });
 export const cleanupInactiveGuestsTask = taskSubscriber(
   "cleanupInactiveGuests", cleanupInactiveGuestsJob,
   { timeoutSeconds: 540, memory: "512MiB" });
@@ -119,30 +119,28 @@ export const runDueAccountDeletionsTask = taskSubscriber(
   { timeoutSeconds: 540, memory: "512MiB" });
 export const cleanupExpiredDeepLinksTask = taskSubscriber(
   "cleanupExpiredDeepLinks", cleanupExpiredDeepLinksJob, { timeoutSeconds: 540 });
-// 512MiB: `runRecipeMethodSnapshot` materialises up to RECIPE_SCAN_CAP (5000)
-// recipe documents in the same process that `runDetectLapsedUsers` paged
-// `users` in, and an OOM kill logs no error and loses the whole day's chain.
+// Keep headroom for paging lapsed users and the remaining snapshots.
 export const dailyAnalyticsTask = taskSubscriber(
   "dailyAnalytics", dailyAnalyticsJob,
   { timeoutSeconds: CHAIN_TIMEOUT_SECONDS, memory: "512MiB", oncePerDay: true });
 export const cleanupOldAuditLogsTask = taskSubscriber(
-  "cleanupOldAuditLogs", cleanupOldAuditLogsJob);
+  "cleanupOldAuditLogs", cleanupOldAuditLogsJob, { timeoutSeconds: 540 });
 export const cleanupOldRateLimitsTask = taskSubscriber(
-  "cleanupOldRateLimits", cleanupOldRateLimitsJob);
+  "cleanupOldRateLimits", cleanupOldRateLimitsJob, { timeoutSeconds: 540 });
 export const suppressLowPerformersTask = taskSubscriber(
-  "suppressLowPerformers", suppressLowPerformersJob);
+  "suppressLowPerformers", suppressLowPerformersJob, { timeoutSeconds: 540 });
 export const purgeDormantFamilyDataTask = taskSubscriber(
   "purgeDormantFamilyData", purgeDormantFamilyDataJob, { timeoutSeconds: 300 });
 export const cleanupOldNotificationsTask = taskSubscriber(
-  "cleanupOldNotifications", cleanupOldNotificationsJob);
+  "cleanupOldNotifications", cleanupOldNotificationsJob, { timeoutSeconds: 540 });
 export const cleanupOldSystemEventsTask = taskSubscriber(
   "cleanupOldSystemEvents", cleanupOldSystemEventsJob, { timeoutSeconds: 540 });
 export const cleanupExpiredSocialRequestsTask = taskSubscriber(
-  "cleanupExpiredSocialRequests", cleanupExpiredSocialRequestsJob);
+  "cleanupExpiredSocialRequests", cleanupExpiredSocialRequestsJob, { timeoutSeconds: 540 });
 export const purgeExpiredAuditLogsTask = taskSubscriber(
-  "purgeExpiredAuditLogs", purgeExpiredAuditLogsJob);
+  "purgeExpiredAuditLogs", purgeExpiredAuditLogsJob, { timeoutSeconds: 540 });
 export const cleanupDeletedIngredientsTask = taskSubscriber(
-  "cleanupDeletedIngredients", cleanupDeletedIngredientsJob);
+  "cleanupDeletedIngredients", cleanupDeletedIngredientsJob, { timeoutSeconds: 540 });
 // Two budgets run one after the other: ACTIVATE_BUDGET_MS and
 // SHARE_RECONCILE_BUDGET_MS, each with a page's room to finish.
 export const activateHouseholdRecipeAccessTask = taskSubscriber(

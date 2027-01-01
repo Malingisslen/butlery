@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 import 'package:butlery/core/base/base_service.dart';
@@ -10,6 +11,12 @@ import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_meaning.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
+
+NutritionTable _parseNutritionTable((String, String) jsons) =>
+    NutritionTable.fromJsonStrings(
+      foodsJson: jsons.$1,
+      matchingJson: jsons.$2,
+    );
 
 /// Nutrition values for a recipe (BUT-643), computed on the device from
 /// Livsmedelsverket's bundled table and the household's own food choices.
@@ -59,17 +66,20 @@ class NutritionService extends BaseService {
 
   String? get _userId => _currentUserId();
 
-  Future<NutritionTable> table() => _table ??= _loadTable();
+  Future<NutritionTable> table() => _table ??= _loadTable().catchError((
+    Object error,
+    StackTrace stack,
+  ) {
+    _table = null;
+    Error.throwWithStackTrace(error, stack);
+  });
 
   Future<NutritionTable> _loadTable() async {
     final results = await Future.wait([
       _bundle.loadString(foodsAsset),
       _bundle.loadString(matchingAsset),
     ]);
-    return NutritionTable.fromJsonStrings(
-      foodsJson: results[0],
-      matchingJson: results[1],
-    );
+    return compute(_parseNutritionTable, (results[0], results[1]));
   }
 
   Future<NutritionSummary> summarize(Recipe recipe) async {

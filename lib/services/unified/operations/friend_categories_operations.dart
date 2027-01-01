@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:uuid/uuid.dart';
+import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -12,7 +13,16 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 
 /// Why a member could not be taken out of a group. [onlyAdult] is the server
 /// refusing a removal from a household group (BUT-2764).
-enum MemberRemovalFailure { groupMissing, noPermission, notSaved, onlyAdult }
+enum MemberRemovalFailure {
+  groupMissing,
+  noPermission,
+  notSaved,
+  onlyAdult,
+  offline,
+}
+
+/// What became of a change of the household mark.
+enum HouseholdChange { saved, offline, notSaved }
 
 /// Friend categories operations handling category CRUD, friend assignment, bulk operations, permissions, and organization analytics.
 class FriendsCategoriesOperations {
@@ -28,6 +38,12 @@ class FriendsCategoriesOperations {
   final void Function(String, String) _addFriendToCategoryInternal;
   final Future<void> Function(FriendCategory, {FriendCategory? previous})
   _syncCategoryToFirebaseInternal;
+  final Future<void> Function(
+    String, {
+    required bool isHousehold,
+    required Set<String> clear,
+  })
+  _setHouseholdInternal;
   final Future<void> Function(String) _deleteCategoryFromFirebaseInternal;
   final Future<void> Function() _refresh;
   final FriendsManagementOperations Function() _getManagement;
@@ -46,6 +62,12 @@ class FriendsCategoriesOperations {
     required void Function(String, String) addFriendToCategoryInternal,
     required Future<void> Function(FriendCategory, {FriendCategory? previous})
     syncCategoryToFirebaseInternal,
+    required Future<void> Function(
+      String, {
+      required bool isHousehold,
+      required Set<String> clear,
+    })
+    setHouseholdInternal,
     required Future<void> Function(String) deleteCategoryFromFirebaseInternal,
     required Future<void> Function() refresh,
     required FriendsManagementOperations Function() getManagement,
@@ -61,6 +83,7 @@ class FriendsCategoriesOperations {
        _removeCategoryInternal = removeCategoryInternal,
        _addFriendToCategoryInternal = addFriendToCategoryInternal,
        _syncCategoryToFirebaseInternal = syncCategoryToFirebaseInternal,
+       _setHouseholdInternal = setHouseholdInternal,
        _deleteCategoryFromFirebaseInternal = deleteCategoryFromFirebaseInternal,
        _refresh = refresh,
        _getManagement = getManagement,
@@ -219,6 +242,8 @@ class FriendsCategoriesOperations {
     }
   }
 
+  /// Throws [OfflineAccessControlChangeException] without a connection, so
+  /// the dialog that asked can say so.
   Future<bool> deleteCategory(String categoryId) async {
     final category = getCategoryById(categoryId);
     if (category == null) {
@@ -249,6 +274,8 @@ class FriendsCategoriesOperations {
 
       AppLogger.success('✅ Category deleted: ${category.name}');
       return true;
+    } on OfflineAccessControlChangeException {
+      rethrow;
     } catch (e) {
       AppLogger.error('Error deleting category: $categoryId', e);
       return false;
@@ -372,21 +399,13 @@ class FriendsCategoriesOperations {
         updatedAt: clock.now(),
       );
 
-      // A leave, and a removal from a household group, can be refused by the
-      // server: the member must then stay on screen.
-      if (isLeaving || category.isHousehold) {
-        await _syncCategoryToFirebaseInternal(
-          updatedCategory,
-          previous: category,
-        );
-        _applyMemberRemovalLocally(friendId, categoryId, updatedCategory);
-      } else {
-        _applyMemberRemovalLocally(friendId, categoryId, updatedCategory);
-        await _syncCategoryToFirebaseInternal(
-          updatedCategory,
-          previous: category,
-        );
-      }
+      // Server first: a refused or offline removal must leave the member on
+      // screen.
+      await _syncCategoryToFirebaseInternal(
+        updatedCategory,
+        previous: category,
+      );
+      _applyMemberRemovalLocally(friendId, categoryId, updatedCategory);
 
       AppLogger.success(
         '✅ Friend removed from category: ${friendId.maskedUserId} -> $categoryId',
@@ -396,6 +415,8 @@ class FriendsCategoriesOperations {
       GroupEventBus.memberRemoved();
 
       return null;
+    } on OfflineAccessControlChangeException {
+      return MemberRemovalFailure.offline;
     } catch (e) {
       AppLogger.error('Error removing friend from category', e);
       // The repository lets Firestore's own exception through unwrapped.
@@ -657,36 +678,43 @@ class FriendsCategoriesOperations {
     await _refresh();
   }
 
-  /// Toggle household status on a category.
-  /// Only one category can be household at a time.
-  Future<bool> toggleHousehold(String categoryId, bool isHousehold) async {
+  /// Marks or unmarks the current user's group as their household. Only one
+  /// of a person's groups is, so marking one unmarks the others, in one write.
+  Future<HouseholdChange> toggleHousehold(
+    String categoryId,
+    bool isHousehold,
+  ) async {
     final category = getCategoryById(categoryId);
-    if (category == null) return false;
-    if (!_canEditCategory(category)) return false;
+    final userId = _permissionService.currentUserId;
+    if (category == null || category.ownerId != userId) {
+      return HouseholdChange.notSaved;
+    }
+    final others = [
+      if (isHousehold)
+        for (final c in _getCategoriesList())
+          if (c.isHousehold && c.id != categoryId && c.ownerId == userId) c,
+    ];
 
     // Server first: a refused change must leave the switch showing the truth.
     try {
-      // If setting to household, clear any existing household first
-      if (isHousehold) {
-        final userId = _permissionService.currentUserId;
-        final others = [
-          for (final c in _getCategoriesList())
-            if (c.isHousehold && c.id != categoryId && c.ownerId == userId) c,
-        ];
-        for (final c in others) {
-          final cleared = c.copyWith(isHousehold: false);
-          await _syncCategoryToFirebaseInternal(cleared, previous: c);
-          _updateCategoryInternalCallback(c.id, cleared);
-        }
-      }
-
-      final updated = category.copyWith(isHousehold: isHousehold);
-      await _syncCategoryToFirebaseInternal(updated, previous: category);
-      _updateCategoryInternalCallback(categoryId, updated);
-      return true;
+      await _setHouseholdInternal(
+        categoryId,
+        isHousehold: isHousehold,
+        clear: {for (final c in others) c.id},
+      );
+    } on OfflineAccessControlChangeException {
+      return HouseholdChange.offline;
     } catch (e) {
       AppLogger.error('Failed to toggle household: $e');
-      return false;
+      return HouseholdChange.notSaved;
     }
+    for (final c in others) {
+      _updateCategoryInternalCallback(c.id, c.copyWith(isHousehold: false));
+    }
+    _updateCategoryInternalCallback(
+      categoryId,
+      category.copyWith(isHousehold: isHousehold),
+    );
+    return HouseholdChange.saved;
   }
 }

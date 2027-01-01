@@ -16,6 +16,7 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { FieldPath, FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { enforceRateLimit } from "../middleware/rate_limiter";
 import { EndSeatDeps, defaultEndSeatDeps, endSeat } from "../recipes/end-invited-seat";
@@ -35,7 +36,7 @@ export interface EndRecipeInvitationRequest {
 
 export const endRecipeInvitation = onCall<EndRecipeInvitationRequest>(
   // A copy of a recipe with many photos takes longer than the default.
-  { enforceAppCheck: true, timeoutSeconds: 120 },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true, timeoutSeconds: 120 },
   async (request): Promise<{ success: boolean }> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

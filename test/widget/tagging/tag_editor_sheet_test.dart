@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
@@ -120,7 +121,7 @@ void main() {
   Future<void> open(
     WidgetTester tester,
     Recipe recipe,
-    void Function(TagOverrides?) onResult, {
+    void Function(TagEditorResult?) onResult, {
     Size size = const Size(400, 1400),
     double textScale = 1,
   }) async {
@@ -280,7 +281,7 @@ void main() {
     (
       tester,
     ) async {
-      TagOverrides? result;
+      TagEditorResult? result;
       await open(
         tester,
         _recipe(allergens: const {'selleri': TriState.contains}),
@@ -292,8 +293,8 @@ void main() {
       await tester.tap(find.text('Ta bort'));
       await tester.pumpAndSettle();
 
-      expect(result!.allergenOverrides, {'selleri': TriState.free});
-      expect(result!.allergenEditedAt.keys, ['selleri']);
+      expect(result!.overrides.allergenOverrides, {'selleri': TriState.free});
+      expect(result!.overrides.allergenEditedAt.keys, ['selleri']);
       final rows = await logged(tester);
       expect(rows, hasLength(1));
       expect(rows.single['userId'], kViewerId);
@@ -303,7 +304,7 @@ void main() {
   );
 
   testWidgets('adding an allergen never asks and is logged', (tester) async {
-    TagOverrides? result;
+    TagEditorResult? result;
     await open(
       tester,
       _recipe(allergens: const {'mjölk': TriState.free}),
@@ -313,14 +314,14 @@ void main() {
     await choose(tester, allergen, 'mjölk', 'Innehåller');
     await save(tester);
 
-    expect(result!.allergenOverrides, {'mjölk': TriState.contains});
+    expect(result!.overrides.allergenOverrides, {'mjölk': TriState.contains});
     expect((await logged(tester)).single['direction'], 'free->contains');
   });
 
   testWidgets('a warning the person set themselves is asked about too', (
     tester,
   ) async {
-    TagOverrides? result;
+    TagEditorResult? result;
     await open(
       tester,
       _recipe(
@@ -341,12 +342,12 @@ void main() {
     await tester.tap(find.text('Ta bort'));
     await tester.pumpAndSettle();
 
-    expect(result!.allergenOverrides, isEmpty);
+    expect(result!.overrides.allergenOverrides, isEmpty);
   });
 
   testWidgets('an unchecked allergen is called Innehåller inte only after a '
       'yes, and the question never says the app found it', (tester) async {
-    TagOverrides? result;
+    TagEditorResult? result;
     await open(
       tester,
       _recipe(allergens: const {'mjölk': TriState.unknown}),
@@ -372,14 +373,14 @@ void main() {
     await save(tester);
     await tester.tap(find.text('Ändra'));
     await tester.pumpAndSettle();
-    expect(result!.allergenOverrides, {'mjölk': TriState.free});
+    expect(result!.overrides.allergenOverrides, {'mjölk': TriState.free});
     expect((await logged(tester)).single['direction'], 'unknown->free');
   });
 
   testWidgets('a found and an unchecked allergen are asked about one by one', (
     tester,
   ) async {
-    TagOverrides? result;
+    TagEditorResult? result;
     await open(
       tester,
       _recipe(
@@ -401,7 +402,7 @@ void main() {
     expect(find.text('Ändra till ”Innehåller inte mjölk”?'), findsOneWidget);
     await tester.tap(find.text('Ändra'));
     await tester.pumpAndSettle();
-    expect(result!.allergenOverrides, {
+    expect(result!.overrides.allergenOverrides, {
       'selleri': TriState.free,
       'mjölk': TriState.free,
     });
@@ -453,7 +454,7 @@ void main() {
   ]) {
     testWidgets('a diet the app reads as ${app.name} is called Passar only '
         'after a yes of its own, and is not logged', (tester) async {
-      TagOverrides? result;
+      TagEditorResult? result;
       await open(
         tester,
         _recipe(diets: {'vegansk': app}),
@@ -468,7 +469,7 @@ void main() {
 
       await tester.tap(find.text('Ändra'));
       await tester.pumpAndSettle();
-      expect(result!.dietaryOverrides, {'vegansk': TriState.free});
+      expect(result!.overrides.dietaryOverrides, {'vegansk': TriState.free});
       expect(await logged(tester), isEmpty);
     });
   }
@@ -501,11 +502,37 @@ void main() {
     expect(group.groupValue, isNull);
   });
 
+  group('meal type (BUT-2793)', () {
+    testWidgets('lists every MealTypes.all choice and saves the selected one', (
+      tester,
+    ) async {
+      TagEditorResult? result;
+      await open(tester, _recipe(), (r) => result = r);
+
+      expect(find.text('MÅLTIDSTYP'), findsOneWidget);
+      for (final type in MealTypes.all) {
+        expect(
+          find.byKey(ValueKey('tag-editor-meal-type-$type')),
+          findsOneWidget,
+          reason: type,
+        );
+      }
+
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('tag-editor-meal-type-Grundrecept')),
+      );
+      await save(tester);
+
+      expect(result!.mealType, MealTypes.grundrecept);
+    });
+  });
+
   group('tags', () {
     testWidgets('one is taken away, put back and a new one written', (
       tester,
     ) async {
-      TagOverrides? result;
+      TagEditorResult? result;
       await open(
         tester,
         _recipe(tags: const {'kyckling', 'medel'}),
@@ -532,8 +559,8 @@ void main() {
       await tester.tap(find.byTooltip('Lägg till tagg'));
       await tester.pumpAndSettle();
       await save(tester);
-      expect(result!.addedTags, {'ugnsrätt'});
-      expect(result!.removedTags, isEmpty);
+      expect(result!.overrides.addedTags, {'ugnsrätt'});
+      expect(result!.overrides.removedTags, isEmpty);
     });
 
     testWidgets('an empty tag and one the recipe has are refused at the '
@@ -554,7 +581,10 @@ void main() {
   testWidgets('Avbryt closes the sheet without a result, even after an edit', (
     tester,
   ) async {
-    TagOverrides? result = const TagOverrides(addedTags: {'sentinel'});
+    TagEditorResult? result = const TagEditorResult(
+      overrides: TagOverrides(addedTags: {'sentinel'}),
+      mealType: 'Middag',
+    );
     await open(tester, _recipe(), (r) => result = r);
     await tester.tap(find.byTooltip('Ta bort Kyckling'));
     await tester.pumpAndSettle();

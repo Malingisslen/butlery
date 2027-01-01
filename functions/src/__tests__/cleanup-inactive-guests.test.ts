@@ -227,6 +227,22 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "sweep: neither a full cap nor an exhausted budget reads the next page",
+    fn: async () => {
+      for (const capped of [true, false]) {
+        const size = capped ? MAX_GUEST_ERASURES_PER_RUN : 1;
+        const fa = fakeAuth([Array.from({ length: size }, (_, i) => user("g" + i)), [user("later")]]);
+        let now = NOW;
+        await cleanupInactiveGuestsWithDeps(depsFor(fa, async () => {
+          if (!capped) now += GUEST_RUN_BUDGET_MS;
+          return OK;
+        }), NOW, () => now);
+        assertEqual(fa.pageTokensSeen.length, 1, "no extra listUsers page");
+        assertEqual(fa.getUserCalls.length, size, "no extra getUser");
+      }
+    },
+  },
+  {
     name: "sweep: failed erasures count against the cap",
     fn: async () => {
       const n = MAX_GUEST_ERASURES_PER_RUN + 3;

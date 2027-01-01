@@ -19,28 +19,49 @@ Future<void> manageRecipeTags(
 ) async {
   final Recipe recipe = viewModel.recipe;
   final before = recipe.tagOverrides ?? const TagOverrides();
+  final beforeMealType = recipe.core.mealType;
   final place = NoticePlace.capture(context);
   final l10n = context.l10n;
-  final overrides = await TagEditorSheet.show(context, recipe);
-  if (overrides == null || _sameCorrections(overrides, before)) return;
+  final result = await TagEditorSheet.show(context, recipe);
+  if (result == null) return;
+  final overridesChanged = !_sameCorrections(result.overrides, before);
+  final mealTypeChanged = result.mealType != beforeMealType;
+  if (!overridesChanged && !mealTypeChanged) return;
 
-  Future<bool> store(TagOverrides overrides) async {
-    final stored = await viewModel.updateRecipeTagOverrides(overrides);
+  Future<bool> store(TagOverrides overrides, {String? mealType}) async {
+    final stored = mealType == null
+        ? await viewModel.updateRecipeTagOverrides(overrides)
+        : await viewModel.updateRecipeTagOverrides(
+            overrides,
+            mealType: mealType,
+          );
     if (!stored) place.failure(l10n.commonErrorOccurred);
     return stored;
   }
 
-  if (!await store(overrides)) return;
-  unawaited(
-    ServiceLocator.tryGet<FoodCorrectionSender>()?.tagsCorrected(
-      recipe,
-      before: before,
-      after: overrides,
-    ),
-  );
+  if (!await store(
+    result.overrides,
+    mealType: mealTypeChanged ? result.mealType : null,
+  )) {
+    return;
+  }
+  if (overridesChanged) {
+    unawaited(
+      ServiceLocator.tryGet<FoodCorrectionSender>()?.tagsCorrected(
+        recipe,
+        before: before,
+        after: result.overrides,
+      ),
+    );
+  }
   place.undoable(
     l10n.tagSavedForRecipe,
-    onUndo: () => unawaited(store(before)),
+    onUndo: () => unawaited(
+      store(
+        before,
+        mealType: mealTypeChanged ? beforeMealType : null,
+      ),
+    ),
   );
 }
 

@@ -1,9 +1,7 @@
 /**
- * When each scheduled task runs, for the single clock job (scheduler-tick
- * plan, stage 2). Every row keeps the time its own Cloud Scheduler job had:
- * the same cron, the same time zone. The interval offsets are the minutes the
- * production jobs fire at, read from the console on 2026-12-19, because a job
- * created with "every N minutes" takes its offset from when it was created.
+ * A five-minute clock drives all scheduled tasks. Interval offsets and daily
+ * minutes must land on a tick. The weekly tests check every UTC slot and
+ * the Stockholm jobs on both sides of daylight saving.
  *
  * No cron library: five shapes cover every row, and each is a few lines.
  */
@@ -19,10 +17,10 @@ export type When =
   | { kind: "weekly"; weekday: number; hour: number; minute: number; zone: Zone };
 
 export const SCHEDULED_TASKS: Record<ScheduledTaskName, When> = {
-  drainAggregations: { kind: "interval", everyMinutes: 1, offset: 0 },
+  drainAggregations: { kind: "interval", everyMinutes: 5, offset: 0 },
   deliverScheduledNotifications: { kind: "interval", everyMinutes: 5, offset: 0 },
-  cleanupInactiveGuests: { kind: "interval", everyMinutes: 60, offset: 38 },
-  runDueAccountDeletions: { kind: "interval", everyMinutes: 60, offset: 52 },
+  cleanupInactiveGuests: { kind: "daily", hour: 2, minute: 40, zone: "UTC" },
+  runDueAccountDeletions: { kind: "interval", everyMinutes: 60, offset: 55 },
   cleanupExpiredDeepLinks: { kind: "daily", hour: 3, minute: 30, zone: "UTC" },
   dailyAnalytics: { kind: "daily", hour: 6, minute: 0, zone: "UTC" },
   cleanupOldAuditLogs: { kind: "weekly", weekday: 0, hour: 3, minute: 0, zone: "UTC" },

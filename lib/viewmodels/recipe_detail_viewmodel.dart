@@ -641,25 +641,42 @@ class RecipeDetailViewModel extends BaseViewModel {
     });
   }
 
-  /// BUT-1304: persists edited tag overrides through the ViewModel so the View
-  /// no longer reaches into [UnifiedRecipeService] directly (MVVM violation).
+  /// BUT-1304 / BUT-2793: persists edited tag overrides (and optional
+  /// [mealType]) through the ViewModel so the View no longer reaches into
+  /// [UnifiedRecipeService] directly (MVVM violation).
   /// Mirrors [rateRecipe]'s optimistic-update + persist + revert pattern:
-  /// applies the new overrides locally, notifies, then persists — rolling back
-  /// to the previous overrides if the service write fails so the UI never shows
-  /// an edit that wasn't saved. Returns true on success, false on failure.
-  Future<bool> updateRecipeTagOverrides(TagOverrides overrides) async {
-    final previousOverrides = _recipe.tagOverrides;
+  /// applies the edits locally, notifies, then persists — rolling back on
+  /// failure. On success, syncs from the in-memory recipe cache (0 extra
+  /// Firestore reads) so retagging triggered by a mealType change is reflected
+  /// immediately.
+  Future<bool> updateRecipeTagOverrides(
+    TagOverrides overrides, {
+    String? mealType,
+  }) async {
+    final previousRecipe = _recipe;
 
-    // Optimistic update so the tag UI reflects the edit immediately.
-    _recipe = _recipe.copyWith(tagOverrides: overrides);
+    // Optimistic update so the tag and mealType UI reflect the edit immediately.
+    var next = _recipe.copyWith(tagOverrides: overrides);
+    if (mealType != null && mealType != _recipe.core.mealType) {
+      next = next.copyWith(mealType: mealType);
+    }
+    _recipe = next;
     notifyListeners();
 
     final success = await _recipeService.updateRecipe(_recipe);
     if (!success) {
       // Revert on failure.
-      _recipe = _recipe.copyWith(tagOverrides: previousOverrides);
+      _recipe = previousRecipe;
       notifyListeners();
       return false;
+    }
+    final refreshed = _recipeNow();
+    if (refreshed != null &&
+        refreshed.core.mealType == _recipe.core.mealType &&
+        refreshed.tagOverrides == _recipe.tagOverrides &&
+        refreshed.tagResult != _recipe.tagResult) {
+      _recipe = refreshed;
+      notifyListeners();
     }
     return true;
   }

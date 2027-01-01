@@ -36,7 +36,7 @@ class DishShortfall {
   }) {
     if (hidden.isEmpty && pool.isEmpty) return null;
     bool forMeal(Recipe r) =>
-        !offered.contains(r.id) && fitsMealSlot(r.mealType, meal);
+        !offered.contains(r.id) && fitsMealSlotForRecipe(r, meal);
     var offWish = 0;
     var inWeek = 0;
     for (final r in pool.where(forMeal)) {

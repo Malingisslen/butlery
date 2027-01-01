@@ -29,6 +29,8 @@ import { removeEndedLink } from "../recipes/recipe-link-store";
 import { isData } from "../recipes/invited-recipe-copy";
 import { endSeatsOfDeletedRecipe, eventMillis } from "../recipes/sync-invited-recipes";
 import { clearSharedEventImages } from "./clear-shared-event-images";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 export interface TrashCleanupDeps extends CleanupDeps {
   /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
@@ -140,6 +142,10 @@ export const onTrashItemDeleted = onDocumentDeleted(
   // retry: the invited people's copies are made here, and nothing makes them later.
   { document: "users/{userId}/trash/{itemId}", retry: true, timeoutSeconds: 300 },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onTrashItemDeleted", event.time);
+      return;
+    }
     const { userId, itemId } = event.params;
     const db = getFirestore();
     const bucket = getStorage().bucket();

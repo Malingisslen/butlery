@@ -230,12 +230,6 @@ abstract class AppLocalizations {
   /// **'Laddar …'**
   String get commonLoading;
 
-  /// No description provided for @commonDeleting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tar bort …'**
-  String get commonDeleting;
-
   /// No description provided for @commonYou.
   ///
   /// In sv, this message translates to:
@@ -3347,7 +3341,7 @@ abstract class AppLocalizations {
   /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
@@ -4277,7 +4271,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleHintOwnership.
   ///
   /// In sv, this message translates to:
-  /// **'Till exempel ”personal”, ”shared”, ”collaborative”'**
+  /// **'Till exempel ”mina” eller ”delade”'**
   String get ruleHintOwnership;
 
   /// No description provided for @ruleHintHasImage.
@@ -4289,7 +4283,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleHintCompleteness.
   ///
   /// In sv, this message translates to:
-  /// **'Till exempel ”description”, ”ingredients”'**
+  /// **'Till exempel ”saknar bild” eller ”saknar beskrivning”'**
   String get ruleHintCompleteness;
 
   /// No description provided for @tagResultNoAllergens.
@@ -5738,24 +5732,6 @@ abstract class AppLocalizations {
   /// **'Receptet ”{title}” har importerats'**
   String groupRecipeImportedSuccess(String title);
 
-  /// No description provided for @groupRemoveMemberConfirmPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Är du säker på att du vill ta bort '**
-  String get groupRemoveMemberConfirmPrefix;
-
-  /// No description provided for @groupRemoveMemberFromGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **' från gruppen '**
-  String get groupRemoveMemberFromGroup;
-
-  /// No description provided for @groupRemoveMemberWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Medlemmen kommer att förlora åtkomst till gruppens innehåll.'**
-  String get groupRemoveMemberWarning;
-
   /// No description provided for @groupSelectedMembers.
   ///
   /// In sv, this message translates to:
@@ -6113,7 +6089,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
+  /// **'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -10322,12 +10298,6 @@ abstract class AppLocalizations {
   /// **'Inbjudan från {name}'**
   String groupInvitationFrom(String name);
 
-  /// No description provided for @groupLeaveGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lämna grupp'**
-  String get groupLeaveGroup;
-
   /// No description provided for @groupMemberCount.
   ///
   /// In sv, this message translates to:
@@ -10705,18 +10675,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lämna'**
   String get groupLeave;
-
-  /// No description provided for @groupLeaveGroupConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du lämna gruppen {name}?'**
-  String groupLeaveGroupConfirm(String name);
-
-  /// No description provided for @groupLeftGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har lämnat gruppen'**
-  String get groupLeftGroup;
 
   /// No description provided for @groupMemberRemoved.
   ///
@@ -13466,6 +13424,30 @@ abstract class AppLocalizations {
   /// **'Kontot du började skapa tas bort. Inget sparas.'**
   String get onboardingAgeGateNothingSaved;
 
+  /// Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer födelseåret {year}?'**
+  String onboardingAgeGateConfirmYearTitle(int year);
+
+  /// Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du skrev {year}. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.'**
+  String onboardingAgeGateConfirmYearBody(int year);
+
+  /// Primary button in the under-15 birth-year confirmation dialog to return and fix a typo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra årtal'**
+  String get onboardingAgeGateChangeYear;
+
+  /// Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, jag är född {year}'**
+  String onboardingAgeGateConfirmYearContinue(int year);
+
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:
@@ -13499,7 +13481,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingImportSkipNote.
   ///
   /// In sv, this message translates to:
-  /// **'{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}'**
+  /// **'{kind, select, one{Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.} two{Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.} three{Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.} four{Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.} five{Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.} six{Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.} seven{Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.} eight{Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.} nine{Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.} ten{Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.} other{Du kan hoppa över det här steget. Vi har {count} startrecept som du kan prova.}}'**
   String onboardingImportSkipNote(String kind, int count);
 
   /// No description provided for @onboardingStepOf.
@@ -24253,13 +24235,13 @@ abstract class AppLocalizations {
   /// P5-T1: Part 1 of the error (content-style-guide.md:90) when the verification email could not be resent (auth-otp ERROR).
   ///
   /// In sv, this message translates to:
-  /// **'Verifieringsmailet kunde inte skickas.'**
+  /// **'Vi kunde inte skicka verifieringsmejlet.'**
   String get emailVerificationResendFailed;
 
   /// P5-T1: Part 1 with the cause, a mapped auth message such as the network or too-many-attempts text.
   ///
   /// In sv, this message translates to:
-  /// **'Verifieringsmailet kunde inte skickas. {cause}'**
+  /// **'Vi kunde inte skicka verifieringsmejlet. {cause}'**
   String emailVerificationResendFailedBecause(String cause);
 
   /// P5-T1: Part 2 (content-style-guide.md:92): what was kept when a resend failed. Part 3 is the Skicka igen button under it.
@@ -27796,6 +27778,102 @@ abstract class AppLocalizations {
   /// **'Sök i appen och hämta receptet till din kokbok.'**
   String get whatsNewWebSearchBody;
 
+  /// No description provided for @whatsNewFirstWeekTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckomeny'**
+  String get whatsNewFirstWeekTitle;
+
+  /// No description provided for @whatsNewFirstWeekBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'När du börjar med Butlery kan du få fyra middagar från och med i dag. Dagar du redan har planerat lämnas i fred.'**
+  String get whatsNewFirstWeekBody;
+
+  /// No description provided for @whatsNewImportDetailsTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptimport'**
+  String get whatsNewImportDetailsTitle;
+
+  /// No description provided for @whatsNewImportDetailsBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler recept behåller sina rubriker, tider och ingredienser när du importerar dem.'**
+  String get whatsNewImportDetailsBody;
+
+  /// No description provided for @whatsNewShoppingRangeTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista'**
+  String get whatsNewShoppingRangeTitle;
+
+  /// No description provided for @whatsNewShoppingRangeBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om receptet anger 2–3 dl räknar vi med 3 dl på inköpslistan.'**
+  String get whatsNewShoppingRangeBody;
+
+  /// No description provided for @whatsNewPartyDinnerTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning'**
+  String get whatsNewPartyDinnerTitle;
+
+  /// No description provided for @whatsNewPartyDinnerBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.'**
+  String get whatsNewPartyDinnerBody;
+
+  /// No description provided for @whatsNewPortionSwapTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt för en person'**
+  String get whatsNewPortionSwapTitle;
+
+  /// No description provided for @whatsNewPortionSwapBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt en vara för bara en person när någon äter annat.'**
+  String get whatsNewPortionSwapBody;
+
+  /// No description provided for @whatsNewBuyLaterTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp senare i veckan'**
+  String get whatsNewBuyLaterTitle;
+
+  /// No description provided for @whatsNewBuyLaterBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslistan visar vad som är bäst att köpa senare i veckan.'**
+  String get whatsNewBuyLaterBody;
+
+  /// No description provided for @whatsNewSaferAllergensTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkrare allergimärkning'**
+  String get whatsNewSaferAllergensTitle;
+
+  /// No description provided for @whatsNewSaferAllergensBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkrare allergimärkning när du importerar recept.'**
+  String get whatsNewSaferAllergensBody;
+
+  /// No description provided for @whatsNewChatRecipeShareTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela recept i chatten'**
+  String get whatsNewChatRecipeShareTitle;
+
+  /// No description provided for @whatsNewChatRecipeShareBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nu går det att dela recept från chatten.'**
+  String get whatsNewChatRecipeShareBody;
+
   /// No description provided for @whatsNewTitle.
   ///
   /// In sv, this message translates to:
@@ -27805,7 +27883,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewDone.
   ///
   /// In sv, this message translates to:
-  /// **'Toppen'**
+  /// **'Klar'**
   String get whatsNewDone;
 
   /// No description provided for @whatsNewAboutTitle.
@@ -28384,10 +28462,10 @@ abstract class AppLocalizations {
   /// **'Inget i Mer eller inställningarna matchar ”{query}”.'**
   String moreSearchNoResults(String query);
 
-  /// Mer del 2: value on the Samtycken row, how many of the five optional consents are on
+  /// Mer del 2: value on the Samtycken row, how many of the four optional consents are on
   ///
   /// In sv, this message translates to:
-  /// **'{count} av 5 på'**
+  /// **'{count} av 4 på'**
   String settingsConsentsCount(int count);
 
   /// Mer del 2: value on the Notisinställningar row when notifications are allowed
@@ -31348,12 +31426,6 @@ abstract class AppLocalizations {
   /// **'Fortsätt med Apple'**
   String get authContinueWithApple;
 
-  /// BUT-2502: Google/Apple sign-in failed with a Firebase code the app has no text for; the code is shown so it can be reported.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inloggningen med {provider} gick inte. Försök igen. (Felkod: {code})'**
-  String authProviderFailedWithCode(String provider, String code);
-
   /// BUT-916: a Google/Apple sign-in failed for a reason without its own text
   ///
   /// In sv, this message translates to:
@@ -31743,12 +31815,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Socialt'**
   String get consentSocial;
-
-  /// Spår 6, v60: what the social consent covers
-  ///
-  /// In sv, this message translates to:
-  /// **'Vänner, delade listor, kommentarer.'**
-  String get consentSocialDescription;
 
   /// Spår 6, v60: the line that says which version, when and on which device the consent was saved; device is empty or starts with ' · '
   ///
@@ -40200,6 +40266,12 @@ abstract class AppLocalizations {
   /// **'Ta bort länken från {site}'**
   String importWaitingRemove(String site);
 
+  /// Shown at review when the page reader skipped a discussion
+  ///
+  /// In sv, this message translates to:
+  /// **'Läsarnas kommentarer togs inte med i receptet.'**
+  String get importReaderCommentsOmitted;
+
   /// Error when the saved links list is full
   ///
   /// In sv, this message translates to:
@@ -40577,6 +40649,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Allergener och kost'**
   String get tagAllergenDietSection;
+
+  /// Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)
+  ///
+  /// In sv, this message translates to:
+  /// **'Måltidstyp'**
+  String get tagMealTypeSection;
 
   /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
   ///
@@ -42185,6 +42263,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
   String get guestNeedsUnread;
+
+  /// cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets allergier: innehåller {allergens}'**
+  String cookingHouseholdAllergensContains(String allergens);
+
+  /// cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för hushållet: {allergens}'**
+  String cookingHouseholdAllergensUnchecked(String allergens);
 
   /// No description provided for @weekTemplateDietUnchecked.
   ///

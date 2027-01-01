@@ -1,7 +1,6 @@
 /// Gap-filling tests for FirebaseUserRepository.
 ///
-/// Existing test/unit/repositories/firebase_user_repository_test.dart and
-/// firebase_user_repository_mock_test.dart cover permission validators.
+/// The existing FirebaseUserRepository tests cover permission validators.
 /// This file targets the still-uncovered methods that fake_cloud_firestore
 /// can reach:
 /// - saveProfile (writes public_profiles + settings)
@@ -23,6 +22,7 @@ import 'dart:async';
 import 'package:butlery/models/profile_field.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserMetadata;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -32,10 +32,22 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
+import 'package:butlery/repositories/firebase/startup_account_fields.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
     show AllergenListChangedException;
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+
+class _SignedInUser extends FakeUser {
+  _SignedInUser({required super.uid});
+  @override
+  UserMetadata get metadata => _SignInMetadata();
+}
+
+class _SignInMetadata extends Fake implements UserMetadata {
+  @override
+  DateTime get lastSignInTime => DateTime.utc(2026, 12, 30);
+}
 
 class _MockFirestore extends Mock implements FirebaseFirestore {}
 
@@ -61,7 +73,7 @@ FirebaseUserRepository _repo(
 }) {
   final mockAuth = FakeAuthRepository();
   mockAuth.setAuthState(
-    user: FakeUser(uid: authedUserId),
+    user: _SignedInUser(uid: authedUserId),
     userId: authedUserId,
     isAuthenticated: true,
   );
@@ -1138,6 +1150,30 @@ void main() {
     });
   });
   group('fetchSessionsRevokedAt (BUT-2481)', () {
+    test('only the same sign-in reuses the notice for winback', () async {
+      final store = FakeFirebaseFirestore();
+      final ref = store.collection('users').doc(_alice);
+      await ref.set({'lastWinBackVariant': 'before'});
+      final repo = _repo(store);
+      await repo.fetchSessionsRevokedAt(_alice);
+      await ref.update({'lastWinBackVariant': 'after'});
+      Future<String?> read(DateTime signIn) async {
+        final fields = await StartupAccountFields.read(
+          firestore: store,
+          userId: _alice,
+          lastSignIn: signIn,
+          reader: AccountReader.winback,
+          load: () async => (await ref.get()).data(),
+        );
+        return fields['lastWinBackVariant'] as String?;
+      }
+
+      expect(await read(_SignInMetadata().lastSignInTime), 'before');
+      await repo.fetchSessionsRevokedAt(_alice);
+      await ref.update({'lastWinBackVariant': 'new session'});
+      expect(await read(DateTime.utc(2026, 12, 31)), 'new session');
+    });
+
     test('reads the server stamp from users/{uid}', () async {
       final firestore = FakeFirebaseFirestore();
       final at = DateTime.utc(2026, 11, 7, 12);

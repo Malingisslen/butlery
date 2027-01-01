@@ -39,7 +39,6 @@ const PRODUCTION_LITERAL_ALLOWED = new Map<string, string>([]);
 /** Workflows that run against emulators only and must never learn the staging id. */
 const EMULATOR_WORKFLOWS = [
   "emulator-lane.yml",
-  "e2e_tests.yml",
   "firestore-rules.yml",
 ];
 

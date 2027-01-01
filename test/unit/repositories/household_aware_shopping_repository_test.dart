@@ -98,7 +98,12 @@ void main() {
       when(() => own.addItem(any(), any())).thenAnswer((_) async {});
       when(() => own.addItemsBatch(any(), any())).thenAnswer((_) async {});
       when(
-        () => own.updateItem(any(), any(), before: any(named: 'before')),
+        () => own.updateItem(
+          any(),
+          any(),
+          before: any(named: 'before'),
+          knownList: any(named: 'knownList'),
+        ),
       ).thenAnswer((_) async {});
       when(() => own.updateItemsBatch(any(), any())).thenAnswer((_) async {});
       when(
@@ -119,7 +124,12 @@ void main() {
       verify(() => own.addItem(_personal, any())).called(1);
       verify(() => own.addItemsBatch(_personal, any())).called(1);
       verify(
-        () => own.updateItem(_personal, any(), before: any(named: 'before')),
+        () => own.updateItem(
+          _personal,
+          any(),
+          before: any(named: 'before'),
+          knownList: any(named: 'knownList'),
+        ),
       ).called(1);
       verify(() => own.updateItemsBatch(_personal, any())).called(1);
       verify(

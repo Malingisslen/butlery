@@ -20,6 +20,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -101,6 +102,11 @@ Finder _rowFinder(String text) {
 ButleryListRow _rowByLabel(WidgetTester tester, String text) =>
     tester.widget<ButleryListRow>(_rowFinder(text));
 
+class _PublishFlags extends Fake implements FeatureFlagService {
+  @override
+  bool isEnabled(String flag) => flag == FeatureFlags.enablePublishedFeed;
+}
+
 void main() {
   setUp(() async {
     await GetIt.instance.reset();
@@ -136,10 +142,19 @@ void main() {
       },
     );
 
+    testWidgets('no publishing switch while the feed is off', (tester) async {
+      final vm = _buildVm(_profile(activityFeedEventTypes: const {}));
+      await tester.pumpWidget(_wrap(vm));
+      await tester.pump();
+      expect(find.text('När jag publicerar ett nytt recept'), findsNothing);
+      expect(find.text('När jag lagar ett recept'), findsOneWidget);
+    });
+
     testWidgets('new recipes can be kept out of the feed (BUT-2525)', (
       tester,
     ) async {
       const label = 'När jag publicerar ett nytt recept';
+      GetIt.instance.registerSingleton<FeatureFlagService>(_PublishFlags());
       final vm = _buildVm(_profile(activityFeedEventTypes: const {}));
       await tester.pumpWidget(_wrap(vm));
       await tester.pump();

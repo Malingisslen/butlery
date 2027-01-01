@@ -264,7 +264,7 @@ abstract final class WeekEditPreviewer {
     // the user's recipe list.
     int rank(SwapCandidate c) =>
         (c.warns ? 2 : 0) +
-        (fitsMealSlot(c.recipe.mealType, slot.name) ? 0 : 1);
+        (fitsMealSlotForRecipe(c.recipe, slot.name) ? 0 : 1);
     final ranked = [...matches];
     mergeSort(ranked, compare: (a, b) => rank(a).compareTo(rank(b)));
     return SwapPreview(

@@ -35,6 +35,21 @@ class _Widget with SerializationMixin {
 
 void main() {
   group('safeString / safeNullableString', () {
+    test(
+      'nullable strings and typed defaults preserve the supplied values',
+      () {
+        expect(SerializationUtils.safeNullableString({'k': 'v'}, 'k'), 'v');
+        expect(SerializationUtils.safeInt({}, 'k', defaultValue: 11), 11);
+        expect(
+          SerializationUtils.safeDouble({'k': 'abc'}, 'k', defaultValue: 9.9),
+          9.9,
+        );
+        expect(SerializationUtils.safeBool({'k': false}, 'k'), isFalse);
+        expect(SerializationUtils.safeBool({'k': 'true'}, 'k'), isTrue);
+        expect(SerializationUtils.safeBool({'k': 'yes'}, 'k'), isFalse);
+      },
+    );
+
     test('returns the string, coerces non-strings, falls back on null', () {
       expect(SerializationUtils.safeString({'k': 'hi'}, 'k'), 'hi');
       expect(SerializationUtils.safeString({'k': 7}, 'k'), '7');
@@ -102,6 +117,45 @@ void main() {
   });
 
   group('parseDateTimeValue', () {
+    test('local dates, numeric epochs and partial timestamp maps', () {
+      final local = DateTime(2024, 1, 15, 10, 30);
+      for (final raw in [
+        local,
+        local.toIso8601String(),
+        local.millisecondsSinceEpoch,
+      ]) {
+        expect(SerializationUtils.parseDateTimeValue(raw), local);
+      }
+      for (final raw in [
+        '',
+        3.14,
+        true,
+        [1, 2, 3],
+        {'seconds': null},
+      ]) {
+        expect(SerializationUtils.parseDateTimeValue(raw), isNull);
+      }
+      for (final prefix in ['', '_']) {
+        final seconds = '${prefix}seconds';
+        final nanos = '${prefix}nanoseconds';
+        for (final value in [0, 1705312200]) {
+          expect(
+            SerializationUtils.parseDateTimeValue({
+              seconds: value,
+            })?.millisecondsSinceEpoch,
+            value * 1000,
+          );
+          expect(
+            SerializationUtils.parseDateTimeValue({
+              seconds: value,
+              nanos: 500000000,
+            })?.millisecondsSinceEpoch,
+            value * 1000 + 500,
+          );
+        }
+      }
+    });
+
     test('reads DateTime, ISO string, and epoch-millis int', () {
       final dt = DateTime.utc(2026, 1, 1);
       expect(SerializationUtils.parseDateTimeValue(dt), dt);
@@ -177,6 +231,40 @@ void main() {
   });
 
   group('parseRequiredDateTimeValue / serializeDateTime', () {
+    test(
+      'required dates use the injected clock only on invalid or missing values',
+      () {
+        final now = DateTime.utc(2031, 3, 5);
+        final local = DateTime(2024, 1, 15, 10, 30);
+        withClock(Clock.fixed(now), () {
+          expect(
+            SerializationUtils.parseRequiredDateTimeValue('not-a-date'),
+            now,
+          );
+          expect(SerializationUtils.safeRequiredDateTime({}, 'date'), now);
+          expect(SerializationUtils.safeDateTime({}, 'date'), isNull);
+          final iso = local.toIso8601String();
+          expect(SerializationUtils.parseRequiredDateTimeValue(iso), local);
+          expect(
+            SerializationUtils.safeRequiredDateTime({'date': iso}, 'date'),
+            local,
+          );
+          for (final raw in [iso, local.millisecondsSinceEpoch]) {
+            expect(
+              SerializationUtils.safeDateTime({'date': raw}, 'date'),
+              local,
+            );
+          }
+          expect(
+            SerializationUtils.safeDateTime({
+              'date': {'seconds': 1705312200, 'nanoseconds': 0},
+            }, 'date')?.millisecondsSinceEpoch,
+            1705312200000,
+          );
+        });
+      },
+    );
+
     test('falls back to the explicit default, then to clock.now()', () {
       final fallback = DateTime.utc(2030);
       expect(
@@ -204,6 +292,51 @@ void main() {
   });
 
   group('lists', () {
+    test('missing or malformed lists preserve the configured fallback', () {
+      expect(
+        SerializationUtils.safeList<int>({}, 'k', (raw) => raw as int),
+        isEmpty,
+      );
+      expect(
+        SerializationUtils.safeList<int>(
+          {'k': 'str'},
+          'k',
+          (raw) => raw as int,
+          defaultValue: const [42],
+        ),
+        [42],
+      );
+      expect(
+        SerializationUtils.safeList<int>(
+          {
+            'k': [1, 'bad', 3],
+          },
+          'k',
+          (raw) => raw as int,
+        ),
+        [1, 3],
+      );
+      expect(SerializationUtils.safeStringListMap({'k': 'str'}, 'k'), isNull);
+      final reactions = {
+        'thumbs_up': ['u1', 'u2'],
+        'heart': ['u3'],
+      };
+      expect(
+        SerializationUtils.safeStringListMap({'k': reactions}, 'k'),
+        reactions,
+      );
+      expect(SerializationUtils.serializeStringList(null), isNull);
+      expect(SerializationUtils.serializeStringList(const ['a', 'b']), [
+        'a',
+        'b',
+      ]);
+      expect(SerializationUtils.serializeList<int>([1, 2, 3], (n) => 'v$n'), [
+        'v1',
+        'v2',
+        'v3',
+      ]);
+    });
+
     test('safeStringList coerces items and defaults when not a list', () {
       expect(
         SerializationUtils.safeStringList({
@@ -272,6 +405,29 @@ void main() {
   });
 
   group('maps + nested objects', () {
+    test('a generic map is accepted and a failed nested cast returns null', () {
+      expect(
+        SerializationUtils.safeMap({
+          'k': <dynamic, dynamic>{'a': 1},
+        }, 'k'),
+        {'a': 1},
+      );
+      expect(
+        SerializationUtils.safeNestedObject<String>(
+          {
+            'k': {'name': 123},
+          },
+          'k',
+          (m) => m['name'] as String,
+        ),
+        isNull,
+      );
+      expect(
+        SerializationUtils.serializeNestedObject<int>(5, (n) => {'v': n}),
+        {'v': 5},
+      );
+    });
+
     test('safeMap returns the map or a default', () {
       expect(
         SerializationUtils.safeMap({
@@ -344,6 +500,32 @@ void main() {
   });
 
   group('enums', () {
+    test('enum index boundaries and malformed persisted values', () {
+      expect(
+        SerializationUtils.safeEnumByIndex(0, _Color.values, _Color.blue),
+        _Color.red,
+      );
+      expect(
+        SerializationUtils.safeEnumByIndex(2, _Color.values, _Color.red),
+        _Color.blue,
+      );
+      for (final raw in [_Color.values.length, -1, 99, '1', null, 1.0]) {
+        expect(
+          SerializationUtils.safeEnumByIndex(raw, _Color.values, _Color.green),
+          _Color.green,
+        );
+      }
+      expect(
+        SerializationUtils.safeNullableEnum(
+          {'k': 'unknown'},
+          'k',
+          _Color.values,
+          (e) => e.name,
+        ),
+        isNull,
+      );
+    });
+
     test('safeEnum matches by string form, falls back on miss', () {
       String name(_Color c) => c.name;
       expect(

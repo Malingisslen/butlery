@@ -6,6 +6,8 @@ import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/thrift_wish.dart';
 
+part 'menu_extraction_trace.dart';
+
 /// Parsed menu request: slot intentions + global filters + day pins + trace.
 class ParsedMenuRequest {
   final List<SlotRequest> slotRequests;
@@ -232,6 +234,12 @@ class RecipeConstraint {
   /// wish, so no check of what a dish must meet reads it.
   final bool cheap;
 
+  /// Free-text food/dish search terms (lowercase) for specific food words
+  /// that have no dedicated tag in the tag registry (e.g. "köttfärs", "korv",
+  /// "halloumi"). Matched deterministically in memory against recipe title and
+  /// ingredient lines — zero extra Firestore reads (BUT-2794).
+  final Set<String> searchTerms;
+
   const RecipeConstraint({
     required this.count,
     this.dietaryFree = const {},
@@ -244,6 +252,7 @@ class RecipeConstraint {
     this.isSoft = false,
     this.firm,
     this.cheap = false,
+    this.searchTerms = const {},
   });
 
   /// What a dish must meet even when the wish cannot be: [firm], and always
@@ -259,6 +268,7 @@ class RecipeConstraint {
           maxTimeMinutes: firm?.maxTimeMinutes,
           proteinCategory: firm?.proteinCategory,
           cheap: cheap,
+          searchTerms: firm?.searchTerms ?? const {},
         )
       : this;
 
@@ -284,6 +294,7 @@ class RecipeConstraint {
             ? (firm ?? RecipeConstraint(count: count)).withWeek(diets, minutes)
             : null,
         cheap: cheap,
+        searchTerms: searchTerms,
       );
 
   /// This constraint without a demand for any of [diets].
@@ -299,6 +310,7 @@ class RecipeConstraint {
     isSoft: isSoft,
     firm: firm?.withoutDiets(diets),
     cheap: cheap,
+    searchTerms: searchTerms,
   );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
@@ -313,6 +325,7 @@ class RecipeConstraint {
     isSoft: isSoft,
     firm: firm,
     cheap: cheap,
+    searchTerms: searchTerms,
   );
 
   /// This constraint with its demand for [tag] turned into [cheap].
@@ -330,6 +343,7 @@ class RecipeConstraint {
           isSoft: isSoft,
           firm: firm?.cheapAsWish(tag),
           cheap: true,
+          searchTerms: searchTerms,
         );
 
   bool get isUnconstrained =>
@@ -339,7 +353,8 @@ class RecipeConstraint {
       excludedTags.isEmpty &&
       requiredCuisines.isEmpty &&
       maxTimeMinutes == null &&
-      proteinCategory == null;
+      proteinCategory == null &&
+      searchTerms.isEmpty;
 }
 
 /// A recipe that should land on a specific weekday slot regardless of the
@@ -410,80 +425,4 @@ class EaterCountPin {
     this.isParty = false,
     this.besideHousehold = false,
   });
-}
-
-/// What the parser understood and didn't. Drives the chip strip UI.
-class ExtractionTrace {
-  final List<TraceEntry> understood;
-  final List<String> notUnderstood;
-  final List<String> warnings;
-
-  /// Words the parser could not read next to "utan", "inte", "-fri" or
-  /// "allergi". No menu is made from the wish until the user has answered
-  /// for them (Malin 2026-12-04: stanna och fråga).
-  final List<AllergyDoubt> allergyDoubts;
-
-  /// Misspelled words the wish was read with put right, in the order they
-  /// stand. Always shown to the user (Malin 2026-12-24).
-  final List<WishSlip> slips;
-
-  const ExtractionTrace({
-    this.understood = const [],
-    this.notUnderstood = const [],
-    this.warnings = const [],
-    this.allergyDoubts = const [],
-    this.slips = const [],
-  });
-
-  bool get hasGaps => notUnderstood.isNotEmpty || warnings.isNotEmpty;
-}
-
-/// A word as it was [typed] and as it was [read]: "snabt", "snabbt".
-class WishSlip {
-  const WishSlip({required this.typed, required this.read});
-
-  /// Lower-cased, as [read].
-  final String typed;
-  final String read;
-}
-
-/// A phrase in the wish that may name an allergy or a diet the parser did not
-/// read.
-class AllergyDoubt {
-  /// The words as the user wrote them, lower-cased.
-  final String phrase;
-
-  /// The allergen it most likely means ("nötter"), when only one fits.
-  final String? suggestedAllergen;
-
-  /// The diet word it most likely is ("veganskt"), never with an allergen.
-  final String? suggestedDiet;
-
-  const AllergyDoubt({
-    required this.phrase,
-    this.suggestedAllergen,
-    this.suggestedDiet,
-  });
-}
-
-/// One understood fragment, ready to render as a chip.
-class TraceEntry {
-  final String label;
-  final TraceCategory category;
-
-  const TraceEntry({required this.label, required this.category});
-}
-
-/// Category drives the chip icon in the UI.
-enum TraceCategory {
-  count,
-  mealType,
-  dietary,
-  allergen,
-  cuisine,
-  format,
-  theme,
-  time,
-  day,
-  novelty,
 }

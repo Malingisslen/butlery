@@ -27,22 +27,6 @@ const _direct = <String, (int, String)>{
     2,
     'vote and close handlers throw nothing; callers log and rethrow',
   ),
-  'lib/services/family/family_rating_service.dart': (
-    1,
-    'the catch logs',
-  ),
-  'lib/services/import/import_rate_limiter.dart': (
-    1,
-    'the handler throws nothing',
-  ),
-  'lib/services/moderation/report_takedowns.dart': (
-    1,
-    'the handler answers with a bool and throws nothing',
-  ),
-  'lib/services/unified/operations/modules/comment_reactions_system.dart': (
-    1,
-    'the handler returns early and throws nothing; the catch answers false',
-  ),
 };
 
 String _code(String source) => source

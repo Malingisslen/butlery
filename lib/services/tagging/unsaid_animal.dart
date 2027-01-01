@@ -1,4 +1,5 @@
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/services/tagging/unsure_free_from.dart';
 
 /// A cut of meat named without its animal: "rökt bog" is pork in most shops,
 /// and the registry has "bog" as a name of lamb. Its allergens stand, but no
@@ -34,6 +35,7 @@ abstract final class UnsaidAnimal {
 
   /// What no verdict may call [row] free of because of how it was written.
   static Set<String> openFor(IngredientData row) => {
+    ...UnsureFreeFrom.openFor(row),
     if (row.hasProperty(property)) ...animals,
     if (row.hasProperty(meatProperty)) ...{
       ...animals,

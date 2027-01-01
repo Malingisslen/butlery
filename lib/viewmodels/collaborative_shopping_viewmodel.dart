@@ -28,6 +28,8 @@ import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
+part 'collaborative_list_loading.dart';
+
 /// The tabs of the collaborative view (BUT-238).
 enum ShoppingViewMode {
   /// Default flat list — active items then completed.
@@ -91,7 +93,7 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
     if (isDisposed) return;
     if (state is ShoppingStateData) {
       final updated = state.lists.firstWhereOrNull((l) => l.id == listId);
-      if (updated != null) {
+      if (updated != null && updated.rowsLoaded) {
         _checkForUpdatedByNotice(updated);
         _currentList = updated;
         _followEditAccess();
@@ -219,36 +221,6 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
     await executeAsync(() async {
       await _loadList();
     });
-  }
-
-  Future<void> _loadList() async {
-    try {
-      AppLogger.info('📋 Laddar kollaborativ lista: $listId');
-
-      var targetList = _shoppingService.lists.firstWhereOrNull(
-        (list) => list.id == listId,
-      );
-
-      // If not in memory, try loading from service first
-      if (targetList == null) {
-        await _shoppingService.loadLists();
-        targetList = _shoppingService.lists.firstWhereOrNull(
-          (list) => list.id == listId,
-        );
-      }
-
-      if (targetList != null) {
-        _currentList = targetList;
-        _updateActivity(AppLocale.current.statusListLoaded, clock.now());
-        AppLogger.success('✅ Kollaborativ lista laddad: ${targetList.name}');
-      } else {
-        AppLogger.error('❌ Kollaborativ lista inte hittad: $listId');
-        throw Exception(AppLocale.current.errorListNotFound);
-      }
-    } catch (e) {
-      AppLogger.error('❌ Fel vid laddning av kollaborativ lista', e);
-      throw Exception(AppLocale.current.errorUnexpected);
-    }
   }
 
   Future<void> refresh() async {

@@ -81,6 +81,17 @@ mixin FriendsInternalPort {
     previous: previous,
   );
 
+  /// Internal method to change the household mark (for operations classes)
+  Future<void> setHouseholdInternal(
+    String categoryId, {
+    required bool isHousehold,
+    required Set<String> clear,
+  }) => _internalOps.setHouseholdInternal(
+    categoryId,
+    isHousehold: isHousehold,
+    clear: clear,
+  );
+
   /// Internal method to delete category from Firebase (for operations classes)
   Future<void> deleteCategoryFromFirebaseInternal(String categoryId) async =>
       await _internalOps.deleteCategoryFromFirebaseInternal(categoryId);

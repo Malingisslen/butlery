@@ -17,7 +17,9 @@ void main() {
   test('watches the pantry of the given user through the given service', () {
     final service = _MockPantryService();
     final controller = StreamController<List<PantryItem>>();
-    when(() => service.watchAll('u1')).thenAnswer((_) => controller.stream);
+    when(
+      () => service.watchForRecipe('u1'),
+    ).thenAnswer((_) => controller.stream);
     var changes = 0;
 
     final watcher = RecipePantryWatcher(
@@ -30,7 +32,7 @@ void main() {
       await controller.close();
     });
 
-    verify(() => service.watchAll('u1')).called(1);
+    verify(() => service.watchForRecipe('u1')).called(1);
     controller.add(const []);
     return Future<void>.delayed(Duration.zero).then((_) {
       expect(changes, 1);

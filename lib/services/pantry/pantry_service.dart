@@ -371,6 +371,18 @@ class PantryService extends BaseService {
   Future<List<PantryItem>> getAll(String userId) =>
       _pantryRepository.getAll(userId);
 
+  void refreshPantry() {
+    final repository = _pantryRepository;
+    if (repository is PantryPreview) repository.refreshPantry();
+  }
+
+  Stream<List<PantryItem>> watchForRecipe(String userId) {
+    final repository = _pantryRepository;
+    return repository is PantryPreview
+        ? repository.watchPreview(userId)
+        : watchAll(userId);
+  }
+
   Stream<List<PantryItem>> watchAll(String userId) {
     return _pantryRepository.watchAll(userId);
   }

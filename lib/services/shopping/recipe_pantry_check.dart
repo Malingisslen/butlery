@@ -21,6 +21,7 @@ import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 /// Q4-03: what a recipe's items come to against the pantry.
 @immutable
@@ -51,16 +52,27 @@ class RecipePantryCheck {
   /// menu counts its shopping list (kärnflöde steg 8C): the recipe is one
   /// placement for [MenuShoppingAggregator], and its rows go through
   /// [MenuShoppingMergePlanner.againstPantry]. An empty [pantry] subtracts
-  /// nothing.
+  /// nothing. With [variants] the dish is bought as the week cooks it (swaps
+  /// and chosen alternatives included).
   static RecipePantryResult check(
     Recipe recipe, {
     required int portions,
     double? batchFactor,
     List<PantryItem> pantry = const [],
+    List<EntryVariant> variants = const [],
   }) {
-    final aggregation = MenuShoppingAggregator.aggregateForMerge([
-      (recipe: recipe, factor: _factor(recipe, portions, batchFactor)),
-    ]);
+    final choices = variants.isEmpty
+        ? null
+        : [
+            SwappedRows.sharedAt(
+              SwappedRows.unreadAsOne(recipe, variants, portions),
+              portions,
+            ),
+          ];
+    final aggregation = MenuShoppingAggregator.aggregateForMerge(
+      [(recipe: recipe, factor: _factor(recipe, portions, batchFactor))],
+      choices: choices,
+    );
     final pass = MenuShoppingMergePlanner.againstPantry(
       aggregation.items,
       pantry,
@@ -254,7 +266,7 @@ class RecipePantryWatcher {
     if (service == null || userId == null) return;
     try {
       _sub = service
-          .watchAll(userId)
+          .watchForRecipe(userId)
           .listen(
             (items) => _set(List.unmodifiable(items)),
             onError: (Object e) {

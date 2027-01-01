@@ -49,6 +49,7 @@ void main() {
       });
       expect(result, 42);
       expect(observed, isNotNull);
+      expect(observed, matches(RegExp(r'^\d+-\d{4}$')));
       expect(CorrelationId.current, isNull);
     });
 

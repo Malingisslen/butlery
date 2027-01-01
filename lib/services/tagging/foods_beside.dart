@@ -68,10 +68,11 @@ abstract final class FoodsBeside {
   ];
 
   static final _ownPart = RegExp(OwnParts.words, caseSensitive: false);
+  static final _ownPartsTail =
+      '(?:med|with)(?:\\s+(?:eller\\s+utan|or\\s+without))?\\s+'
+      '${OwnParts.words}(?:\\s*(?:,|och|and|&)\\s*${OwnParts.words})*';
   static final _withOwnParts = RegExp(
-    '\\s+(?:med|with)(?:\\s+(?:eller\\s+utan|or\\s+without))?\\s+'
-    '${OwnParts.words}(?:\\s*(?:,|och|and|&)\\s*${OwnParts.words})*'
-    '(?=\\s*(?:[,;(]|\$))',
+    '(?:\\s*\\(\\s*$_ownPartsTail\\s*\\)|\\s+$_ownPartsTail(?=\\s*(?:[,;(]|\$)))',
     caseSensitive: false,
   );
 

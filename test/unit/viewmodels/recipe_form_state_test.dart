@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
@@ -62,6 +63,41 @@ void main() {
     tearDownAll(() async {
       await TestServiceLocator.reset();
     });
+
+    test(
+      'edits and new imports keep recipe facts, reset clears them (BUT-2797)',
+      () {
+        final original = RecipeFactory.build();
+        final rich = Recipe(
+          core: original.core.copyWith(
+            prepTimeMinutes: 10,
+            cookTimeMinutes: 25,
+            cuisine: 'Thai',
+            difficulty: 'easy',
+            nutritionInfo: const NutritionInfo(calories: 320),
+          ),
+          type: RecipeType.personal,
+        );
+        for (final template in [true, false]) {
+          final state = RecipeFormState(
+            initialRecipe: rich,
+            isTemplate: template,
+          );
+          addTearDown(state.dispose);
+          final saved = state.createRecipe(saving: !template);
+          expect(saved.prepTimeMinutes, 10);
+          expect(saved.cookTimeMinutes, 25);
+          expect(saved.cuisine, 'Thai');
+          expect(saved.difficulty, 'easy');
+          expect(saved.nutritionInfo?.calories, 320);
+          state.resetForm();
+          final fresh = state.createRecipe();
+          expect(fresh.nutritionInfo, isNull);
+          expect(fresh.prepTimeMinutes, isNull);
+          expect(fresh.cuisine, isNull);
+        }
+      },
+    );
 
     group('Initialization and Default Values', () {
       test('should initialize with correct default values', () {
@@ -212,7 +248,9 @@ void main() {
         expect(RecipeFormState.mealTypes, contains('Dessert'));
         expect(RecipeFormState.mealTypes, contains('Mellanmål'));
         expect(RecipeFormState.mealTypes, contains('Fika'));
-        expect(RecipeFormState.mealTypes.length, equals(6));
+        expect(RecipeFormState.mealTypes, contains('Tillbehör'));
+        expect(RecipeFormState.mealTypes, contains('Grundrecept'));
+        expect(RecipeFormState.mealTypes.length, equals(8));
       });
 
       test('should have correct maximum images constant', () {
@@ -309,6 +347,20 @@ void main() {
         // RecipeFactory provides default tags when null is passed
         // Production code adds a trailing empty string for auto-add UX
         expect(formState.tags, equals(['test', 'recipe', '']));
+      });
+
+      test('template labels do not turn into personal tags on save', () {
+        final imported = RecipeFactory.build(
+          title: 'Inte glutenfri',
+          personalTagIds: ['Glutenfri', 'Vegan'],
+        );
+        formState = RecipeFormState(initialRecipe: imported, isTemplate: true);
+        expect(formState.personalTagNamesForSync, isEmpty);
+        final saved = formState.createRecipe();
+        expect(saved.personalTagIds, isEmpty);
+        expect(saved.core.personalTags ?? const [], isEmpty);
+        formState.setPersonalTagNames(['my-real-tag']);
+        expect(formState.createRecipe().personalTagIds, ['my-real-tag']);
       });
 
       test('should handle template mode correctly', () {

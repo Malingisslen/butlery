@@ -9,6 +9,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/fake_field_value_platform.dart';
 import 'hosts/chat_hosts.dart';
 import 'hosts/hem_hosts.dart';
 import 'hosts/menu_hosts.dart';
@@ -33,6 +34,9 @@ final Map<String, StateHost> stateHosts = {
 
 /// The mocktail fallbacks the hosts' `any()` matchers need.
 void registerHostFallbacks() {
+  // Hosts can save consent receipts with a server timestamp. Set up the
+  // fake factory before a screen or fixture can cache the native one.
+  installFakeFieldValuePlatform();
   registerFallbackValue(ConflictEntity.recipeOwn);
   registerFallbackValue(RecipeFactory.build(id: 'fallback'));
   registerFallbackValue(PantryLocation.pantry);

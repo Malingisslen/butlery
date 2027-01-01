@@ -119,7 +119,27 @@ typedef ConfigBackedPhases = ({
 /// 2.4.36: a food is not read from its packing or shape alone ("zhoug ur
 /// burken" as beans, "till servering" as a sausage ring), and the food after
 /// "plus" is read (BUT-2773).
-const String kTagGeneratorVersion = '2.4.36';
+/// 2.4.37: "coconut milk (400ml)", "soy milk, plain" and "white or yellow
+/// onion" warn for no milk and no egg, and "soy milk, plain" warns for soy
+/// (BUT-2758); "LF mjölk" is not read as free of lactose (BUT-2760).
+/// 2.4.38: an unknown word directly before a known food ("zhoug mjölk",
+/// "zhoug filet") proves nothing free (BUT-2779).
+/// 2.4.39: margarine said to be light holds milk (BUT-2716).
+/// 2.4.40: "griljerad skinka" holds gluten, egg and mustard, as its crust of
+/// breadcrumbs, egg and mustard does, and "julskinka" proves none of them
+/// absent.
+/// 2.4.41: parenthetical additions such as "(plus ev. steksky)" fail closed
+/// instead of yielding free-from, and describing words such as "mer" no longer
+/// fuzzy-match unrelated registry aliases.
+/// 2.4.42: plant-based brands ("alpro mjölk", "planti grädde") without an
+/// explicit plant base are never read as cow's dairy or free of soy/gluten/nuts.
+/// 2.4.43: unmeasured allergens mentioned in title, description or steps hold
+/// back free-from on the rule path too (BUT-2609).
+/// 2.4.44: vardagsmiddag and middagsbjudning only on dinner meal types, and
+/// "rulla" no longer marks simple dishes as avancerad (BUT-2793).
+/// 2.4.45: distinguish pork, game and preparation text, ignore pure section
+/// headings and year-round entries when choosing seasons.
+const String kTagGeneratorVersion = '2.4.45';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

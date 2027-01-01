@@ -215,7 +215,7 @@ void main() {
         tester,
         theme: theme,
         body: InlineError(
-          what: 'Verifieringsmailet kunde inte skickas.',
+          what: 'Vi kunde inte skicka verifieringsmejlet.',
           preserved: 'Din e-postadress är oförändrad.',
           actionLabel: onAction == null ? null : 'Försök igen',
           onAction: onAction,
@@ -228,7 +228,7 @@ void main() {
       await pumpInline(tester, onAction: () => retried++);
 
       expect(
-        find.text('Verifieringsmailet kunde inte skickas.'),
+        find.text('Vi kunde inte skicka verifieringsmejlet.'),
         findsOneWidget,
       );
       expect(find.text('Din e-postadress är oförändrad.'), findsOneWidget);
@@ -272,7 +272,7 @@ void main() {
         final shape = box.shape! as RoundedRectangleBorder;
         expect(shape.side.color, danger);
         final text = tester.widget<Text>(
-          find.text('Verifieringsmailet kunde inte skickas.'),
+          find.text('Vi kunde inte skicka verifieringsmejlet.'),
         );
         expect(text.style?.color, title);
       });

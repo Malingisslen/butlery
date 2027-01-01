@@ -280,9 +280,31 @@ void main() {
       test('"$name" reads "$expected"', () => expect(_clean(name), expected));
     }
 
+    test('a letter after the unit is no rest of the amount', () {
+      for (final (row, name) in [
+        ('2 dl (L) mjölk', 'mjölk (l)'),
+        ('400 g (G) pasta', 'pasta (g)'),
+        ('2 dl (L.) grädde', 'grädde (l.)'),
+        ('2 dl (l)mjölk', 'mjölk (l)'),
+        ('3 st (L) tortillabröd', 'tortillabröd (l)'),
+        ('3 (L) tortillabröd', 'tortillabröd (l)'),
+        ('1 cup (L) mjölk', 'mjölk (l)'),
+        ('1 cup (g) pasta (L)', 'pasta (l)'),
+        // A converted amount, and a bare number with lowercase unit, left theirs behind.
+        ('1 cup (g) mjöl', 'mjöl'),
+        ('8 oz (g) mozzarella', 'mozzarella'),
+        ('200 (g) mozzarella', 'mozzarella'),
+        ('2 (l) mjölk', 'mjölk'),
+      ]) {
+        expect(_rows([row]).single.name, name, reason: row);
+      }
+    });
+
     test('a cleaned name joins the plain row', () {
       final row = _rows(['1 cup of butter', '50 g smör']).single;
-      expect((row.name, row.amount, row.unit), ('smör', 1, 'cup'));
+      expect(row.name, 'smör');
+      expect(row.unit, 'dl');
+      expect(row.amount, closeTo(2.37, 1e-9));
       expect(row.extraAmounts, [(amount: 50.0, unit: 'g')]);
     });
 
@@ -380,9 +402,14 @@ void main() {
       expect(rows.map((r) => r.category).toSet(), {ShoppingCategory.fish});
     });
 
-    test('every translation has an aisle', () {
+    test('every translation has an aisle except plain tap water', () {
       for (final MapEntry(:key, :value) in englishIngredientNames.entries) {
         expect(key, key.toLowerCase());
+        if (key == 'water') {
+          expect(value, 'vatten');
+          expect(_rows([key]), isEmpty);
+          continue;
+        }
         expect(
           _rows([key]).single.category,
           isNot(ShoppingCategory.other),
@@ -413,10 +440,11 @@ void main() {
       });
     }
 
-    test('a cup has no exact Swedish measure and stays a cup', () {
+    test('a cup converts to dl and merges with dl (BUT-2786)', () {
       final row = _rows(['1 cup flour', '2 dl vetemjöl']).single;
-      expect((row.amount, row.unit), (1, 'cup'));
-      expect(row.extraAmounts, [(amount: 2.0, unit: 'dl')]);
+      expect(row.unit, 'dl');
+      expect(row.amount, closeTo(4.37, 1e-9));
+      expect(row.extraAmounts, isEmpty);
     });
   });
 

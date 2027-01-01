@@ -8,6 +8,47 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('both notices explain dictation, social use and audit retention', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+    for (final notice in [sv, en]) {
+      expect(notice, contains('KB-Whisper'));
+      expect(notice, contains('Crashlytics'));
+      expect(notice, contains('Performance Monitoring'));
+    }
+    expect(sv, contains('Ljudet stannar på enheten.'));
+    expect(en, contains('The recording stays on the device.'));
+    expect(
+      sv,
+      contains(
+        'Sociala funktioner som du väljer att använda | Fullgörande av avtal',
+      ),
+    );
+    expect(
+      en,
+      contains('Social features you choose to use | Performance of a contract'),
+    );
+    expect(sv, contains('730 dagar från händelsen, även om du raderar kontot'));
+    expect(
+      en,
+      contains('730 days from the event, even if you delete your account'),
+    );
+    expect(sv, contains('loggar ut en annan session | 90 dagar'));
+    expect(en, contains('sign out another session | 90 days'));
+    expect(sv, contains('ändringar i en profil | 180 dagar'));
+    expect(en, contains('changes to a profile | 180 days'));
+    expect(
+      sv,
+      contains(
+        'Andra namn och uppgifter som kan peka ut någon kan finnas kvar.',
+      ),
+    );
+    expect(
+      en,
+      contains('Other names and details that identify someone can remain.'),
+    );
+  });
+
   final emoji = RegExp(
     '[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}]',
     unicode: true,
@@ -527,7 +568,8 @@ void main() {
       expect(
         sv,
         contains(
-          'Dina vänner ser också i sitt flöde att du har publicerat ett nytt '
+          'När uppdateringar om publicerade recept är tillgängliga och '
+          'påslagna ser dina vänner också i sitt flöde att du har publicerat ett nytt '
           'recept: ditt namn, receptets namn, tiden och receptets bild. '
           'Stänger du av ',
         ),
@@ -559,7 +601,8 @@ void main() {
       expect(
         en,
         contains(
-          'Your friends also see in their feed that you have published a new '
+          'When updates about published recipes are available and turned on, '
+          'your friends also see in their feed that you have published a new '
           "recipe: your name, the recipe's name, the time and the recipe's "
           'photo. If you turn off ',
         ),

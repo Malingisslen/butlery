@@ -344,6 +344,16 @@ void main() {
         );
       });
 
+      test('two spellings on one row still count only once', () {
+        expect(
+          seasonsOf([
+            ['summer', 'sommar'],
+            ['autumn'],
+          ]),
+          isEmpty,
+        );
+      });
+
       test('summer-seasonal counts towards summer', () {
         expect(
           seasonsOf([
@@ -354,7 +364,7 @@ void main() {
         );
       });
 
-      test('year-round is known data, so the name guess stays off', () {
+      test('year-round leaves the name fallback available', () {
         // Strawberries and raspberries would read as summer by name alone.
         expect(
           seasonsOf(
@@ -364,7 +374,7 @@ void main() {
             ],
             names: ['jordgubb', 'hallon'],
           ),
-          isEmpty,
+          {'sommar'},
         );
       });
 

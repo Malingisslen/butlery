@@ -16,6 +16,8 @@
 
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
+import { enforceRateLimit } from "../middleware/rate_limiter";
+import { hashUid } from "../shared/hash-uid";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
 // The Dart side mirrors these lists (SignInFailureReporter).
@@ -73,6 +75,10 @@ export const logSignInFailure = onCall<SignInFailureData>(
     if (result.kind === "invalid") {
       throw new HttpsError("invalid-argument", `Invalid payload: ${result.reason}`);
     }
+    // Unauthenticated callable: key the bucket on a hashed client IP so a
+    // flood cannot exhaust Cloud Logging without storing raw IPs.
+    const ip = request.rawRequest?.ip ?? "unknown";
+    await enforceRateLimit(`ip_${hashUid(ip)}`, "logSignInFailure");
     // Filter in Cloud Logging with jsonPayload.event="sign_in_failure".
     logger.warn("sign_in_failure", { event: "sign_in_failure", ...result.payload });
     return { success: true };

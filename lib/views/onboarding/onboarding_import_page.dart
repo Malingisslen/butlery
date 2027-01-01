@@ -1,5 +1,12 @@
 /// Import first recipe page for the onboarding wizard.
 /// Provides inline URL import instead of navigating to a separate screen.
+import 'dart:async';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/views/smart_import/import_flows.dart';
+import 'package:butlery/views/smart_import/import_widgets.dart';
 import 'package:butlery/views/smart_import/import_result_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +19,8 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/data/recipes/recipe_seeds.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/import/gap_text_reader.dart'
+    show isPlaceholderTitle;
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
@@ -55,6 +64,7 @@ class _OnboardingImportContent extends StatefulWidget {
 class _OnboardingImportContentState extends State<_OnboardingImportContent> {
   final _urlController = TextEditingController();
   bool _fromClipboard = false;
+  String? _postSource;
 
   @override
   void initState() {
@@ -65,7 +75,9 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
       await viewModel.checkClipboardForUrl();
       if (!mounted) return;
       final url = viewModel.clipboardUrl;
-      if (url != null) {
+      if (url != null &&
+          _urlController.text.isEmpty &&
+          !viewModel.isImporting) {
         setState(() => _fromClipboard = true);
         _urlController.text = url;
         viewModel.updateInput(url);
@@ -84,9 +96,27 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final viewModel = context.watch<SmartImportViewModel>();
-    final failure = viewModel.lastResult is ImportNeedsUserHelp
-        ? l10n.errorImportFailed
-        : viewModel.phase == ImportPhase.error
+    final outcome = LinkImportFlow.outcomePage(
+      context,
+      viewModel,
+      onRetry: () => unawaited(_handleImport(viewModel)),
+      onDismiss: () => _clear(viewModel),
+      onSaved: () => _clear(viewModel),
+      onPickScreenshot: _openPhoto,
+      onPasteText: (url) => unawaited(_pastePost(viewModel, url)),
+    );
+    if (outcome != null) {
+      return Column(
+        children: [
+          Expanded(child: outcome),
+          ButleryTextButton(
+            label: l10n.commonBack,
+            onPressed: () => _clear(viewModel),
+          ),
+        ],
+      );
+    }
+    final failure = viewModel.phase == ImportPhase.error
         ? viewModel.error
         : null;
 
@@ -106,24 +136,34 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                StyledInput(
-                  controller: _urlController,
-                  square: true,
-                  hint: l10n.onboardingImportUrlTitle,
-                  semanticLabel: l10n.onboardingImportLinkCardTitle,
-                  suffixIcon: ButleryTextButton(
-                    label: l10n.commonPaste,
-                    dense: true,
-                    onPressed: () => _pasteFromClipboard(viewModel),
+                if (viewModel.isImporting)
+                  ImportRunningSection(
+                    viewModel: viewModel,
+                    onCancel: viewModel.cancelImport,
+                    onContinue: null,
+                  )
+                else
+                  StyledInput(
+                    controller: _urlController,
+                    square: true,
+                    hint: l10n.onboardingImportUrlTitle,
+                    semanticLabel: l10n.onboardingImportLinkCardTitle,
+                    suffixIcon: ButleryTextButton(
+                      label: l10n.commonPaste,
+                      dense: true,
+                      onPressed: () => _pasteFromClipboard(viewModel),
+                    ),
+                    onChanged: (value) {
+                      if (value.isEmpty || importLinkIn(value) != null) {
+                        _postSource = null;
+                      }
+                      _fromClipboard = false;
+                      viewModel.updateInput(value);
+                    },
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.go,
+                    onSubmitted: (_) => _handleImport(viewModel),
                   ),
-                  onChanged: (value) {
-                    _fromClipboard = false;
-                    viewModel.updateInput(value);
-                  },
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.go,
-                  onSubmitted: (_) => _handleImport(viewModel),
-                ),
                 if (_fromClipboard) ...[
                   const SizedBox(height: AppDimensions.space8),
                   Row(
@@ -146,7 +186,7 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                   ),
                 ],
                 // The button shows once there is a link to import.
-                if (viewModel.canImport || viewModel.isImporting) ...[
+                if (viewModel.canImport && !viewModel.isImporting) ...[
                   const SizedBox(height: AppDimensions.space12),
                   ActionButtons.outlinedButton(
                     context,
@@ -182,7 +222,9 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                   const SizedBox(width: AppDimensions.space8),
                   Expanded(
                     child: Text(
-                      viewModel.importedRecipe!.title,
+                      isPlaceholderTitle(viewModel.importedRecipe!.title)
+                          ? l10n.importedRecipeLabel
+                          : viewModel.importedRecipe!.title,
                       style: AppTextStyles.titleMedium,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -192,8 +234,6 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             ),
           ],
 
-          // Error state. The wizard has no screen for finishing a recipe by
-          // hand, so an import that needs it is told as a failed one.
           if (failure != null) ...[
             const SizedBox(height: AppDimensions.space16),
             Text(
@@ -255,11 +295,43 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted || clipboardData?.text == null) return;
     setState(() => _fromClipboard = false);
+    _postSource = null;
     _urlController.text = clipboardData!.text!;
     viewModel.updateInput(clipboardData.text!);
   }
 
+  void _clear(SmartImportViewModel vm) {
+    _postSource = null;
+    _fromClipboard = false;
+    _urlController.clear();
+    vm.clearInput();
+  }
+
+  void _openPhoto(String url) {
+    unawaited(
+      Navigator.of(context).pushNamed(
+        Routes.photoImport,
+        arguments: PhotoContinuesImportRouteArgs(sourceUrl: url),
+      ),
+    );
+  }
+
+  Future<void> _pastePost(SmartImportViewModel vm, String url) async {
+    final text = ((await Clipboard.getData(
+      Clipboard.kTextPlain,
+    ))?.text).orEmpty().trim();
+    if (!mounted) return;
+    _clear(vm);
+    _postSource = url;
+    if (text.isNotEmpty && importLinkIn(text) != text) {
+      _urlController.text = text;
+      vm.updateInput(text);
+    }
+  }
+
   Future<void> _handleImport(SmartImportViewModel viewModel) async {
+    if (viewModel.isImporting || !viewModel.canImport) return;
+    FocusScope.of(context).unfocus();
     // BUT-545: dedicated onboarding-import outcome events. Fire attempted
     // before the import call so we count attempts even when the network
     // request never resolves.
@@ -287,39 +359,63 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
       _urlController.clear();
       setState(() => _fromClipboard = false);
       SnackBarUtils.showInfo(context, context.l10n.importWaitingSaved);
-    } else if (result is ImportSucceeded) {
-      AnalyticsService.tryLog(
-        AnalyticsEvents.onboardingImportSucceeded,
-        parameters: {'recipe_title_length': result.recipe.title.length},
-      );
-      // Mark on the wizard VM so completeOnboarding doesn't fire skipped.
-      // Read via Provider — the OnboardingImportPage is rendered inside the
-      // OnboardingView's ChangeNotifierProvider scope.
-      try {
-        context.read<OnboardingViewModel>().markOnboardingImportSucceeded();
-      } catch (_) {
-        // Standalone page (not inside the wizard) — nothing to mark.
+    } else if (result is ImportNeedsUserHelp) {
+      if (viewModel.postWithoutRecipe != null ||
+          viewModel.youTubeNeedingScreenshot != null) {
+        return;
       }
-      // Stays on this page whatever the answer, so the wizard goes on.
-      final isNew = await ImportResultHandler.checkForDuplicates(
-        context,
-        result.recipe,
-        stayHere: true,
-      );
-      if (!isNew || !mounted) return;
-      // The manualEntry route reads 'initialRecipe' (see app_router.dart) —
-      // 'recipe' was silently dropped, opening the editor blank.
-      Navigator.of(context).pushNamed(
-        Routes.manualEntry,
-        arguments: {
-          'initialRecipe': result.recipe.copyWith(
-            description: clipDescription(result.recipe.description),
-          ),
-          // Keep the wizard flow: save pops back here, not out to a recipe detail.
-          'navigateToDetailOnSave': false,
-        },
-      );
+      if (result.needsScreenshot || result.extractedText.trim().isEmpty) {
+        final source = result.sourceUrl ?? viewModel.input;
+        await LinkImportFlow.showNeedsScreenshotDialog(
+          context,
+          result,
+          onPhoto: () => _openPhoto(source),
+        );
+        return;
+      }
+      final assisted = await LinkImportFlow.finishByHand(context, result);
+      if (mounted && assisted != null) await _edit(assisted);
+    } else if (result is ImportSucceeded) {
+      await _edit(result.recipe);
     }
+  }
+
+  Future<void> _edit(Recipe imported) async {
+    final recipe = _postSource == null
+        ? imported
+        : imported.copyWith(sourceUrl: _postSource);
+    AnalyticsService.tryLog(
+      AnalyticsEvents.onboardingImportSucceeded,
+      parameters: {'recipe_title_length': recipe.title.length},
+    );
+    // Mark on the wizard VM so completeOnboarding doesn't fire skipped.
+    // Read via Provider — the OnboardingImportPage is rendered inside the
+    // OnboardingView's ChangeNotifierProvider scope.
+    try {
+      context.read<OnboardingViewModel>().markOnboardingImportSucceeded();
+    } catch (_) {
+      // Standalone page (not inside the wizard) — nothing to mark.
+    }
+    // Stays on this page whatever the answer, so the wizard goes on.
+    final isNew = await ImportResultHandler.checkForDuplicates(
+      context,
+      recipe,
+      stayHere: true,
+    );
+    if (!isNew || !mounted) return;
+    // The manualEntry route reads 'initialRecipe' (see app_router.dart) —
+    // 'recipe' was silently dropped, opening the editor blank.
+    Navigator.of(context).pushNamed(
+      Routes.manualEntry,
+      arguments: {
+        'isTemplate': true,
+        'initialRecipe': recipe.copyWith(
+          description: clipDescription(recipe.description),
+        ),
+        // Keep the wizard flow: save pops back here, not out to a recipe detail.
+        'navigateToDetailOnSave': false,
+      },
+    );
   }
 }
 

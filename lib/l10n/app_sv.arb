@@ -45,7 +45,6 @@
     "description": "Fallback body on the maintenance blocker when the server provides no message (BUT-1430)"
   },
   "commonLoading": "Laddar …",
-  "commonDeleting": "Tar bort …",
   "commonYou": "Du",
   "commonSend": "Skicka",
   "shoppingRenameList": "Byt namn på lista",
@@ -1463,7 +1462,7 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.",
+  "householdAllergenShareConfirmBody": "Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.",
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
@@ -1846,9 +1845,9 @@
   "ruleHintTimeShort": "Tid i minuter",
   "ruleHintRating": "Betyg (1-5)",
   "ruleHintRecencyShort": "Antal dagar",
-  "ruleHintOwnership": "Till exempel ”personal”, ”shared”, ”collaborative”",
+  "ruleHintOwnership": "Till exempel ”mina” eller ”delade”",
   "ruleHintHasImage": "true eller false",
-  "ruleHintCompleteness": "Till exempel ”description”, ”ingredients”",
+  "ruleHintCompleteness": "Till exempel ”saknar bild” eller ”saknar beskrivning”",
   "tagResultNoAllergens": "Inga av dina allergener hittades",
   "tagResultOutdated": "Taggarna kan uppdateras",
   "tagResultCoverage": "Täckning",
@@ -2407,9 +2406,6 @@
       }
     }
   },
-  "groupRemoveMemberConfirmPrefix": "Är du säker på att du vill ta bort ",
-  "groupRemoveMemberFromGroup": " från gruppen ",
-  "groupRemoveMemberWarning": "Medlemmen kommer att förlora åtkomst till gruppens innehåll.",
   "groupSelectedMembers": "Valda medlemmar ({count})",
   "@groupSelectedMembers": {
     "placeholders": {
@@ -2596,7 +2592,7 @@
   "consentPushNotificationsDescription": "Systemets tillåtelse styrs separat, i inställningarna.",
   "consentSaved": "Samtycken har sparats",
   "consentRevokeAllTitle": "Återkalla alla valfria samtycken?",
-  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.",
+  "consentRevokeAllMessage": "Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.",
   "consentRevokeAll": "Återkalla alla",
   "consentAllRevoked": "Valen på den här sidan har återkallats",
   "consentHouseholdAllergiesTitle": "Allergier i hushållet",
@@ -4330,7 +4326,6 @@
       }
     }
   },
-  "groupLeaveGroup": "Lämna grupp",
   "groupMemberCount": "{count, plural, =1{1 person} other{{count} personer}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -4456,15 +4451,6 @@
   "groupInvitationCancelled": "Inbjudan avbruten",
   "groupInvitationExpires": "Inbjudan går ut",
   "groupLeave": "Lämna",
-  "groupLeaveGroupConfirm": "Vill du lämna gruppen {name}?",
-  "@groupLeaveGroupConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "groupLeftGroup": "Du har lämnat gruppen",
   "groupMemberRemoved": "{name} har tagits bort",
   "@groupMemberRemoved": {
     "placeholders": {
@@ -5717,12 +5703,43 @@
   "onboardingAgeGateParentTitle": "En vuxen kan skapa kontot",
   "onboardingAgeGateParentBody": "En förälder skapar ett eget konto och lägger till dig som matgäst i hushållet. Då planeras maten med dig i räkningen.",
   "onboardingAgeGateNothingSaved": "Kontot du började skapa tas bort. Inget sparas.",
+  "onboardingAgeGateConfirmYearTitle": "Stämmer födelseåret {year}?",
+  "@onboardingAgeGateConfirmYearTitle": {
+    "description": "Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateConfirmYearBody": "Du skrev {year}. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.",
+  "@onboardingAgeGateConfirmYearBody": {
+    "description": "Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateChangeYear": "Ändra årtal",
+  "@onboardingAgeGateChangeYear": {
+    "description": "Primary button in the under-15 birth-year confirmation dialog to return and fix a typo."
+  },
+  "onboardingAgeGateConfirmYearContinue": "Ja, jag är född {year}",
+  "@onboardingAgeGateConfirmYearContinue": {
+    "description": "Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingWelcomeQuestionAllergens": "Vad du inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
   "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
   "onboardingImportLinkHeld": "Receptet öppnas när introduktionen är klar.",
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
-  "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
+  "onboardingImportSkipNote": "{kind, select, one{Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.} two{Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.} three{Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.} four{Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.} five{Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.} six{Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.} seven{Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.} eight{Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.} nine{Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.} ten{Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.} other{Du kan hoppa över det här steget. Vi har {count} startrecept som du kan prova.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {
       "kind": {
@@ -11114,11 +11131,11 @@
     }
   },
   "menuPreviewDecline": "Avböj",
-  "emailVerificationResendFailed": "Verifieringsmailet kunde inte skickas.",
+  "emailVerificationResendFailed": "Vi kunde inte skicka verifieringsmejlet.",
   "@emailVerificationResendFailed": {
     "description": "P5-T1: Part 1 of the error (content-style-guide.md:90) when the verification email could not be resent (auth-otp ERROR)."
   },
-  "emailVerificationResendFailedBecause": "Verifieringsmailet kunde inte skickas. {cause}",
+  "emailVerificationResendFailedBecause": "Vi kunde inte skicka verifieringsmejlet. {cause}",
   "@emailVerificationResendFailedBecause": {
     "description": "P5-T1: Part 1 with the cause, a mapped auth message such as the network or too-many-attempts text.",
     "placeholders": {
@@ -13569,8 +13586,24 @@
   "whatsNewDishSwapBody": "Byt ut en ingrediens i en rätt för veckan, direkt från receptet.",
   "whatsNewWebSearchTitle": "Sök recept på nätet",
   "whatsNewWebSearchBody": "Sök i appen och hämta receptet till din kokbok.",
+  "whatsNewFirstWeekTitle": "Veckomeny",
+  "whatsNewFirstWeekBody": "När du börjar med Butlery kan du få fyra middagar från och med i dag. Dagar du redan har planerat lämnas i fred.",
+  "whatsNewImportDetailsTitle": "Receptimport",
+  "whatsNewImportDetailsBody": "Fler recept behåller sina rubriker, tider och ingredienser när du importerar dem.",
+  "whatsNewShoppingRangeTitle": "Inköpslista",
+  "whatsNewShoppingRangeBody": "Om receptet anger 2–3 dl räknar vi med 3 dl på inköpslistan.",
+  "whatsNewPartyDinnerTitle": "Planera en bjudning",
+  "whatsNewPartyDinnerBody": "Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.",
+  "whatsNewPortionSwapTitle": "Byt för en person",
+  "whatsNewPortionSwapBody": "Byt en vara för bara en person när någon äter annat.",
+  "whatsNewBuyLaterTitle": "Köp senare i veckan",
+  "whatsNewBuyLaterBody": "Inköpslistan visar vad som är bäst att köpa senare i veckan.",
+  "whatsNewSaferAllergensTitle": "Säkrare allergimärkning",
+  "whatsNewSaferAllergensBody": "Säkrare allergimärkning när du importerar recept.",
+  "whatsNewChatRecipeShareTitle": "Dela recept i chatten",
+  "whatsNewChatRecipeShareBody": "Nu går det att dela recept från chatten.",
   "whatsNewTitle": "Det här är nytt",
-  "whatsNewDone": "Toppen",
+  "whatsNewDone": "Klar",
   "whatsNewAboutTitle": "Nyheter",
   "whatsNewVersionRange": "Version {from}–{to}",
   "@whatsNewVersionRange": {
@@ -14034,9 +14067,9 @@
       }
     }
   },
-  "settingsConsentsCount": "{count} av 5 på",
+  "settingsConsentsCount": "{count} av 4 på",
   "@settingsConsentsCount": {
-    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "description": "Mer del 2: value on the Samtycken row, how many of the four optional consents are on",
     "placeholders": {
       "count": {
         "type": "int"
@@ -16449,14 +16482,6 @@
   "@authContinueWithApple": {
     "description": "BUT-549: Sign in with Apple button on the sign-in screen"
   },
-  "authProviderFailedWithCode": "Inloggningen med {provider} gick inte. Försök igen. (Felkod: {code})",
-  "@authProviderFailedWithCode": {
-    "description": "BUT-2502: Google/Apple sign-in failed with a Firebase code the app has no text for; the code is shown so it can be reported.",
-    "placeholders": {
-      "provider": {"type": "String"},
-      "code": {"type": "String"}
-    }
-  },
   "authProviderFailed": "Inloggningen med {provider} gick inte. Försök igen.",
   "@authProviderFailed": {
     "description": "BUT-916: a Google/Apple sign-in failed for a reason without its own text",
@@ -16825,10 +16850,6 @@
   "consentSocial": "Socialt",
   "@consentSocial": {
     "description": "Spår 6, v60: social-features consent switch"
-  },
-  "consentSocialDescription": "Vänner, delade listor, kommentarer.",
-  "@consentSocialDescription": {
-    "description": "Spår 6, v60: what the social consent covers"
   },
   "consentSavedVersion": "Sparat version {version} · {date}{device}. Vi behåller versionen för att kunna visa vad du sa ja till, inte bara att du gjorde det.",
   "@consentSavedVersion": {
@@ -22182,6 +22203,8 @@
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Ta bort länken från {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importReaderCommentsOmitted": "Läsarnas kommentarer togs inte med i receptet.",
+  "@importReaderCommentsOmitted": {"description": "Shown at review when the page reader skipped a discussion"},
   "importWaitingFull": "Listan Väntar är full. Ta bort en länk först.",
   "@importWaitingFull": {"description": "Error when the saved links list is full"},
   "importPostElsewhereTitle": "Receptet står inte i inlägget",
@@ -22482,6 +22505,10 @@
   "tagAllergenDietSection": "Allergener och kost",
   "@tagAllergenDietSection": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagMealTypeSection": "Måltidstyp",
+  "@tagMealTypeSection": {
+    "description": "Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)"
   },
   "tagOnlyThisRecipe": "Gäller bara det här receptet.",
   "@tagOnlyThisRecipe": {
@@ -23307,6 +23334,10 @@
   "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
   "guestNeedsUnread": "Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.",
   "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
+  "cookingHouseholdAllergensContains": "Hushållets allergier: innehåller {allergens}",
+  "@cookingHouseholdAllergensContains": {"description": "cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person", "placeholders": {"allergens": {"type": "String"}}},
+  "cookingHouseholdAllergensUnchecked": "Ej kontrollerat för hushållet: {allergens}",
+  "@cookingHouseholdAllergensUnchecked": {"description": "cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked", "placeholders": {"allergens": {"type": "String"}}},
   "weekTemplateDietUnchecked": "Kosten ej kontrollerad",
   "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "Fler vanliga veckor",

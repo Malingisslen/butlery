@@ -66,6 +66,72 @@ void main() {
     );
   });
 
+  test(
+    'one pantry read per session, including concurrent reads, until a write',
+    () async {
+      weekOn = false;
+      final counted = _CountingPantry(db);
+      final routed = PantryRouter(
+        personal: counted,
+        scope: () => scope,
+        household: (_) => throw StateError('unexpected household'),
+      );
+      await Future.wait([for (var i = 0; i < 5; i++) routed.getAll(me)]);
+      expect(counted.reads, 1);
+      final id = await routed.add(me, item('Ris'));
+      final rows = await routed.getAll(me);
+      expect(rows.single.ingredientName, 'Ris');
+      rows.clear();
+      expect(await routed.getAll(me), hasLength(1));
+      expect(counted.reads, 2);
+      await routed.remove(me, id);
+      expect(await routed.getAll(me), isEmpty);
+      expect(counted.reads, 3);
+      await routed.getAll('u2');
+      expect(counted.reads, 4);
+      scope.invalidate();
+      await routed.getAll('u2');
+      expect(counted.reads, 5);
+      scope = HouseholdPantryScope(
+        weekEnabled: () => false,
+        listEnabled: () => false,
+        standing: (_) async => null,
+      );
+      await routed.getAll('u2');
+      expect(counted.reads, 6);
+    },
+  );
+
+  test(
+    'five recipe openings share the read, visits and writes refresh it',
+    () async {
+      weekOn = false;
+      final counted = _CountingPantry(db);
+      final routed = PantryRouter(
+        personal: counted,
+        scope: () => scope,
+        household: (_) => throw StateError('unexpected household'),
+      );
+      for (var i = 0; i < 5; i++) {
+        expect(await routed.watchPreview(me).first, isEmpty);
+      }
+      expect(counted.reads, 1);
+      final updates = StreamIterator(routed.watchPreview(me));
+      addTearDown(updates.cancel);
+      expect(await updates.moveNext(), isTrue);
+      await routed.add(me, item('Ris'));
+      expect(await updates.moveNext(), isTrue);
+      expect(updates.current.single.ingredientName, 'Ris');
+      expect(counted.reads, 2);
+      await FirebasePantryRepository(firestore: db).add(me, item('Lök'));
+      routed.refreshPantry();
+      expect(await updates.moveNext(), isTrue);
+      expect(updates.current, hasLength(2));
+      expect(await routed.getAll(me), hasLength(2));
+      expect(counted.reads, 3);
+    },
+  );
+
   Future<int> ownRows() async =>
       (await db.collection('users/u1/pantry').get()).docs.length;
   Future<List<Map<String, dynamic>>> householdRows() async => [
@@ -144,6 +210,42 @@ void main() {
     weekOn = false;
     listOn = false;
     expect(await router.isHousehold('u1'), isFalse);
+  });
+
+  test('a refused preview reports an error without a read loop', () async {
+    final denying = PantryRouter(
+      personal: FirebasePantryRepository(firestore: db),
+      scope: () => scope,
+      household: (hid) => _Denying(hid, db),
+    );
+    final errors = <Object>[];
+    final rows = <List<PantryItem>>[];
+    final sub = denying.watchPreview(me).listen(rows.add, onError: errors.add);
+    addTearDown(sub.cancel);
+    await pumpEventQueue();
+    expect(errors.single, isA<FirebaseException>());
+    expect(rows, isEmpty);
+    expect(lookups, 1);
+    expect(scope.drops, 1);
+    scope.invalidate();
+    await pumpEventQueue();
+    expect(errors, hasLength(2));
+    expect(lookups, 2);
+  });
+
+  test('an expired preview never reports an empty pantry', () async {
+    weekOn = false;
+    final old = scope;
+    final updates = StreamIterator(router.watchPreview(me));
+    addTearDown(updates.cancel);
+    expect(await updates.moveNext(), isTrue);
+    scope = HouseholdPantryScope(
+      weekEnabled: () => false,
+      listEnabled: () => false,
+      standing: (_) async => null,
+    );
+    old.invalidate();
+    await expectLater(updates.moveNext(), throwsStateError);
   });
 
   test('a refused household write drops the kept standing', () async {
@@ -338,6 +440,16 @@ void main() {
     expect(changes, 1);
     await sub.cancel();
   });
+}
+
+class _CountingPantry extends FirebasePantryRepository {
+  _CountingPantry(FakeFirebaseFirestore db) : super(firestore: db);
+  int reads = 0;
+  @override
+  Future<List<PantryItem>> getAll(String userId) {
+    reads++;
+    return super.getAll(userId);
+  }
 }
 
 class _Denying extends FirebasePantryRepository {

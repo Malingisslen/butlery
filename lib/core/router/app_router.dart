@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/app/auth/auth_wrapper.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
@@ -8,6 +11,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -133,6 +137,18 @@ class AppRouter {
   static final FirebaseAuthRepository _authRepository =
       FirebaseAuthRepository();
 
+  /// Test seam for resolving the current signed-in uid without Firebase.
+  @visibleForTesting
+  static String? Function()? currentUserIdOverride;
+
+  /// Routes the onboarding import step (step 4, reached only after clearing
+  /// terms and the age gate on step 0) is allowed to push explicitly.
+  static const Set<String> _onboardingImportRoutes = {
+    Routes.photoImport,
+    Routes.importFromArchive,
+    Routes.manualEntry,
+  };
+
   static bool _modulesInitialized = false;
 
   /// Initialize deferred modules for lazy loading
@@ -155,11 +171,19 @@ class AppRouter {
       // Ensure deferred modules are initialized
       initializeDeferredModules();
 
-      // Check authentication for protected routes
+      // Check authentication and startup-gate readiness for protected routes
       if (Routes.requiresAuth(routeName)) {
-        if (!_isUserAuthenticated()) {
+        final userId = _currentUserId();
+        if (userId == null) {
           return _buildRoute(
             const AuthView(),
+            settings,
+            RouteAnimationType.fade,
+          );
+        }
+        if (!_isRouteAllowedPastGates(userId, routeName)) {
+          return _buildRoute(
+            const AuthWrapper(),
             settings,
             RouteAnimationType.fade,
           );
@@ -180,6 +204,21 @@ class AppRouter {
       // Eager routes (core app functionality)
       switch (routeName) {
         case Routes.home:
+          final homeUserId = _currentUserId();
+          if (homeUserId == null) {
+            return _buildRoute(
+              const AuthView(),
+              settings,
+              RouteAnimationType.fade,
+            );
+          }
+          if (!AppShellReadiness.isReady(homeUserId)) {
+            return _buildRoute(
+              const AuthWrapper(),
+              settings,
+              RouteAnimationType.fade,
+            );
+          }
           return _buildRoute(
             LayoutScaffolds.mainMenu(initialIndex: LayoutScaffolds.homeTab),
             settings,
@@ -556,12 +595,20 @@ class AppRouter {
             '/profile',
           ];
           if (deepLinkPaths.any((p) => routeName.startsWith(p))) {
-            // Gate the fallback on auth: rendering the authenticated main menu
-            // for a signed-out user (e.g. cold-start deep link before sign-in)
-            // would leak the protected home shell. Route them to login instead.
-            if (!_isUserAuthenticated()) {
+            // Gate the fallback on auth and startup-gate readiness: rendering
+            // the main menu before sign-in, terms, or the age gate would leak
+            // the protected home shell.
+            final userId = _currentUserId();
+            if (userId == null) {
               return _buildRoute(
                 const AuthView(),
+                settings,
+                RouteAnimationType.fade,
+              );
+            }
+            if (!AppShellReadiness.isReady(userId)) {
+              return _buildRoute(
+                const AuthWrapper(),
                 settings,
                 RouteAnimationType.fade,
               );
@@ -713,9 +760,20 @@ class AppRouter {
     return id is String && id.isNotEmpty ? id : null;
   }
 
-  /// Check if user is authenticated
-  static bool _isUserAuthenticated() {
-    return _authRepository.getCurrentUser() != null;
+  /// Resolve the current signed-in user id, preferring the DI repository when
+  /// registered so tests don't require Firebase initialization.
+  static String? _currentUserId() {
+    if (currentUserIdOverride != null) return currentUserIdOverride!();
+    return ServiceLocator.tryGet<AuthRepository>()?.currentUser?.uid ??
+        _authRepository.getCurrentUser()?.uid;
+  }
+
+  /// Whether [userId] has cleared the startup gates (terms, email verification,
+  /// onboarding / age gate, terms renewal) required for [routeName].
+  static bool _isRouteAllowedPastGates(String userId, String routeName) {
+    if (AppShellReadiness.isReady(userId)) return true;
+    return AppShellReadiness.isOnboardingImportAllowed(userId) &&
+        _onboardingImportRoutes.contains(routeName);
   }
 
   /// Navigate to a route programmatically

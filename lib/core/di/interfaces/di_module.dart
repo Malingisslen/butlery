@@ -65,6 +65,15 @@ abstract class DIModule {
   int get priority => 100;
 }
 
+/// Optional interface for a [DIModule] that declares which types in
+/// [DIModule.provides] are registered as transient factories rather than
+/// singletons. [DIContainer.checkHealth] verifies those with `isRegistered`
+/// instead of instantiating them (calling `get()` on ViewModel factories leaks
+/// instances that are never disposed and can trigger constructor reads).
+abstract interface class HasFactoryTypes {
+  Set<Type> get factoryTypes;
+}
+
 /// Exception thrown when module operations fail.
 class DIModuleException implements Exception {
   final String module;

@@ -13,7 +13,7 @@ abstract final class SwapCandidates {
     return pool.where((recipe) {
       if (excludeIds.contains(recipe.id)) return false;
 
-      return fitsMealSlot(recipe.mealType, category);
+      return fitsMealSlotForRecipe(recipe, category);
     }).toList();
   }
 

@@ -193,6 +193,13 @@ abstract final class WeekEditRefusal {
     }
     if (read.globalAllergenAvoid.isEmpty && named.isEmpty) return null;
     if (named.isNotEmpty && !_isOneList(text, nouns, lexicon)) return null;
+    // Unknown words like "idag" are no longer put in globalExcludedTags
+    // (BUT-2794), so check the typed words for other time words directly.
+    for (final word in typed) {
+      if (_otherTimes.contains(WishText.fold(word))) {
+        return AllergyQuestion(AllergyDoubt(phrase: word));
+      }
+    }
     return _request(
       read.globalAllergenAvoid,
       named,
@@ -289,7 +296,10 @@ abstract final class WeekEditRefusal {
         continue;
       }
       // "Räkpastan" may stand in the week as "Pasta med räkor".
-      final made = DeniedFood.allergenOf(WishText.fold(food), nouns);
+      final folded = WishText.fold(food);
+      final made = DeniedFood.isPreparedIngredient(folded)
+          ? null
+          : DeniedFood.allergenOf(folded, nouns);
       if (made != null && !DeniedFood.isNoAllergen(made)) {
         return AllergyQuestion(
           AllergyDoubt(phrase: food, suggestedAllergen: made),

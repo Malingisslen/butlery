@@ -25,6 +25,8 @@ import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { grantFromWish } from "./household-recipe-access-store";
 import { writerUid } from "./on-household-week-written";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 export const HOUSEHOLD_DISH_WISH_CAP = 30;
 /** How long the owner's own wish holds the recipe open (policy 1.55). */
@@ -119,6 +121,10 @@ export const onHouseholdDishWishCreated = onDocumentCreatedWithAuthContext(
     retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onHouseholdDishWishCreated", event.time);
+      return;
+    }
     const snap = event.data;
     await handleHouseholdDishWishCreated(getFirestore(), {
       householdId: event.params.householdId,

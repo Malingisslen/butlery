@@ -159,24 +159,7 @@ class FriendCategoryRepository extends BaseFirebaseRepository<FriendCategory> {
     final currentUser = requireCurrentUserId();
     final ref = _categoriesRef(ownerId).doc(categoryId);
 
-    // Offline, the update below would wait for the server indefinitely and
-    // the leave would hang; refuse it now, as shopping lists do (BUT-2090).
-    final probe = await ref.get();
-    if (probe.metadata.isFromCache) {
-      logPermissionCheck(
-        auditRepository: auditRepository,
-        userId: currentUser,
-        resource: 'friend_category',
-        operation: 'remove_self_as_member',
-        granted: false,
-        details: 'Category: $categoryId, offline',
-      );
-      throw OfflineAccessControlChangeException(
-        'Leaving group $categoryId needs a connection',
-        resource: 'friend_category:$categoryId',
-        userId: currentUser,
-      );
-    }
+    await _requireConnection(ref, operation: 'remove_self_as_member');
 
     try {
       await ref.update({
@@ -194,6 +177,83 @@ class FriendCategoryRepository extends BaseFirebaseRepository<FriendCategory> {
       operation: 'remove_self_as_member',
       granted: true,
       details: 'Category: $categoryId, Owner: $ownerId',
+    );
+  }
+
+  /// The group as the server has it. Offline, the write that follows would
+  /// wait for the server indefinitely with nothing said, so it is refused
+  /// here instead, as shopping lists do (BUT-2090, BUT-2778).
+  Future<DocumentSnapshot<Map<String, dynamic>>> _requireConnection(
+    DocumentReference<Map<String, dynamic>> ref, {
+    required String operation,
+  }) async {
+    try {
+      final snap = await ref.get();
+      if (!snap.metadata.isFromCache) return snap;
+    } on FirebaseException catch (e) {
+      // What an offline read of a group this device never held throws.
+      if (e.code != 'unavailable') rethrow;
+    }
+    final currentUser = requireCurrentUserId();
+    logPermissionCheck(
+      auditRepository: auditRepository,
+      userId: currentUser,
+      resource: 'friend_category',
+      operation: operation,
+      granted: false,
+      details: 'Category: ${ref.id}, offline',
+    );
+    throw OfflineAccessControlChangeException(
+      'Changing group ${ref.id} needs a connection',
+      resource: 'friend_category:${ref.id}',
+      userId: currentUser,
+    );
+  }
+
+  /// Marks or unmarks [categoryId] as the owner's household and unmarks every
+  /// group in [clear], all in one write or none of it (BUT-2777).
+  Future<void> setHousehold(
+    String ownerId,
+    String categoryId, {
+    required bool isHousehold,
+    Set<String> clear = const {},
+  }) async {
+    final currentUser = requireCurrentUserId();
+    await validateSelfOperation(
+      currentUserId: currentUser,
+      targetUserId: ownerId,
+      operation: 'change household group',
+    );
+
+    final groups = _categoriesRef(ownerId);
+    final batch = firestore.batch();
+    void mark(DocumentReference<Map<String, dynamic>> ref, bool value) =>
+        batch.update(ref, {
+          'isHousehold': value,
+          'updatedAt': timestampProvider.serverTimestamp(),
+        });
+
+    await _requireConnection(
+      groups.doc(categoryId),
+      operation: 'set_household',
+    );
+    for (final id in clear.difference({categoryId})) {
+      final old = await _requireConnection(
+        groups.doc(id),
+        operation: 'set_household',
+      );
+      // One deleted on another device would fail the whole batch.
+      if (old.exists) mark(old.reference, false);
+    }
+    mark(groups.doc(categoryId), isHousehold);
+    await batch.commit();
+
+    logPermissionCheck(
+      userId: currentUser,
+      resource: 'friend_category',
+      operation: 'set_household',
+      granted: true,
+      details: 'Category: $categoryId, cleared: ${clear.length}',
     );
   }
 
@@ -232,7 +292,9 @@ class FriendCategoryRepository extends BaseFirebaseRepository<FriendCategory> {
       operation: 'delete friend category',
     );
 
-    await _categoriesRef(userId).doc(categoryId).delete();
+    final ref = _categoriesRef(userId).doc(categoryId);
+    await _requireConnection(ref, operation: 'delete');
+    await ref.delete();
 
     logPermissionCheck(
       userId: currentUser,
@@ -386,6 +448,9 @@ class FriendCategoryRepository extends BaseFirebaseRepository<FriendCategory> {
     );
 
     final ref = _categoriesRef(userId).doc(categoryId);
+    if (removed.isNotEmpty) {
+      await _requireConnection(ref, operation: 'update_members');
+    }
     final first = <String, dynamic>{
       ...fields,
       'updatedAt': timestampProvider.serverTimestamp(),
@@ -612,37 +677,6 @@ class FriendCategoryRepository extends BaseFirebaseRepository<FriendCategory> {
       (category) =>
           category.name.toLowerCase() == name.toLowerCase() &&
           category.id != excludeCategoryId,
-    );
-  }
-
-  /// Bulk update multiple categories.
-  Future<void> bulkUpdateCategories(
-    String userId,
-    Map<String, Map<String, dynamic>> updates,
-  ) async {
-    final currentUser = requireCurrentUserId();
-    await validateSelfOperation(
-      currentUserId: currentUser,
-      targetUserId: userId,
-      operation: 'bulk update categories',
-    );
-
-    final batch = firestore.batch();
-
-    for (final entry in updates.entries) {
-      final categoryId = entry.key;
-      final updateData = entry.value;
-      batch.update(_categoriesRef(userId).doc(categoryId), updateData);
-    }
-
-    await batch.commit();
-
-    logPermissionCheck(
-      userId: currentUser,
-      resource: 'friend_category',
-      operation: 'bulk_update',
-      granted: true,
-      details: 'Categories: ${updates.length}',
     );
   }
 }

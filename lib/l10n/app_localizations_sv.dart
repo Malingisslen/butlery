@@ -84,9 +84,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonLoading => 'Laddar …';
 
   @override
-  String get commonDeleting => 'Tar bort …';
-
-  @override
   String get commonYou => 'Du';
 
   @override
@@ -2124,7 +2121,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
   String get householdAllergenNoneTitle => 'Har du inga allergier?';
@@ -2718,15 +2715,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get ruleHintRecencyShort => 'Antal dagar';
 
   @override
-  String get ruleHintOwnership =>
-      'Till exempel ”personal”, ”shared”, ”collaborative”';
+  String get ruleHintOwnership => 'Till exempel ”mina” eller ”delade”';
 
   @override
   String get ruleHintHasImage => 'true eller false';
 
   @override
   String get ruleHintCompleteness =>
-      'Till exempel ”description”, ”ingredients”';
+      'Till exempel ”saknar bild” eller ”saknar beskrivning”';
 
   @override
   String get tagResultNoAllergens => 'Inga av dina allergener hittades';
@@ -3696,17 +3692,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get groupRemoveMemberConfirmPrefix =>
-      'Är du säker på att du vill ta bort ';
-
-  @override
-  String get groupRemoveMemberFromGroup => ' från gruppen ';
-
-  @override
-  String get groupRemoveMemberWarning =>
-      'Medlemmen kommer att förlora åtkomst till gruppens innehåll.';
-
-  @override
   String groupSelectedMembers(int count) {
     return 'Valda medlemmar ($count)';
   }
@@ -3949,7 +3934,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
+      'Vi stänger av analys, marknadsföring, pushnotiser och AI-bearbetning. Du kan slå på dem igen när du vill. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
 
   @override
   String get consentRevokeAll => 'Återkalla alla';
@@ -6614,9 +6599,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get groupLeaveGroup => 'Lämna grupp';
-
-  @override
   String groupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6853,14 +6835,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get groupLeave => 'Lämna';
-
-  @override
-  String groupLeaveGroupConfirm(String name) {
-    return 'Vill du lämna gruppen $name?';
-  }
-
-  @override
-  String get groupLeftGroup => 'Du har lämnat gruppen';
 
   @override
   String groupMemberRemoved(String name) {
@@ -8622,6 +8596,24 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot du började skapa tas bort. Inget sparas.';
 
   @override
+  String onboardingAgeGateConfirmYearTitle(int year) {
+    return 'Stämmer födelseåret $year?';
+  }
+
+  @override
+  String onboardingAgeGateConfirmYearBody(int year) {
+    return 'Du skrev $year. För att ha ett eget konto behöver du vara 15 år eller äldre. Blev det fel kan du ändra årtalet nu, annars tas kontot du började skapa bort.';
+  }
+
+  @override
+  String get onboardingAgeGateChangeYear => 'Ändra årtal';
+
+  @override
+  String onboardingAgeGateConfirmYearContinue(int year) {
+    return 'Ja, jag är född $year';
+  }
+
+  @override
   String get onboardingWelcomeQuestionAllergens => 'Vad du inte tål';
 
   @override
@@ -8645,27 +8637,27 @@ class AppLocalizationsSv extends AppLocalizations {
       kind,
       {
         'one':
-            'Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.',
         'two':
-            'Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.',
         'three':
-            'Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.',
         'four':
-            'Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.',
         'five':
-            'Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.',
         'six':
-            'Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.',
         'seven':
-            'Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.',
         'eight':
-            'Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.',
         'nine':
-            'Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.',
         'ten':
-            'Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.',
         'other':
-            'Hoppar du över får du $count startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.',
+            'Du kan hoppa över det här steget. Vi har $count startrecept som du kan prova.',
       },
     );
     return '$_temp0';
@@ -15584,11 +15576,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get emailVerificationResendFailed =>
-      'Verifieringsmailet kunde inte skickas.';
+      'Vi kunde inte skicka verifieringsmejlet.';
 
   @override
   String emailVerificationResendFailedBecause(String cause) {
-    return 'Verifieringsmailet kunde inte skickas. $cause';
+    return 'Vi kunde inte skicka verifieringsmejlet. $cause';
   }
 
   @override
@@ -17975,10 +17967,66 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sök i appen och hämta receptet till din kokbok.';
 
   @override
+  String get whatsNewFirstWeekTitle => 'Veckomeny';
+
+  @override
+  String get whatsNewFirstWeekBody =>
+      'När du börjar med Butlery kan du få fyra middagar från och med i dag. Dagar du redan har planerat lämnas i fred.';
+
+  @override
+  String get whatsNewImportDetailsTitle => 'Receptimport';
+
+  @override
+  String get whatsNewImportDetailsBody =>
+      'Fler recept behåller sina rubriker, tider och ingredienser när du importerar dem.';
+
+  @override
+  String get whatsNewShoppingRangeTitle => 'Inköpslista';
+
+  @override
+  String get whatsNewShoppingRangeBody =>
+      'Om receptet anger 2–3 dl räknar vi med 3 dl på inköpslistan.';
+
+  @override
+  String get whatsNewPartyDinnerTitle => 'Planera en bjudning';
+
+  @override
+  String get whatsNewPartyDinnerBody =>
+      'Planera en bjudning med flera rätter och ta hänsyn till gästernas allergier.';
+
+  @override
+  String get whatsNewPortionSwapTitle => 'Byt för en person';
+
+  @override
+  String get whatsNewPortionSwapBody =>
+      'Byt en vara för bara en person när någon äter annat.';
+
+  @override
+  String get whatsNewBuyLaterTitle => 'Köp senare i veckan';
+
+  @override
+  String get whatsNewBuyLaterBody =>
+      'Inköpslistan visar vad som är bäst att köpa senare i veckan.';
+
+  @override
+  String get whatsNewSaferAllergensTitle => 'Säkrare allergimärkning';
+
+  @override
+  String get whatsNewSaferAllergensBody =>
+      'Säkrare allergimärkning när du importerar recept.';
+
+  @override
+  String get whatsNewChatRecipeShareTitle => 'Dela recept i chatten';
+
+  @override
+  String get whatsNewChatRecipeShareBody =>
+      'Nu går det att dela recept från chatten.';
+
+  @override
   String get whatsNewTitle => 'Det här är nytt';
 
   @override
-  String get whatsNewDone => 'Toppen';
+  String get whatsNewDone => 'Klar';
 
   @override
   String get whatsNewAboutTitle => 'Nyheter';
@@ -18365,7 +18413,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String settingsConsentsCount(int count) {
-    return '$count av 5 på';
+    return '$count av 4 på';
   }
 
   @override
@@ -20302,11 +20350,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get authContinueWithApple => 'Fortsätt med Apple';
 
   @override
-  String authProviderFailedWithCode(String provider, String code) {
-    return 'Inloggningen med $provider gick inte. Försök igen. (Felkod: $code)';
-  }
-
-  @override
   String authProviderFailed(String provider) {
     return 'Inloggningen med $provider gick inte. Försök igen.';
   }
@@ -20570,9 +20613,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentSocial => 'Socialt';
-
-  @override
-  String get consentSocialDescription => 'Vänner, delade listor, kommentarer.';
 
   @override
   String consentSavedVersion(String version, String date, String device) {
@@ -26517,6 +26557,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get importReaderCommentsOmitted =>
+      'Läsarnas kommentarer togs inte med i receptet.';
+
+  @override
   String get importWaitingFull =>
       'Listan Väntar är full. Ta bort en länk först.';
 
@@ -26741,6 +26785,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tagAllergenDietSection => 'Allergener och kost';
+
+  @override
+  String get tagMealTypeSection => 'Måltidstyp';
 
   @override
   String get tagOnlyThisRecipe => 'Gäller bara det här receptet.';
@@ -27894,6 +27941,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get guestNeedsUnread =>
       'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
+
+  @override
+  String cookingHouseholdAllergensContains(String allergens) {
+    return 'Hushållets allergier: innehåller $allergens';
+  }
+
+  @override
+  String cookingHouseholdAllergensUnchecked(String allergens) {
+    return 'Ej kontrollerat för hushållet: $allergens';
+  }
 
   @override
   String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';

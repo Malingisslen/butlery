@@ -63,6 +63,8 @@ void main() {
   for (final (doubt, row) in [
     ('two-foods', '2 dl grädde zorbino basilika'),
     ('two-amounts', '2 dl grädde 3 msk smör'),
+    ('two-amounts', '2 dl grädde 1,5 dl smör'),
+    ('two-amounts', '2 dl grädde 100 g smör'),
     ('more-after-prepared', '1 gul lök, hackad vitlök'),
     ('sentence', 'grädden. Koka'),
     ('no-food', 'zorbino'),
@@ -70,7 +72,7 @@ void main() {
     ('servings', '4 små bullar som i filmen ( 2pers )'),
     ('long', '2 dl en to tre fyra fem sex sju åtta nio tio'),
   ]) {
-    test('a row that shows a wrong cut is doubted as $doubt', () {
+    test('"$row" shows a wrong cut and is doubted as $doubt', () {
       expect(RunTogetherDoubt.of([...clean, row], false), doubt);
     });
   }

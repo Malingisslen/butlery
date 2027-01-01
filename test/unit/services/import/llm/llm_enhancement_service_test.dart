@@ -156,6 +156,7 @@ ExtractedRecipe _extracted({
     portions: portions,
     yieldText: yieldText,
     prepTimeMinutes: prepTime,
+    difficulty: 'easy',
     cookTimeMinutes: cookTime,
     ingredients:
         ingredients ??
@@ -389,6 +390,7 @@ void main() {
         estimatedCost: 0,
       );
       final result = await service.enhance(_partial()) as ImportSuccess;
+      expect(result.recipe.personalTagIds ?? const <String>[], isEmpty);
       return result.recipe.mealType;
     }
 
@@ -563,6 +565,9 @@ void main() {
       final result = await service.enhance(_partial()) as ImportSuccess;
 
       expect(result.recipe.timeMinutes, 35);
+      expect(result.recipe.prepTimeMinutes, 10);
+      expect(result.recipe.cookTimeMinutes, 25);
+      expect(result.recipe.difficulty, 'easy');
     });
 
     test(

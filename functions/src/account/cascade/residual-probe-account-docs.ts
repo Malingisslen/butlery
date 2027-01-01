@@ -23,6 +23,8 @@ export async function probeUidKeyedAccountDocs(
     [BACKUP_CODES_COLLECTION, uid],
     [RECOVERY_ATTEMPTS_COLLECTION, uidAttemptKey(uid)],
     [Collections.guestQuotas, uid],
+    // BUT-2788: `public_profiles/{uid}` is now deleted synchronously before the probe.
+    [Collections.publicProfiles, uid],
   ] as const) {
     try {
       const snap = await db.collection(col).doc(id).get();
@@ -41,5 +43,69 @@ export async function probeUidKeyedAccountDocs(
       });
     }
   }
+  return residual;
+}
+
+/**
+ * BUT-2788: verify `recipe_cook_events/{uid}` and every discovered subcollection
+ * beneath it are empty after `deleteRecipeCookEvents`. Fails closed on read errors.
+ */
+export async function probeRecipeCookEvents(
+  db: Firestore,
+  uid: string,
+): Promise<number> {
+  let residual = 0;
+  const rootRef = db.collection("recipe_cook_events").doc(uid);
+
+  try {
+    const subcollections = await rootRef.listCollections();
+    for (const subcoll of subcollections) {
+      try {
+        const snap = await subcoll.count().get();
+        const count = snap.data().count ?? 0;
+        if (count > 0) {
+          residual += count;
+          logger.warn("[deletion-cascade] residual in recipe_cook_events subcollection", {
+            uid_prefix: uid.slice(0, 6),
+            subcollection: subcoll.id,
+            count,
+          });
+        }
+      } catch (err) {
+        residual += 1;
+        logger.error("[deletion-cascade] residual probe failed: recipe_cook_events subcollection", {
+          uid_prefix: uid.slice(0, 6),
+          subcollection: subcoll.id,
+          errCode: (err as { code?: number | string }).code ?? null,
+          errName: err instanceof Error ? err.name : typeof err,
+        });
+      }
+    }
+  } catch (err) {
+    residual += 1;
+    logger.error("[deletion-cascade] residual probe failed: recipe_cook_events listCollections", {
+      uid_prefix: uid.slice(0, 6),
+      errCode: (err as { code?: number | string }).code ?? null,
+      errName: err instanceof Error ? err.name : typeof err,
+    });
+  }
+
+  try {
+    const rootSnap = await rootRef.get();
+    if (rootSnap.exists) {
+      residual += 1;
+      logger.warn("[deletion-cascade] residual in recipe_cook_events root", {
+        uid_prefix: uid.slice(0, 6),
+      });
+    }
+  } catch (err) {
+    residual += 1;
+    logger.error("[deletion-cascade] residual probe failed: recipe_cook_events root", {
+      uid_prefix: uid.slice(0, 6),
+      errCode: (err as { code?: number | string }).code ?? null,
+      errName: err instanceof Error ? err.name : typeof err,
+    });
+  }
+
   return residual;
 }

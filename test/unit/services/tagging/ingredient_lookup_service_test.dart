@@ -1352,6 +1352,28 @@ void main() {
       expect(GroceryBrands.strip('icakaka'), isNull);
       expect(GroceryBrands.strip('scan bacon'), 'bacon');
     });
+
+    test(
+      'a plant-based brand strips only when the rest names its plant base',
+      () {
+        expect(GroceryBrands.isPlantBrand('alpro'), isTrue);
+        expect(GroceryBrands.isPlantBrand('arla'), isFalse);
+        expect(GroceryBrands.strip('alpro mjolk'), isNull);
+        expect(GroceryBrands.strip('mjolk alpro'), isNull);
+        expect(GroceryBrands.strip('alpro yoghurt'), isNull);
+        expect(GroceryBrands.strip('alpro gradde'), isNull);
+        expect(GroceryBrands.strip('alpro dryck'), isNull);
+        expect(GroceryBrands.strip('alpro yoghurt med mandel'), isNull);
+        expect(GroceryBrands.strip('alpro sojamjolk'), 'sojamjolk');
+        expect(GroceryBrands.strip('alpro havremjolk'), 'havremjolk');
+        expect(GroceryBrands.strip('alpro mandelmjolk'), 'mandelmjolk');
+        expect(GroceryBrands.strip('alpro soy milk'), 'soy milk');
+        expect(
+          GroceryBrands.strip('alpro barista havredryck'),
+          'barista havredryck',
+        );
+      },
+    );
   });
 
   group('lookupFromRaw lines', () {

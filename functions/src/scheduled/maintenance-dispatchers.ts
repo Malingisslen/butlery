@@ -26,14 +26,11 @@ import {
 
 import {
   runImportHealthSnapshot,
-  runRecipeMethodSnapshot,
   runParsingCorrectionsSnapshot,
   runOpsSnapshot,
   runFeedbackSnapshot,
 } from "../analytics/daily-snapshots";
 import { runAcquisitionEligibleSnapshot } from "../analytics/acquisition-counter";
-import { runTrackRetention } from "../analytics/track-retention";
-import { runComputeFeatureRetention } from "../analytics/compute-feature-retention";
 import {
   runDetectLapsedUsers,
   LAPSED_RUN_BUDGET_MS,
@@ -63,10 +60,8 @@ import { getFirestore } from "firebase-admin/firestore";
  * task slower than 1021 ms; this is the plan's floor, above three times that.
  * The two moderation sweeps keep `TASK_TIMEOUT_MS`, which sits above their own
  * 45 s `SWEEP_DEADLINE_MS`; `detectLapsedUsers` gets its paging budget plus
- * 10 s. `trackDayNRetention`, `computeFeatureRetention` and
- * `correlateNotificationEffectiveness` page through data that grows with the
- * user base and have no wall clock of their own, so they keep
- * `TASK_TIMEOUT_MS` too. `detectAnomalies` gets it since BUT-1517: its
+ * 10 s. `correlateNotificationEffectiveness` pages through a growing data
+ * set and has no wall clock of its own. It keeps `TASK_TIMEOUT_MS`. `detectAnomalies` has a bounded
  * pooled-ratings alarm reads every pool vote of the last 48 h, under its own
  * `POOL_ALARM_BUDGET_MS`.
  */
@@ -77,7 +72,7 @@ export const SHORT_TASK_TIMEOUT_MS = 15_000;
  *
  * Order is load-bearing and pinned by
  * `__tests__/maintenance-dispatchers.test.ts`:
- *   1. The four non-ops snapshots produce what `detectAnomalies` consumes, so
+ *   1. The active non-ops snapshots produce what `detectAnomalies` consumes, so
  *      it runs LAST (`cloud-functions-specialist.knowledge.md:826-828` — a
  *      consumer runs strictly after its producer's slowest run and SKIPS on a
  *      missing producer doc, which `runDetectAnomalies` already implements).
@@ -92,8 +87,8 @@ export const SHORT_TASK_TIMEOUT_MS = 15_000;
  *
  * `detectLapsedUsers` runs ahead of the reporting tasks: it is the one
  * USER-FACING task in this chain (it sends win-back push via
- * `sendPushToUserRespectingPreferences`). Suppressing a user's notification
- * because `recipeMethodSnapshot` was slow is the wrong trade. Its send time
+ * `sendPushToUserRespectingPreferences`). Keeping it ahead of the reports
+ * protects its delivery window. Its send time
  * moves 05:00 → ~06:00 UTC, which is 08:00 Swedish summer time — still outside
  * quiet hours, but the exact minute now varies with the tasks ahead of it.
  */
@@ -114,11 +109,11 @@ export const DAILY_ANALYTICS_TASKS: MaintenanceTask[] = [
   // Right behind it, and for its reason: it ends the retention of a report
   // whose reporter erased their account (2026-09-18).
   { name: "sweepRetainedReporterReports", run: () => runSweepRetainedReporterReports(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "trackDayNRetention", run: () => runTrackRetention(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "computeFeatureRetention", run: () => runComputeFeatureRetention(), timeoutMs: TASK_TIMEOUT_MS },
+  // Pre-launch pause. Resume the two retention scans and the recipe snapshot
+  // once they have bounded pages and resumable cursors. The anomaly detector
+  // already skips a series when today's producer document is missing.
   { name: "detectLapsedUsers", run: () => runDetectLapsedUsers(), timeoutMs: LAPSED_RUN_BUDGET_MS + 10_000 },
   { name: "importHealthSnapshot", run: () => runImportHealthSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
-  { name: "recipeMethodSnapshot", run: () => runRecipeMethodSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "parsingCorrectionsSnapshot", run: () => runParsingCorrectionsSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "feedbackSnapshot", run: () => runFeedbackSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
   { name: "opsSnapshot", run: () => runOpsSnapshot(), timeoutMs: SHORT_TASK_TIMEOUT_MS },
@@ -130,7 +125,6 @@ export const DAILY_ANALYTICS_TASKS: MaintenanceTask[] = [
 /** Snapshot tasks `detectAnomalies` consumes — asserted to precede it. */
 export const SNAPSHOT_PRODUCER_TASKS = [
   "importHealthSnapshot",
-  "recipeMethodSnapshot",
   "parsingCorrectionsSnapshot",
   "feedbackSnapshot",
   "opsSnapshot",
@@ -139,17 +133,14 @@ export const SNAPSHOT_PRODUCER_TASKS = [
 /**
  * Weekly reports chain, Monday 08:00 UTC.
  *
- * The chain fires at 08:00 because the digest is user-facing. Only the purge
- * runs before it, which stops itself after its own time budget.
- *
- * ACCEPTED COUPLING: the digest pages 100 users at a time with a per-user push
- * and has no internal wall-clock cap. If it races out, the chain aborts by
- * design and `northStarWeekly` is skipped — and since `isoWeek` derives from
- * `now`, that week's snapshot doc is never written and no
- * later run revisits it. Before the merge a slow digest cost only the digest.
- * The clean fix is a catch-up in `runNorthStarWeekly` (compute the previous ISO
- * week too when its doc is missing — it already takes `deps.now` and writes
- * idempotently by week), tracked separately.
+ * Safety and GDPR sweeps run first, followed by weekly reports, and
+ * `weeklyActivityDigest` runs last: the digest pages active users without an
+ * internal wall-clock cap, so placing it last ensures a timeout or crash in
+ * the digest can never prevent `purgePassedPartyNeeds`,
+ * `reconcileBlockMirrors`, `quarantineSweep`, `releaseGrownUpMinors`, or the
+ * weekly metric snapshots from running. `runTaskChain` still throws an
+ * aggregate error at the end if any task (including the digest) fails, so
+ * alerting still fires.
  */
 export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   // BUT-2546: first, so that a slow task before it cannot put it off a week.
@@ -159,14 +150,8 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
     run: () => runPurgePassedPartyNeeds(),
     timeoutMs: TASK_TIMEOUT_MS,
   },
-  { name: "weeklyActivityDigest", run: () => runWeeklyActivityDigest(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "northStarWeekly", run: () => runNorthStarWeekly(), timeoutMs: TASK_TIMEOUT_MS },
-  { name: "importTierWeekly", run: () => runImportTierWeekly(), timeoutMs: TASK_TIMEOUT_MS },
-  // BUT-1917. The block mirror is a safety control whose failure is SILENT: a
-  // missing entry lets a blocked person keep acting and nothing on any screen
-  // says so, so `retry: true` on the trigger is not the whole story. A task
-  // rather than its own scheduled task per this file's standing rule — it
-  // needs neither its own frequency nor failure isolation.
+  // BUT-1917 / BUT-2800: safety and GDPR sweeps run ahead of the unbounded
+  // activity digest so a digest timeout can never starve them.
   {
     name: "reconcileBlockMirrors",
     run: () => runReconcileBlockMirrors(),
@@ -179,6 +164,11 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
     run: () => runReleaseGrownUpMinors(),
     timeoutMs: TASK_TIMEOUT_MS,
   },
+  { name: "northStarWeekly", run: () => runNorthStarWeekly(), timeoutMs: TASK_TIMEOUT_MS },
+  { name: "importTierWeekly", run: () => runImportTierWeekly(), timeoutMs: TASK_TIMEOUT_MS },
+  // Last: pages through active users without an internal wall-clock cap, so a
+  // timeout here cannot abort any task above.
+  { name: "weeklyActivityDigest", run: () => runWeeklyActivityDigest(), timeoutMs: TASK_TIMEOUT_MS },
 ];
 
 /** The body of `dailyAnalyticsTask`. */

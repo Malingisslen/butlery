@@ -2,6 +2,7 @@ import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/services/tagging/foods_beside.dart';
+import 'package:butlery/services/tagging/words_before.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 
 /// Whether a registry match accounts for the food a recipe line names.
@@ -55,16 +56,6 @@ abstract final class MatchCertainty {
       DescribingWords.english.contains(word) ||
       DescribingWords.alsoEnglish.contains(word);
 
-  static const _dishHeads = {
-    'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
-    'stuvning', 'cocktail', 'pastej', 'tarta', 'risotto', 'lasagne',
-  };
-
-  /// First parts that name a kind of the same food ("fiberhavregryn").
-  static const _kindStems = {
-    'fiber', 'raror', 'ror', 'lant', 'mat', 'form', 'hushalls', //
-  };
-
   /// Endings that only say what a row of that kind already is
   /// ("roquefort|ost", "tabasco|sås").
   static bool _saysItsKind(String rest, IngredientData hit) => switch (rest) {
@@ -93,7 +84,7 @@ abstract final class MatchCertainty {
     if (_openedAnotherFood(line, hit)) return name;
     final composed = _composedGroups.contains(hit.group);
     if (_words(written).any(_composingBrands.contains)) return name;
-    final bare = _withoutBrand(written);
+    final bare = _foldRedundantFree(_withoutBrand(written), hit);
     if (_onlyInTheTail(bare, hit) ||
         _splitDish(bare, hit) ||
         _isRisotto(line, hit) ||
@@ -121,15 +112,6 @@ abstract final class MatchCertainty {
         : name;
   }
 
-  /// What says which leaf a salad is, so "isbergs sallad" is still the leaf.
-  static const _leaves = {
-    'isbergs', 'isberg', 'romaine', 'roman', 'huvud', 'krisp', 'krispig', //
-    'ruccola', 'rucola', 'spenat', 'babyspenat', 'mache', 'frise', 'frisee',
-    'blad', 'ekblad', 'ekblads', 'ekbladig', 'plock', 'spets', 'mixed',
-    'valfri', 'mixad', 'babyleaf', 'leaf', 'rosso', 'lollo', 'knaprig',
-    'knapriga', 'skoljd', 'skoljda', 'lite', 'mycket', 'hjart', 'frillice',
-  };
-
   /// "Grekisk sallad" is a dish, unlike "färsk sallad".
   static final _kitchen = RegExp(r'^(?!farska?$|svenska?$).+ska?$');
 
@@ -145,9 +127,10 @@ abstract final class MatchCertainty {
       for (var i = 1; i < words.length; i++) {
         final dish = _fold(words[i]);
         final before = _fold(words[i - 1]);
-        if (!_dishHeads.any((d) => _same(dish, d)) ||
+        if (!DescribingWords.dishHeads.any((d) => _same(dish, d)) ||
             (describes(words[i - 1]) && !_kitchen.hasMatch(before)) ||
-            (_same(dish, 'sallad') && _leaves.contains(before))) {
+            (_same(dish, 'sallad') &&
+                DescribingWords.leaves.contains(before))) {
           continue;
         }
         final whole = '$before$dish';
@@ -312,6 +295,11 @@ abstract final class MatchCertainty {
     return cut;
   }
 
+  static const _linkWords = {
+    'med', 'with', 'i', 'pa', 'in', 'on', 'till', 'for', 'to', //
+    'utan', 'without', 'och', 'and', 'eller', 'or', 'samt',
+  };
+
   /// Describing words come before the food in Swedish, so a bare word right
   /// after it makes another product of the two ("chili cheese"). Read from
   /// the line, because the saved name keeps only the first of them.
@@ -320,6 +308,10 @@ abstract final class MatchCertainty {
       for (final n in _namesOf(hit))
         for (final word in _words(n))
           if (!describes(word)) _fold(word),
+    };
+    final ownPairs = {
+      for (final n in _namesOf(hit))
+        if (_words(n) case [final a, final b]) '${_fold(a)} ${_fold(b)}',
     };
     bool isOwn(String word) => own.any(
       (n) => _same(_fold(word), n) || (n.length > 3 && _fold(word).endsWith(n)),
@@ -332,6 +324,15 @@ abstract final class MatchCertainty {
             // "Kebab krydda" is the kebab spice itself.
             !isOwnName('${words[i]} ${words[i + 1]}', hit)) {
           return !describes(words[i + 1]);
+        }
+        // "2 dl minus L (färsk) pasta": "l" describes alone, so check past an
+        // exact two-word own name and any describing words after it, stopping
+        // at a link word ("krossade tomater med basilika") (BUT-2760).
+        if (ownPairs.contains('${_fold(words[i])} ${_fold(words[i + 1])}')) {
+          for (var j = i + 2; j < words.length; j++) {
+            if (_linkWords.contains(_fold(words[j]))) break;
+            if (!isOwn(words[j]) && !describes(words[j])) return true;
+          }
         }
       }
     }
@@ -346,6 +347,33 @@ abstract final class MatchCertainty {
 
   static const _shapes = {'ring', 'tub', 'tube', 'tubes'};
 
+  static const _coatingWords = {
+    'griljerad',
+    'griljerade',
+    'griljerat',
+    'glaserad',
+    'glaserade',
+    'glaserat',
+    'glazed',
+    'baked',
+    'lindad',
+    'lindade',
+    'lindat',
+    'panerad',
+    'panerade',
+    'panerat',
+    'smorad',
+    'smorade',
+    'smorat',
+    'ostad',
+    'creamed',
+    'floured',
+    'crusted',
+    'battered',
+    'breaded',
+    'buttered',
+  };
+
   static bool _covers(
     List<String> name,
     String text, {
@@ -358,7 +386,9 @@ abstract final class MatchCertainty {
     final names = telling.isEmpty ? name : telling;
     final folded = [for (final n in names) _fold(n)];
     final joined = [for (final n in name) _fold(n)].join();
+    final isSalad = folded.any((n) => _same(n, 'sallad') || _same(n, 'sallat'));
     var found = false;
+    var unread = false;
     for (final phrase in text.split(_break)) {
       for (final word in _words(phrase)) {
         final reading = _read(
@@ -377,10 +407,15 @@ abstract final class MatchCertainty {
             !describes(word) &&
             !_isFoodOrLinked(word, isFood)) {
           return false;
+        } else if (!found &&
+            !_isFoodOrLinked(word, isFood) &&
+            !WordsBefore.describe(word, text) &&
+            !(isSalad && DescribingWords.leaves.contains(_fold(word)))) {
+          unread = true;
         }
       }
     }
-    return found;
+    return found && !unread;
   }
 
   /// True when [word] is the matched food, false when it is something else,
@@ -409,14 +444,17 @@ abstract final class MatchCertainty {
       final rest = f.substring(at + n.length);
       if (!_isPart(rest) && !_saysItsKind(rest, hit)) continue;
       if (at == 0) return true;
+      // "julgriljerad" is not "griljerad" with a harmless prefix: what comes
+      // before a coating word must be checked like any other word before food.
+      if (_coatingWords.contains(n)) continue;
       // "räk|sallad" is a dish with more in it than the salad.
-      if (_dishHeads.contains(n)) return null;
+      if (DescribingWords.dishHeads.contains(n)) return null;
       final stem = word.substring(0, at);
       if (FoodsBeside.isLeftOut(stem, hit.properties)) return null;
       if (_overrunsAFood(stem, isFood)) return null;
       if (composed &&
           !_isFoodOrLinked(stem, isFood) &&
-          !_kindStems.contains(_fold(stem)) &&
+          !DescribingWords.kindStems.contains(_fold(stem)) &&
           !describes(stem)) {
         return null;
       }
@@ -480,16 +518,46 @@ abstract final class MatchCertainty {
         _inflections.contains(long.substring(stem.length));
   }
 
+  static final _glutenFreeEn = RegExp(r'\bgluten[- ]?free\b');
+
+  /// "gluten-free tamari": tamari is inherently gluten-free, so the redundant
+  /// English modifier is treated like Swedish "glutenfri" (already in
+  /// `DescribingWords.all`). Never folded on a food that carries gluten.
+  static String _foldRedundantFree(String text, IngredientData hit) =>
+      hit.properties.contains('contains-gluten')
+      ? text
+      : text.replaceAll(_glutenFreeEn, 'glutenfri');
+
+  static final _trademark = RegExp('[®™©]');
+
   static String _withoutBrand(String written) {
     var text = _fold(written.toLowerCase());
     var original = written.toLowerCase();
     while (true) {
       final rest = GroceryBrands.strip(text);
-      if (rest == null) return original;
-      // The brand is at one end, and folding keeps every letter's place.
-      final at = text.indexOf(rest);
-      original = original.substring(at, at + rest.length);
-      text = rest;
+      if (rest != null) {
+        // The brand is at one end, and folding keeps every letter's place.
+        final at = text.indexOf(rest);
+        original = original.substring(at, at + rest.length);
+        text = rest;
+        continue;
+      }
+      // "Alpro® sojamjölk" / "Alpro-sojamjölk" keep the explicit plant base
+      // while leaving "alpro® mjölk" / "alpro-mjölk" and "zorka® mjölk" intact.
+      final cleaned = text.replaceAll(_trademark, '').replaceAll('-', ' ');
+      if (cleaned != text) {
+        final unbranded = GroceryBrands.strip(cleaned);
+        if (unbranded != null) {
+          final origClean = original.replaceAll(_trademark, '');
+          if (origClean.length == cleaned.length) {
+            final at = cleaned.indexOf(unbranded);
+            original = origClean.substring(at, at + unbranded.length);
+            text = unbranded;
+            continue;
+          }
+        }
+      }
+      return original;
     }
   }
 

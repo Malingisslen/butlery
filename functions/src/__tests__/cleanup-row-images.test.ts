@@ -381,11 +381,16 @@ async function eachHalfSurvivesTheOtherFailing(): Promise<void> {
   const bucket = new FakeBucket();
   const failingDb = new FakeFeedDb();
   failingDb.failQuery = true;
-  await onCookSnapDeletedEvent(bucket, failingDb, "s1", snap);
+  const feedErr = await onCookSnapDeletedEvent(bucket, failingDb, "s1", snap);
   check(
     "a failed feed query still deletes the photos",
     bucket.deleted.includes(photo),
     JSON.stringify(bucket.deleted),
+  );
+  check(
+    "BUT-2800: a failed feed query returns its error so onCookSnapDeleted retries",
+    feedErr instanceof Error && feedErr.message.includes("firestore unavailable"),
+    String(feedErr),
   );
 
   const db = new FakeFeedDb();
@@ -395,8 +400,9 @@ async function eachHalfSurvivesTheOtherFailing(): Promise<void> {
       throw new Error("storage unavailable");
     },
   };
-  await onCookSnapDeletedEvent(throwingBucket, db, "s1", snap);
+  const okErr = await onCookSnapDeletedEvent(throwingBucket, db, "s1", snap);
   check("a failed photo delete still deletes the event", !db.events.has("e"));
+  check("a succeeding feed query returns null error", okErr === null, String(okErr));
 }
 
 function triggersListenOnTheRowPaths(): void {

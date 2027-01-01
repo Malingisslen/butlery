@@ -53,7 +53,7 @@ falukorv,veggie-sausage,,1,kött;fläsk;nötkött;vegetarisk;pescetarian;halalan
 pork-bacon;pork-bacon-smoked;baconskivor,turkey-bacon,,1,fläsk;halalanpassad;kosheranpassad,ja,ja,"Magrare, stek med lite olja.",claude,claude
 pork-bacon;pork-bacon-smoked;baconskivor,tofu,,1,kött;fläsk;vegetarisk;vegansk;pescetarian;halalanpassad;kosheranpassad,ja,nej,"Välj rökt tofu, skär tunt och stek knaprig i olja.",claude,claude
 swedish-meatballs;beef-meatballs;chicken-meatballs,veggie-meatballs,,1,kött;fläsk;nötkött;vegetarisk;pescetarian;halalanpassad;kosheranpassad;nötkötsfri,ja,ja,Tillagas i panna eller ugn. Välj veganska om rätten ska vara vegansk.,claude,claude
-beef-burger-patty,veggie-burger,vegansk burgare,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,ja,ja,Stek på lite lägre värme.,claude,claude
+beef-burger-patty,veggie-burger,vegansk burgare,1,kött;nötkött;vegetarisk;pescetarian;nötkötsfri,ja,ja,Stek på lite lägre värme.,claude,claude
 beef-broth;chicken-broth;köttbuljong,vegetable-broth,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,"Mildare, smaka av med lite extra salt.",claude,claude
 beef-broth;chicken-broth;köttbuljong,svampbuljong,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,Fylligare än grönsaksbuljong men smakar svamp och ger mörkare färg.,claude,claude
 bouillon-cube-beef;bouillon-cube-chicken,bouillon-cube-vegetable,grönsaksbuljongtärning,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,"Mildare, smaka av med lite extra salt.",claude,claude

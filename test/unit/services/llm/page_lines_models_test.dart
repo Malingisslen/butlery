@@ -106,6 +106,7 @@ const _answer = <String, dynamic>{
     ],
     'steps': [
       {
+        'head': 2,
         'lines': [3],
       },
     ],
@@ -126,7 +127,13 @@ void main() {
       expect(recipe.portions, 4);
       expect(recipe.minutes, 20);
       expect(recipe.unplacedIngredients, 1);
+      expect(read(_answer).commentsOmitted, isFalse);
+      expect(
+        read({..._answer, 'commentsOmitted': true}).commentsOmitted,
+        isTrue,
+      );
       expect(recipe.steps.single.lines, [3]);
+      expect(recipe.steps.single.head, 2);
       final rows = recipe.groups.single.rows;
       expect(rows.first.quotes.map((q) => (q.text, q.lines.length)), [
         ('3 ägg', 1),

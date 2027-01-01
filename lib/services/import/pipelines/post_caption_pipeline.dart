@@ -18,6 +18,7 @@ import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/captioned_post.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
@@ -132,7 +133,7 @@ abstract class PostCaptionPipeline extends ImportStrategy
         : await _recipeAt(recipeLink.url, importPage);
     if (page != null) {
       return ImportSuccess(
-        recipe: page,
+        recipe: _withCover(page, post),
         confidence: 0.6,
         pipeline: strategyName,
         tier: 1,
@@ -191,7 +192,8 @@ abstract class PostCaptionPipeline extends ImportStrategy
       // BUT-980: persist the post's URL so the detail view can link back to
       // the original. LLM-extracted recipes don't carry source — has to be
       // wired in here on the success path.
-      final llmRecipe = llmResult.recipe;
+      final llmRecipe = _withCover(llmResult.recipe, post);
+      final makes = makesInText(caption) ?? llmRecipe.core.yieldText;
       // BUT-1045: persist the caption payload for offline re-extract.
       final artefact = SourceArtefact(
         type: artefactType,
@@ -201,6 +203,8 @@ abstract class PostCaptionPipeline extends ImportStrategy
       return ImportSuccess(
         recipe: llmRecipe.copyWith(
           title: PostTextCleaner.cleanTitle(llmRecipe.title),
+          portions: portionsBesideYield(llmRecipe.portions, makes),
+          yieldText: makes,
           sourceUrl: input,
           sourceArtefact: artefact,
         ),
@@ -258,13 +262,30 @@ abstract class PostCaptionPipeline extends ImportStrategy
     );
   }
 
+  // A normal editor image, so removing it also removes the suggestion.
+  // Never replace a photo from a linked recipe.
+  Recipe _withCover(Recipe recipe, CaptionedPost? post) {
+    final cover = post?.coverUrl?.trim();
+    if (cover == null || cover.isEmpty || recipe.imageUrls.isNotEmpty) {
+      return recipe;
+    }
+    final uri = Uri.tryParse(cover);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return recipe;
+    }
+    return recipe.copyWith(imageUrls: [cover]);
+  }
+
   ImportSuccess _ruled(
     Recipe recipe,
     String input,
     CaptionedPost? post, {
     AiNotRead? notRead,
   }) => ImportSuccess(
-    recipe: recipe,
+    recipe: _withCover(recipe, post),
     confidence: 0.6,
     pipeline: strategyName,
     tier: 1,

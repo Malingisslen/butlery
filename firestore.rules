@@ -22,25 +22,26 @@ service cloud.firestore {
     //   recipePresence(/activeUsers)
     //
     // Infrastructure / read-only:
-    //   ingredients (global), ingredient_substitutions, tag_configs,
+    //   ingredients (global), tag_configs,
     //   site_configs, connectivity_test
     //
     // Notifications / messaging:
     //   user_notifications, user_fcm_tokens, user_notification_preferences,
-    //   notification_history, notification_batches, conversations, messages
+    //   notification_history, notification_batches (read-only for export),
+    //   conversations, messages
     //
     // Other:
     //   menus, blocks, presence, feedback, deep_links, reports,
     //   audit_logs, deletion_audit_logs, llm_response_samples (server-only),
     //   ingredient_suggestions, ingredient_change_requests, butlery_archive,
     //   unified_shared_shopping_lists,
-    //   user_shared_shopping_lists, user_shared_menus,
+    //   user_shared_menus,
     //   corpus_books, corpus_pages, corpus_runs (kokboksprovet, admin only)
     //
     // Collection groups: members, engagements, comments, ratings
     //
     // Notification analytics:
-    //   notification_delivery, notification_engagement, notification_metrics
+    //   notification_delivery, notification_engagement
 
     // HELPER FUNCTIONS
     
@@ -654,7 +655,12 @@ service cloud.firestore {
       return data.ageBand == 'adult'
         ? !('allergenPreferences' in data)
         : data.ageBand in ['toddler', 'child', 'teen']
-          && 'guardianConsent' in data && data.guardianConsent != null
+          && 'guardianConsent' in data && data.guardianConsent is map
+          && data.guardianConsent.get('consentVersion', '') in ['1.0', 'v1', 'v2']
+          && data.guardianConsent.get('at', null) is timestamp
+          && data.guardianConsent.at > timestamp.date(1970, 1, 1)
+          && data.guardianConsent.at <= request.time + duration.value(5, 'm')
+          && data.guardianConsent.get('includesAllergenConsent', false) is bool
           && (!dinerHasAllergenData(data)
               || data.guardianConsent.get('includesAllergenConsent', false) == true);
     }
@@ -1438,13 +1444,11 @@ service cloud.firestore {
           'showNameOnSharedDishes', 'showNameOnSharedDishesChangedAt'
         ]);
 
-      // BUG-011 fix: Allow friendsCount updates during bidirectional friend creation
-      // Owner can update anything, OR authenticated users can update ONLY friendsCount.
-      // S2 note: Friendship document verification is not added here because
-      // addMutualFriends() creates the friend document and updates the count
-      // in the same transaction — rules see pre-transaction state, so the
-      // friend doc doesn't exist yet when the count update is evaluated.
-      // The ±1 constraint mitigates abuse.
+      // Owner can update allowed profile fields; a departing friend may
+      // decrement friendsCount by 1 only inside the atomic unfriend
+      // transaction that deletes their friendship edge. Friend creation and
+      // increments run server-side in acceptFriendRequest (Admin SDK), so no
+      // non-owner client ever needs +1 (BUT-2799).
       allow update: if (isOwner(userId)
         && (!isGuest() || request.resource.data.isSearchable == false)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -1482,12 +1486,14 @@ service cloud.firestore {
             && (request.resource.data.showNameOnSharedDishes == false
               || mayShowNameOnSharedDishes(userId))))
       ) || (
-        isAuthenticated() &&
-        // Only friendsCount field is being changed
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['friendsCount']) &&
-        // friendsCount change is exactly +1 or -1 (adding or removing friend)
-        (request.resource.data.friendsCount == resource.data.get('friendsCount', 0) + 1 ||
-         request.resource.data.friendsCount == resource.data.get('friendsCount', 0) - 1)
+        isAuthenticated() && !isGuest()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['friendsCount'])
+        && request.resource.data.friendsCount is int
+        && request.resource.data.friendsCount == resource.data.get('friendsCount', 0) - 1
+        // Proves a real friendship existed before and is deleted in the same
+        // transaction, preventing arbitrary counter tampering by strangers.
+        && exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid))
+        && !existsAfter(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid))
       );
       // No client delete. Deleting and recreating the document would drop a
       // moderator's isHidden and reset publicRecipeCount, which nothing else
@@ -1551,10 +1557,9 @@ service cloud.firestore {
         && request.resource.data.status in ['accepted', 'rejected', 'expired']
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'respondedAt', 'expiredAt'])
-        // A recipe invitation is accepted only through
-        // `acceptRecipeInvitation`; here it can be declined, once. The time is
-        // the server's: the 30 days a no is remembered count from it.
-        && (resource.data.type != 'recipeInvitation'
+        // Only the server can accept a list or recipe invitation. A client
+        // may decline once, with server time for the 30-day cooldown.
+        && (!(resource.data.type in ['recipeInvitation', 'listInvitation'])
           || (resource.data.status == 'pending'
             && request.resource.data.status == 'rejected'
             && request.resource.data.respondedAt == request.time
@@ -2230,6 +2235,8 @@ service cloud.firestore {
         && !('usualWeeks' in request.resource.data)
         && !('usualWeeksEpoch' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
+        && !request.resource.data.keys().hasAny(['familyDataPurgeScheduledAt',
+             'familyDataPurgedAt', 'familyDataWarningAt'])
         && !('pantryMergedBy' in request.resource.data)
         && !('mealBoxesMergedBy' in request.resource.data)
         && hasRequiredFields(['name', 'members', 'memberUserIds',
@@ -2244,6 +2251,7 @@ service cloud.firestore {
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
+             'familyDataPurgeScheduledAt', 'familyDataPurgedAt', 'familyDataWarningAt',
              'pantryMergedBy', 'mealBoxesMergedBy',
              'ingredientMeanings', 'ingredientMeaningKey', 'mealFit',
              'usualWeeks', 'usualWeeksEpoch'])
@@ -2946,85 +2954,14 @@ service cloud.firestore {
       }
     }
 
-    // REALTIME MENUS - Collaborative menu editing
-
+    // REALTIME MENUS - Legacy collaborative menus (BUT-2799)
+    // Writes and subcollections (presence, votes) are closed; live menus use
+    // realtime_resources. Top-level read stays open for participants until
+    // UnifiedMenuService drops its legacy startup query (BUT-2802).
     match /realtime_menus/{menuId} {
       allow read: if isAuthenticated()
         && (request.auth.uid == resource.data.ownerId || request.auth.uid in resource.data.participantIds);
-
-      allow create: if isAuthenticated() && !isGuest()
-        && request.auth.uid == request.resource.data.ownerId
-        && request.auth.uid in request.resource.data.participantIds
-        && hasRequiredFields(['ownerId', 'participants', 'participantIds', 'createdAt']);
-
-      allow update: if isAuthenticated()
-        && (request.auth.uid == resource.data.ownerId || request.auth.uid in resource.data.participantIds)
-        && cannotModify(['ownerId', 'createdAt']);
-
-      allow delete: if isAuthenticated()
-        && request.auth.uid == resource.data.ownerId;
-
-      match /presence/{userId} {
-        allow read: if isAuthenticated() && isRealtimeParticipant('realtime_menus', menuId);
-        allow write: if isAuthenticated()
-          && request.auth.uid == userId
-          && isRealtimeParticipant('realtime_menus', menuId);
-      }
-
-      // BUT-773: explicit rule block for the votes subcollection. Firestore
-      // does NOT inherit parent rules into subcollections — the absence of
-      // this match block left the path on default-deny, which masks the
-      // missing rule (clients silently failed) but also blocks the intended
-      // collaborative-vote flow without an obvious reason.
-      //
-      // Doc-id == voter uid by convention. That keeps the per-user-one-vote
-      // constraint enforceable at the rules layer (the rule rejects writes
-      // where voteId != request.auth.uid), and means no extra `userId` field
-      // is needed for spoof-prevention — though we still validate it on
-      // update for defence in depth.
-      match /votes/{voteId} {
-        allow read: if isAuthenticated()
-          && isRealtimeParticipant('realtime_menus', menuId);
-
-        // BUT-2017: the household menu vote is the second ballot surface
-        // beside `poll_votes`, and gets the same gate: nobody on this menu may
-        // have blocked the voter. The menu document is the one
-        // `isRealtimeParticipant` already reads. UPDATE carries it too, or a
-        // blocked voter who had voted before the block could keep steering
-        // their existing row — and every client write to the row is an
-        // update, so resolving or adding an alternative is refused for the
-        // blocked participant as well. Intended, not collateral.
-        function menuRoster() {
-          return get(/databases/$(database)/documents/realtime_menus/$(menuId)).data.participantIds;
-        }
-
-        // BUT-2118: a `userId` here may only name the writer. The id `votes`
-        // is shared with live-menu ballots, which the account erasure and the
-        // export find by collection group on `userId`.
-        allow create: if isAuthenticated()
-          && request.auth.uid == voteId
-          && isRealtimeParticipant('realtime_menus', menuId)
-          && notBlockedByAnyOf(menuRoster())
-          && request.resource.data.get('userId', request.auth.uid) == request.auth.uid;
-
-        // Update: same uid as the doc id, AND the existing doc's `userId`
-        // (if present) matches — defence-in-depth against legacy votes
-        // written without the doc-id-as-uid convention. `cannotModify(['userId'])`
-        // (BUT-781 review): keeps the field structurally immutable post-create
-        // so a regression that loosened the userId match couldn't also let a
-        // voter rewrite the field.
-        allow update: if isAuthenticated()
-          && request.auth.uid == voteId
-          && (
-            !('userId' in resource.data)
-            || resource.data.userId == request.auth.uid
-          )
-          && cannotModify(['userId'])
-          && isRealtimeParticipant('realtime_menus', menuId)
-          && notBlockedByAnyOf(menuRoster());
-
-        allow delete: if isAuthenticated() && request.auth.uid == voteId;
-      }
+      allow write: if false;
     }
 
     // RECIPE PRESENCE - Real-time presence tracking for recipe viewing
@@ -3161,10 +3098,49 @@ service cloud.firestore {
         && canReadComment()
         && reactionShapeOk(false);
 
-      // Any authenticated user can update counters (likes, replies) (BUT-381)
-      allow update: if isAuthenticated()
-        && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['replyCount', 'likesCount']);
+      // BUT-2799: likesCount is bound to an atomic +/-1 paired with creating
+      // or deleting the caller's own likes/{uid} doc in the same batch, so a
+      // client cannot inflate or deflate counts arbitrarily.
+      allow update: if isAuthenticated() && !isGuest()
+        && canReadComment()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount'])
+        && request.resource.data.likesCount is int
+        && request.resource.data.likesCount >= 0
+        && (
+          (
+            request.resource.data.likesCount == resource.data.get('likesCount', 0) + 1
+            && !exists(/databases/$(database)/documents/recipe_comments/$(commentId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/recipe_comments/$(commentId)/likes/$(request.auth.uid))
+            && (!('recipeOwnerId' in resource.data) || isNotBlockedBy(resource.data.recipeOwnerId))
+            && (request.auth.uid == resource.data.authorId || isNotBlockedBy(resource.data.authorId))
+          ) || (
+            request.resource.data.likesCount == resource.data.get('likesCount', 0) - 1
+            && exists(/databases/$(database)/documents/recipe_comments/$(commentId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/recipe_comments/$(commentId)/likes/$(request.auth.uid))
+          )
+        );
+
+      // BUT-2799: replyCount is bound to int +/-1 by a readable non-guest;
+      // increments additionally require age/maturity, block clearance and a
+      // fresh comments rate-limit stamp written in the same reply batch.
+      allow update: if isAuthenticated() && !isGuest()
+        && canReadComment()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replyCount'])
+        && request.resource.data.replyCount is int
+        && request.resource.data.replyCount >= 0
+        && (
+          (
+            request.resource.data.replyCount == resource.data.get('replyCount', 0) + 1
+            && isAgeCompliant()
+            && isAccountMatured()
+            && (!('recipeOwnerId' in resource.data) || isNotBlockedBy(resource.data.recipeOwnerId))
+            && (request.auth.uid == resource.data.authorId || isNotBlockedBy(resource.data.authorId))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/rate_limits/comments)
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/rate_limits/comments).data.lastWrite == request.time
+          ) || (
+            request.resource.data.replyCount == resource.data.get('replyCount', 0) - 1
+          )
+        );
 
       // Can delete only your own comments
       allow delete: if isAuthenticated()
@@ -3495,6 +3471,9 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(['participantIds', 'createdAt', 'memberSince', 'groupId',
                      'householdId'])
+        // BUT-2799: prevent a group member flipping isGroup to false in order
+        // to slip a legacy group conversation through the 1:1 delete branch.
+        && request.resource.data.get('isGroup', false) == resource.data.get('isGroup', false)
         //
         // The `is map` ternary is load-bearing, not defensive noise. In rules CEL
         // `.get(k, default)` returns the default only when the key is ABSENT; a key
@@ -3532,8 +3511,33 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt'])
             || notAheadOfServer(request.resource.data.updatedAt));
 
-      // Can delete if you're a participant
-      allow delete: if isAuthenticated() && request.auth.uid in resource.data.participantIds;
+      function isGroupConversation() {
+        return ('groupId' in resource.data && resource.data.groupId is string && resource.data.groupId.size() > 0)
+          || resource.data.get('isGroup', false) == true
+          || resource.data.participantIds.size() > 2;
+      }
+
+      // Authoritative admin list lives on chat_groups/{groupId}.adminIds;
+      // legacy group chats without a backing chat_groups doc fall back to the
+      // immutable metadata.creatorId.
+      function isGroupConversationAdmin() {
+        return (
+          'groupId' in resource.data
+          && resource.data.groupId is string
+          && resource.data.groupId.size() > 0
+          && exists(/databases/$(database)/documents/chat_groups/$(resource.data.groupId))
+        )
+          ? request.auth.uid in get(/databases/$(database)/documents/chat_groups/$(resource.data.groupId)).data.get('adminIds', [])
+          : (resource.data.get('metadata', {}) is map
+              ? resource.data.get('metadata', {}).get('creatorId', null)
+              : null) == request.auth.uid;
+      }
+
+      // BUT-2799: either participant may delete a direct 1:1 conversation;
+      // group conversations can only be deleted by a group admin/creator.
+      allow delete: if isAuthenticated()
+        && request.auth.uid in resource.data.participantIds
+        && (!isGroupConversation() || isGroupConversationAdmin());
 
       // Per-user settings subcollection (archive, pin, etc.)
       match /userSettings/{settingsUserId} {
@@ -4183,23 +4187,15 @@ service cloud.firestore {
         && request.auth.uid == resource.data.ownerId;
     }
 
-    // USER SHARED SHOPPING LISTS - Tracking received lists
+    // USER SHARED SHOPPING LISTS - Retired (MS-33 / BUT-2799); falls through to default deny.
 
-    match /user_shared_shopping_lists/{userId}/received_lists/{listId} {
-      allow read, delete: if isOwner(userId);
-      allow create: if isAuthenticated() && !isGuest()
-        && request.auth.uid == request.resource.data.sharedByUserId
-        && hasRequiredFields(['sharedByUserId', 'listId', 'sharedAt'])
-        && rateLimitStamped('received_list', 3, listId);
-      allow update: if isOwner(userId);
-    }
-
-    // USER SHARED MENUS - Subcollection tracking
+    // USER SHARED MENUS - Active receipt index written by SocialMenuOperations.shareMenuWithFriends
 
     match /user_shared_menus/{userId}/received_menus/{menuId} {
       allow read, delete: if isOwner(userId);
       allow create: if isAuthenticated() && !isGuest()
         && request.auth.uid == request.resource.data.sharedByUserId
+        && isNotBlockedBy(userId)
         && hasRequiredFields(['sharedByUserId', 'menuId', 'sharedAt'])
         && rateLimitStamped('received_menu', 3, menuId);
       allow update: if isOwner(userId);
@@ -4326,29 +4322,53 @@ service cloud.firestore {
       allow read: if isAuthenticated()
         && request.auth.uid == resource.data.userId;
 
-      // Users can create notifications if:
-      // - Sending to themselves (system notifications), OR
-      // - They are friends with the recipient AND not blocked by them (BUT-459)
-      // This prevents notification spam attacks — blocking has to gate
-      // notification creation OR a blocked user can pierce the block via
-      // notifications that the blocker still sees.
-      allow create: if isAuthenticated()
-        && hasRequiredFields(["userId", "senderId", "type", "title", "body", "createdAt"])
+      // BUT-2799: verify friendship on the RECIPIENT's friends list (which
+      // only the recipient or acceptFriendRequest can write), require a non-
+      // guest account, block clearance, and bounded fields so an arbitrary
+      // account cannot spam strangers or minors.
+      allow create: if isAuthenticated() && !isGuest()
+        && hasRequiredFields(['userId', 'senderId', 'type', 'title', 'body', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'senderId', 'type', 'title', 'body',
+          'data', 'isRead', 'createdAt', 'readAt'
+        ])
         && isServerTimestamp('createdAt')
+        && request.resource.data.userId is string
+        && request.resource.data.userId.size() > 0
+        && request.resource.data.userId.size() <= 128
         && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.type is string
+        && request.resource.data.type.size() > 0
+        && request.resource.data.type.size() <= 100
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 1000
+        && (!('data' in request.resource.data)
+            || request.resource.data.data == null
+            || (request.resource.data.data is map
+                && request.resource.data.data.size() <= 20))
+        && (!('isRead' in request.resource.data)
+            || request.resource.data.isRead == false)
+        && (!('readAt' in request.resource.data)
+            || request.resource.data.readAt == null)
         && (
           // Allow self-notification (system events) — never blocked.
           request.resource.data.userId == request.auth.uid ||
-          // Or sender and recipient are friends AND not blocked.
+          // Cross-user notification requires the recipient to hold the sender
+          // as a friend and not have blocked them.
           (
-            exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.userId))
+            exists(/databases/$(database)/documents/users/$(request.resource.data.userId)/friends/$(request.auth.uid))
             && isNotBlockedBy(request.resource.data.userId)
           )
         );
 
       // Can update only your own notifications (mark as read)
       allow update: if isAuthenticated()
-        && request.auth.uid == resource.data.userId;
+        && request.auth.uid == resource.data.userId
+        && cannotModify(['userId', 'senderId', 'createdAt']);
 
       // Can delete only your own notifications
       allow delete: if isAuthenticated()
@@ -5060,12 +5080,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // INGREDIENT SUBSTITUTIONS - Read-only reference data
-
-    match /ingredient_substitutions/{docId} {
-      allow read: if isAuthenticated();
-      allow write: if false;
-    }
+    // INGREDIENT SUBSTITUTIONS - Retired (BUT-2799); falls through to default deny.
 
     // TAG CONFIGS - Admin-managed tagging configuration
 
@@ -5511,17 +5526,13 @@ service cloud.firestore {
         && request.resource.data.get('openedAt', request.time) is timestamp;
     }
 
-    // NOTIFICATION BATCHES - Batched notification queue
+    // NOTIFICATION BATCHES - Legacy queue (BUT-2799); writes closed, owner
+    // read kept for Art. 15 export in FirebaseDataExportRepository.
 
     match /notification_batches/{batchKey} {
-      allow read, delete: if isAuthenticated()
+      allow read: if isAuthenticated()
         && resource.data.userId == request.auth.uid;
-      allow create, update: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'userId', 'batchKey', 'notifications', 'count',
-          'lastUpdated', 'createdAt', 'scheduledFor'
-        ]);
+      allow write: if false;
     }
 
     // NOTIFICATION ANALYTICS - Delivery, engagement, and metrics tracking
@@ -5569,10 +5580,7 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    match /notification_metrics/{dateKey} {
-      allow read: if isAuthenticated();
-      allow create, update, delete: if false;  // No client writer exists
-    }
+    // NOTIFICATION METRICS - Retired (BUT-2799); falls through to default deny.
 
     // RECIPE SOCIAL STATS - Aggregate rating statistics
 

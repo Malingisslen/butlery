@@ -45,7 +45,6 @@
     "description": "Fallback body on the maintenance blocker when the server provides no message (BUT-1430)"
   },
   "commonLoading": "Loading …",
-  "commonDeleting": "Deleting …",
   "commonYou": "You",
   "commonSend": "Send",
   "shoppingRenameList": "Rename list",
@@ -1457,7 +1456,7 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
+  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
@@ -1840,9 +1839,9 @@
   "ruleHintTimeShort": "Time in minutes",
   "ruleHintRating": "Rating (1-5)",
   "ruleHintRecencyShort": "Number of days",
-  "ruleHintOwnership": "E.g. “personal”, “shared”, “collaborative”",
+  "ruleHintOwnership": "For example, “mine” or “shared”",
   "ruleHintHasImage": "true or false",
-  "ruleHintCompleteness": "E.g. “description”, “ingredients”",
+  "ruleHintCompleteness": "For example, “missing image” or “missing description”",
   "tagResultNoAllergens": "None of your allergens were found",
   "tagResultOutdated": "Tags can be updated",
   "tagResultCoverage": "Coverage",
@@ -2401,9 +2400,6 @@
       }
     }
   },
-  "groupRemoveMemberConfirmPrefix": "Are you sure you want to remove ",
-  "groupRemoveMemberFromGroup": " from the group ",
-  "groupRemoveMemberWarning": "The member will lose access to the group's content.",
   "groupSelectedMembers": "Selected members ({count})",
   "@groupSelectedMembers": {
     "placeholders": {
@@ -2590,7 +2586,7 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
+  "consentRevokeAllMessage": "We will turn off analytics, marketing, push notifications and AI processing. You can turn them back on at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
   "consentRevokeAll": "Revoke all",
   "consentAllRevoked": "The choices on this page have been withdrawn",
   "consentHouseholdAllergiesTitle": "Allergies in the household",
@@ -4311,7 +4307,6 @@
       }
     }
   },
-  "groupLeaveGroup": "Leave group",
   "groupMemberCount": "{count, plural, =1{1 person} other{{count} people}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -4437,15 +4432,6 @@
   "groupInvitationCancelled": "Invitation cancelled",
   "groupInvitationExpires": "Invitation expires",
   "groupLeave": "Leave",
-  "groupLeaveGroupConfirm": "Do you want to leave the group {name}?",
-  "@groupLeaveGroupConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "groupLeftGroup": "You have left the group",
   "groupMemberRemoved": "{name} has been removed",
   "@groupMemberRemoved": {
     "placeholders": {
@@ -5686,12 +5672,43 @@
   "onboardingAgeGateParentTitle": "An adult can create the account",
   "onboardingAgeGateParentBody": "A parent creates their own account and adds you as a guest in the household. Then meals are planned with you in mind.",
   "onboardingAgeGateNothingSaved": "The account you started creating is deleted. Nothing is saved.",
+  "onboardingAgeGateConfirmYearTitle": "Is {year} your birth year?",
+  "@onboardingAgeGateConfirmYearTitle": {
+    "description": "Dialog title asking the user to double-check an under-15 birth year before locking and deleting the new account.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateConfirmYearBody": "You entered {year}. You need to be 15 or older to have your own account. If that was a mistake, you can change the year now; otherwise the account you started creating will be deleted.",
+  "@onboardingAgeGateConfirmYearBody": {
+    "description": "Dialog body explaining the age limit and offering a chance to correct a typo before entering the under-15 blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingAgeGateChangeYear": "Change year",
+  "@onboardingAgeGateChangeYear": {
+    "description": "Primary button in the under-15 birth-year confirmation dialog to return and fix a typo."
+  },
+  "onboardingAgeGateConfirmYearContinue": "Yes, I was born in {year}",
+  "@onboardingAgeGateConfirmYearContinue": {
+    "description": "Secondary button confirming the entered under-15 birth year and proceeding to the blocked screen.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingWelcomeQuestionAllergens": "What you can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
   "onboardingAllergenNote": "This applies to you. You add children's allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.",
   "onboardingImportLinkHeld": "The recipe opens when the introduction is done.",
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
-  "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
+  "onboardingImportSkipNote": "{kind, select, one{You can skip this step. We have one starter recipe for you to try.} other{You can skip this step. We have {count} starter recipes for you to try.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {
       "kind": {
@@ -13251,6 +13268,22 @@
   "whatsNewDishSwapBody": "Swap an ingredient in a dish for the week, straight from the recipe.",
   "whatsNewWebSearchTitle": "Search the web for recipes",
   "whatsNewWebSearchBody": "Search in the app and get the recipe into your cookbook.",
+  "whatsNewFirstWeekTitle": "Weekly menu",
+  "whatsNewFirstWeekBody": "When you start using Butlery, you can get four dinners starting today. Days you’ve already planned stay as they are.",
+  "whatsNewImportDetailsTitle": "Recipe import",
+  "whatsNewImportDetailsBody": "More recipes keep their headings, times and ingredients when you import them.",
+  "whatsNewShoppingRangeTitle": "Shopping list",
+  "whatsNewShoppingRangeBody": "If a recipe calls for 2–3 dl, we add 3 dl to your shopping list.",
+  "whatsNewPartyDinnerTitle": "Plan a dinner party",
+  "whatsNewPartyDinnerBody": "Plan a dinner party with several dishes and account for your guests' allergies.",
+  "whatsNewPortionSwapTitle": "Swap for one person",
+  "whatsNewPortionSwapBody": "Swap an ingredient for just one person when someone eats differently.",
+  "whatsNewBuyLaterTitle": "Buy later in the week",
+  "whatsNewBuyLaterBody": "The shopping list shows what is best to buy later in the week.",
+  "whatsNewSaferAllergensTitle": "Safer allergy labelling",
+  "whatsNewSaferAllergensBody": "Safer allergy labelling when you import recipes.",
+  "whatsNewChatRecipeShareTitle": "Share recipes in chat",
+  "whatsNewChatRecipeShareBody": "You can now share recipes from the chat.",
   "whatsNewTitle": "What's new",
   "whatsNewDone": "Got it",
   "whatsNewAboutTitle": "What's new",
@@ -13482,9 +13515,9 @@
       }
     }
   },
-  "settingsConsentsCount": "{count} of 5 on",
+  "settingsConsentsCount": "{count} of 4 on",
   "@settingsConsentsCount": {
-    "description": "Mer del 2: value on the Samtycken row, how many of the five optional consents are on",
+    "description": "Mer del 2: value on the Samtycken row, how many of the four optional consents are on",
     "placeholders": {
       "count": {
         "type": "int"
@@ -15897,13 +15930,6 @@
   "@authContinueWithApple": {
     "description": "BUT-549: Sign in with Apple button on the sign-in screen"
   },
-  "authProviderFailedWithCode": "Signing in with {provider} did not work. Try again. (Error code: {code})",
-  "@authProviderFailedWithCode": {
-    "placeholders": {
-      "provider": {"type": "String"},
-      "code": {"type": "String"}
-    }
-  },
   "authProviderFailed": "Signing in with {provider} did not work. Try again.",
   "@authProviderFailed": {
     "description": "BUT-916: a Google/Apple sign-in failed for a reason without its own text",
@@ -16272,10 +16298,6 @@
   "consentSocial": "Social",
   "@consentSocial": {
     "description": "Spår 6, v60: social-features consent switch"
-  },
-  "consentSocialDescription": "Friends, shared lists, comments.",
-  "@consentSocialDescription": {
-    "description": "Spår 6, v60: what the social consent covers"
   },
   "consentSavedVersion": "Saved version {version} · {date}{device}. We keep the version to be able to show what you said yes to, not just that you did.",
   "@consentSavedVersion": {
@@ -22170,6 +22192,8 @@
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Remove the link from {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importReaderCommentsOmitted": "Reader comments were left out of the recipe.",
+  "@importReaderCommentsOmitted": {"description": "Shown at review when the page reader skipped a discussion"},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
   "@importWaitingFull": {"description": "Error when the saved links list is full"},
   "importPostElsewhereTitle": "The recipe isn't in the post",
@@ -22470,6 +22494,10 @@
   "tagAllergenDietSection": "Allergens and diet",
   "@tagAllergenDietSection": {
     "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagMealTypeSection": "Meal type",
+  "@tagMealTypeSection": {
+    "description": "Section heading for choosing the recipe meal type inside Hantera taggar (BUT-2793)"
   },
   "tagOnlyThisRecipe": "Applies to this recipe only.",
   "@tagOnlyThisRecipe": {
@@ -23295,6 +23323,10 @@
   "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
   "guestNeedsUnread": "The week could not be read. If this is for a dinner party, the dish is not checked for the guests.",
   "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
+  "cookingHouseholdAllergensContains": "Household allergies: contains {allergens}",
+  "@cookingHouseholdAllergensContains": {"description": "cooking mode top notice when the recipe as cooked still contains allergens tracked by the household (own, child profiles, or shared allergies); never names a person", "placeholders": {"allergens": {"type": "String"}}},
+  "cookingHouseholdAllergensUnchecked": "Not checked for the household: {allergens}",
+  "@cookingHouseholdAllergensUnchecked": {"description": "cooking mode top notice when tracked household allergens could not be ruled out on the recipe as cooked", "placeholders": {"allergens": {"type": "String"}}},
   "weekTemplateDietUnchecked": "Diet not checked",
   "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "More usual weeks",

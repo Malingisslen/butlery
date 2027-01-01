@@ -11,6 +11,7 @@
 ///   - Non-meaningful events are ignored.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +107,22 @@ void main() {
       }
       await fakeFirestore.collection('users').doc(uid).set(data);
     }
+
+    test(
+      'concurrent calls read once and an account change drops context',
+      () async {
+        await seedUserDoc(variant: 'curiosity', sentAt: clock.now());
+        await Future.wait([
+          service.bootstrap(userId: uid),
+          service.bootstrap(userId: uid),
+        ]);
+        verify(() => firestoreRepository.getDocument(any())).called(1);
+        expect(service.debugCachedVariant, 'curiosity');
+        await service.bootstrap(userId: 'other');
+        expect(service.hasContext, isFalse);
+        expect(service.debugCachedVariant, isNull);
+      },
+    );
 
     test('bootstrap with no winback fields is a no-op', () async {
       await fakeFirestore.collection('users').doc(uid).set(<String, dynamic>{

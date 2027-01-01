@@ -51,6 +51,31 @@ const cases: UnitCase[] = [
       assertEqual(JSON.stringify(offenders), "[]", "files with another cors value");
     },
   },
+  {
+    name: "every exported onCall callable sets cors: WEB_CALLABLE_ORIGINS",
+    fn: () => {
+      const root = path.resolve(__dirname, "..");
+      const missing: string[] = [];
+      for (const f of sourceFiles(root)) {
+        if (f.includes("rate_limiter")) continue;
+        const code = fs
+          .readFileSync(f, "utf8")
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, "");
+        const re = /export\s+const\s+(\w+)\s*=\s*onCall\b/g;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(code)) !== null) {
+          const asyncIdx = code.indexOf("async", m.index);
+          const slice =
+            asyncIdx > m.index ? code.slice(m.index, asyncIdx) : code.slice(m.index, m.index + 250);
+          if (!/\bcors\s*:\s*WEB_CALLABLE_ORIGINS\b/.test(slice)) {
+            missing.push(`${path.relative(root, f)}:${m[1]}`);
+          }
+        }
+      }
+      assertEqual(JSON.stringify(missing), "[]", "callables missing cors: WEB_CALLABLE_ORIGINS");
+    },
+  },
 ];
 
 runTests("web-origins", cases);

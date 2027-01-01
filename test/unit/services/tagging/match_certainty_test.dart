@@ -204,8 +204,8 @@ void main() {
     expect(MatchCertainty.isOwnName('zorka currypasta', curry), isFalse);
   });
 
-  test('an unknown word beside a plain food says how it is, not what', () {
-    expect(unexplained('zorka tomat', 'tomat', food('tomat')), isNull);
+  test('an unknown word beside a food leaves the row unexplained', () {
+    expect(unexplained('zorka tomat', 'tomat', food('tomat')), 'tomat');
     expect(unexplained('zorka bröd', 'bröd', bread), 'bröd');
     expect(unexplained('smulad ost', 'ost', cheese), isNull);
   });
@@ -308,4 +308,51 @@ void main() {
     );
     expect(unexplained('falukorv', 'falukorv ring', sausage), isNull);
   });
+
+  test(
+    'a two-word own name checks past describing words up to a link word',
+    () {
+      final lfMilk = food(
+        'laktosfri mjölk',
+        aliases: ['minus l', 'laktosfri'],
+        group: 'dairy/milk',
+        properties: {'dairy'},
+      );
+      expect(unexplained('minus l', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l färsk', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l mjölk', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l med ost', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l pasta', 'minus l', lfMilk), 'minus l');
+      expect(unexplained('minus l färsk pasta', 'minus l', lfMilk), 'minus l');
+    },
+  );
+
+  test('salad leaf qualifiers only describe salads, never other foods', () {
+    final sallad = food('sallad');
+    final sallat = food('sallat');
+    final milk = food('mjölk', group: 'dairy/milk', properties: {'dairy'});
+    expect(unexplained('isbergs sallad', 'sallad', sallad), isNull);
+    expect(unexplained('isbergs sallat', 'sallat', sallat), isNull);
+    expect(unexplained('isbergs mjölk', 'mjölk', milk), 'mjölk');
+    expect(unexplained('zorka sallad', 'sallad', sallad), 'sallad');
+    expect(unexplained('zorka sallat', 'sallat', sallat), 'sallat');
+  });
+
+  test(
+    'trademarked or hyphenated plant brands strip only for explicit plant bases',
+    () {
+      final soyMilk = food(
+        'sojadryck',
+        aliases: ['sojamjölk'],
+        group: 'other/beverage',
+        properties: {'soy', 'plant-based'},
+      );
+      final milk = food('mjölk', group: 'protein/dairy', properties: {'dairy'});
+      expect(unexplained('Alpro® sojamjölk', 'sojamjölk', soyMilk), isNull);
+      expect(unexplained('Alpro-sojamjölk', 'sojamjölk', soyMilk), isNull);
+      expect(unexplained('Alpro® mjölk', 'mjölk', milk), 'mjölk');
+      expect(unexplained('Alpro-mjölk', 'mjölk', milk), 'mjölk');
+      expect(unexplained('zorka® mjölk', 'mjölk', milk), isNull);
+    },
+  );
 }

@@ -15,6 +15,8 @@ import { logger } from "firebase-functions/logger";
 import { onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { endInvitationsBetween } from "../recipes/end-invitations-between";
 import { Collections } from "../shared/collections";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 export const onFriendRemoved = onDocumentDeleted(
   {
@@ -24,6 +26,10 @@ export const onFriendRemoved = onDocumentDeleted(
     timeoutSeconds: 300,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onFriendRemoved", event.time);
+      return;
+    }
     const { userId, friendId } = event.params;
     const ended = await endInvitationsBetween(getFirestore(), userId, friendId, "unfriended");
     if (ended > 0) logger.info("[onFriendRemoved] recipe invitations ended", { ended });

@@ -138,6 +138,16 @@ void main() {
       expect(score.completeness, 0.0);
     });
 
+    test('neither the old nor the localized import label is a title', () {
+      for (final name in [
+        'Imported Recipe',
+        'Imported recipe',
+        'Importerat recept',
+      ]) {
+        expect(RecipeQualityScorer.score({'name': name}).hasTitle, isFalse);
+      }
+    });
+
     test('default title name rejected', () {
       final score = RecipeQualityScorer.score({
         'name': 'Importerat recept',

@@ -33,7 +33,7 @@ void main() {
     final offenders = <String>[];
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
-      if (_notPickLists.contains(file.path)) continue;
+      if (_notPickLists.contains(file.path.replaceAll('\\', '/'))) continue;
       final unlined = _cards(file.readAsStringSync()).any(
         (card) => bare.hasMatch(card) && !card.contains('ButleryDivider'),
       );

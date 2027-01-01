@@ -9,7 +9,48 @@ import {
   logSignInFailure,
   validateSignInFailure,
 } from "../events/log-sign-in-failure";
+import { __setFirestoreForTest } from "../middleware/rate_limiter";
+import { Firestore, Timestamp } from "firebase-admin/firestore";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
+
+function makeFakeRateLimitDb(initialTokens?: number): Firestore {
+  const docs = new Map<string, Record<string, unknown>>();
+  if (initialTokens !== undefined) {
+    docs.set("__exhausted__", {
+      tokens: initialTokens,
+      lastRefill: Timestamp.now(),
+      operationType: "logSignInFailure",
+      updatedAt: Timestamp.now(),
+    });
+  }
+  return {
+    collection(name: string) {
+      return {
+        doc(id: string) {
+          return { _id: `${name}/${id}` };
+        },
+        async add() {
+          return { id: "evt" };
+        },
+      };
+    },
+    async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
+      const tx = {
+        async get(ref: { _id: string }) {
+          const data = docs.get(ref._id) ?? docs.get("__exhausted__");
+          return { exists: data !== undefined, data: () => data };
+        },
+        set(ref: { _id: string }, data: Record<string, unknown>) {
+          docs.set(ref._id, data);
+        },
+        update(ref: { _id: string }, data: Record<string, unknown>) {
+          docs.set(ref._id, { ...(docs.get(ref._id) ?? {}), ...data });
+        },
+      };
+      return fn(tx);
+    },
+  } as unknown as Firestore;
+}
 
 const valid = {
   provider: "google",
@@ -90,18 +131,36 @@ const cases: UnitCase[] = [
   {
     name: "the handler logs the four checked fields and nothing the caller added",
     fn: async () => {
-      const { lines, err } = await runCapturing({
-        ...valid,
-        extra: "malin@example.com",
-      });
-      assertEqual(err, null, "no error");
-      const entry = JSON.parse(lines.trim().split("\n").pop() ?? "{}");
-      const keys = Object.keys(entry)
-        .filter((k) => !["severity", "message"].includes(k))
-        .sort()
-        .join(",");
-      assertEqual(keys, "code,event,platform,provider,stage", "keys");
-      assertEqual(lines.includes("malin@example.com"), false, "no address");
+      __setFirestoreForTest(makeFakeRateLimitDb());
+      try {
+        const { lines, err } = await runCapturing({
+          ...valid,
+          extra: "malin@example.com",
+        });
+        assertEqual(err, null, "no error");
+        const entry = JSON.parse(lines.trim().split("\n").pop() ?? "{}");
+        const keys = Object.keys(entry)
+          .filter((k) => !["severity", "message"].includes(k))
+          .sort()
+          .join(",");
+        assertEqual(keys, "code,event,platform,provider,stage", "keys");
+        assertEqual(lines.includes("malin@example.com"), false, "no address");
+      } finally {
+        __setFirestoreForTest(null);
+      }
+    },
+  },
+  {
+    name: "BUT-2800: rate-limited IP is rejected with resource-exhausted and logs no sign_in_failure",
+    fn: async () => {
+      __setFirestoreForTest(makeFakeRateLimitDb(0));
+      try {
+        const { lines, err } = await runCapturing(valid);
+        assertEqual((err as { code?: string })?.code, "resource-exhausted", "rate limited");
+        assertEqual(lines.includes("sign_in_failure"), false, "not logged when denied");
+      } finally {
+        __setFirestoreForTest(null);
+      }
     },
   },
   {

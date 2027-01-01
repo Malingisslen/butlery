@@ -1,5 +1,5 @@
 /**
- * Recipe Storage Cleanup Cloud Function
+ * Storage and reference cleanup for deletions handled by syncPublicRecipe.
  *
  * Triggered when a recipe document is deleted from a user's recipe collection.
  * Deletes the recipe's Storage photos (full-size and thumbnails) so orphaned
@@ -13,20 +13,14 @@
  * follows the photos: kept while the recipe is in the trash, deleted when
  * they are. The owner's fields parked while the recipe was shared go once
  * neither the recipe nor a trash copy exists (`parked-owner-fields`).
- *
- * Trigger path: users/{userId}/recipes/{recipeId}
- * Event: onDelete
  */
 
-import { onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { deleteRecipeGrant } from "../family/household-recipe-access-store";
-import { markRecipeDirty } from "../family/household-recipe-index-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
 import { LastVersion } from "../recipes/end-invited-seat";
-import { endSeatsOfDeletedRecipe } from "../recipes/sync-invited-recipes";
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import {
   deleteUnsharedRecipePhotos,
@@ -234,15 +228,15 @@ export async function handleRecipeDeleted(
 
 /**
  * The trigger's body: the photos, then other people's content on the recipe.
- * Each step that throws is logged.
+ * Each step runs independently so a failure in one does not skip the rest;
+ * returns the first step error (or null) so the trigger wrapper can throw to
+ * trigger retry while unit callers stay non-throwing.
  */
 export async function onRecipeDeletedEvent(
   deps: CleanupDeps & {
     refs: ReferenceCleanupDb;
     /** Hushållet del 3a: removes the recipe's household read grant. */
     dropHouseholdGrant?: (userId: string, recipeId: string) => Promise<void>;
-    /** Hushållet del 3b: marks the recipe so the minute pass drops its index row. */
-    markHouseholdIndex?: (userId: string, recipeId: string) => Promise<unknown>;
     /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
     dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
   },
@@ -251,11 +245,13 @@ export async function onRecipeDeletedEvent(
   data: Record<string, unknown> | undefined,
   deletedAtMs: number,
   nowMs: number,
-): Promise<void> {
+): Promise<unknown> {
   let outcome: RecipeCleanupOutcome | undefined;
+  let firstError: unknown = null;
   try {
     outcome = await handleRecipeDeleted(deps, userId, recipeId, data, deletedAtMs);
   } catch (err) {
+    firstError ??= err;
     logger.error("[onRecipeDeleted] photo cleanup failed", {
       recipeId,
       errName: err instanceof Error ? err.name : typeof err,
@@ -264,67 +260,54 @@ export async function onRecipeDeletedEvent(
   try {
     await cleanupRecipeReferences(deps.refs, userId, recipeId, nowMs);
   } catch (err) {
+    firstError ??= err;
     logger.error("[onRecipeDeleted] reference cleanup failed", {
       recipeId,
       errName: err instanceof Error ? err.name : typeof err,
     });
   }
-  // The minute pass reads the recipe live: a restored recipe keeps its row,
-  // one in the trash loses it until a restore writes it back. The mark is
-  // also made by `syncPublicRecipe`; this one covers a lost mark there.
-  if (deps.markHouseholdIndex !== undefined) {
-    try {
-      await deps.markHouseholdIndex(userId, recipeId);
-    } catch (err) {
-      logger.error("[onRecipeDeleted] household index mark failed", {
-        recipeId,
-        errName: err instanceof Error ? err.name : typeof err,
-      });
-    }
+  // A recipe in the trash, back in the list, or whose photo-cleanup check
+  // failed (`outcome === undefined`) keeps its parked fields and grant: we
+  // cannot know if it is in the trash or restored, and the trigger retries.
+  if (outcome === undefined || outcome === "kept-for-trash" || outcome === "restored") {
+    return firstError;
   }
-  // A recipe in the trash or back in the list keeps its parked fields and its
-  // grant: a restore would otherwise lose the fields and close the recipe to
-  // the household. `onTrashItemDeleted` deletes the fields later, and the
-  // grant's TTL ends it if the recipe stays deleted.
-  if (outcome === "kept-for-trash" || outcome === "restored") return;
   await deps.dropParkedFields?.(userId, recipeId);
-  if (deps.dropHouseholdGrant === undefined) return;
+  if (deps.dropHouseholdGrant === undefined) return firstError;
   try {
     await deps.dropHouseholdGrant(userId, recipeId);
   } catch (err) {
+    firstError ??= err;
     logger.error("[onRecipeDeleted] household grant cleanup failed", {
       recipeId,
       errName: err instanceof Error ? err.name : typeof err,
     });
   }
+  return firstError;
 }
 
-export const onRecipeDeleted = onDocumentDeleted(
-  // Room for `MAX_REFERENCE_PAGES` of every collection, which the 60 s
-  // default is not.
-  { document: "users/{userId}/recipes/{recipeId}", timeoutSeconds: 300 },
-  async (event) => {
-    const { userId, recipeId } = event.params;
-    const deletedAtMs = Date.parse(event.time);
-    const db = getFirestore();
-    const bucket = getStorage().bucket();
-    await onRecipeDeletedEvent(
-      {
-        db: db as unknown as CleanupDeps["db"],
-        bucket,
-        feed: db,
-        endInvitedSeats: (owner, recipe, last) => endSeatsOfDeletedRecipe(db, owner, recipe, last),
-        refs: db as unknown as ReferenceCleanupDb,
-        dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
-        markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),
-        dropParkedFields: (owner, recipe) =>
-          deleteParkedOwnerFields(db, bucket, owner, recipe, "onRecipeDeleted"),
-      },
-      userId,
-      recipeId,
-      event.data?.data(),
-      Number.isFinite(deletedAtMs) ? deletedAtMs : Date.now(),
-      Date.now(),
-    );
-  },
-);
+// The writer owns the index mark and shares one invitation completion per event.
+export async function cleanupDeletedRecipe(
+  userId: string,
+  recipeId: string,
+  data: Record<string, unknown> | undefined,
+  deletedAtMs: number,
+  finishInvitations: () => Promise<unknown>,
+): Promise<void> {
+  const db = getFirestore();
+  const bucket = getStorage().bucket();
+  const stepError = await onRecipeDeletedEvent(
+    {
+      db: db as unknown as CleanupDeps["db"],
+      bucket,
+      feed: db,
+      endInvitedSeats: finishInvitations,
+      refs: db as unknown as ReferenceCleanupDb,
+      dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
+      dropParkedFields: (owner, recipe) =>
+        deleteParkedOwnerFields(db, bucket, owner, recipe, "onRecipeDeleted"),
+    },
+    userId, recipeId, data, deletedAtMs, Date.now(),
+  );
+  if (stepError !== null) throw stepError;
+}

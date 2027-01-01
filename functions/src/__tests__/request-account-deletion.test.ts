@@ -309,7 +309,12 @@ function makeFakeDb(state: FakeDbState): Firestore {
       /^recipe_household_(share|index)\/[^/]+$/.test(p);
   }
 
-  function makeCollection(name: string, whereDepth = 0, collPath = name): unknown {
+  function makeCollection(
+    name: string,
+    whereDepth = 0,
+    collPath = name,
+    firstWhereField?: string,
+  ): unknown {
     // See `FakeDbState.openReportRow`: two chained `where` clauses on `reports`
     // is `hasOpenModerationCase` and nothing else in the cascade.
     const seeded =
@@ -347,6 +352,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
         if (
           name === "reports" &&
           whereDepth === 1 &&
+          firstWhereField === "reporterId" &&
           state.filedReportRow !== undefined
         ) {
           const row = state.filedReportRow;
@@ -391,7 +397,9 @@ function makeFakeDb(state: FakeDbState): Firestore {
         if (whereDepth === 0 && isShareQuery(name, field)) {
           return shareQuery(name, field, _value) as typeof query;
         }
-        return makeCollection(name, whereDepth + 1, collPath) as typeof query;
+        const firstField =
+          firstWhereField ?? (typeof field === "string" ? field : undefined);
+        return makeCollection(name, whereDepth + 1, collPath, firstField) as typeof query;
       },
       // BUT-1838/BUT-1801 gave the capped sweeps a `.limit(CAP + 1)` so they can
       // DECLINE an implausible row count instead of truncating one. Without this
@@ -668,6 +676,9 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
   if (!storageCalls.deletePrefixes.includes("users/uid-alice/")) {
     throw new Error(`storage prefix not deleted: ${JSON.stringify(storageCalls.deletePrefixes)}`);
   }
+  if (!storageCalls.deletePrefixes.includes("feedback/uid-alice/")) {
+    throw new Error(`feedback storage prefix not deleted: ${JSON.stringify(storageCalls.deletePrefixes)}`);
+  }
 
   // Spot-check a few expected step names — full list is in the source.
   //
@@ -717,6 +728,12 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     // still green. The reporter leg runs AFTER tier 1 and lands in the same
     // envelope.
     "user_moderation",
+    "reports_content_owner",
+    "public_profile",
+    "feedback",
+    "social_requests",
+    "recipe_cook_events",
+    "scheduled_notifications",
     "report_history_as_reporter",
     // BUT-2072, same reason: the cascade suite requires the scrub directly.
     "rating_recipe_owner",
@@ -994,8 +1011,12 @@ test("BUT-2661: a failed seat rewrite also fails the friendships step", async ()
     )).failedCollections;
 
   const failed = await run(true);
-  if (!failed.includes("chat_group_seats") || !failed.includes("friendships")) {
-    throw new Error(`both steps must be reported: ${JSON.stringify(failed)}`);
+  if (
+    !failed.includes("chat_group_seats") ||
+    !failed.includes("friendships") ||
+    !failed.includes("social_requests")
+  ) {
+    throw new Error(`seat, friendships, and social_requests steps must all be reported: ${JSON.stringify(failed)}`);
   }
   const clean = await run(false);
   if (clean.length !== 0) {
@@ -1095,6 +1116,11 @@ test("BUT-2046: an open moderation case is retained, and the RETURN carries it",
   if (result.deletedCollections.includes("user_moderation")) {
     throw new Error(
       "a held erasure must not report user_moderation as deleted",
+    );
+  }
+  if (result.deletedCollections.includes("reports_content_owner")) {
+    throw new Error(
+      "a held erasure must not anonymize reports_content_owner",
     );
   }
   // The audit row is the operator's only record of the hold, and no other test

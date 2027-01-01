@@ -43,246 +43,9 @@ import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
-/// Result of [WeeklyMenuPlanService.distributeFromGeneratedMenu]: the new
-/// plan plus any recipes that didn't fit (rendered in the overflow tray).
-class WeeklyMenuDistributionResult {
-  final WeeklyMenuPlan plan;
-  final List<Recipe> overflow;
-
-  /// P5-U23: the meal type each overflowed recipe was generated for, keyed by
-  /// recipe id. The tray needs it to distribute the rest into next week.
-  final Map<String, String> overflowMealTypes;
-
-  /// P5-U23: why the rest did not fit. Null
-  /// when nothing overflowed, or when the caller built the result by hand.
-  final WeeklyMenuOverflowReason? overflowReason;
-
-  const WeeklyMenuDistributionResult({
-    required this.plan,
-    required this.overflow,
-    this.overflowMealTypes = const {},
-    this.overflowReason,
-  });
-}
-
-/// P5-U23: why recipes did not fit (the tray "säger
-/// *varför* resten inte fick plats").
-///
-/// A recipe overflows only when its kind of place has no free place left in
-/// [weekStart] from the anchor on: lunch and middag take one each, övrigt one
-/// per day (distributeFromGeneratedMenu). When [weekStart] is the current
-/// week the anchor is today, so days that have passed were never offered;
-/// [pastDaysSkipped] says so, because that is part of the reason.
-@immutable
-class WeeklyMenuOverflowReason {
-  const WeeklyMenuOverflowReason({
-    required this.weekStart,
-    this.pastDaysSkipped = false,
-    this.nextWeekOffered = true,
-    this.allergenBlocked = false,
-  });
-
-  /// Monday of the week that had no room.
-  final DateTime weekStart;
-
-  /// Days before today were skipped (only in the current week).
-  final bool pastDaysSkipped;
-
-  /// Whether the tray may offer the following week.
-  final bool nextWeekOffered;
-
-  /// BUT-2362: at least one dish stayed out because someone eating at every
-  /// meal left for it cannot eat it, not for want of a free place.
-  final bool allergenBlocked;
-
-  /// Monday of the week the tray offers next.
-  DateTime get nextWeekStart => weekStart.add(const Duration(days: 7));
-
-  WeeklyMenuOverflowReason copyWith({bool? nextWeekOffered}) =>
-      WeeklyMenuOverflowReason(
-        weekStart: weekStart,
-        pastDaysSkipped: pastDaysSkipped,
-        nextWeekOffered: nextWeekOffered ?? this.nextWeekOffered,
-        allergenBlocked: allergenBlocked,
-      );
-
-  Map<String, Object?> toJson() => {
-    'weekStart': weekStart.toIso8601String(),
-    'pastDaysSkipped': pastDaysSkipped,
-    'nextWeekOffered': nextWeekOffered,
-    'allergenBlocked': allergenBlocked,
-  };
-
-  static WeeklyMenuOverflowReason? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final week = DateTime.tryParse('${json['weekStart']}');
-    if (week == null) return null;
-    return WeeklyMenuOverflowReason(
-      weekStart: IsoWeekUtils.weekStartOf(week),
-      pastDaysSkipped: json['pastDaysSkipped'] == true,
-      nextWeekOffered: json['nextWeekOffered'] != false,
-      allergenBlocked: json['allergenBlocked'] == true,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is WeeklyMenuOverflowReason &&
-      other.weekStart == weekStart &&
-      other.pastDaysSkipped == pastDaysSkipped &&
-      other.nextWeekOffered == nextWeekOffered &&
-      other.allergenBlocked == allergenBlocked;
-
-  @override
-  int get hashCode => Object.hash(
-    weekStart,
-    pastDaysSkipped,
-    nextWeekOffered,
-    allergenBlocked,
-  );
-}
-
-/// P5-U24: what the overflow tray keeps on the device between sessions.
-///
-/// Recipes are kept by id and resolved again on restore, so a recipe deleted
-/// in the meantime does not come back.
-@immutable
-class WeeklyMenuOverflowTraySnapshot {
-  const WeeklyMenuOverflowTraySnapshot({
-    required this.recipeIds,
-    required this.mealTypes,
-    required this.total,
-    required this.savedAt,
-    this.reason,
-  });
-
-  /// The tray's recipes, in tray order.
-  final List<String> recipeIds;
-
-  /// Meal type per recipe id (see [WeeklyMenuDistributionResult]).
-  final Map<String, String> mealTypes;
-
-  /// How many recipes the distribution was given (placed plus overflow).
-  final int total;
-
-  /// Last change. The tray lives 30 days from here.
-  final DateTime savedAt;
-
-  final WeeklyMenuOverflowReason? reason;
-
-  Map<String, Object?> toJson() => {
-    'recipeIds': recipeIds,
-    'mealTypes': mealTypes,
-    'total': total,
-    'savedAt': savedAt.toIso8601String(),
-    'reason': reason?.toJson(),
-  };
-
-  static WeeklyMenuOverflowTraySnapshot? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final ids = json['recipeIds'];
-    final savedAt = DateTime.tryParse('${json['savedAt']}');
-    if (ids is! List || savedAt == null) return null;
-    final types = json['mealTypes'];
-    final total = json['total'];
-    return WeeklyMenuOverflowTraySnapshot(
-      recipeIds: [for (final id in ids) '$id'],
-      mealTypes: types is Map
-          ? {for (final e in types.entries) '${e.key}': '${e.value}'}
-          : const {},
-      total: total is int ? total : ids.length,
-      savedAt: savedAt,
-      reason: WeeklyMenuOverflowReason.fromJson(json['reason']),
-    );
-  }
-}
-
-/// P5-U24: keeps the overflow tray on this device, per person, 30 days.
-///
-/// Logout: [clearAll] is the hook. Decision 2026-09-23 (PQ-12 = A) keeps
-/// device drafts through an AUTOMATIC logout and deletes them
-/// only when the user logs out herself, so the call belongs in the manual
-/// sign-out path only (`AuthService.signOut`).
-///
-/// Best-effort like `AutoSaveManager`: a storage error is logged and never
-/// breaks placing a recipe.
-class WeeklyMenuOverflowTrayStore {
-  WeeklyMenuOverflowTrayStore({
-    Future<SharedPreferences> Function()? prefsProvider,
-  }) : _prefsProvider = prefsProvider ?? SharedPreferences.getInstance;
-
-  final Future<SharedPreferences> Function() _prefsProvider;
-
-  /// Every key this store writes starts with this.
-  static const String keyPrefix = 'weekly_menu_overflow_tray_v1:';
-
-  /// How long an untouched tray is kept.
-  static const Duration lifetime = Duration(days: 30);
-
-  static String keyFor(String userId) => '$keyPrefix$userId';
-
-  /// The kept tray for [userId], or null when there is none, when it is
-  /// older than [lifetime] (it is then deleted), or when it cannot be read.
-  Future<WeeklyMenuOverflowTraySnapshot?> load(String userId) async {
-    try {
-      final prefs = await _prefsProvider();
-      final raw = prefs.getString(keyFor(userId));
-      if (raw == null || raw.isEmpty) return null;
-      final snapshot = WeeklyMenuOverflowTraySnapshot.fromJson(
-        jsonDecode(raw),
-      );
-      if (snapshot == null ||
-          snapshot.recipeIds.isEmpty ||
-          clock.now().difference(snapshot.savedAt) > lifetime) {
-        await prefs.remove(keyFor(userId));
-        return null;
-      }
-      return snapshot;
-    } catch (e) {
-      AppLogger.warning('WeeklyMenuOverflowTrayStore: load failed ($e)');
-      return null;
-    }
-  }
-
-  /// Keeps [snapshot] for [userId]; an empty or null snapshot deletes it.
-  Future<void> save(
-    String userId,
-    WeeklyMenuOverflowTraySnapshot? snapshot,
-  ) async {
-    try {
-      final prefs = await _prefsProvider();
-      if (snapshot == null || snapshot.recipeIds.isEmpty) {
-        await prefs.remove(keyFor(userId));
-        return;
-      }
-      await prefs.setString(keyFor(userId), jsonEncode(snapshot.toJson()));
-    } catch (e) {
-      AppLogger.warning('WeeklyMenuOverflowTrayStore: save failed ($e)');
-    }
-  }
-
-  /// The manual-logout hook: deletes the kept tray of [userId], the person
-  /// logging out. Another account's tray on the same device stays, since an
-  /// automatic logout is meant to keep it (PQ-12 = A). Without a [userId]
-  /// every kept tray on the device goes.
-  static Future<void> clearAll({
-    String? userId,
-    Future<SharedPreferences> Function()? prefsProvider,
-  }) async {
-    try {
-      final prefs = await (prefsProvider ?? SharedPreferences.getInstance)();
-      if (userId != null) {
-        await prefs.remove(keyFor(userId));
-        return;
-      }
-      for (final key in prefs.getKeys().toList()) {
-        if (key.startsWith(keyPrefix)) await prefs.remove(key);
-      }
-    } catch (e) {
-      AppLogger.warning('WeeklyMenuOverflowTrayStore: clearAll failed ($e)');
-    }
-  }
-}
+part 'weekly_menu_overflow.dart';
+part 'weekly_menu_copy.dart';
+part 'weekly_menu_distribution.dart';
 
 /// Outcome of a weekly-plan read (BUT-1928).
 ///
@@ -391,14 +154,20 @@ class WeeklyMenuPlanService extends BaseService {
   /// [saveRevision] or [saveRevisionQueued].
   Stream<String?> get weekWrites => _weekWrites.stream;
 
-  final StreamController<DateTime> _savedWeeks =
-      StreamController<DateTime>.broadcast();
+  final _savedWeeks =
+      StreamController<({DateTime week, bool ownWeek})>.broadcast();
 
   /// Kärnflöde 8B: the start of every week [saveRevision] or
   /// [saveRevisionQueued] saved, once the save is on the device, so the
   /// week's shopping list can follow it. Emitted for the week menu's own
   /// edits as well, unlike [weekWrites].
-  Stream<DateTime> get savedWeeks => _savedWeeks.stream;
+  Stream<DateTime> get savedWeeks => _savedWeeks.stream.map((e) => e.week);
+
+  /// Keep the destination of the actual save, even when the user has left
+  /// "Min resa" by the time the shopping list catches up.
+  Stream<DateTime> savesForList({required bool ownWeek}) => _savedWeeks.stream
+      .where((event) => event.ownWeek == ownWeek)
+      .map((event) => event.week);
 
   /// One event for each of [weekWrites] and [savedWeeks]: a week may have
   /// changed, whoever saved it.
@@ -447,7 +216,12 @@ class WeeklyMenuPlanService extends BaseService {
   Stream<DateTime> get plannedWeeks => _plannedWeeks.stream;
 
   void _announceSaved(WeeklyMenuPlan plan) {
-    if (!_savedWeeks.isClosed) _savedWeeks.add(plan.weekStartDate);
+    if (!_savedWeeks.isClosed) {
+      _savedWeeks.add((
+        week: plan.weekStartDate,
+        ownWeek: plan.householdId == null,
+      ));
+    }
     if (plan.entries.isNotEmpty && !_plannedWeeks.isClosed) {
       _plannedWeeks.add(plan.weekStartDate);
     }
@@ -522,43 +296,34 @@ class WeeklyMenuPlanService extends BaseService {
     bool copyOnly = false,
   }) async {
     final weekStart = IsoWeekUtils.weekStartOf(date);
-    final read = await executeServiceOperation<WeeklyMenuPlanRead>(
-      () async {
-        final userId = _currentUserId;
-        if (userId == null) {
-          throw StateError('No authenticated user for readWeek');
-        }
-        final (week: saved, :fromServer) = switch (_repository) {
-          final FreshWeekReader weeks when fresh => await weeks.fetchFreshWeek(
+    final read = await executeServiceOperation<WeeklyMenuPlanRead>(() async {
+      final userId = _currentUserId;
+      if (userId == null) {
+        throw StateError('No authenticated user for readWeek');
+      }
+      final (week: saved, :fromServer) = switch (_repository) {
+        final FreshWeekReader weeks when fresh => await weeks.fetchFreshWeek(
+          userId: userId,
+          weekStart: weekStart,
+          copyOnly: copyOnly,
+        ),
+        final OwnWeekReader ownWeeks when own => (
+          week: await ownWeeks.fetchOwnWeek(
             userId: userId,
             weekStart: weekStart,
-            copyOnly: copyOnly,
           ),
-          final OwnWeekReader ownWeeks when own => (
-            week: await ownWeeks.fetchOwnWeek(
-              userId: userId,
-              weekStart: weekStart,
-            ),
-            fromServer: false,
-          ),
-          final weeks => (
-            week: await weeks.fetchForWeek(
-              userId: userId,
-              weekStart: weekStart,
-            ),
-            fromServer: false,
-          ),
-        };
-        final week =
-            saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart);
-        _nextWeek.know(week);
-        return WeeklyMenuPlanRead(
-          plan: week,
-          readFailed: fresh && !fromServer,
-        );
-      },
-      operationName: 'readWeek',
-    );
+          fromServer: false,
+        ),
+        final weeks => (
+          week: await weeks.fetchForWeek(userId: userId, weekStart: weekStart),
+          fromServer: false,
+        ),
+      };
+      final week =
+          saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart);
+      _nextWeek.know(week);
+      return WeeklyMenuPlanRead(plan: week, readFailed: fresh && !fromServer);
+    }, operationName: 'readWeek');
     return read ??
         WeeklyMenuPlanRead(
           plan: WeeklyMenuPlan.empty(
@@ -728,212 +493,11 @@ class WeeklyMenuPlanService extends BaseService {
     required DateTime fromWeekStart,
     required DateTime toWeekStart,
     Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
-  }) async {
-    final userId = _currentUserId;
-    if (userId == null) {
-      throw StateError('No authenticated user for copyWeek');
-    }
-    final normalizedFrom = IsoWeekUtils.weekStartOf(fromWeekStart);
-    final normalizedTo = IsoWeekUtils.weekStartOf(toWeekStart);
-    if (normalizedFrom == normalizedTo) return 0;
-
-    // BUT-1972: the two reads sit OUTSIDE the wrapper, for the same reason the
-    // save was moved out in BUT-1962. Inside it, a throwing read came back as
-    // `null`, `copyWeek` returned 0, and the view rendered that as "everything
-    // was already there" — the user was told a copy succeeded that never read
-    // the week. A throw now reaches the caller, which shows an error instead.
-    //
-    // A `null` from either read is a different answer and still means what it
-    // says: the week is absent. `fetchForWeek` passes `acceptCachedAbsence`, so
-    // offline that is a TRUE "nothing to copy" (BUT-1961) and must keep its
-    // success message.
-    final source = await _repository.fetchForWeek(
-      userId: userId,
-      weekStart: normalizedFrom,
-    );
-    if (source == null) return 0;
-    // Presence can be set BEFORE a menu is generated, so a source week with no
-    // entries but explicit presence must still carry that presence forward.
-    //
-    // This check must stay BEFORE the destination read. Two reasons, and the
-    // second is the one that bites: it saves a Firestore read on every
-    // "nothing to copy" tap, and — since a read that throws now reaches the
-    // caller — reading the destination first would turn a cleared source week
-    // into an ERROR when the destination read fails, where "Inget kopierades"
-    // is the true answer. That is the inverse of the defect BUT-1972 fixes.
-    if (source.entries.isEmpty &&
-        source.presenceBySlot.isEmpty &&
-        source.eaterCounts.isEmpty) {
-      return 0;
-    }
-
-    final destFetched = await _repository.fetchForWeek(
-      userId: userId,
-      weekStart: normalizedTo,
-    );
-
-    var dest =
-        destFetched ?? WeeklyMenuPlan.empty(userId: userId, date: normalizedTo);
-    _nextWeek.know(dest);
-
-    final newEntries = <WeeklyMenuPlanEntry>[];
-    for (final src in source.entries) {
-      // A party is not copied: its main dish comes along as an ordinary one.
-      if (src.course != null) continue;
-      final duplicate = dest.entries.any(
-        (e) =>
-            e.day == src.day &&
-            e.slot == src.slot &&
-            e.recipeId == src.recipeId,
-      );
-      if (duplicate || dest.hasBoxAt(src.day, src.slot)) continue;
-      newEntries.add(
-        WeeklyMenuPlanEntry.create(
-          day: src.day,
-          slot: src.slot,
-          recipeId: src.recipeId,
-          recipeTitle: src.recipeTitle,
-          recipeImageUrl: src.recipeImageUrl,
-          recipeOwnerId: dest.householdId == null ? null : src.recipeOwnerId,
-        ),
-      );
-    }
-
-    // BUT-1611: presence travels with the week. The destination keeps any
-    // explicit selection it already had; the source only fills empty slots.
-    final (mergedPresence, presenceAdded) = _mergePresenceForward(
-      dest.presenceBySlot,
-      source.presenceBySlot,
-    );
-
-    final (mergedCounts, countsAdded) = _mergeCountsForward(
-      dest.eaterCounts,
-      {
-        for (final MapEntry(key: day, value: bySlot)
-            in source.eaterCounts.entries)
-          day: {
-            for (final MapEntry(key: slot, value: count) in bySlot.entries)
-              if (slot != MealSlot.middag || !source.isPartyOn(day))
-                slot: count,
-          },
-      },
-    );
-
-    if (newEntries.isEmpty && !presenceAdded && !countsAdded) return 0;
-
-    dest = LeftoverDinnerFollow.withoutChanged(
-      dest.copyWith(
-        entries: [...dest.entries, ...newEntries],
-        presenceBySlot: mergedPresence,
-        awayBySlot: _awayForward(dest, source),
-        eaterCounts: mergedCounts,
-      ),
-      before: dest,
-    );
-    // Every step above is now outside `executeServiceOperation`. Nothing
-    // between the two reads and this save can fail in a way the caller should
-    // not hear about: the reads were hoisted out by BUT-1972, the save by
-    // BUT-1962, and what is left in between is pure computation over values
-    // already in hand. A wrapper here would only be able to swallow.
-    await save(
-      await _withCopiedEvenings(
-        _withChoices(dest, destFetched),
-        LeftoverEveningCopy.wantedFrom(
-          source,
-          copiedAs: {
-            for (final e in newEntries)
-              if (e.slot == MealSlot.middag) e.day: e.id,
-          },
-        ),
-        leftoverRules,
-      ),
-    );
-    return newEntries.length;
-  }
-
-  static Future<WeeklyMenuPlan> _withCopiedEvenings(
-    WeeklyMenuPlan week,
-    List<WantedEvening> wanted,
-    Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
-  ) async {
-    if (wanted.isEmpty || leftoverRules == null) return week;
-    try {
-      final rules = await leftoverRules(week);
-      return rules == null
-          ? week
-          : LeftoverEveningCopy.place(week, wanted, rules: rules);
-    } catch (e) {
-      AppLogger.warning('Copied week without leftovers (${e.runtimeType})');
-      return week;
-    }
-  }
-
-  /// Deep-merges [source] presence into [dest], with dest winning on any
-  /// (day, slot) it already holds. Returns the merged map and whether any
-  /// source slot was actually copied in.
-  static (Map<DayOfWeek, Map<MealSlot, List<String>>>, bool)
-  _mergePresenceForward(
-    Map<DayOfWeek, Map<MealSlot, List<String>>> dest,
-    Map<DayOfWeek, Map<MealSlot, List<String>>> source,
-  ) {
-    final merged = {
-      for (final entry in dest.entries)
-        entry.key: {
-          for (final slot in entry.value.entries)
-            slot.key: List<String>.unmodifiable(slot.value),
-        },
-    };
-    var added = false;
-    source.forEach((day, bySlot) {
-      final target = merged.putIfAbsent(day, () => <MealSlot, List<String>>{});
-      bySlot.forEach((slot, memberIds) {
-        if (target.containsKey(slot)) return; // dest wins
-        target[slot] = List<String>.unmodifiable(memberIds);
-        added = true;
-      });
-    });
-    return (merged, added);
-  }
-
-  /// Eater counts travel like presence: the destination keeps its own, the
-  /// source only fills (day, slot) pairs the destination has no count for.
-  static (Map<DayOfWeek, Map<MealSlot, int>>, bool) _mergeCountsForward(
-    Map<DayOfWeek, Map<MealSlot, int>> dest,
-    Map<DayOfWeek, Map<MealSlot, int>> source,
-  ) {
-    var merged = dest;
-    var added = false;
-    source.forEach((day, bySlot) {
-      bySlot.forEach((slot, count) {
-        if (dest[day]?.containsKey(slot) ?? false) return;
-        merged = withSlotCount(merged, day, slot, count);
-        added = true;
-      });
-    });
-    return (merged, added);
-  }
-
-  /// BUT-2362: the away lists that belong to the merged presence — the
-  /// destination's for every slot it already held, the source's for the
-  /// slots the source filled.
-  static Map<DayOfWeek, Map<MealSlot, List<String>>> _awayForward(
-    WeeklyMenuPlan dest,
-    WeeklyMenuPlan source,
-  ) {
-    var away = dest.awayBySlot;
-    source.presenceBySlot.forEach((day, bySlot) {
-      for (final slot in bySlot.keys) {
-        if (dest.presentMemberIdsFor(day, slot) != null) continue;
-        away = _withSlotPresence(
-          away,
-          day,
-          slot,
-          source.awayBySlot[day]?[slot],
-        );
-      }
-    });
-    return away;
-  }
+  }) => _copyWeek(
+    fromWeekStart: fromWeekStart,
+    toWeekStart: toWeekStart,
+    leftoverRules: leftoverRules,
+  );
 
   /// BUT-1043: move multiple entries to the same (toDay, toSlot) in one
   /// persisted write. Loops the in-memory [moveEntry] primitive over
@@ -1073,180 +637,17 @@ class WeeklyMenuPlanService extends BaseService {
     bool Function(Recipe recipe, DayOfWeek day, MealSlot slot)? allowedAt,
     Set<int>? dinnerDays,
     Set<DayOfWeek>? fillDays,
-  }) {
-    final allowed = RecurringRulePins.guardAllowed(
-      (recipe, day, slot) => allowedAt?.call(recipe, day, slot) ?? true,
-      dayPins,
-    );
-    bool outsideFill(DayOfWeek day) => !(fillDays?.contains(day) ?? true);
-    bool offDay(DayOfWeek day, MealSlot slot) =>
-        outsideFill(day) ||
-        (slot == MealSlot.middag &&
-            !(dinnerDays?.contains(day.isoWeekday) ?? true));
-    var allergenBlocked = false;
-
-    final userId = _currentUserId ?? 'anonymous';
-    final evaluationTime = now ?? clock.now();
-    final normalizedWeekStart = IsoWeekUtils.weekStartOf(weekStart);
-    final currentWeekStart = IsoWeekUtils.weekStartOf(evaluationTime);
-    final anchorIsToday = normalizedWeekStart == currentWeekStart;
-
-    // Anchor index: 0 = Mon. For current week, start from today's weekday;
-    // otherwise start from Monday.
-    final anchorIndex = anchorIsToday
-        ? DayOfWeek.fromDateTime(evaluationTime).index
-        : 0;
-
-    final base =
-        existing ??
-        WeeklyMenuPlan.empty(userId: userId, date: normalizedWeekStart);
-    final mutableEntries = List<WeeklyMenuPlanEntry>.from(base.entries);
-    final overflow = <Recipe>[];
-    final overflowMealTypes = <String, String>{};
-
-    // Day pins (tacofredag, saved weekly rules) claim their weekday before
-    // the generic chronological fill.
-    final pinning = DayPinPlacement.place(
-      pins: dayPins,
-      generated: generated,
-      entries: mutableEntries,
-      anchorIndex: anchorIndex,
-      allowed: (recipe, day, slot) =>
-          !outsideFill(day) && allowed(recipe, day, slot),
-      slotBlocked: base.hasBoxAt,
-      entryFor: (day, slot, recipe) =>
-          _entryFor(day: day, slot: slot, recipe: recipe, plan: base),
-    );
-    final pinnedRecipeIds = pinning.consumedIds;
-
-    for (final entry in generated.entries) {
-      final slot = mapMealTypeToSlot(entry.key);
-      final recipes = entry.value;
-
-      if (slot.isMulti) {
-        // Övrigt — one per day Mon→Sun starting at anchor, no skip.
-        var dayCursor = anchorIndex;
-        for (final recipe in recipes) {
-          if (pinnedRecipeIds.contains(recipe.id)) continue;
-          while (dayCursor <= DayOfWeek.sun.index &&
-              outsideFill(DayOfWeek.values[dayCursor])) {
-            dayCursor += 1;
-          }
-          if (dayCursor > DayOfWeek.sun.index) {
-            overflow.add(recipe);
-            overflowMealTypes[recipe.id] = entry.key;
-            continue;
-          }
-          if (!allowed(recipe, DayOfWeek.values[dayCursor], slot)) {
-            allergenBlocked = true;
-            overflow.add(recipe);
-            overflowMealTypes[recipe.id] = entry.key;
-            continue;
-          }
-          mutableEntries.add(
-            _entryFor(
-              day: DayOfWeek.values[dayCursor],
-              slot: slot,
-              recipe: recipe,
-              plan: base,
-            ),
-          );
-          dayCursor += 1;
-        }
-      } else {
-        // Lunch / middag — fill empty cells chronologically from anchor.
-        DayOfWeek? firstFreeDay(Recipe recipe, {required bool honourDislikes}) {
-          for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
-            final candidate = DayOfWeek.values[i];
-            final occupied =
-                offDay(candidate, slot) ||
-                base.hasBoxAt(candidate, slot) ||
-                mutableEntries.any((e) => e.day == candidate && e.slot == slot);
-            if (occupied) continue;
-            if (!allowed(recipe, candidate, slot)) continue;
-            if (honourDislikes &&
-                (dislikes?.avoids(recipe, candidate, slot) ?? false)) {
-              continue;
-            }
-            return candidate;
-          }
-          return null;
-        }
-
-        final unplaced = <Recipe>[];
-        for (final recipe in recipes) {
-          if (pinnedRecipeIds.contains(recipe.id)) continue;
-          final day = firstFreeDay(recipe, honourDislikes: true);
-          if (day == null) {
-            unplaced.add(recipe);
-            continue;
-          }
-          mutableEntries.add(
-            _entryFor(day: day, slot: slot, recipe: recipe, plan: base),
-          );
-        }
-        for (final recipe in unplaced) {
-          final day = firstFreeDay(recipe, honourDislikes: false);
-          if (day == null) {
-            if (_hasFreeDay(
-              base,
-              mutableEntries,
-              slot,
-              anchorIndex,
-              offDay: offDay,
-            )) {
-              allergenBlocked = true;
-            }
-            overflow.add(recipe);
-            overflowMealTypes[recipe.id] = entry.key;
-            continue;
-          }
-          mutableEntries.add(
-            _entryFor(day: day, slot: slot, recipe: recipe, plan: base),
-          );
-        }
-      }
-    }
-
-    final newPlan = base.copyWith(entries: mutableEntries);
-    final kept = DayPinPlacement.withoutRuleSurplus(
-      overflow,
-      overflowMealTypes,
-      pinning.rulePinsPlaced,
-    );
-    final keptIds = {for (final r in kept) r.id};
-    overflowMealTypes.removeWhere((id, _) => !keptIds.contains(id));
-    return WeeklyMenuDistributionResult(
-      plan: newPlan,
-      overflow: kept,
-      overflowMealTypes: overflowMealTypes,
-      overflowReason: kept.isEmpty
-          ? null
-          : WeeklyMenuOverflowReason(
-              weekStart: normalizedWeekStart,
-              pastDaysSkipped: anchorIndex > 0,
-              allergenBlocked: allergenBlocked,
-            ),
-    );
-  }
-
-  /// Whether [slot] still has a free day from [anchorIndex] on. A day whose
-  /// [slot] is a box in [base] is not free, nor is a day [offDay] says
-  /// gets no middag.
-  static bool _hasFreeDay(
-    WeeklyMenuPlan base,
-    List<WeeklyMenuPlanEntry> entries,
-    MealSlot slot,
-    int anchorIndex, {
-    required bool Function(DayOfWeek day, MealSlot slot) offDay,
-  }) {
-    for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
-      final day = DayOfWeek.values[i];
-      if (offDay(day, slot) || base.hasBoxAt(day, slot)) continue;
-      if (!entries.any((e) => e.day == day && e.slot == slot)) return true;
-    }
-    return false;
-  }
+  }) => _distributeFromGeneratedMenu(
+    generated: generated,
+    weekStart: weekStart,
+    existing: existing,
+    now: now,
+    dayPins: dayPins,
+    dislikes: dislikes,
+    allowedAt: allowedAt,
+    dinnerDays: dinnerDays,
+    fillDays: fillDays,
+  );
 
   /// BUT-1013: append multiple recipes to a weekly plan starting at
   /// (day, slot). Semantic differs by slot kind:

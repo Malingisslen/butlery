@@ -35,6 +35,14 @@ abstract final class DishNameAllergens {
   static bool mayHoldOne(String word) =>
       _allergens.any((a) => a.named.hasMatch(word));
 
+  /// [mayHoldOne] for a text with no row yet: a food of [_joinsOnly] is added
+  /// to a list and opens none. A text with no rows reads as free of nothing,
+  /// and one row makes it read as free of every food that was left out.
+  static bool mayOpenList(String word) =>
+      mayHoldOne(word.replaceAll(_joinsOnly, ''));
+
+  static final _joinsOnly = _re(_dairy);
+
   /// Whether [word] names a food with an allergen that no row in [rows] has,
   /// so that leaving it out could let the recipe read as free from it. Aged
   /// cheese says nothing of lactose.
@@ -98,15 +106,23 @@ abstract final class DishNameAllergens {
     r'(?<!\p{L})(?:utan|kokos|havre|ris|mandel|cashew|soja)\s',
   );
 
+  static const _dairy =
+      r'fra[iî]che|smetana|kesella|kefir|skyr|yogurt|^(?:lång)?fil$|'
+      'brie|camembert|gorgonzola|burrata|paneer|chèvre|'
+      // Not among the rows' own foods below: aged, they say nothing of lactose.
+      'cheddar|gouda|gruyère|manchego|emmentaler|pecorino|västerbotten';
+
   static final _allergens = [
     for (final (named, food) in const [
       (
         'köttbull|pannbiff|kladdkak|mjölk|grädd|smör|ost|pesto|yoghurt|kvarg|keso|choklad|kola|fudge|mozz|parm|'
-            'feta|halloumi|ricotta|mascarpone|milk|butter|cream|cheese',
+            'feta|halloumi|ricotta|mascarpone|tzatziki|milk|butter|cream|cheese|$_dairy',
         '(?:standard|lätt|mellan|kärn|fil)?mjölk|(?:visp|mat|lag)?grädde|'
             'gräddfil|smör|(?:feta|färsk|grädd|get|präst|hushålls)?ost|'
-            'yoghurt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
-            'mascarpone',
+            'yogh?urt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
+            '(?:cr[eèé]me)?fra[iî]che|smetana|kesella|kefir|skyr|(?:lång)?fil|'
+            'brie|camembert|gorgonzola|burrata|paneer|chèvre|mascarpone|'
+            'tzatziki',
       ),
       (
         'köttbull|pannbiff|kladdkak|ostpaj|ägg|majonnäs|mayo|aioli|omelett|maräng|egg',
@@ -116,30 +132,41 @@ abstract final class DishNameAllergens {
         'vete|mjöl(?!k)|råg|korn|havre|dinkel|bröd|deg|paj|pizz|tårt|kak(?!ao)|'
             'muffin|kex|köttbull|pannbiff|'
             'pasta|nud(?:el|l)|spag|makaron|lasagn|ravioli|gnocchi|bulgur|'
-            'couscous|toast|smörgås|burgar|tortilla|panerad|bread|noodle',
+            'couscous|toast|smörgås|burgar|tortilla|panerad|'
+            'baguett|ciabatt|croissant|sojasås|soy\\s*sauce|bread|noodle',
         'vetemjöl|rågmjöl|dinkelmjöl|grahamsmjöl|kornmjöl|ströbröd|pasta|'
             'spaghetti|tagliatelle|penne|linguine|fettuccine|makaroner|'
-            'lasagneplattor|bulgur|couscous',
+            'lasagneplattor|bulgur|couscous|havregryn|formfranska|'
+            '(?:surdegs)?baguett(?:e|en|er|erna)?|'
+            'ciabatt(?:a|an|or|orna|abröd)?|croissant(?:en|er|erna)?',
       ),
       (
         'fisk|lax|torsk|sej|kolja|sill|strömming|tonfisk|gös|makrill|'
-            'ansjovis|sardell|sardin|röding|fish|salmon|tuna',
+            'ansjovis|sardell|sardin|röding|forell|'
+            r'(?<!\p{L})(?:lax|havs|sjö|bäck|regnbågs)?öring|'
+            r'(?<!\p{L})(?:glas|havs|konger|sötvattens|jul)?ål(?:en|ar|arna|s|'
+            r'filé(?:er)?|soppa|gryta|kaka|spett|smörgås|macka)?(?!\p{L})|'
+            'rödspätt|abborr|fish|salmon|tuna',
         '(?:lax|torsk|sej|kolja|sill|strömming|tonfisk|gös|makrill|ansjovis|'
-            'sardell|röding)(?:filé(?:er)?|en|er|ar)?',
+            'sardell|röding|(?:regnbågs)?forell|'
+            '(?:lax|havs|sjö|bäck|regnbågs)?öring|'
+            '(?:glas|havs|konger|sötvattens)?ål)(?:filé(?:er)?|en|er|ar|arna)?|'
+            'rödspätt(?:a|an|or|orna|afilé(?:er)?)|'
+            '(?:havs)?abborr(?:e|en|ar|arna|filé(?:er)?)',
       ),
       (
-        'räk|kräft|krabb|hummer|scampi|skaldjur|shrimp|prawn',
-        'räk(?:a|or|orna)|kräftstjärtar|kräftor|krabba|hummer|scampi',
+        'räk|kräft|krabb|hummer|scampi|skaldjur|skagen|shrimp|prawn|crab',
+        'räk(?:a|or|orna)|kräftstjärtar|kräftor|krabba|hummer|scampi|crab',
       ),
       (
-        'muss(?:el|l)|ostron|bläckfisk|skaldjur|vongole',
+        'muss(?:el|l)|ostron|bläckfisk|skaldjur|vongole|oyster',
         '(?:blå)?muss(?:la|lor)|ostron|bläckfisk(?:ar)?',
       ),
       ('jordnöt|satay|peanut', r'jordnöt(?:ter)?|jordnötssmör'),
       (
         '(?<!jord|kokos|muskot)nöt|mand(?:el|l)|cashew|pistag|pekan|pecan|'
             'noug|nutella|marsipan|pralin|pesto|frangipan|(?<!pea|coco)nut',
-        '(?:hassel|val|cashew|pistage|pekan|para)nöt(?:ter)?|mandel|mandlar|'
+        '(?:hassel|val|cashew|pistage|pekan|para|pinje)nöt(?:ter)?|mandel|mandlar|'
             'mandelmjöl|mandelmassa|cashew',
       ),
       ('sesam|tahini|hummus|halva', 'sesamfrö(?:n)?|sesamolja|tahini'),

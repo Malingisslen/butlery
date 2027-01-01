@@ -17,7 +17,7 @@ name: Run Tests
 #    coverage+floor gate runs in its own workflow, coverage.yml.
 #
 # What still gates a PR: ubuntu unit (6 shards) + widget + views + golden +
-# evaluation + import_gate + integration here, plus firestore-rules / E2E /
+# evaluation + import_gate + integration here, plus firestore-rules /
 # Architecture / Build Validation in their own workflows. Cross-OS is weekly only.
 
 on:

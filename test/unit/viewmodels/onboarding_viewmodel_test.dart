@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
+import 'package:butlery/viewmodels/onboarding/sample_menu_seeder.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -1122,7 +1123,10 @@ void main() {
         ),
       );
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       expect(viewModel.weekSeeded, isTrue);
       expect(viewModel.starterRecipeCount, isPositive);
@@ -1201,7 +1205,10 @@ void main() {
           () => mockShoppingGenerator.generateForWeek(any()),
         ).thenAnswer((_) async => null);
 
-        await viewModel.completeOnboarding();
+        await withClock(
+          Clock.fixed(emptyPlan().weekStartDate),
+          () => viewModel.completeOnboarding(),
+        );
 
         final params = capturedSeedParams();
         expect(params['shoppingFailed'], isTrue);
@@ -1232,7 +1239,10 @@ void main() {
         ),
       );
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       final params = capturedSeedParams();
       expect(
@@ -1255,7 +1265,10 @@ void main() {
         ),
       );
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       final params = capturedSeedParams();
       expect(params['shoppingFailed'], isFalse);
@@ -1338,7 +1351,10 @@ void main() {
           (_) async => WeeklyMenuPlanRead(plan: existing, readFailed: false),
         );
 
-        await viewModel.completeOnboarding();
+        await withClock(
+          Clock.fixed(emptyPlan().weekStartDate),
+          () => viewModel.completeOnboarding(),
+        );
 
         verifyNever(
           () => mockMenuService.addEntry(
@@ -1393,6 +1409,101 @@ void main() {
       );
     }
 
+    for (final day in [1, 2, 3]) {
+      test(
+        'a January weekend start on day $day keeps four future dinners',
+        () async {
+          final start = DateTime(2027, 1, day, 19);
+          wireRealAdderOnEmptyWeek();
+          when(() => mockRecipeService.getRecipeById(any())).thenAnswer(
+            (call) =>
+                recipeWith(call.positionalArguments.single as String, 'Middag'),
+          );
+          when(() => mockMenuService.readWeek(any())).thenAnswer(
+            (call) async => WeeklyMenuPlanRead(
+              plan: WeeklyMenuPlan.empty(
+                userId: 'u1',
+                date: call.positionalArguments.single as DateTime,
+              ),
+              readFailed: false,
+            ),
+          );
+          when(
+            () => mockShoppingGenerator.generateForWeek(
+              start,
+              alsoWeeks: any(named: 'alsoWeeks'),
+            ),
+          ).thenAnswer(
+            (_) async => MenuShoppingGenerationResult.nothingToGenerate,
+          );
+          final ok = await withClock(
+            Clock.fixed(start),
+            () => SampleMenuSeeder(
+              analytics: null,
+            ).seed(['a', 'b', 'c', 'd'], null),
+          );
+          expect(ok, isTrue);
+          final plans = verify(
+            () => mockMenuService.save(captureAny()),
+          ).captured.cast<WeeklyMenuPlan>();
+          expect(plans, hasLength(2));
+          final weeks = verify(
+            () => mockShoppingGenerator.generateForWeek(
+              start,
+              alsoWeeks: captureAny(named: 'alsoWeeks'),
+            ),
+          ).captured.single;
+          expect(weeks, [DateTime(2027, 1, 4)]);
+          expect(
+            [
+              for (final p in plans)
+                for (final e in p.entries)
+                  p.weekStartDate.add(Duration(days: e.day.index)),
+            ],
+            [for (var i = 0; i < 4; i++) DateTime(2027, 1, day + i)],
+          );
+          expect(
+            [
+              for (final p in plans)
+                for (final e in p.entries) e.recipeId,
+            ],
+            ['a', 'b', 'c', 'd'],
+          );
+        },
+      );
+    }
+
+    for (final failed in [false, true]) {
+      test(
+        'a Sunday start preserves the ${failed ? "unreadable" : "filled"} next week',
+        () async {
+          final start = DateTime(2026, 6, 14);
+          wireRealAdderOnEmptyWeek();
+          var reads = 0;
+          when(() => mockMenuService.readWeek(any())).thenAnswer((_) async {
+            final first = reads++ == 0;
+            return WeeklyMenuPlanRead(
+              plan: first || failed ? emptyPlan() : realPlanWithOneEntry(),
+              readFailed: !first && failed,
+            );
+          });
+          expect(
+            await withClock(
+              Clock.fixed(start),
+              () => SampleMenuSeeder(analytics: null).seed(['a', 'b'], null),
+            ),
+            isTrue,
+          );
+          expect(reads, 2);
+          final plan =
+              verify(() => mockMenuService.save(captureAny())).captured.single
+                  as WeeklyMenuPlan;
+          expect(plan.entries.single.day, DayOfWeek.sun);
+          verify(() => mockShoppingGenerator.generateForWeek(start)).called(1);
+        },
+      );
+    }
+
     // BUT-2299: the sample menu goes through the menu's allergen filter, fed
     // by the allergens picked in this onboarding.
     Recipe taggedRecipe(String id, TriState gluten) {
@@ -1428,7 +1539,10 @@ void main() {
           ..grantAllergenConsent()
           ..toggleAllergen('gluten');
 
-        await viewModel.completeOnboarding();
+        await withClock(
+          Clock.fixed(emptyPlan().weekStartDate),
+          () => viewModel.completeOnboarding(),
+        );
 
         final savedPlan =
             verify(() => mockMenuService.save(captureAny())).captured.single
@@ -1464,7 +1578,10 @@ void main() {
         ..grantAllergenConsent()
         ..toggleAllergen('gluten');
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       verifyNever(() => mockMenuService.save(any()));
       verifyNever(() => mockShoppingGenerator.generateForWeek(any()));
@@ -1483,7 +1600,10 @@ void main() {
       );
       wireRealAdderOnEmptyWeek();
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       final savedPlan =
           verify(() => mockMenuService.save(captureAny())).captured.single
@@ -1542,7 +1662,10 @@ void main() {
       }
       wireRealAdderOnEmptyWeek();
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       final savedPlan =
           verify(() => mockMenuService.save(captureAny())).captured.single
@@ -1589,7 +1712,10 @@ void main() {
       ).thenReturn(recipeWith('ok', 'Middag'));
       wireRealAdderOnEmptyWeek();
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       final savedPlan =
           verify(() => mockMenuService.save(captureAny())).captured.single
@@ -1622,7 +1748,10 @@ void main() {
           ),
         ).thenAnswer((_) async => null);
 
-        final result = await viewModel.completeOnboarding();
+        final result = await withClock(
+          Clock.fixed(emptyPlan().weekStartDate),
+          () => viewModel.completeOnboarding(),
+        );
 
         expect(result, isTrue, reason: 'onboarding still completes');
         verifyNever(() => mockMenuService.readWeek(any()));
@@ -1658,7 +1787,10 @@ void main() {
         (_) async => WeeklyMenuPlanRead(plan: emptyPlan(), readFailed: true),
       );
 
-      await viewModel.completeOnboarding();
+      await withClock(
+        Clock.fixed(emptyPlan().weekStartDate),
+        () => viewModel.completeOnboarding(),
+      );
 
       expect(viewModel.weekSeeded, isFalse);
       verify(() => mockMenuService.readWeek(any())).called(1);

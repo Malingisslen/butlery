@@ -25,7 +25,7 @@ new_root() {
   local root
   root="$(mktemp -d)"
   mkdir -p "$root/scripts" "$root/test/unit" "$root/test/widget" \
-           "$root/test/views" "$root/test/integration" "$root/test/e2e"
+           "$root/test/views" "$root/test/integration" "$root/test/diagnostics"
   cp "$GUARD" "$root/scripts/check_test_real_time.sh"
   printf '%s\n' "$root"
 }
@@ -96,7 +96,7 @@ assert_exit 0 "baselined DateTime.now() is allowed" "$root"
 #     baseline entry does not rescue it. The baseline governs DateTime.now()
 #     only, and a rewrite that wires one mode's allow-list into the other
 #     would pass every other case here.
-for dir in unit widget views integration e2e; do
+for dir in unit widget views integration diagnostics; do
   root="$(new_root)"
   printf "test/$dir/slow_test.dart\n" > "$root/scripts/test_real_time_baseline.txt"
   printf 'void main() async {\n  await Future.delayed(const Duration(seconds: 2));\n}\n' \

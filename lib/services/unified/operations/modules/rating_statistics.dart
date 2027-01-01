@@ -1,8 +1,9 @@
 // lib/services/unified/operations/modules/rating_statistics.dart
 
+import 'package:butlery/repositories/firebase/modules/rating_statistics_module.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
+
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
 
@@ -10,9 +11,6 @@ import 'package:butlery/core/utils/logger.dart';
 /// Handles: Rating statistics, distribution analysis, top-rated queries, aggregates
 /// Excludes: Individual rating operations, social metrics, notifications, engagement scoring
 class RatingStatistics {
-  static const String _ratingsCollection = 'recipe_ratings';
-  static const String _socialStatsCollection = 'recipe_social_stats';
-
   // RATING STATISTICS CALCULATION
 
   /// Calculate comprehensive rating statistics
@@ -126,13 +124,11 @@ class RatingStatistics {
       );
 
       // Use pagination to prevent timeouts (limit: 1000 max for statistics)
-      final ratingsSnapshot = await firestore
-          .collection(_ratingsCollection)
-          .where('recipeId', isEqualTo: recipeId)
-          .limit(1000) // Prevent unbounded query
-          .get();
+      final rows = await RatingStatisticsModule(
+        firestore,
+      ).forRecipe(recipeId, maximum: 1000);
 
-      final ratings = ratingsSnapshot.docs.map((doc) {
+      final ratings = rows.map((doc) {
         final data = doc.data();
         return {
           'userId': data['userId'],
@@ -206,12 +202,9 @@ class RatingStatistics {
     try {
       AppLogger.debug('Updating rating aggregate for recipe $recipeId');
 
-      final ratingsSnapshot = await firestore
-          .collection(_ratingsCollection)
-          .where('recipeId', isEqualTo: recipeId)
-          .get();
+      final rows = await RatingStatisticsModule(firestore).forRecipe(recipeId);
 
-      if (ratingsSnapshot.docs.isEmpty) {
+      if (rows.isEmpty) {
         await _denormalizeOntoRecipe(
           firestore: firestore,
           recipeId: recipeId,
@@ -225,7 +218,7 @@ class RatingStatistics {
         return;
       }
 
-      final ratings = ratingsSnapshot.docs.map((doc) => doc.data()).toList();
+      final ratings = rows.map((doc) => doc.data()).toList();
       final stats = calculateRatingStatistics(ratings);
 
       await _denormalizeOntoRecipe(
@@ -274,12 +267,9 @@ class RatingStatistics {
       return;
     }
     try {
-      await firestore
-          .collection(FirestoreCollections.users)
-          .doc(recipeOwnerId)
-          .collection(FirestoreCollections.recipes)
-          .doc(recipeId)
-          .update(updates);
+      await RatingStatisticsModule(
+        firestore,
+      ).patch(recipeOwnerId, recipeId, updates);
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied' || e.code == 'not-found') {
         AppLogger.warning(
@@ -306,10 +296,7 @@ class RatingStatistics {
     required String recipeId,
   }) async {
     try {
-      final doc = await firestore
-          .collection(_socialStatsCollection)
-          .doc(recipeId)
-          .get();
+      final doc = await RatingStatisticsModule(firestore).cached(recipeId);
 
       if (!doc.exists) return null;
 
@@ -602,12 +589,9 @@ class RatingStatistics {
       final batch = recipeIds.skip(i).take(batchSize).toList();
 
       try {
-        final querySnapshot = await firestore
-            .collection(_socialStatsCollection)
-            .where(FieldPath.documentId, whereIn: batch)
-            .get();
+        final rows = await RatingStatisticsModule(firestore).cachedGroup(batch);
 
-        for (final doc in querySnapshot.docs) {
+        for (final doc in rows) {
           if (doc.exists) {
             final data = doc.data();
             results[doc.id] = {

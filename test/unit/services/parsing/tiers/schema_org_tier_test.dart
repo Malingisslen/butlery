@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/parsing/field_result.dart';
+import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
@@ -684,6 +685,11 @@ void main() {
       expect(steps, contains('Mix flour.'));
       expect(steps, contains('Knead.'));
       expect(steps, contains('Spread sauce.'));
+      expect(result.recipe!.instructionSections, ['Dough', 'Dough', 'Topping']);
+      final cached = ParsedRecipe.fromJson(
+        jsonDecode(jsonEncode(result.recipe!.toJson())) as Map<String, dynamic>,
+      );
+      expect(cached.instructionSections, ['Dough', 'Dough', 'Topping']);
     });
 
     test('reads the instruction shapes the shared way', () async {

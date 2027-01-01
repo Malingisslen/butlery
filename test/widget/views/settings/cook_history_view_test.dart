@@ -27,6 +27,7 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/views/settings/cook_history_view.dart';
+import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
@@ -131,6 +132,25 @@ void main() {
     await tester.pumpAndSettle();
     return pushed;
   }
+
+  testWidgets('wrapped filter chips keep air between the rows at 200 %', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester, held: [], cooks: []);
+    tester.view.physicalSize = const Size(360, 2400);
+    await tester.pumpAndSettle();
+
+    final chips =
+        tester
+            .widgetList(find.byType(ButleryFilterChip))
+            .map((chip) => tester.getRect(find.byWidget(chip)))
+            .toList()
+          ..sort((a, b) => a.top.compareTo(b.top));
+    final second = chips.firstWhere((chip) => chip.top > chips.first.top);
+    expect(second.top - chips.first.bottom, greaterThan(0));
+  });
 
   testWidgets('Laga igen opens cooking mode for that recipe', (tester) async {
     final soppa = RecipeFactory.build(id: 'r1', title: 'Soppa');

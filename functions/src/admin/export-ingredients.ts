@@ -22,7 +22,6 @@ import { initializeAdminApp } from "./admin-init";
 
 initializeAdminApp();
 
-const db = getFirestore();
 
 interface ExportedIngredient {
   id: string;
@@ -34,6 +33,7 @@ interface ExportedIngredient {
 }
 
 async function main(): Promise<void> {
+  const db = getFirestore();
   console.error("Fetching ingredients from Firestore...");
 
   const snapshot = await db.collection("ingredients").get();

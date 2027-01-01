@@ -7,6 +7,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
 
@@ -110,26 +112,40 @@ void main() {
   });
 
   group('rule 5: an amount that cannot be counted', () {
-    for (final (name, row) in [
-      ('unknown amount', (int d) => agedRow('mjöl', daysAgo: d)),
-      (
-        'unit that does not convert',
-        (int d) => agedRow('mjöl', quantity: 1, unit: 'kg', daysAgo: d),
-      ),
-    ]) {
-      test('$name: struck on day 5, bought on day 6', () {
-        final need = _need('mjöl', 5, 'dl');
-        _expectStruck(_run(need, [row(5)]));
-        _expectBought(_run(need, [row(6)]), 5, uncertain: true);
-      });
-    }
+    test('unknown amount: struck on day 5, bought on day 6', () {
+      final need = _need('mjöl', 5, 'dl');
+      _expectStruck(_run(need, [agedRow('mjöl', daysAgo: 5)]));
+      _expectBought(
+        _run(need, [agedRow('mjöl', daysAgo: 6)]),
+        5,
+        uncertain: true,
+      );
+    });
 
-    test('several units on one row: only a recent purchase strikes it', () {
+    test('unit that does not convert never silently strikes a measured need '
+        '(BUT-2786)', () {
+      final need = _need('mjöl', 5, 'dl');
+      _expectBought(
+        _run(need, [agedRow('mjöl', quantity: 1, unit: 'kg', daysAgo: 5)]),
+        5,
+        uncertain: true,
+      );
+      _expectBought(
+        _run(need, [agedRow('mjöl', quantity: 1, unit: 'kg', daysAgo: 6)]),
+        5,
+        uncertain: true,
+      );
+    });
+
+    test('several units on one row: concrete pantry quantity never strikes '
+        'it, while a recent quantity-less confirmation still does '
+        '(BUT-2786)', () {
       final need = _need('smör', 100, 'g', extra: [(amount: 2, unit: 'dl')]);
       PantryItem butter(int d) =>
           agedRow('smör', quantity: 500, unit: 'g', daysAgo: d);
-      _expectStruck(_run(need, [butter(5)]));
+      _expectBought(_run(need, [butter(5)]), 100, uncertain: true);
       _expectBought(_run(need, [butter(6)]), 100, uncertain: true);
+      _expectStruck(_run(need, [agedRow('smör', daysAgo: 5)]));
     });
 
     for (final unit in ['krm', 'tsk', 'msk']) {
@@ -255,6 +271,92 @@ void main() {
       );
       _expectStruck(pass);
       expect(pass.usedUp, isEmpty);
+    });
+  });
+
+  group('BUT-2786: mixed units and unit mismatch regressions', () {
+    test('2 dl + 1 cup milk against 1 dl recent milk merges and deducts to '
+        '3.37 dl instead of striking the row', () {
+      Recipe milkRecipe(String id, double amount, String unit) => Recipe(
+        core: RecipeCore(
+          id: id,
+          title: id,
+          description: '',
+          ingredients: ['$amount $unit mjölk'],
+          structuredIngredients: [
+            RecipeIngredient(
+              amount: amount,
+              unit: unit,
+              name: 'mjölk',
+              raw: '$amount $unit mjölk',
+            ),
+          ],
+          instructions: const ['x'],
+          mealType: 'Middag',
+        ),
+        type: RecipeType.personal,
+      );
+
+      final aggregated = MenuShoppingAggregator.aggregateForMerge([
+        (recipe: milkRecipe('r1', 2, 'dl'), factor: 1),
+        (recipe: milkRecipe('r2', 1, 'cup'), factor: 1),
+      ]).items;
+      expect(aggregated, hasLength(1));
+      expect(aggregated.single.unit, 'dl');
+      expect(aggregated.single.amount, closeTo(4.37, 1e-9));
+      expect(aggregated.single.extraAmounts, isEmpty);
+
+      final pass = _run(aggregated.single, [
+        agedRow('mjölk', quantity: 1, unit: 'dl', daysAgo: 1),
+      ]);
+      expect(pass.covered, isEmpty);
+      expect(pass.lessened, ['mjölk']);
+      expect(pass.lines, hasLength(1));
+      expect(pass.lines.single.unit, 'dl');
+      expect(pass.lines.single.amount, closeTo(3.37, 1e-9));
+    });
+
+    test('multi-unit row (2 dl + 1 förp) against 1 dl recent milk is kept in '
+        'full rather than silently struck', () {
+      final need = _need('mjölk', 2, 'dl', extra: [(amount: 1, unit: 'förp')]);
+      final pass = _run(need, [
+        agedRow('mjölk', quantity: 1, unit: 'dl', daysAgo: 1),
+      ]);
+      _expectBought(pass, 2, uncertain: true);
+      expect(pass.lines.single.extraAmounts, [(amount: 1.0, unit: 'förp')]);
+    });
+
+    test('unit mismatch (500 g tomatoes vs 1 st recent tomato) leaves 500 g '
+        'to buy', () {
+      final need = _need('tomater', 500, 'g');
+      final pass = _run(need, [
+        agedRow('tomater', quantity: 1, unit: 'st', daysAgo: 1),
+      ]);
+      _expectBought(pass, 500, uncertain: true);
+      expect(pass.lines.single.unit, 'g');
+    });
+
+    test('unit mismatch beside partial convertible stock deducts only the '
+        'compatible amount', () {
+      final need = _need('tomater', 500, 'g');
+      final pass = _run(need, [
+        agedRow('tomater', id: 'pcs', quantity: 1, unit: 'st', daysAgo: 1),
+        agedRow('tomater', id: 'g', quantity: 200, unit: 'g', daysAgo: 1),
+      ]);
+      expect(pass.covered, isEmpty);
+      expect(pass.lessened, ['tomater']);
+      expect(pass.lines.single.amount, closeTo(300, 1e-9));
+    });
+
+    test('amount-less "salt" stays covered by recent pantry stock', () {
+      _expectStruck(
+        _run(_need('salt', null, ''), [
+          agedRow('salt', quantity: 1, unit: 'förp', daysAgo: 1),
+        ]),
+      );
+      _expectStruck(
+        _run(_need('salt', null, ''), [agedRow('salt', daysAgo: 1)]),
+      );
     });
   });
 }

@@ -47,7 +47,7 @@ _Dish _dish(
   String name = 'kycklingfilé',
   String? id,
 }) {
-  final raw = '${amount?.toInt() ?? ''} $unit $name'.trim();
+  final raw = amount == null ? name : '${amount.toInt()} $unit $name';
   return (
     recipe: Recipe(
       core: RecipeCore(

@@ -190,4 +190,36 @@ abstract final class WordsBesideAmount {
   static final forExample = RunTogetherSigns.signOf(
     r'(?<!\p{L})(?:t\.?\s?ex|bl\.?\s?a|e\.g|exempelvis)(?!\p{L})\.?',
   );
+
+  static final spelledOut = RunTogetherSigns.signOf(
+    r'^(?:(?:en|ett|två|tre|fyra|fem|sex|ett par|någon|något|några|a|an|a couple of|a few|one|two|three|four|'
+    r'five|six|half a)\s+(?:\p{L}+\s+){0,2}'
+    r'(?:(?:mat|te)?sked(?:ar)?|spoon(?:ful)?s?|deciliter|näve|nävar|handfull|skvätt|klick|klunk|'
+    r'handfuls?|pinch|splash|dollop|knob|'
+    '${RunTogetherSigns.unit})(?!\\p{L})(?:\\s+of(?!\\p{L}))?|'
+    r'(?:(?:två|tre|fyra|fem|sex|two|three|four|five|six)\s+|'
+    r'(?:ett|en|an|one)\s+(?=ägg|egg)))',
+  );
+
+  /// Where what is said of the food goes over into the rest of the sentence.
+  static final goesOn = RunTogetherSigns.signOf(
+    r'[.!?:]|(?:^|\s)(?:i|på|till|för|som|när|så|innan|tills|om|per|in|on|to|for|'
+    r'into|when|until|as|if|ur|från|from|which|brukar)(?!\p{L})|\sthat(?!\p{L})',
+  );
+
+  static final refusal = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(?:utan|inte|ej|aldrig|ingen|inga|inget|men|istället|stället|'
+    r'mot|without|not|no|never|but|instead)(?!\p{L})',
+  );
+
+  static final shortened = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(ca|ev|msk|tsk|krm|dl|cl|ml|st|kg|hg|g|gr|pkt|förp|tbsp|tsp|'
+    r'oz|lbs?)\.(?=\s*[\p{L}\d(])',
+  );
+
+  static final addedLast = RunTogetherSigns.signOf(
+    r'^((?:lite\s+)?\p{L}{3,}(?:\s\p{L}{3,})?)\s+(?:(?:allra\s|till\s)?sist|'
+    r'till\s(?:servering|garnering|topping)|på\stoppen|efter\ssmak|'
+    r'on\stop|to\sserve|to\staste|to\sgarnish)\.?$',
+  );
 }

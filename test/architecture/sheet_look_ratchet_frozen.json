@@ -181,7 +181,7 @@
     "lib/views/cookbooks/cookbook_edit_sheet.dart": 1,
     "lib/views/cookbooks/cookbook_recipe_sheets.dart": 2,
     "lib/views/cookbooks/cookbook_shelf.dart": 1,
-    "lib/views/cooking_mode_view.dart": 1,
+    "lib/views/cooking_instructions_panel.dart": 1,
     "lib/views/family/home_household_section.dart": 1,
     "lib/views/family/household_portions_sheet.dart": 1,
     "lib/views/family/who_is_eating_sheet.dart": 1,

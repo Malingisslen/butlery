@@ -5,7 +5,10 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/ingredients/free_from_marks.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/shopping_aisle.dart';
@@ -18,6 +21,8 @@ import 'package:butlery/utils/text/unit_converter.dart';
 
 export 'package:butlery/services/shopping/shopping_origin_parts.dart'
     show ShoppingPlacementSlot;
+
+part 'shopping_merge_groups.dart';
 
 /// BUT-956: one aggregated shopping line produced from the week's recipes.
 class AggregatedShoppingItem {
@@ -97,6 +102,8 @@ typedef ScaledRecipe = ({Recipe recipe, double factor});
 class MenuShoppingAggregator {
   const MenuShoppingAggregator._();
 
+  static final String _water = IngredientIdentity.nameKey('vatten');
+
   /// P6-U02: the aggregation the merge sheet (#inkopmerge) reads, with the
   /// numbers its summary shows.
   ///
@@ -156,9 +163,13 @@ class MenuShoppingAggregator {
           alternative ?? line.name,
           unit: line.unit,
           hasAmount: hasAmount,
+          raw: alternative == null ? entry.raw : '',
         );
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);
+        // Use the same exact identity as the pantry check. Mineral water
+        // and coconut water are separate products.
+        if (nameKey == _water) continue;
         rawRows++;
         final isCount = PantryUnitFactor.isCount(unit);
         final sumUnit = isCount ? '' : unit;
@@ -217,10 +228,17 @@ class MenuShoppingAggregator {
       }
     }
 
+    // BUT-2795: unify Swedish & English rows that map cleanly to the same
+    // canonical ingredientId (and share the exact same free-from/product/shelf
+    // attributes) before unit conversion and cross-unit folding.
+    final grouped = mergeDuplicates
+        ? _groupByCanonicalId(byKey.values)
+        : byKey.values;
+
     final converted = _ConversionCount();
     final merged = mergeDuplicates && convertUnits
-        ? _mergeCompatibleUnits(byKey.values, converted)
-        : byKey.values;
+        ? _mergeCompatibleUnits(grouped, converted)
+        : grouped;
 
     // BUT-2304: whatever pass 2 could not join (weight vs volume, a unit-less
     // count) still names one ingredient, so it shares one row.
@@ -233,7 +251,7 @@ class MenuShoppingAggregator {
                 name: acc.displayName,
                 amount: acc.hasAmount ? acc.sum : null,
                 unit: acc.unit,
-                category: ShoppingAisle.of(acc.displayName),
+                category: _bestAisle(acc),
                 sourceCount: acc.sourceCount,
                 recipeCount: acc.placements.length,
                 extraAmounts: acc.extraAmounts,
@@ -298,129 +316,6 @@ class MenuShoppingAggregator {
       }
     }
   }
-
-  /// What [recipe] names first on [row] when the list writes something else:
-  /// another alternative of its choice line, or the row's swap in [cooked].
-  static String? _swappedFrom(
-    Recipe recipe,
-    Recipe cooked,
-    int row,
-    String? alternative,
-    String nameKey,
-  ) {
-    final swapped =
-        cooked.core.ingredients[row] != recipe.core.ingredients[row];
-    if (alternative == null && !swapped) return null;
-    final first =
-        EntryChoices.lineAt(recipe, row)?.alternatives.first.name ??
-        (swapped
-            ? IngredientQuantity.shoppingLine(
-                recipe.structuredIngredients[row],
-              ).name
-            : null);
-    if (first == null) return null;
-    final cleaned = ShoppingLineCleaner.clean(first).name;
-    return IngredientIdentity.nameKey(cleaned) == nameKey ? null : cleaned;
-  }
-
-  /// BUT-2304: third pass. Rows left sharing a name key (their units are not
-  /// convertible) fold into the first-seen row; the first row with an amount
-  /// is primary, later amount-bearing rows become extra amounts. Amount-less
-  /// rows add nothing visible beyond their source count.
-  static List<_Accumulator> _foldByName(Iterable<_Accumulator> rows) {
-    final byName = <String, List<_Accumulator>>{};
-    for (final row in rows) {
-      byName.putIfAbsent(row.nameKey, () => []).add(row);
-    }
-    return [
-      for (final group in byName.values)
-        if (group.length == 1) group.first else _foldGroup(group),
-    ];
-  }
-
-  static _Accumulator _foldGroup(List<_Accumulator> unordered) {
-    // Pass 2 emits unjoinable rows before joined ones; restore first-seen
-    // order so the display name and primary amount are deterministic.
-    final group = [...unordered]..sort((a, b) => a.order.compareTo(b.order));
-    final withAmount = group.where((r) => r.hasAmount).toList();
-    final primary = withAmount.isEmpty ? group.first : withAmount.first;
-    return _Accumulator(
-        displayName: group.first.displayName,
-        nameKey: primary.nameKey,
-        unit: primary.unit,
-        order: group.first.order,
-      )
-      ..sum = primary.sum
-      ..hasAmount = primary.hasAmount
-      ..sourceCount = group.fold(0, (n, r) => n + r.sourceCount)
-      ..placements.addAll(group.expand((r) => r.placements))
-      ..origins.addAll(group.map((r) => r.origins))
-      ..ingredientIds.addAll(group.expand((r) => r.ingredientIds))
-      ..extraAmounts = [
-        for (final r in withAmount.skip(1)) (amount: r.sum, unit: r.unit),
-      ];
-  }
-
-  /// BUT-1278: second pass that collapses same-name lines whose units share a
-  /// measurement family (dl+ml, g+kg) into one line, summed in the family base
-  /// unit and re-displayed in the most readable Swedish unit.
-  ///
-  /// Lines that can't be reduced to a canonical base (unit-less counts like
-  /// "st", amount-less lines, unknown units) pass through untouched — they
-  /// already merged exactly-by-unit-string in the first pass.
-  static Iterable<_Accumulator> _mergeCompatibleUnits(
-    Iterable<_Accumulator> accumulators,
-    _ConversionCount converted,
-  ) {
-    // Keyed by "<nameKey>|<baseUnit>" — only entries with a usable amount AND
-    // a recognized family unit are candidates; everything else stays as-is.
-    final byBase = <String, _MergeGroup>{};
-    final passthrough = <_Accumulator>[];
-
-    for (final acc in accumulators) {
-      final canonical = acc.hasAmount
-          ? SmartUnitConverter.toCanonicalBase(acc.sum, acc.unit)
-          : null;
-      if (canonical == null) {
-        passthrough.add(acc);
-        continue;
-      }
-      final group = byBase.putIfAbsent(
-        '${acc.nameKey}|${canonical.baseUnit}',
-        () => _MergeGroup(firstSeen: acc, baseUnit: canonical.baseUnit),
-      );
-      // BUT-2067: pass 2 needs its own guard, because `toCanonicalBase`
-      // MULTIPLIES on the way to the base unit (x100 for dl, x1000 for l and
-      // kg). A total that pass 1 passed as finite can overflow right here, and
-      // this route needs ONE row rather than two — `RecipeIngredient` parses
-      // its amount with a bare `num.tryParse`, so an imported or OCR-read line
-      // carries any magnitude it likes into the conversion.
-      group.baseQuantity = QuantityParser.finiteQuantityOr1(
-        group.baseQuantity + canonical.quantity,
-        'menu_shopping_aggregator unit merge',
-      );
-      group.sourceCount += acc.sourceCount;
-      group.placements.addAll(acc.placements);
-      group.origins.add(acc.origins);
-      group.memberUnits.add(acc.unit);
-      group.ingredientIds.addAll(acc.ingredientIds);
-    }
-
-    final result = <_Accumulator>[...passthrough];
-    for (final group in byBase.values) {
-      final joined = group.toAccumulator();
-      // P6-U02: a row counts as converted when it was joined with another
-      // row and now reads in a unit other than its own ("2 dl + 100 ml blir
-      // 3 dl": the 100 ml row is converted).
-      if (group.memberUnits.length > 1) {
-        converted.value += group.memberUnits
-            .where((unit) => unit != joined.unit)
-            .length;
-      }
-      result.add(joined);
-    }
-    return result;
-  }
 }
 
 /// P6-U02: the aggregated rows and the numbers the merge sheet shows.
@@ -454,9 +349,12 @@ class _Accumulator {
     required this.nameKey,
     required this.unit,
     required this.order,
-  });
+  }) : groupKey = nameKey,
+       allDisplayNames = [displayName];
   final String displayName;
   final String nameKey;
+  String groupKey;
+  final List<String> allDisplayNames;
   String unit;
 
   /// BUT-2304: first-seen position in pass 1.
@@ -497,6 +395,7 @@ class _MergeGroup {
   final Set<String> ingredientIds = {};
   final Set<int> placements = {};
   final List<ShoppingOriginParts> origins = [];
+  final List<String> allDisplayNames = [];
 
   _Accumulator toAccumulator() {
     // Sum lives in the base unit; convert up to the most readable Swedish
@@ -510,12 +409,14 @@ class _MergeGroup {
         unit: display.unit,
         order: firstSeen.order,
       )
+      ..groupKey = firstSeen.groupKey
       ..sum = display.quantity
       ..hasAmount = true
       ..sourceCount = sourceCount
       ..placements.addAll(placements)
       ..origins.addAll(origins)
-      ..ingredientIds.addAll(ingredientIds);
+      ..ingredientIds.addAll(ingredientIds)
+      ..allDisplayNames.addAll(allDisplayNames);
   }
 
   static const _spoonMl = {'msk': 15.0, 'tsk': 5.0, 'krm': 1.0};

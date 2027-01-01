@@ -26,8 +26,10 @@ import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/protein_category.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/usual_week.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
@@ -291,6 +293,16 @@ class MenuService extends BaseService {
     );
   }
 
+  /// Tracked allergens that [input] explicitly attributes to the user
+  /// themselves (`"inga nötter, jag är allergisk"`, `"I am allergic to
+  /// peanuts"`), never to someone else (`"Lisa är allergisk"`).
+  Future<Set<String>> selfAllergensFor(String input) async {
+    final lexicon = await _loadLexicon();
+    if (lexicon == null) return const {};
+    final parsed = _parse(input, lexicon);
+    return selfAllergensToOffer(input, parsed, lexicon);
+  }
+
   // Generation and [parsePrompt] both go through this, so the chips and the
   // placement count the same dishes the menu was made with. A live menu
   // others share is not steered by this user's usual week.
@@ -421,7 +433,7 @@ class MenuService extends BaseService {
       var pool = globallyOk
           .where(
             (r) =>
-                fitsMealSlot(r.mealType, pin.mealType) &&
+                fitsMealSlotForRecipe(r, pin.mealType) &&
                 _matchesConstraint(r, pin.constraint) &&
                 !usedIds.contains(r.id),
           )
@@ -429,7 +441,7 @@ class MenuService extends BaseService {
       if (pool.isEmpty && pin.constraint.isSoft) {
         pool = _standInsFor(pin.constraint, parsed, [
           for (final r in globallyOk)
-            if (fitsMealSlot(r.mealType, pin.mealType) &&
+            if (fitsMealSlotForRecipe(r, pin.mealType) &&
                 !usedIds.contains(r.id))
               r,
         ]);
@@ -475,7 +487,7 @@ class MenuService extends BaseService {
       final slotPool = globallyOk
           .where(
             (r) =>
-                fitsMealSlot(r.mealType, slot.mealType) &&
+                fitsMealSlotForRecipe(r, slot.mealType) &&
                 !usedIds.contains(r.id),
           )
           .toList();
@@ -585,21 +597,12 @@ class MenuService extends BaseService {
     final tr = r.tagResult;
     var chosen = false;
     if (p.globalAllergenAvoid.isNotEmpty || p.globalDietaryRequire.isNotEmpty) {
-      if (tr == null) {
-        // No tag data = include (can't determine) — EXCEPT when a manual
-        // override says CONTAINS: a human correction can exist on an
-        // untagged recipe and must still exclude it (BUT-1464 review M1) —
-        // or when a baked-in part is missing (BUT-2519).
-        if (r.hasMissingParts) return false;
-        for (final a in p.globalAllergenAvoid) {
-          final status = MenuAllergenTrust.effectiveAllergenStatus(r, a);
-          if (status == TriState.contains) return false;
-        }
-        for (final d in p.globalDietaryRequire) {
-          final status = MenuAllergenTrust.effectiveDietaryStatus(r, d);
-          if (status == TriState.contains) return false;
-        }
-      } else if (!_allTrustedFree(
+      // BUT-2794 (supersedes 2026-12-04): untagged recipes (tagResult == null)
+      // never slip past a week-wide allergen or diet demand unless a trusted
+      // manual FREE override exists. _allTrustedFree handles both tagged and
+      // untagged recipes uniformly and honours MissingPartGuard.
+      if (r.hasMissingParts) return false;
+      if (!_allTrustedFree(
         r,
         p.globalAllergenAvoid,
         p.globalDietaryRequire,
@@ -607,7 +610,8 @@ class MenuService extends BaseService {
         // BUT-1464: trust-guarded reads — manual overrides win, stale FREE is
         // not trusted for an explicit "utan X" prompt constraint. Shared with
         // the per-slot filter via _allTrustedFree so the two never diverge.
-        if (choiceAllergens == null ||
+        if (tr == null ||
+            choiceAllergens == null ||
             !_wishFreeWithChoice(r, p, choiceAllergens)) {
           return false;
         }
@@ -707,6 +711,10 @@ class MenuService extends BaseService {
     // time constraint it now can.
     if (c.requiredTags.isNotEmpty &&
         (tr == null || !tr.hasAllTags(c.requiredTags))) {
+      return false;
+    }
+    if (c.searchTerms.isNotEmpty &&
+        !c.searchTerms.every((term) => recipeMatchesSearchTerm(r, term))) {
       return false;
     }
     // An untagged recipe can't be proven free of an excluded tag, so exclude

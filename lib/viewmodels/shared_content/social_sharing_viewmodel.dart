@@ -310,6 +310,7 @@ class SocialSharingViewModel extends ChangeNotifier
     String message,
   ) async {
     AppLogger.info('📋 Sharing menu $id with ${friendIds.length} friends');
+    await _menuService.initialize();
     if (_menuService.getMenuById(id) == null) {
       return SharingResult.failure('Menu not found: $id');
     }

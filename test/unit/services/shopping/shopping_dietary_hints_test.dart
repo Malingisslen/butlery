@@ -126,6 +126,65 @@ void main() {
         isEmpty,
       );
     });
+
+    test('negated free-from claims never silence the reminder (BUT-2785)', () {
+      for (final name in [
+        'Pasta, ej glutenfri',
+        'Ej glutenfri pasta',
+        'Pasta (ej glutenfri)',
+        'Not glutenfri pasta',
+        'Non-glutenfri pasta',
+        'Non glutenfri pasta',
+        'Icke-glutenfri pasta',
+        'Icke glutenfri pasta',
+      ]) {
+        expect(
+          _hints(name, {'contains-gluten'}, {'gluten'}),
+          [_h('gluten', _free)],
+          reason: name,
+        );
+      }
+
+      for (final name in [
+        'Inte laktosfri mjölk',
+        'Mjölk, inte laktosfri',
+        'Mjölk ej laktosfri',
+      ]) {
+        expect(
+          _hints(name, {'contains-lactose', 'dairy'}, {'laktos'}),
+          [_h('laktos', _free)],
+          reason: name,
+        );
+      }
+
+      for (final name in [
+        'Icke mjölkfri grädde',
+        'Icke-mjölkfri grädde',
+        'Ej mjölkfri grädde',
+      ]) {
+        expect(
+          _hints(name, {'dairy'}, {'mjölk'}),
+          [_h('mjölk', _check)],
+          reason: name,
+        );
+      }
+
+      // Negation of one allergen does not affect another positively claimed.
+      expect(
+        _hints(
+          'Glutenfri, ej laktosfri pannkaksmix',
+          {'contains-gluten', 'contains-lactose'},
+          {'gluten', 'laktos'},
+        ),
+        [_h('laktos', _free)],
+      );
+
+      // A word merely ending in "ej" is not the negation word "ej".
+      expect(
+        _hints('Mejeri glutenfri pasta', {'contains-gluten'}, {'gluten'}),
+        isEmpty,
+      );
+    });
   });
 
   group('who a hint names', () {

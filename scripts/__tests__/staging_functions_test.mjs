@@ -95,6 +95,14 @@ test('a deployed module that reads a file throws', (t) => {
   assert.throws(() => fingerprints(checkout(t, { 'src/helper.ts': 'import fs from "fs";\nexport const helper = () => fs.readFileSync("x");\n' })), /cannot follow/);
 });
 
+test('only a direct lazy production package is covered by the lockfile', (t) => {
+  const helper = (expr) => ({ 'src/helper.ts': `export const helper = () => ${expr};\n` });
+  assert.equal(changed(t, helper('require("p")')), 'gamma');
+  for (const expr of ['require("./lazy")', 'require(name)', 'require("t")', 'require("p/sub")', 'require']) {
+    assert.throws(() => fingerprints(checkout(t, helper(expr))), /cannot follow/, expr);
+  }
+});
+
 test('the real code can be read', () => {
   const prints = fingerprints(REPO);
   assert.ok(prints.has('schedulerTick') && prints.has('onRatingCreated'));
@@ -225,8 +233,24 @@ if (a[0] === 'functions:delete') { fs.appendFileSync(D + '/calls', 'delete ' + a
 if (a[0] === 'deploy') { const names = a[a.indexOf('--only') + 1].split(',').map((n) => n.replace('functions:', ''));
   fs.appendFileSync(D + '/calls', 'deploy ' + names.length + '\\n'); for (const n of names) console.log('functions[' + n + '(europe-west1)] Successful update operation.'); }`);
   const { projects } = JSON.parse(fs.readFileSync(path.join(REPO, '.firebaserc'), 'utf8'));
-  const r = spawnSync(process.execPath, [path.join(REPO, 'scripts/staging_functions_deploy.mjs')], {
-    encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, FIREBASE_PROJECT_ID: projects.staging, STATE_FILE: at('state.json'), DEPLOY_TARGET: 'functions', ...env } });
+  // A PATH prefix cannot isolate shell commands on Windows. Dispatch only
+  // to our test programs, with no fallback to installed tools on any host.
+  const fixture = at('tools.cjs');
+  fs.writeFileSync(fixture, `
+    const child = require('node:child_process');
+    const run = child.spawnSync;
+    child.spawnSync = (command, args, options) => {
+      if (command.startsWith('npm ')) {
+        return run(process.execPath, [${JSON.stringify(at('npm'))}], { encoding: 'utf8' });
+      }
+      if (command !== 'gcloud' && command !== 'firebase') throw Error('Unexpected tool: ' + command);
+      const file = require('node:path').join(__dirname, command);
+      return run(process.execPath, [file, ...args], { ...options, shell: false });
+    };
+    require('node:module').syncBuiltinESMExports();
+  `);
+  const r = spawnSync(process.execPath, ['--require', fixture, path.join(REPO, 'scripts/staging_functions_deploy.mjs')], {
+    encoding: 'utf8', env: { PATH: dir, FIREBASE_PROJECT_ID: projects.staging, STATE_FILE: at('state.json'), DEPLOY_TARGET: 'functions', ...env } });
   return { ...r, prints, calls: fs.readFileSync(at('calls'), 'utf8').trim().split('\n'), state: readState(at('state.json')) };
 }
 

@@ -47,7 +47,9 @@ const admin = getFirestore();
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { deleteParkedOwnerFields } = require("../cleanup/parked-owner-fields");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { handleRecipeDeleted, onRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
+const { handleRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { syncPublicRecipe } = require("../recipes/sync-public-recipe");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { handleTrashItemDeleted, onTrashItemDeleted } = require("../cleanup/cleanup-trash-storage");
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -488,7 +490,14 @@ async function fire(
   });
 }
 const recipeDeleted = (id: string): Promise<void> =>
-  fire(onRecipeDeleted, { userId: OWNER, recipeId: id }, recipeMap(OWNER));
+  syncPublicRecipe.run({
+    params: { uid: OWNER, recipeId: id },
+    time: new Date().toISOString(),
+    data: {
+      before: { exists: true, data: () => recipeMap(OWNER) },
+      after: { exists: false },
+    },
+  });
 const copyDeleted = (id: string): Promise<void> =>
   fire(onTrashItemDeleted, { userId: OWNER, itemId: id }, item(OWNER, id));
 
@@ -573,7 +582,7 @@ test("a restore at the same time as the cleanup never loses the parked fields", 
   }
 });
 
-test("onRecipeDeleted deletes the parked fields when there is no copy", async () => {
+test("syncPublicRecipe deletes the parked fields when there is no copy", async () => {
   const id = await parkedWithoutScan();
   await recipeDeleted(id);
   expect(!(await isParked(OWNER, id)), "the parked fields are gone");

@@ -189,7 +189,10 @@ class RecipeMoreDetailsSection extends StatelessWidget {
 
     final result = await TagEditorSheet.show(context, recipe);
     if (result != null) {
-      viewModel.setTagOverrides(result);
+      viewModel.setTagOverrides(result.overrides);
+      if (result.mealType != recipe.core.mealType) {
+        viewModel.setMealType(result.mealType);
+      }
       if (context.mounted) {
         SnackBarUtils.showSuccess(context, context.l10n.recipeTagsUpdated);
       }

@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:clock/clock.dart';
@@ -280,11 +281,20 @@ class DeepLinkHandler {
 
       // Auth gate: require authentication before processing deep links
       final authRepo = ServiceLocator.get<AuthRepository>();
+      final user = authRepo.currentUser;
       // BUT-2406: a signed-out link's channel is held in memory until the
       // person is registered and has consented. A signed-in user's link is
       // recorded for that user below, so it must not wait for the next one.
-      if (authRepo.currentUser == null) {
+      if (user == null) {
         _rememberChannel(deepLinkUrl);
+        _pendingDeepLink = deepLinkUrl;
+        return;
+      }
+
+      // Gate ALL deep links (not only /r/) until the user has cleared provider
+      // terms, email verification, onboarding / age gate, and any blocking
+      // terms renewal so no route can push over AuthWrapper (BUT-2782).
+      if (!AppShellReadiness.isReady(user.uid)) {
         _pendingDeepLink = deepLinkUrl;
         return;
       }
@@ -309,10 +319,6 @@ class DeepLinkHandler {
         );
       }
       if (recipeCode != null) {
-        if (!RecipeLinkReadiness.isReady(authRepo.currentUser?.uid)) {
-          _pendingDeepLink = deepLinkUrl;
-          return;
-        }
         final navigator =
             appNavigatorKey.currentState ?? Navigator.maybeOf(context);
         if (navigator != null) openLinkedRecipe(navigator, recipeCode);
@@ -610,7 +616,7 @@ class DeepLinkHandler {
   void reset() {
     _isInitialized = false;
     _pendingDeepLink = null;
-    RecipeLinkReadiness.reset();
+    AppShellReadiness.reset();
     _lastResetCode = null;
     _lastResetAt = null;
     _startLink = null;

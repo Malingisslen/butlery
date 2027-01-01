@@ -27,6 +27,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
+import { increment } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-friends-accept-test";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -154,6 +155,64 @@ test("a legitimate friend CAN read the activity_event", async () => {
   await seed("users/victim-9/friends/friend-9", { addedAt: Date.now() });
   const ctx = env.authenticatedContext("friend-9");
   await assertSucceeds(ctx.firestore().doc("activity_events/evt-9").get());
+});
+
+// ── BUT-2799: public_profiles.friendsCount locking ───────────────────────────
+
+test("BUT-2799: stranger cannot increment or decrement another user's friendsCount", async () => {
+  await seed("public_profiles/victim-fc1", { displayName: "Anna", friendsCount: 5 });
+  const strangerDb = env.authenticatedContext("stranger-fc1").firestore();
+  await assertFails(
+    strangerDb.doc("public_profiles/victim-fc1").update({ friendsCount: increment(1) })
+  );
+  await assertFails(
+    strangerDb.doc("public_profiles/victim-fc1").update({ friendsCount: increment(-1) })
+  );
+});
+
+test("BUT-2799: even a friend cannot increment friendsCount or decrement it without deleting the friend doc", async () => {
+  await seed("public_profiles/victim-fc2", { displayName: "Anna", friendsCount: 3 });
+  await seed("users/victim-fc2/friends/friend-fc2", { addedAt: Date.now() });
+  const friendDb = env.authenticatedContext("friend-fc2").firestore();
+  // +1 is server-only (acceptFriendRequest Admin SDK).
+  await assertFails(
+    friendDb.doc("public_profiles/victim-fc2").update({ friendsCount: increment(1) })
+  );
+  // Standalone -1 without deleting users/victim-fc2/friends/friend-fc2 is DENIED.
+  await assertFails(
+    friendDb.doc("public_profiles/victim-fc2").update({ friendsCount: increment(-1) })
+  );
+});
+
+test("BUT-2799: friend CAN decrement friendsCount by 1 atomically while deleting the friendship edge", async () => {
+  await seed("public_profiles/victim-fc3", { displayName: "Anna", friendsCount: 3 });
+  await seed("users/victim-fc3/friends/friend-fc3", { addedAt: Date.now() });
+  const friendDb = env.authenticatedContext("friend-fc3").firestore();
+  // Jumping by -2 in the atomic batch is DENIED.
+  const badBatch = friendDb.batch();
+  badBatch.delete(friendDb.doc("users/victim-fc3/friends/friend-fc3"));
+  badBatch.update(friendDb.doc("public_profiles/victim-fc3"), { friendsCount: increment(-2) });
+  await assertFails(badBatch.commit());
+
+  // Exact -1 paired with deleting the friendship edge is ALLOWED.
+  const okBatch = friendDb.batch();
+  okBatch.delete(friendDb.doc("users/victim-fc3/friends/friend-fc3"));
+  okBatch.update(friendDb.doc("public_profiles/victim-fc3"), { friendsCount: increment(-1) });
+  await assertSucceeds(okBatch.commit());
+});
+
+test("BUT-2799: anonymous guest cannot decrement another user's friendsCount even with a friend doc", async () => {
+  await seed("public_profiles/victim-fc4", { displayName: "Anna", friendsCount: 2 });
+  await seed("users/victim-fc4/friends/guest-fc4", { addedAt: Date.now() });
+  const guestDb = env
+    .authenticatedContext("guest-fc4", {
+      firebase: { sign_in_provider: "anonymous", identities: {} },
+    })
+    .firestore();
+  const batch = guestDb.batch();
+  batch.delete(guestDb.doc("users/victim-fc4/friends/guest-fc4"));
+  batch.update(guestDb.doc("public_profiles/victim-fc4"), { friendsCount: increment(-1) });
+  await assertFails(batch.commit());
 });
 
 async function run(): Promise<void> {

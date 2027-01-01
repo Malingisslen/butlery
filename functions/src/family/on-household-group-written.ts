@@ -9,6 +9,10 @@
  * gone or no longer a household, the link is dropped too, so the owner's
  * household is an ordinary one again. The owner is never removed.
  *
+ * One exception (BUT-2776): a group that vanished with its owner's account.
+ * The erasure unlinks the household before it deletes the group, but if every
+ * unlink failed the members stay here too, and only the erased owner goes.
+ *
  * Recompute, never delta: the group is re-read inside the transaction rather
  * than taken from the event, so an out-of-order or repeated event converges on
  * the group as it is now.
@@ -22,6 +26,9 @@
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
+import { getAuth } from "firebase-admin/auth";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 import {
   DocumentData,
   FieldValue,
@@ -29,7 +36,10 @@ import {
   Timestamp,
   getFirestore,
 } from "firebase-admin/firestore";
+import { deleteFamilyData } from "../account/cascade/family";
+import { AuthLookup, readAuthFacts } from "../account/cascade/household-successor";
 import { Collections } from "../shared/collections";
+import { erasureUnderway } from "../social/hold-shares-on-block";
 import { spendGroupInvitations } from "../social/spend-group-invitations";
 import {
   GroupRef,
@@ -53,10 +63,15 @@ export interface ReconcileResult {
   unlinked: boolean;
 }
 
-/** Dependency-injected core, exposed for the emulator integration test. */
+/**
+ * Dependency-injected core, exposed for the emulator integration test.
+ * [lastMembers] is the member list of a group that vanished with its owner's
+ * account: those on it stay in the household.
+ */
 export async function reconcileGroupHousehold(
   db: Firestore,
   ref: GroupRef,
+  lastMembers: readonly string[] = [],
 ): Promise<ReconcileResult> {
   return db.runTransaction(async (tx) => {
     const groupSnap = await tx.get(groupDocRef(db, ref));
@@ -68,6 +83,7 @@ export async function reconcileGroupHousehold(
         if (typeof id === "string") allowed.add(id);
       }
     }
+    if (!groupSnap.exists) lastMembers.forEach((id) => allowed.add(id));
 
     const linked = (await tx.get(linkedHouseholdsQuery(db, ref))).docs
       .filter((d) => isOwnedLink(d.data(), ref));
@@ -140,6 +156,10 @@ export const onHouseholdGroupWritten = onDocumentWritten(
     retry: true,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onHouseholdGroupWritten", event.time);
+      return;
+    }
     const db = getFirestore();
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
@@ -154,15 +174,36 @@ export const onHouseholdGroupWritten = onDocumentWritten(
         createdAtMs: event.data?.before?.createTime?.toMillis() ?? writtenAtMs,
         writtenAtMs,
       }),
-      reconcileLinked(db, ref, before, after),
+      reconcileLinked(db, getAuth(), ref, before, after),
     ]);
     const failure = steps.find((s) => s.status === "rejected");
     if (failure) throw failure.reason;
   },
 );
 
-async function reconcileLinked(
+/**
+ * Whether the group vanished because its owner's account is being erased, as
+ * opposed to a handover, which moves it, or an owner deleting it. An Auth
+ * error is thrown, so the event is retried rather than guessed at.
+ */
+async function vanishedWithItsOwner(
   db: Firestore,
+  auth: AuthLookup,
+  ref: GroupRef,
+): Promise<boolean> {
+  const [moved, marker] = await Promise.all([
+    db.collection(Collections.groupMoves).doc(ref.groupId).get(),
+    db.collection(Collections.erasuresInProgress).doc(ref.ownerId).get(),
+  ]);
+  if (moved.exists) return false;
+  return erasureUnderway(marker) ||
+    !(await readAuthFacts(auth, ref.ownerId)).exists;
+}
+
+/** Exposed for the emulator integration test. */
+export async function reconcileLinked(
+  db: Firestore,
+  auth: AuthLookup,
   ref: GroupRef,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
@@ -171,7 +212,13 @@ async function reconcileLinked(
   // Most group writes are neither, and this keeps them free of any read.
   if (before?.isHousehold !== true && after?.isHousehold !== true) return;
 
-  const result = await reconcileGroupHousehold(db, ref);
+  const erased = after === undefined &&
+    await vanishedWithItsOwner(db, auth, ref);
+  const lastMembers = erased && Array.isArray(before?.friendUserIds) ?
+    (before.friendUserIds as unknown[]).filter((id) => typeof id === "string") :
+    [];
+  const result = await reconcileGroupHousehold(
+    db, ref, lastMembers as string[]);
   if (result.removed.length > 0 || result.unlinked) {
     logger.info("[onHouseholdGroupWritten] reconciled", {
       owner_prefix: ref.ownerId.slice(0, 6),
@@ -180,5 +227,10 @@ async function reconcileLinked(
       removed: result.removed.length,
       unlinked: result.unlinked,
     });
+  }
+  // The owner has not been taken out of the household if the erasure's own
+  // attempt failed. Not decided by `result`: a retry finds the link gone.
+  if (erased && !(await deleteFamilyData(db, ref.ownerId, auth))) {
+    throw new Error("erased group owner still in a household");
   }
 }

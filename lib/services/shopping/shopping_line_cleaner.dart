@@ -43,6 +43,28 @@ abstract final class ShoppingLineCleaner {
   // never lactose-free cream either (FreeFromMarks).
   static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
   static final _anyCaseLetter = RegExp(r'\(\s*[lg]\s*\.?\s*\)');
+  // "2 dl (L) mjölk": the amount has its unit, so the letter is no rest of it.
+  static final _lettersAhead = RegExp(
+    r'^((?:\(\s*[lg]\s*\.?\s*\)\s*)+)(\S.*)$',
+    caseSensitive: false,
+  );
+  // "3 (L) tortillabröd" and "1 cup (L) mjölk": the parser lowercases name,
+  // so check raw for uppercase "(L)"/"(G)" before the food.
+  static final _capitalLetterAhead = RegExp(
+    r'^[\d½¼¾⅓⅔⅛⅜⅝⅞.,/\s-]*(?:(?:[a-zåäö]+\.?\s+){0,2})?\(\s*[LG]\s*\.?\s*\)',
+  );
+  // "8 oz (g) mozzarella" does hold such a rest: a converted amount.
+  static const _englishMeasures = {
+    'cup',
+    'oz',
+    'fl oz',
+    'lb',
+    'tbsp',
+    'tsp',
+    'pint',
+    'quart',
+    'gallon',
+  };
   static final _nameBefore = RegExp(r'\p{L}', unicode: true);
   static final _amountBefore = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]\s*$');
   static final _leftover = RegExp(
@@ -64,6 +86,9 @@ abstract final class ShoppingLineCleaner {
     'rå',
     'rått',
     'råa',
+    'frozen',
+    'fresh',
+    'raw',
   };
 
   // "skalade och skurna i skivor": how to cut it, however it is sold.
@@ -122,9 +147,14 @@ abstract final class ShoppingLineCleaner {
   // A crushed clove is still garlic.
   static const _saidOfCloves = {'krossad', 'krossade', 'och'};
 
-  /// The spoons hold the same 15 and 5 ml. Cups, pounds and ounces have no
-  /// exact Swedish measure and stay as written.
-  static const _englishSpoons = {'tbsp': 'msk', 'tsp': 'tsk'};
+  /// The spoons hold the same 15 and 5 ml, and a clove is a klyfta. Cups,
+  /// pounds and ounces have no exact Swedish measure and stay as written.
+  static const _englishUnits = {
+    'tbsp': 'msk',
+    'tsp': 'tsk',
+    'clove': 'klyfta',
+    'cloves': 'klyfta',
+  };
 
   /// [unit] is canonical (`UnitDefinitions.canonical`), and so is the one
   /// returned. One returned unit always holds as much as one of [unit], so
@@ -133,8 +163,20 @@ abstract final class ShoppingLineCleaner {
     String name, {
     String unit = '',
     bool hasAmount = true,
+    String raw = '',
   }) {
-    final (name: whole, :inPacks) = _withoutLeftovers(name);
+    final hasCapitalAhead =
+        raw.isNotEmpty && _capitalLetterAhead.hasMatch(raw.trim());
+    final (name: whole, :inPacks) = _withoutLeftovers(
+      hasAmount &&
+              !hasCapitalAhead &&
+              (unit.isEmpty || _englishMeasures.contains(unit))
+          ? name
+          : name.replaceFirstMapped(
+              _lettersAhead,
+              (m) => '${m[2]} ${m[1]!.trim()}',
+            ),
+    );
     final plain = _saysMoreThanTheKey(whole)
         ? whole
         : _withoutOrigin(
@@ -146,10 +188,11 @@ abstract final class ShoppingLineCleaner {
     if (isPiece && inPacks) {
       return (name: swedish, unit: hasAmount ? 'förp' : unit);
     }
-    if ((isPiece || unit == 'klyfta') && _isGarlicClove(swedish)) {
+    if ((isPiece || unit == 'klyfta' || unit == 'clove' || unit == 'cloves') &&
+        _isGarlicClove(swedish)) {
       return (name: 'vitlök', unit: hasAmount ? 'klyfta' : unit);
     }
-    return (name: swedish, unit: _englishSpoons[unit] ?? unit);
+    return (name: swedish, unit: _englishUnits[unit] ?? unit);
   }
 
   /// [name] without an empty parenthesis and the words an amount left in

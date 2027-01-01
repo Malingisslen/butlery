@@ -33,6 +33,8 @@ import {
 import type { DocumentData } from "firebase-admin/firestore";
 import { isValidDocId } from "./shared/valid-doc-id";
 import { changesFamilyCard, refreshFamilyCard } from "./family/family-card-sync";
+import { logCascadeAbandoned } from "./shared/cascade-abandoned";
+import { isCascadeEventExpired } from "./shared/with-timeout";
 
 // `maxInstances` here is not performance tuning — it is what makes the project
 // deployable at all. Leaving the ceiling unset does not mean "no reservation":
@@ -161,7 +163,6 @@ export { setGroupRecurringDayRules } from "./groups/set-group-recurring-day-rule
 export { ensureCategoryChat } from "./groups/ensure-category-chat";
 
 // Cleanup Functions - Event-triggered
-export { onRecipeDeleted } from "./cleanup/cleanup-recipe-storage";
 export { onTrashItemDeleted } from "./cleanup/cleanup-trash-storage";
 export {
   onRecipeCommentDeleted,
@@ -326,15 +327,7 @@ export { adminInspectPool, adminSetPoolQuarantine } from "./admin/pool-moderatio
 // Admin-vy step C: the queued ingredient proposals become one rolling PR.
 export { createIngredientChangePr } from "./admin/create-ingredient-change-pr";
 
-// BUT-458: One-time backfill of recipe_comments denorm fields.
-// REMOVE this export (and the source file) once a `hasMore: false` invocation
-// has held for 30 days without rule-error reports. See file header for full
-// lifecycle conditions.
-export { backfillRecipeCommentsDenorm } from "./migrations/backfill-recipe-comments-denorm";
-// Pooled ratings ("Butlery-betyget") one-shot backfill (decision 14). HARD-GATED:
-// a real run refuses unless enable_pooled_ratings is ON; see the file header for the
-// full run gate + lifecycle-delete conditions. Built now, not run.
-export { backfillCanonicalRatings } from "./migrations/backfill-canonical-ratings";
+// Completed migrations remain available to their offline regression tests only.
 
 // Notification Functions - FCM push notifications
 export { sendNotification, sendNotificationBatch } from "./notifications/send-notification";
@@ -397,6 +390,8 @@ export { reviewLearnedAlias, revokeLearnedAlias } from "./analytics/review-learn
 
 // Feedback Functions - Beta user feedback
 export { onFeedbackCreated } from "./feedback/on-feedback-created";
+// BUT-2788: clean up feedback Storage screenshots when a feedback doc expires or is deleted.
+export { onFeedbackDeleted } from "./feedback/on-feedback-deleted";
 
 // Admin identity: keep the `admin` custom claim in sync with admins/{uid}
 export { onAdminGranted, onAdminRevoked } from "./admin/sync-admin-claim";
@@ -425,6 +420,8 @@ export {
 } from "./social/duplicate-content-guard";
 
 
+const RECIPE_RATING = { document: "recipe_ratings/{ratingId}", retry: true } as const;
+
 /**
  * Trigger: When a new rating is created
  *
@@ -432,8 +429,12 @@ export {
  * Event: onCreate
  */
 export const onRatingCreated = onDocumentCreated(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingCreated", event.time);
+      return;
+    }
     const data = event.data?.data();
     if (!data) return;
     const recipeId = data.recipeId as string;
@@ -460,8 +461,12 @@ export const onRatingCreated = onDocumentCreated(
  * Event: onUpdate
  */
 export const onRatingUpdated = onDocumentUpdated(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingUpdated", event.time);
+      return;
+    }
     const before = event.data!.before.data();
     const after = event.data!.after.data();
     const recipeId = after.recipeId as string;
@@ -496,8 +501,12 @@ export const onRatingUpdated = onDocumentUpdated(
  * Event: onDelete
  */
 export const onRatingDeleted = onDocumentDeleted(
-  "recipe_ratings/{ratingId}",
+  RECIPE_RATING,
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRatingDeleted", event.time);
+      return;
+    }
     const data = event.data?.data();
     if (!data) return;
     const recipeId = data.recipeId as string;
@@ -548,11 +557,19 @@ async function onFamilyRating(
 const FAMILY_RATING = { document: "family_ratings/{id}", retry: true } as const;
 
 export const onFamilyRatingCreated = onDocumentCreated(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingCreated", event.time);
+    return;
+  }
   const data = event.data?.data();
   return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
 });
 
 export const onFamilyRatingUpdated = onDocumentUpdated(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingUpdated", event.time);
+    return;
+  }
   const before = event.data!.before.data();
   const after = event.data!.after.data();
   // Recompute when the star value changed OR the memberType flips in EITHER
@@ -567,6 +584,10 @@ export const onFamilyRatingUpdated = onDocumentUpdated(FAMILY_RATING, (event) =>
 });
 
 export const onFamilyRatingDeleted = onDocumentDeleted(FAMILY_RATING, (event) => {
+  if (isCascadeEventExpired(event.time)) {
+    logCascadeAbandoned("onFamilyRatingDeleted", event.time);
+    return;
+  }
   const data = event.data?.data();
   return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
 });
@@ -594,6 +615,10 @@ export const onRecipeRatingWrittenForPool = onDocumentWritten(
   // (upsert at doc-ID=poolKey; delete keyed on recipeId) so a re-run is safe.
   { document: POOL_MIRROR_TRIGGER_PATH, retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onRecipeRatingWrittenForPool", event.time);
+      return;
+    }
     const beforeSnap = event.data?.before;
     const afterSnap = event.data?.after;
     const before = beforeSnap?.exists ? (beforeSnap.data() as RatingDoc) : null;
@@ -642,6 +667,10 @@ export const onPooledRatingEventWritten = onDocumentWritten(
   // at doc-ID=poolKey), so a re-run on transient failure is safe.
   { document: POOL_EVENT_TRIGGER_PATH, retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onPooledRatingEventWritten", event.time);
+      return;
+    }
     const poolKey = event.params.poolKey as string;
     if (!poolKey) return;
     // Only schedule a debounced recompute here (decision 5). The scheduler below

@@ -706,9 +706,9 @@ class SocialExportManager with SocialExportRedaction {
   }
 
   /// BUT-1396: Export moderation reports the user filed (`reports` where
-  /// `reporterId == uid`). The whole doc is exported, including the free-text
-  /// `description` field (the genuine PII; `reason` itself is an enum) — data
-  /// the deletion cascade erases, so Art. 15 requires it in the export.
+  /// `reporterId == uid`). Export the person's submission, including the text
+  /// they wrote. Project before serialising to exclude subsequent moderation
+  /// and erasure details (BUT-2789).
   Future<Map<String, dynamic>> exportReports(String userId) async {
     try {
       final reports = await ExportPaginationHelper.fetchCapped(
@@ -721,7 +721,7 @@ class SocialExportManager with SocialExportRedaction {
             .map(
               (e) => {
                 'report_id': e['id'],
-                'data': sanitizeForJson(e['data']),
+                'data': filedReport(e['data'], userId),
               },
             )
             .toList(),

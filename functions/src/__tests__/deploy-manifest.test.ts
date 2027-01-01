@@ -12,8 +12,7 @@
  * that call — every assertion would then read an unconfigured endpoint and pass
  * or fail for reasons unrelated to what ships. Not ONLY that call, though: some
  * gen2 exports pin their own region (`moderateUpload`,
- * `syncConversationLastMessage`, `purgeExpiredAuditLogs` and the `migrations/`
- * backfills), so a global region change moves every gen2 export except those,
+ * `syncConversationLastMessage`, `purgeExpiredAuditLogs`), so a global region change moves every gen2 export except those,
  * which are held by their own options objects.
  *
  * 1. REGION. `onSchedule`/`onDocument*`/`onCall` read `getGlobalOptions()`
@@ -119,6 +118,7 @@ const EXPECTED_MAX_INSTANCES = 3;
 
 interface Endpoint {
   platform?: string;
+  callableTrigger?: object;
   region?: string[];
   // Same sentinel caveat as `maxInstances` below — unset is an object, not null.
   concurrency?: unknown;
@@ -152,6 +152,16 @@ function collectEndpoints(): Array<{ name: string; endpoint: Endpoint }> {
 }
 
 function testManifestIsReadable(): void {
+  const genaiLoaded = Object.keys(require.cache).some((file) =>
+    file.split("\\").join("/").includes("/@google/genai/"),
+  );
+  record("ordinary function registration leaves the Gemini SDK unloaded", !genaiLoaded);
+  record("retired migrations are not callable",
+    !("backfillRecipeCommentsDenorm" in entryPoint) &&
+    !("backfillCanonicalRatings" in entryPoint));
+  record("recipe deletion has one deployed writer",
+    "syncPublicRecipe" in entryPoint && !("onRecipeDeleted" in entryPoint));
+
   const all = collectEndpoints();
   // A guard, not a formality — but no longer the only alarm: `gen2Endpoints()`
   // below reddens too when this list comes back empty. What this check adds is
@@ -377,16 +387,76 @@ function testAcquisitionCounterShips(): void {
   );
 }
 
-function main(): void {
+// The manifest identifies callables, but does not publish their CORS policy.
+// Exercise their actual preflight middleware on loopback, without a request
+// body or credentials. OPTIONS never invokes the business handler.
+async function testCallableOrigins(): Promise<void> {
+  const { createServer } = await import("node:http");
+  const callables = collectEndpoints().filter(({ endpoint }) => endpoint.callableTrigger);
+  const denied: string[] = [];
+  const allowed = "https://app.butlery.se";
+  const foreign = "https://outside.invalid";
+  const paths = new Set(callables.map(({ name }) => `/${name}`));
+  const server = createServer((req, res) => {
+    if (req.method !== "OPTIONS" || !req.url || !paths.has(req.url)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const handler = entryPoint[req.url.slice(1)] as
+      (request: typeof req, response: typeof res) => Promise<void>;
+    Promise.resolve(handler(req, res)).catch(() => {
+      res.writeHead(500);
+      res.end();
+    });
+  });
+  await new Promise<void>((ready, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", ready);
+  });
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing port");
+    for (const { name } of callables) {
+      for (const origin of [allowed, foreign]) {
+        const response = await fetch(`http://127.0.0.1:${address.port}/${name}`, {
+          method: "OPTIONS",
+          headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+          redirect: "error",
+          signal: AbortSignal.timeout(3000),
+        });
+        const actual = response.headers.get("access-control-allow-origin");
+        if (!response.ok || actual !== (origin === allowed ? allowed : null)) {
+          denied.push(`${name} ${origin}: ${response.status} ${actual}`);
+        }
+        await response.body?.cancel();
+      }
+    }
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+  record(
+    `all ${callables.length} callable exports allow the web app and reject foreign origins`,
+    callables.length > 0 && denied.length === 0,
+    denied.join(", "),
+  );
+}
+
+async function main(): Promise<void> {
   console.log("deploy-manifest tests\n");
   testManifestIsReadable();
   testEveryGen2EndpointIsRegionPinned();
   testEveryGen2EndpointCapsItsInstances();
   testCascadeTriggersAreSerialised();
   testAcquisitionCounterShips();
+  await testCallableOrigins();
 
   console.log(`\n${totalRun - totalFailed}/${totalRun} checks passed`);
   if (totalFailed > 0) process.exit(1);
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

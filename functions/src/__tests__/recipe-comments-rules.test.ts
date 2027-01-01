@@ -34,7 +34,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { arrayRemove, arrayUnion, deleteField, serverTimestamp } from "firebase/firestore";
+import { arrayRemove, arrayUnion, deleteField, increment, serverTimestamp } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-rules-recipe-comments";
 const RULES_PATH =
@@ -639,6 +639,248 @@ test("user_notifications: self-notification still allowed", async () => {
       .doc(`user_notifications/n-self-${RUN}`)
       .set(validNotificationBody(AUTHOR_UID, AUTHOR_UID))
   );
+});
+
+// ----------------------------------------------------------------------------
+// BUT-2799: user_notifications inverted friendship check, guest gate, bounds
+// ----------------------------------------------------------------------------
+
+test("BUT-2799 EXPLOIT CLOSED: stranger who self-inserted victim into OWN friends list cannot notify victim", async () => {
+  const attacker = `un-attacker-${RUN}`;
+  const victim = `un-victim-${RUN}`;
+  // Attacker writes their own friends subcollection (allowed by owner rule).
+  await assertSucceeds(
+    env
+      .authenticatedContext(attacker)
+      .firestore()
+      .doc(`users/${attacker}/friends/${victim}`)
+      .set({ addedAt: new Date() })
+  );
+  // Without users/{victim}/friends/{attacker}, notification create must DENY.
+  await assertFails(
+    env
+      .authenticatedContext(attacker)
+      .firestore()
+      .doc(`user_notifications/n-spoof-${RUN}`)
+      .set(validNotificationBody(attacker, victim))
+  );
+});
+
+test("BUT-2799: notification allowed once recipient holds sender in recipient's friends list", async () => {
+  const sender = `un-sender-${RUN}`;
+  const recipient = `un-recip-${RUN}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx
+      .firestore()
+      .doc(`users/${recipient}/friends/${sender}`)
+      .set({ addedAt: new Date() });
+  });
+  await assertSucceeds(
+    env
+      .authenticatedContext(sender)
+      .firestore()
+      .doc(`user_notifications/n-legit-${RUN}`)
+      .set(validNotificationBody(sender, recipient, { isRead: false, data: { recipeId: "r1" } }))
+  );
+});
+
+test("BUT-2799: anonymous guest cannot create notifications (even to self or friend)", async () => {
+  const guest = `un-guest-${RUN}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx
+      .firestore()
+      .doc(`users/${OWNER_UID}/friends/${guest}`)
+      .set({ addedAt: new Date() });
+  });
+  const guestCtx = env.authenticatedContext(guest, {
+    firebase: { sign_in_provider: "anonymous", identities: {} },
+  });
+  await assertFails(
+    guestCtx
+      .firestore()
+      .doc(`user_notifications/n-guest-friend-${RUN}`)
+      .set(validNotificationBody(guest, OWNER_UID))
+  );
+  await assertFails(
+    guestCtx
+      .firestore()
+      .doc(`user_notifications/n-guest-self-${RUN}`)
+      .set(validNotificationBody(guest, guest))
+  );
+});
+
+test("BUT-2799: notification field validation denies oversized text, extra keys, and pre-read state", async () => {
+  const ctx = env.authenticatedContext(AUTHOR_UID);
+  const db = ctx.firestore();
+  await assertFails(
+    db
+      .doc(`user_notifications/n-long-title-${RUN}`)
+      .set(validNotificationBody(AUTHOR_UID, OWNER_UID, { title: "a".repeat(201) }))
+  );
+  await assertFails(
+    db
+      .doc(`user_notifications/n-long-body-${RUN}`)
+      .set(validNotificationBody(AUTHOR_UID, OWNER_UID, { body: "b".repeat(1001) }))
+  );
+  await assertFails(
+    db
+      .doc(`user_notifications/n-extra-key-${RUN}`)
+      .set(validNotificationBody(AUTHOR_UID, OWNER_UID, { injected: true }))
+  );
+  await assertFails(
+    db
+      .doc(`user_notifications/n-preread-${RUN}`)
+      .set(validNotificationBody(AUTHOR_UID, OWNER_UID, { isRead: true }))
+  );
+});
+
+test("BUT-2799: recipient can mark own notification read, but cannot reassign userId or senderId", async () => {
+  const id = `n-upd-${RUN}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`user_notifications/${id}`).set({
+      userId: OWNER_UID,
+      senderId: AUTHOR_UID,
+      type: "comment",
+      title: "Ny kommentar",
+      body: "Hej",
+      isRead: false,
+      createdAt: new Date(),
+    });
+  });
+  const ownerDb = env.authenticatedContext(OWNER_UID).firestore();
+  await assertSucceeds(
+    ownerDb.doc(`user_notifications/${id}`).update({ isRead: true, readAt: serverTimestamp() })
+  );
+  await assertFails(
+    ownerDb.doc(`user_notifications/${id}`).update({ userId: STRANGER_UID })
+  );
+  await assertFails(
+    ownerDb.doc(`user_notifications/${id}`).update({ senderId: STRANGER_UID })
+  );
+});
+
+// ----------------------------------------------------------------------------
+// BUT-2799: recipe_comments counter locking (likesCount and replyCount)
+// ----------------------------------------------------------------------------
+
+test("BUT-2799: likesCount +1/-1 allowed only atomically with caller's likes/{uid} doc", async () => {
+  const id = `c-likes-atomic-${RUN}`;
+  await seedComment(id, validCommentBody(AUTHOR_UID, { likesCount: 0 }));
+
+  const sharedDb = env.authenticatedContext(SHARED_UID).firestore();
+  // Standalone increment without creating likes/{uid} is DENIED.
+  await assertFails(sharedDb.doc(`recipe_comments/${id}`).update({ likesCount: increment(1) }));
+  // Arbitrary jump is DENIED.
+  await assertFails(sharedDb.doc(`recipe_comments/${id}`).update({ likesCount: 99 }));
+  // Updating both counters at once is DENIED.
+  await assertFails(
+    sharedDb.doc(`recipe_comments/${id}`).update({ likesCount: 1, replyCount: 1 })
+  );
+
+  // Atomic like batch (create likes/{uid} + likesCount +1) is ALLOWED.
+  const likeBatch = sharedDb.batch();
+  likeBatch.set(sharedDb.doc(`recipe_comments/${id}/likes/${SHARED_UID}`), {
+    userId: SHARED_UID,
+    likedAt: serverTimestamp(),
+  });
+  likeBatch.update(sharedDb.doc(`recipe_comments/${id}`), { likesCount: increment(1) });
+  await assertSucceeds(likeBatch.commit());
+
+  // Standalone decrement without deleting likes/{uid} is DENIED.
+  await assertFails(sharedDb.doc(`recipe_comments/${id}`).update({ likesCount: increment(-1) }));
+
+  // Atomic unlike batch (delete likes/{uid} + likesCount -1) is ALLOWED.
+  const unlikeBatch = sharedDb.batch();
+  unlikeBatch.delete(sharedDb.doc(`recipe_comments/${id}/likes/${SHARED_UID}`));
+  unlikeBatch.update(sharedDb.doc(`recipe_comments/${id}`), { likesCount: increment(-1) });
+  await assertSucceeds(unlikeBatch.commit());
+});
+
+test("BUT-2799: stranger, guest, and blocked user cannot inflate likesCount", async () => {
+  const id = `c-likes-deny-${RUN}`;
+  await seedComment(id, validCommentBody(AUTHOR_UID, {
+    likesCount: 0,
+    sharedWithUserIds: [SHARED_UID, BLOCKED_UID, `guest-liker-${RUN}`],
+  }));
+
+  // Stranger (cannot read comment) is DENIED even with atomic likes doc.
+  const strangerDb = env.authenticatedContext(STRANGER_UID).firestore();
+  const b1 = strangerDb.batch();
+  b1.set(strangerDb.doc(`recipe_comments/${id}/likes/${STRANGER_UID}`), {
+    userId: STRANGER_UID,
+    likedAt: serverTimestamp(),
+  });
+  b1.update(strangerDb.doc(`recipe_comments/${id}`), { likesCount: increment(1) });
+  await assertFails(b1.commit());
+
+  // Guest is DENIED even when listed in sharedWithUserIds.
+  const guestUid = `guest-liker-${RUN}`;
+  const guestDb = env
+    .authenticatedContext(guestUid, {
+      firebase: { sign_in_provider: "anonymous", identities: {} },
+    })
+    .firestore();
+  const b2 = guestDb.batch();
+  b2.set(guestDb.doc(`recipe_comments/${id}/likes/${guestUid}`), {
+    userId: guestUid,
+    likedAt: serverTimestamp(),
+  });
+  b2.update(guestDb.doc(`recipe_comments/${id}`), { likesCount: increment(1) });
+  await assertFails(b2.commit());
+
+  // Blocked user (blocked by OWNER_UID) is DENIED from liking (+1).
+  const blockedDb = env.authenticatedContext(BLOCKED_UID).firestore();
+  const b3 = blockedDb.batch();
+  b3.set(blockedDb.doc(`recipe_comments/${id}/likes/${BLOCKED_UID}`), {
+    userId: BLOCKED_UID,
+    likedAt: serverTimestamp(),
+  });
+  b3.update(blockedDb.doc(`recipe_comments/${id}`), { likesCount: increment(1) });
+  await assertFails(b3.commit());
+});
+
+test("BUT-2799: replyCount +1 requires stamped reply batch, maturity, age and non-blocked; -1 allowed for readable non-guest", async () => {
+  const parentId = `c-reply-parent-${RUN}`;
+  const replyAuthor = actor("reply-ok");
+  await seedComment(parentId, validCommentBody(AUTHOR_UID, {
+    replyCount: 0,
+    sharedWithUserIds: [replyAuthor, BLOCKED_UID],
+  }));
+
+  const db = env.authenticatedContext(replyAuthor, AGE_OK_MATURED).firestore();
+  // Unstamped standalone replyCount +1 is DENIED.
+  await assertFails(db.doc(`recipe_comments/${parentId}`).update({ replyCount: increment(1) }));
+  // Arbitrary jump (+5) is DENIED.
+  await assertFails(db.doc(`recipe_comments/${parentId}`).update({ replyCount: 5 }));
+
+  // Full reply batch (reply doc + comments rate_limits stamp + parent replyCount +1) is ALLOWED.
+  const replyId = `c-reply-child-${RUN}`;
+  const batch = db.batch();
+  batch.set(
+    db.doc(`recipe_comments/${replyId}`),
+    validCommentBody(replyAuthor, { parentCommentId: parentId })
+  );
+  batch.set(
+    db.doc(`users/${replyAuthor}/rate_limits/comments`),
+    {
+      lastWrite: serverTimestamp(),
+      expireAt: new Date(Date.now() + 2 * DAY_MS),
+      lastDocId: replyId,
+    },
+    { merge: true }
+  );
+  batch.update(db.doc(`recipe_comments/${parentId}`), { replyCount: increment(1) });
+  await assertSucceeds(batch.commit());
+
+  // Decrement by 1 when deleting a reply is ALLOWED.
+  const delBatch = db.batch();
+  delBatch.delete(db.doc(`recipe_comments/${replyId}`));
+  delBatch.update(db.doc(`recipe_comments/${parentId}`), { replyCount: increment(-1) });
+  await assertSucceeds(delBatch.commit());
+
+  // Stranger cannot decrement or increment replyCount.
+  const strangerDb = env.authenticatedContext(STRANGER_UID, AGE_OK_MATURED).firestore();
+  await assertFails(strangerDb.doc(`recipe_comments/${parentId}`).update({ replyCount: 1 }));
 });
 
 // ----------------------------------------------------------------------------

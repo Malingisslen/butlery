@@ -3,7 +3,7 @@
 /// Tests Phase 0.9 preprocessing pipeline including:
 /// - Bullet/list marker removal
 /// - Approximation word removal (ca, cirka, drygt)
-/// - Range normalization to max value
+/// - Range normalization to midpoint
 /// - Instruction phrase removal (till formen)
 /// - Parentheses removal
 /// - PreprocessingResult flag correctness
@@ -192,15 +192,15 @@ void main() {
     });
 
     group('range normalization', () {
-      test('should normalize integer range to max value', () {
+      test('should normalize integer range to the midpoint', () {
         final result = IngredientPreprocessor.preprocess('3-5 dl grädde');
-        expect(result.cleaned, '5 dl grädde');
+        expect(result.cleaned, '4 dl grädde');
         expect(result.hadRange, isTrue);
       });
 
-      test('should normalize close range to max value', () {
+      test('should normalize close range to the midpoint', () {
         final result = IngredientPreprocessor.preprocess('2-3 msk socker');
-        expect(result.cleaned, '3 msk socker');
+        expect(result.cleaned, '2.5 msk socker');
         expect(result.hadRange, isTrue);
       });
 
@@ -212,6 +212,51 @@ void main() {
     });
 
     group('instruction phrase removal', () {
+      test(
+        'a later allergen or alternative survives an instruction phrase',
+        () {
+          for (final separator in ['+', 'och', 'eller', '&', '/']) {
+            final result = IngredientPreprocessor.preprocess(
+              'ägg till pensling $separator sesamfrön',
+            );
+            expect(result.cleaned, 'ägg $separator sesamfrön');
+            expect(result.hadInstruction, isTrue);
+          }
+          expect(
+            IngredientPreprocessor.preprocess(
+              'olja till stekning (eller smör)',
+            ).substitutes,
+            contains('smör'),
+          );
+        },
+      );
+
+      test(
+        'milk for porridge keeps any extra ingredient after the purpose',
+        () {
+          final row = IngredientPreprocessor.preprocess(
+            'mjölk till gröten + nötter',
+          );
+          expect(row.cleaned, 'mjölk + nötter');
+          expect(row.hadInstruction, isTrue);
+          expect(
+            IngredientPreprocessor.preprocess(
+              'mjölk till grötens topping',
+            ).cleaned,
+            'mjölk till grötens topping',
+          );
+        },
+      );
+
+      test('only further purposes are removed from an alternative', () {
+        for (final separator in ['eller', 'och', '/']) {
+          final row = IngredientPreprocessor.preprocess(
+            'olja till stekning $separator fritering eller jordnötsolja',
+          );
+          expect(row.cleaned, 'olja eller jordnötsolja');
+        }
+      });
+
       test('should remove "till formen" instruction', () {
         final result = IngredientPreprocessor.preprocess('smör till formen');
         expect(result.cleaned, 'smör');
@@ -412,7 +457,7 @@ void main() {
         final result = IngredientPreprocessor.preprocess(
           '\u2022 ca 3-5 dl grädde (vispgrädde)',
         );
-        expect(result.cleaned, '5 dl grädde');
+        expect(result.cleaned, '4 dl grädde');
         expect(result.hadBullet, isTrue);
         expect(result.hadApproximation, isTrue);
         expect(result.hadRange, isTrue);
@@ -485,9 +530,9 @@ void main() {
         '1 1/2 - 2 dl mjölk',
         keepRanges: true,
       ).cleaned,
-      '1 1/2-2 dl mjölk',
+      '1 1/2 - 2 dl mjölk',
     );
-    expect(IngredientPreprocessor.preprocess('6-8 ägg').cleaned, '8 ägg');
+    expect(IngredientPreprocessor.preprocess('6-8 ägg').cleaned, '7 ägg');
   });
 
   group('BUT-2609: words and parentheses that have to stay', () {

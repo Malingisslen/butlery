@@ -43,8 +43,9 @@ import {
   RateLimitCheckResult,
 } from "../middleware/rate_limiter";
 import { hashUid } from "../shared/hash-uid";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
-const db = getFirestore();
 
 /** Marker TTL — aligns with the 180-day audit-log retention. */
 const MARKER_RETENTION_DAYS = 180;
@@ -316,8 +317,14 @@ export async function handleReport(
 }
 
 export const onReportCreated = onDocumentCreated(
-  "reports/{reportId}",
+  // retry:true — handleReport is idempotent per eventId, and without retry a
+  // transient failure would drop moderation strikes and alerts.
+  { document: "reports/{reportId}", retry: true },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onReportCreated", event.time);
+      return;
+    }
     const reportData = event.data?.data();
     if (!reportData) return;
     // BUT-818: the image check files its case already decided. No strike —
@@ -352,6 +359,6 @@ export const onReportCreated = onDocumentCreated(
       status: report.status,
     });
 
-    await handleReport(db, { reportId, eventId: event.id, report });
+    await handleReport(getFirestore(), { reportId, eventId: event.id, report });
   },
 );

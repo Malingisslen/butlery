@@ -22,8 +22,9 @@ import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { enforceRateLimit } from "../middleware/rate_limiter";
 
-const db = getFirestore();
 
 /** Mirrors the `friendUserIds.size() <= 200` cap in firestore.rules. */
 export const MAX_GROUP_MEMBERS = 200;
@@ -44,6 +45,7 @@ export interface AcceptGroupInvitationResponse {
 
 export const acceptGroupInvitation = onCall<AcceptGroupInvitationRequest>(
   {
+    cors: WEB_CALLABLE_ORIGINS,
     enforceAppCheck: true,
   },
   async (request): Promise<AcceptGroupInvitationResponse> => {
@@ -55,7 +57,8 @@ export const acceptGroupInvitation = onCall<AcceptGroupInvitationRequest>(
     if (!isValidDocId(invitationId)) {
       throw new HttpsError("invalid-argument", "invitationId is required.");
     }
-    return acceptGroupInvitationWithDeps(db, request.auth.uid, invitationId);
+    await enforceRateLimit(request.auth.uid, "acceptGroupInvitation");
+    return acceptGroupInvitationWithDeps(getFirestore(), request.auth.uid, invitationId);
   },
 );
 

@@ -146,5 +146,19 @@ export {
   MAX_CHAT_GROUPS_PER_USER,
   deleteChatGroupMemberships,
 } from "./cascade/chat-groups";
+export {
+  LEGACY_FRIEND_REQUESTS,
+  deletePublicProfile,
+  deleteFeedback,
+  deleteSocialRequests,
+  deleteRecipeCookEvents,
+  deleteScheduledNotifications,
+  anonymizeReportedContentOwner,
+} from "./cascade/erasure-sync-steps";
 export { probeResidualData } from "./cascade/residual-probe";
-export { userStoragePrefix, userStoragePrefixes } from "./cascade/storage";
+export {
+  FEEDBACK_STORAGE_PREFIX,
+  feedbackStoragePrefix,
+  userStoragePrefix,
+  userStoragePrefixes,
+} from "./cascade/storage";

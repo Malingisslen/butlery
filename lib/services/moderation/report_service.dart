@@ -1,10 +1,10 @@
+import 'package:butlery/repositories/firebase/modules/moderation_module.dart';
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:cloud_firestore/cloud_firestore.dart'
-    show FieldValue, Timestamp;
+
 import 'package:butlery/core/base/base_service.dart';
-import 'package:butlery/core/constants/firestore_collections.dart';
+
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
@@ -50,7 +50,7 @@ class ReportService extends BaseService {
 
   final FirebaseReportRepository _reportRepository;
   final auth.AuthRepository _authRepository;
-  final FirestoreRepository _firestore;
+  final ModerationModule _moderation;
   final ReportTakedowns _takedowns;
 
   ReportService({
@@ -59,7 +59,7 @@ class ReportService extends BaseService {
     required FirestoreRepository firestoreRepository,
   }) : _reportRepository = reportRepository,
        _authRepository = authRepository,
-       _firestore = firestoreRepository,
+       _moderation = ModerationModule(firestoreRepository),
        _takedowns = ReportTakedowns(firestoreRepository);
 
   /// How long the pre-deletion check may take before it gives up.
@@ -172,11 +172,8 @@ class ReportService extends BaseService {
     if (userId == null) {
       return Stream<bool>.value(false);
     }
-    return _firestore
-        .collection('admins')
-        .doc(userId)
-        .snapshots()
-        .map((snap) => snap.exists)
+    return _moderation
+        .admin(userId)
         // NOT handleError: its callback cannot emit, so an error (e.g. the
         // permission-denied every non-admin gets from rules) would end the
         // stream with no event and strand the UI on a spinner. The transformer
@@ -198,17 +195,7 @@ class ReportService extends BaseService {
   /// Admin-only by rules; non-admins will receive a permission-denied
   /// on the underlying query.
   Stream<List<ContentReport>> watchOpenReports() {
-    return _firestore
-        .collection(FirestoreCollections.reports)
-        .where('status', whereIn: ['new', 'in_review', 'actioned'])
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map(ContentReport.fromFirestore)
-              .whereType<ContentReport>()
-              .toList(),
-        );
+    return _moderation.watchOpenReports();
   }
 
   /// The admin-only text copy saved when [reportId] was filed.
@@ -224,11 +211,7 @@ class ReportService extends BaseService {
       // BUT-1528: each round is read on its own.
       _evidenceCacheKey(reportId, round),
       () async {
-        final snap = await _firestore
-            .collection(FirestoreCollections.reportEvidence)
-            .doc(reportId)
-            .get();
-        return (evidence: ReportEvidence.fromFirestore(snap));
+        return (evidence: await _moderation.evidence(reportId));
       },
       cacheDuration: const Duration(minutes: 1),
     );
@@ -244,21 +227,7 @@ class ReportService extends BaseService {
 
   /// Copies a moderator keeps past their case, the soonest to expire first.
   Stream<List<ReportEvidence>> watchFrozenEvidence() {
-    return _firestore
-        .collection(FirestoreCollections.reportEvidence)
-        .where(
-          'frozen.until',
-          isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(0),
-        )
-        .orderBy('frozen.until')
-        .limit(100)
-        .snapshots()
-        .map(
-          (snap) => snap.docs
-              .map(ReportEvidence.fromFirestore)
-              .whereType<ReportEvidence>()
-              .toList(),
-        );
+    return _moderation.watchFrozenEvidence();
   }
 
   /// Whether [userId]'s account is flagged as a minor. Reads the
@@ -277,11 +246,7 @@ class ReportService extends BaseService {
     return getCachedOrExecute<bool>(
       'isMinorAccount_$userId',
       () async {
-        final snap = await _firestore
-            .collection(FirestoreCollections.users)
-            .doc(userId)
-            .get();
-        return snap.data()?['isMinor'] == true;
+        return _moderation.isMinor(userId);
       },
       cacheDuration: const Duration(minutes: 30),
     );
@@ -301,10 +266,7 @@ class ReportService extends BaseService {
 
     return await executeServiceOperation(
           () async {
-            await _firestore
-                .collection(FirestoreCollections.reports)
-                .doc(report.id)
-                .update({'status': next.wireName});
+            await _moderation.setStatus(report.id, next.wireName);
             return true;
           },
           operationName: 'Advance report status',
@@ -324,13 +286,11 @@ class ReportService extends BaseService {
     if (report.status == ReportStatus.closed) return true;
     return await executeServiceOperation(
           () async {
-            await _firestore
-                .collection(FirestoreCollections.reports)
-                .doc(report.id)
-                .update({
-                  'status': ReportStatus.closed.wireName,
-                  if (motivation != null) 'motivation': motivation.wireName,
-                });
+            await _moderation.setStatus(
+              report.id,
+              ReportStatus.closed.wireName,
+              motivation: motivation?.wireName,
+            );
             return true;
           },
           operationName: 'Close report',
@@ -346,13 +306,11 @@ class ReportService extends BaseService {
     if (report.status == ReportStatus.closed) return false;
     return await executeServiceOperation(
           () async {
-            await _firestore
-                .collection(FirestoreCollections.reports)
-                .doc(report.id)
-                .update({
-                  'moderatorAction': FieldValue.delete(),
-                  'status': ReportStatus.closed.wireName,
-                });
+            await _moderation.setStatus(
+              report.id,
+              ReportStatus.closed.wireName,
+              removeAction: true,
+            );
             return true;
           },
           operationName: 'Close report with no action',

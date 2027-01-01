@@ -14,6 +14,7 @@
 import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { enforceRateLimit } from "../middleware/rate_limiter";
 import {
   closeOwnRecipeLink,
@@ -50,7 +51,7 @@ function recipeIdOf(data: unknown): string {
 }
 
 export const createRecipeLink = onCall<CreateRecipeLinkRequest>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<CreateRecipeLinkResponse> => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign-in required.");
     const recipeId = recipeIdOf(request.data);
@@ -82,7 +83,7 @@ export async function createRecipeLinkWithDeps(
 }
 
 export const closeRecipeLink = onCall<{ recipeId: string }>(
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request): Promise<CloseRecipeLinkResponse> => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign-in required.");
     const recipeId = recipeIdOf(request.data);

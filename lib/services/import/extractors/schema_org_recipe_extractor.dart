@@ -3,6 +3,7 @@ import 'package:clock/clock.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/never_food_rows.dart';
@@ -19,13 +20,27 @@ class SchemaOrgRecipeExtractor {
   /// Creates a Recipe from schema.org structured data.
   static Recipe createRecipe(Map<String, dynamic> data, String sourceUrl) {
     final recipeYield = extractYield(data);
+    final headings = <String>[];
+    final instructions = extractInstructions(data, sections: headings);
+    final fromSite = RecipeCore.instructionSectionsFromRaw(
+      data['instructionSections'],
+    );
+    final labels = headings.any((s) => s.isNotEmpty) ? headings : fromSite;
+    final level = data['difficulty'] ?? data['proficiencyLevel'];
     return Recipe(
       core: RecipeCore(
         id: _uuid.v4(),
         title: extractTitle(data),
         description: extractDescription(data),
         ingredients: extractIngredients(data),
-        instructions: extractInstructions(data),
+        instructions: instructions,
+        instructionSections: labels?.length == instructions.length
+            ? labels
+            : null,
+        difficulty:
+            level is String && level.trim().isNotEmpty && level.length <= 100
+            ? level.trim()
+            : null,
         portions: recipeYield.portions,
         yieldText: recipeYield.makes,
         timeMinutes: extractTime(data),
@@ -52,7 +67,7 @@ class SchemaOrgRecipeExtractor {
     if (name != null && name.toString().trim().isNotEmpty) {
       return _unescape.convert(name.toString().trim());
     }
-    return 'Imported Recipe';
+    return AppLocale.current.importedRecipeLabel;
   }
 
   static const maxAuthorLength = 120;
@@ -112,13 +127,16 @@ class SchemaOrgRecipeExtractor {
     return [];
   }
 
-  static List<String> extractInstructions(Map<String, dynamic> data) {
+  static List<String> extractInstructions(
+    Map<String, dynamic> data, {
+    List<String>? sections,
+  }) {
     final instructions = data['recipeInstructions'];
 
     if (instructions == null) return [];
 
     if (instructions is List || instructions is Map) {
-      return recipeInstructionTexts(instructions);
+      return recipeInstructionTexts(instructions, sections: sections);
     }
 
     if (instructions is String && instructions.trim().isNotEmpty) {

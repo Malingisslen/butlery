@@ -30,6 +30,7 @@ const { joinGroupHouseholdWithDeps } = require("../family/join-group-household")
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
   reconcileGroupHousehold,
+  reconcileLinked,
   onHouseholdGroupWritten,
 } = require("../family/on-household-group-written");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -37,6 +38,10 @@ const {
   deleteFamilyData,
   deleteChatGroupMemberships,
 } = require("../account/account-deletion-cascade");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const {
+  runAccountDeletionWithDeps,
+} = require("../account/request-account-deletion");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
   handOverErasedOwnersHouseholdGroups,
@@ -421,6 +426,170 @@ async function ownerErasureScenarios(): Promise<void> {
   }
 }
 
+/** [db] where no transaction may write a household, as in a long outage. */
+function householdWritesRefused(): typeof db {
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === "runTransaction") {
+        return (fn: (tx: unknown) => Promise<unknown>) =>
+          target.runTransaction((tx) => fn(new Proxy(tx, {
+            get(inner, txKey) {
+              const value = Reflect.get(inner, txKey);
+              if (typeof value !== "function") return value;
+              return (...args: unknown[]) => {
+                const path = (args[0] as { path?: string })?.path ?? "";
+                if (txKey === "update" && /^households\/[^/]+$/.test(path)) {
+                  throw Object.assign(new Error("household refused"),
+                    { code: "failed-precondition" });
+                }
+                return value.apply(inner, args);
+              };
+            },
+          })));
+      }
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+/** The group is gone with its owner while the household is still linked. */
+async function vanishedGroupScenarios(): Promise<void> {
+  const groupOf = async (f: { owner: string; groupId: string }) =>
+    (await groupRef(f.owner, f.groupId).get()).data();
+  const mark = (uid: string, startedAtMs = Date.now()) =>
+    db.doc(`erasures_in_progress/${uid}`).set({ startedAtMs });
+  const without = (f: { all: string[]; owner: string }) =>
+    f.all.filter((m) => m !== f.owner).sort().join();
+  const membersIn = async (hid: string) =>
+    [...((await household(hid)).memberUserIds ?? [])].sort().join();
+
+  {
+    // The whole erasure, every household write refused, then the trigger.
+    const f = await erasureFixture("vgA", ["adult", "teen"]);
+    const before = await groupOf(f);
+    const outcome = await runAccountDeletionWithDeps({
+      db: householdWritesRefused(),
+      auth: { ...f.auth, deleteUser: async () => undefined },
+      storage: { bucket: () => ({
+        deleteFiles: async () => undefined, getFiles: async () => [[]],
+      }) },
+    }, f.owner, "a@example.com", "test");
+    const h = await household(f.hid);
+    check("vanished: the erasure reports the household as not done",
+      outcome.success === false, JSON.stringify(outcome));
+    check("vanished: precondition, group gone and household still linked",
+      (await groupOf(f)) === undefined && h.sourceGroupId === f.groupId,
+      JSON.stringify(h));
+
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+
+    const after = await household(f.hid);
+    check("vanished: everybody but the erased owner is still a member",
+      await membersIn(f.hid) === without(f), JSON.stringify(after));
+    check("vanished: their allergen shares are untouched",
+      (await f.shares[1].get()).exists && (await f.shares[2].get()).exists);
+    check("vanished: the household has no group and an adult owner",
+      after.sourceGroupId === undefined &&
+        after.sourceGroupOwnerId === undefined &&
+        after.createdBy === f.members[0] &&
+        after.memberPermissions[f.members[0]] === "admin",
+      JSON.stringify(after));
+    check("vanished: the erased uid is nowhere in the household",
+      !JSON.stringify(after).includes(f.owner), JSON.stringify(after));
+
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+    check("vanished: a second delivery changes nothing",
+      JSON.stringify(await household(f.hid)) === JSON.stringify(after));
+  }
+
+  {
+    // Somebody already off the group's list, whose own event came late.
+    const f = await erasureFixture("vgB", ["adult", "adult"]);
+    const before = { ...(await groupOf(f)),
+      friendUserIds: [f.owner, f.members[0]] };
+    await groupRef(f.owner, f.groupId).delete();
+    await mark(f.owner);
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+    check("vanished: who had left the group goes out, with their share",
+      await membersIn(f.hid) === f.members[0] &&
+        !(await f.shares[2].get()).exists && (await f.shares[1].get()).exists,
+      JSON.stringify(await household(f.hid)));
+  }
+
+  {
+    // Auth fails on the first try; the retry finishes the owner's removal.
+    const f = await erasureFixture("vgC", ["adult"]);
+    const before = await groupOf(f);
+    await groupRef(f.owner, f.groupId).delete();
+    await mark(f.owner);
+    const down = { getUser: async () => {
+      throw Object.assign(new Error("down"), { code: "auth/internal-error" });
+    } };
+    let threw = false;
+    try {
+      await reconcileLinked(db, down, f.ref, before, undefined);
+    } catch {
+      threw = true;
+    }
+    check("vanished: Auth down throws, so the event is retried", threw);
+    check("vanished: and the other member is still in",
+      (await household(f.hid)).memberUserIds.includes(f.members[0]));
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+    const h = await household(f.hid);
+    check("vanished: the retry takes the erased owner out",
+      await membersIn(f.hid) === without(f) && h.createdBy === f.members[0],
+      JSON.stringify(h));
+  }
+
+  {
+    // No marker, but the account no longer exists.
+    const f = await erasureFixture("vgD", ["adult"]);
+    const before = await groupOf(f);
+    await groupRef(f.owner, f.groupId).delete();
+    await reconcileLinked(db, claimed(f.members), f.ref, before, undefined);
+    check("vanished: an owner without an account counts as erased",
+      await membersIn(f.hid) === without(f),
+      JSON.stringify(await household(f.hid)));
+  }
+
+  {
+    // No marker and Auth down: nobody is taken out on a guess.
+    const f = await erasureFixture("vgE", ["adult"]);
+    const before = await groupOf(f);
+    await groupRef(f.owner, f.groupId).delete();
+    const kept = JSON.stringify(await household(f.hid));
+    await expectThrows("vanished: an unknown owner is not judged", () =>
+      reconcileLinked(db, { getUser: async () => {
+        throw Object.assign(new Error("down"), { code: "auth/internal-error" });
+      } }, f.ref, before, undefined), "auth/internal-error");
+    check("vanished: and nothing was written",
+      JSON.stringify(await household(f.hid)) === kept);
+
+    // The same group deleted by an owner who keeps the account.
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+    check("vanished: an owner who deletes the group ends the household",
+      await membersIn(f.hid) === f.owner && !(await f.shares[1].get()).exists,
+      JSON.stringify(await household(f.hid)));
+  }
+
+  {
+    // A handover moved the group: the owner's other household is not touched.
+    const f = await erasureFixture("vgF", ["adult"]);
+    const before = await groupOf(f);
+    await db.doc(`households/${f.hid}`).update({
+      sourceGroupOwnerId: f.members[0], createdBy: f.members[0],
+    });
+    await groupRef(f.owner, f.groupId).delete();
+    await db.doc(`group_moves/${f.groupId}`).set({ movedAt: ts() });
+    await mark(f.owner);
+    const kept = JSON.stringify(await household(f.hid));
+    await reconcileLinked(db, f.auth, f.ref, before, undefined);
+    check("vanished: a moved group is left to the erasure itself",
+      JSON.stringify(await household(f.hid)) === kept);
+  }
+}
+
 async function run_(): Promise<void> {
   console.log("group household integration tests (BUT-2267)\n");
 
@@ -722,6 +891,7 @@ async function run_(): Promise<void> {
   }
 
   await ownerErasureScenarios();
+  await vanishedGroupScenarios();
 
   console.log(`\n${run - failed}/${run} passed` +
     (failed ? `, ${failed} failed` : ""));

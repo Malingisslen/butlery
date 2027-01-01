@@ -20,9 +20,6 @@ const _flowStarts = <String>{
   'lib/views/recipe_detail/recipe_detail_hero_buttons.dart',
   'lib/views/recipe_detail/recipe_action_bar.dart',
   'lib/views/recipe_detail_view.dart',
-  // Dark focus mode: the sketch draws a saffron "Nästa steg" on the ink surface,
-  // where the ink form button would disappear.
-  'lib/views/cooking_mode_view.dart',
   // Föreslå veckomeny / Fyll i resten av veckan start the week's planning flow.
   'lib/widgets/menu/veckomeny_selection_widgets.dart',
   'lib/widgets/common/buttons/hero_button.dart',
@@ -84,6 +81,10 @@ void main() {
       );
     }
     expect(_heroOutsideFlowStarts(), {
+      // Only the two recovery actions and the two dark cooking controls
+      // moved out of their flow-start files (BUT-2806).
+      'lib/views/auth/mfa_recovery_support.dart': 2,
+      'lib/views/cooking_instructions_panel.dart': 2,
       ..._friendButtons,
       ..._shoppingButtons,
       ..._importButtons,

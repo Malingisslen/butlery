@@ -19,6 +19,7 @@
 
 import { createHash } from "crypto";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { DocumentReference, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { enforceRateLimit } from "../middleware/rate_limiter";
@@ -59,7 +60,7 @@ export interface ShareRecipeCopiesResponse {
 
 export const shareRecipeCopies = onCall<RecipientsRequest>(
   // The app waits as long (`_copiesTimeout` in `firebase_invited_recipe_repository.dart`).
-  { enforceAppCheck: true, timeoutSeconds: 300 },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true, timeoutSeconds: 300 },
   async (request): Promise<ShareRecipeCopiesResponse> => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required.");

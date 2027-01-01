@@ -3,6 +3,13 @@ import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 
+/// Optional low-read opening path. A wrapper returns null when its underlying
+/// repository only supports full reads.
+abstract interface class ShoppingListOpening {
+  Future<List<UnifiedShoppingList>>? readPersonalHeaders();
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id);
+}
+
 /// What a membership write is FOR, which decides which guard it is held to.
 ///
 /// BUT-1718: an add, a removal by the owner and a permission change are all
@@ -120,10 +127,13 @@ abstract class ShoppingRepository extends Repository<UnifiedShoppingList> {
   /// personal list a content edit against it keeps [before]'s content as the
   /// row's `previous`; without it `previous` is left as stored. A shared list
   /// takes `previous` from the live row and ignores it.
+  /// [knownList] lets a check-off reuse the visible list for routing. Shared
+  /// updates always read the live document inside the transaction.
   Future<void> updateItem(
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   });
 
   /// BUT-1697: updates several existing items in ONE write. On a

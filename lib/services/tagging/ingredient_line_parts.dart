@@ -78,13 +78,25 @@ abstract final class IngredientLineParts {
     List<ChoiceNames>? choice,
   })
   read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
+    // Before the English tail goes, "(low fat)" among it.
+    raw = raw.replaceAllMapped(_lightMargarine, (m) {
+      final open = m[1] ?? m[2];
+      return open == null ? 'lättmargarin' : 'lättmargarin $open';
+    });
     raw = PlusFood.asAnd(_withoutEnglishTail(raw.replaceAll(_fullStop, ', ')))
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
+        .replaceFirstMapped(_toServe, (m) => m[1]!)
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
     if (_otherChocolate.hasMatch(raw)) {
       raw = raw.replaceAllMapped(_darkChocolate, (m) => m[1]!);
     }
+    raw = raw.replaceAllMapped(
+      _whiteOrChocolate,
+      (m) => _eggWhiteWord.hasMatch(raw.substring(0, m.start))
+          ? m[0]!
+          : '${m[1]} chocolate ${m[2]} ${m[3]}',
+    );
     if (_lowFat.hasMatch(raw)) {
       raw = raw.replaceAll(_margarine, 'lättmargarin');
     }
@@ -350,6 +362,13 @@ abstract final class IngredientLineParts {
     return text;
   }
 
+  /// "Krossat vete till servering": the food is what stands before it.
+  static final _toServe = RegExp(
+    r'(\p{L})\s+till\s+(?:servering|garnering|dekoration)\s*$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   /// "1 egg, lightly beaten" and "1 cup butter (room temperature)" without the
   /// description, which the parser otherwise keeps in the name. A description
   /// with any other word in it stays: the word may be a food.
@@ -442,6 +461,19 @@ abstract final class IngredientLineParts {
     r'(?<![a-zåäö])mörk\s+(choklad)(?![a-zåäö])',
     caseSensitive: false,
   );
+  // "white or dark chocolate" names white chocolate too (dairy), not egg white.
+  // Never fire on "and" or after egg-white words ("1 egg white or dark chocolate").
+  static final _whiteOrChocolate = RegExp(
+    r'(?<![a-zåäö])(white)\s+(or|/)\s+((?:dark|milk)\s+chocolate)'
+    r'(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static final _eggWhiteWord = RegExp(
+    r'(?<![a-zåäö])(?:eggs?|yolks?|albumen|beaten|whisked|whipped|'
+    r'separated|stiff|soft|frothy|fluffy|large|medium|small|extra[- ]large)'
+    r'(?![a-zåäö])',
+    caseSensitive: false,
+  );
 
   /// "margarin 40%": that little fat is lättmargarin, which often has milk.
   /// Not "matfett": "nötfärs, 10 % matfett" says how fat the mince is.
@@ -450,8 +482,27 @@ abstract final class IngredientLineParts {
     caseSensitive: false,
   );
   static final _margarine = RegExp(
-    r'(?<![a-zåäö])(?:lätt\s+|växt|bak|bords)?margarin(?:et|e)?'
-    r'(?![a-zåäö])',
+    '(?<![a-zåäö])$_margarineName(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static const _margarineName =
+      r'(?:lätt[\s-]+|växt|bak|bords)?margarin(?:et|e)?';
+
+  static const _light = '(?:lätt|light|low[ -]fat|reduced[ -]fat)';
+
+  /// "margarin (lätt)", "margarin, lätt", "margarine (unsalted, low fat)"
+  /// (BUT-2716). Not "margarin, lätt smält", which says how it is prepared.
+  /// The groups keep what else stands inside "(lätt, laktosfri)" or
+  /// "(unsalted, low fat)".
+  static final _lightMargarine = RegExp(
+    '(?<![a-zåäö])$_light[\\s-]+$_margarineName(?![a-zåäö])|'
+    '(?<![a-zåäö])$_margarineName'
+    '(?:\\s*\\(\\s*$_light\\s*\\)|'
+    '\\s*(\\()\\s*$_light\\s*,|'
+    '\\s*(\\([^(),;/]*),\\s*$_light(?=\\s*[,;/)])|'
+    '(?:(?:\\s*,\\s*(?:rumsvarmt?|mjukt?|osaltat|unsalted|salted|softened|melted))*'
+    '\\s*,\\s*|\\s+)$_light'
+    r'(?=\s*(?:$|[.,;/()\d]|(?:eller|or|och|and|plus)\s)))',
     caseSensitive: false,
   );
 

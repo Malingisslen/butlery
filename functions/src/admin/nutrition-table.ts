@@ -24,6 +24,9 @@ const PREPARATION_WORDS = new Set([
   "mald", "malet", "malda", "kokt", "kokta", "stekt", "stekta", "avrunna", "skalad", "skalade",
   "färsk", "färska", "fryst", "frysta", "rökt", "rökta", "torkad", "torkade", "grillad",
   "rostad", "rostade",
+  "chopped", "diced", "sliced", "minced", "grated", "shredded", "crushed", "ground",
+  "cooked", "boiled", "fried", "drained", "peeled", "fresh", "frozen", "smoked",
+  "dried", "grilled", "roasted", "melted", "softened", "raw",
 ]);
 const ALIAS_SEPARATOR = /;|,(?!\d)/;
 
@@ -40,6 +43,8 @@ export const csvSha256 = (text: string): string =>
 interface DictEntry {
   swedish: string;
   aliases: string[];
+  english: string;
+  aliasesEn: string[];
   group: string;
 }
 type Target = { target: string; entry: Map<string, DartJson> };
@@ -52,12 +57,22 @@ function intOrNull(s: string): number | null {
 }
 
 function groupNames(entries: Iterable<DictEntry>): Map<string, DartJson> {
+  const list = [...entries];
   const byName = new Map<string, string | null>();
-  for (const e of entries) {
+  for (const e of list) {
     if (e.group === "") continue;
     for (const name of [e.swedish, ...e.aliases]) {
       const key = lookupKey(name);
       if (key === "") continue;
+      byName.set(key, byName.has(key) && byName.get(key) !== e.group ? null : e.group);
+    }
+  }
+  const swedishClaimed = new Set(byName.keys());
+  for (const e of list) {
+    if (e.group === "") continue;
+    for (const name of [e.english, ...e.aliasesEn]) {
+      const key = lookupKey(name);
+      if (key === "" || swedishClaimed.has(key)) continue;
       byName.set(key, byName.has(key) && byName.get(key) !== e.group ? null : e.group);
     }
   }
@@ -84,6 +99,8 @@ export function buildNutritionTable(nutritionCsv: string, ingredientsCsv: string
     dict.set(r.id.trim(), {
       swedish: r.swedish.trim(),
       aliases: splitNames(r.aliases_sv, ALIAS_SEPARATOR),
+      english: (r.english ?? "").trim(),
+      aliasesEn: splitNames(r.aliases_en ?? "", ALIAS_SEPARATOR),
       group: r.group.trim(),
     });
   }
@@ -92,12 +109,17 @@ export function buildNutritionTable(nutritionCsv: string, ingredientsCsv: string
   const tierAOwner = new Map<string, string>();
   const tierB = new Map<string, Target>();
   const tierC = new Map<string, Target>();
+  const tierD = new Map<string, Target>();
+  const tierE = new Map<string, Target>();
   const negAB = new Set<string>();
   const negC = new Set<string>();
+  const negD = new Set<string>();
   const rows = parseCsv(nutritionCsv);
   let used = 0;
   const pendingB: [string, string, string][] = [];
   const pendingC: [string, string, string][] = [];
+  const pendingD: [string, string, string][] = [];
+  const pendingE: [string, string, string][] = [];
 
   rows.forEach((r, i) => {
     const label = `rad ${i + 2}`;
@@ -130,11 +152,17 @@ export function buildNutritionTable(nutritionCsv: string, ingredientsCsv: string
     const key = lookupKey(name);
     const extra = splitNames(r.extra_names, ";").map(lookupKey);
     const dictAliases = id === "" ? [] : dict.get(id)!.aliases.map(lookupKey);
+    const dictEnglish = id === "" ? "" : lookupKey(dict.get(id)!.english);
+    const dictAliasesEn = id === "" ? [] : dict.get(id)!.aliasesEn.map(lookupKey);
 
     if (kind !== "food") {
       negAB.add(key);
       extra.forEach((e) => negAB.add(e));
       dictAliases.forEach((a) => negC.add(a));
+      if (dictEnglish !== "") negD.add(dictEnglish);
+      dictAliasesEn.forEach((a) => {
+        if (a !== "") negD.add(a);
+      });
       return;
     }
 
@@ -179,6 +207,10 @@ export function buildNutritionTable(nutritionCsv: string, ingredientsCsv: string
     if (!tierAOwner.has(key)) tierAOwner.set(key, label);
     for (const e of extra) pendingB.push([label, e, key]);
     for (const a of dictAliases) pendingC.push([label, a, key]);
+    if (dictEnglish !== "") pendingD.push([label, dictEnglish, key]);
+    for (const a of dictAliasesEn) {
+      if (a !== "") pendingE.push([label, a, key]);
+    }
   });
 
   for (const [label, key, target] of pendingB) {
@@ -209,15 +241,33 @@ export function buildNutritionTable(nutritionCsv: string, ingredientsCsv: string
       warnings.push(`${label}: alias "${key}" går till "${prev.target}" (först i CSV), inte "${target}"`);
     }
   }
+  for (const [, key, target] of pendingD) {
+    if (key === "" || key === target || tierA.has(key) || tierB.has(key) || tierC.has(key) ||
+      negAB.has(key) || negC.has(key) || PREPARATION_WORDS.has(key)) {
+      continue;
+    }
+    const entry = tierA.get(target)!;
+    if (!tierD.has(key)) tierD.set(key, { target, entry });
+  }
+  for (const [, key, target] of pendingE) {
+    if (key === "" || key === target || tierA.has(key) || tierB.has(key) || tierC.has(key) ||
+      tierD.has(key) || negAB.has(key) || negC.has(key) || PREPARATION_WORDS.has(key)) {
+      continue;
+    }
+    const entry = tierA.get(target)!;
+    if (!tierE.has(key)) tierE.set(key, { target, entry });
+  }
 
   const aliases = new Map<string, string>();
   for (const [k, v] of tierB) aliases.set(k, v.target);
   for (const [k, v] of tierC) aliases.set(k, v.target);
+  for (const [k, v] of tierD) aliases.set(k, v.target);
+  for (const [k, v] of tierE) aliases.set(k, v.target);
   const foodKeys = new Set([...tierA.keys(), ...aliases.keys()]);
   for (const k of negAB) {
     if (foodKeys.has(k)) warnings.push(`"${k}" är både försumbart och har en näringsrad, näringsraden gäller`);
   }
-  const negligible = [...new Set([...negAB, ...negC])].filter((k) => !foodKeys.has(k)).sort(byCodeUnit);
+  const negligible = [...new Set([...negAB, ...negC, ...negD])].filter((k) => !foodKeys.has(k)).sort(byCodeUnit);
 
   const ingredients = new Map<string, DartJson>();
   for (const k of [...tierA.keys()].sort(byCodeUnit)) ingredients.set(k, tierA.get(k)!);

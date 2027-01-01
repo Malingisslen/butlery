@@ -7,6 +7,8 @@ import 'package:butlery/utils/text/swedish_pluralization.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 
+part 'regex_parse_result.dart';
+
 /// Central ingredient parsing engine for Swedish cooking formats.
 class IngredientParser {
   IngredientParser._();
@@ -126,26 +128,27 @@ class IngredientParser {
 
   static const String _amount = r'(?:\d+(?:[,.]\d+)?(?:/\d+)?|[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗])';
 
-  static const String _mixed =
-      '(?:\\d+ \\d+/\\d+|\\d+ ?[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗]|$_amount)';
+  static const String _mixed = QuantityParser.amountPattern;
   static const String _dash = '[${QuantityParser.rangeDashes}]';
 
   static final RegExp _approximatelyRe = RegExp(
-    '^(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+(?=$_amount)',
+    '^(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?|about|approximately)\\s+(?=$_amount)',
     caseSensitive: false,
   );
 
-  /// "2-3 tomater" reads the low end, and "-3" stays out of the name.
+  /// Use the midpoint for cooking. The original amount is still available
+  /// to display and shopping through [writtenAmount].
   static final RegExp _rangeRe = RegExp(
-    '^($_mixed)\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed\\s',
+    '^$_mixed${QuantityParser.rangeSeparator}'
+    r'(?:(?:ca|ev)\.?\s+)?'
+    '$_mixed'
+    r'(?=\s|$)',
     caseSensitive: false,
   );
-
-  static final RegExp _rangeTailRe = RegExp('\\s*$_dash\\s*$_mixed\$');
 
   static final RegExp _writtenAmountPrefixRe = RegExp(
-    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+)?$_mixed'
-    '(?:\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
+    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?|about|approximately)\\s+)?$_mixed'
+    '(?:${QuantityParser.rangeSeparator}(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
     caseSensitive: false,
   );
 
@@ -156,15 +159,24 @@ class IngredientParser {
         .firstMatch(_normalizeWhitespace(line))
         ?.group(0);
     if (text == null ||
-        !RegExp('^\\p{L}|$_dash', unicode: true).hasMatch(text)) {
+        !RegExp(
+          r'^\p{L}|\s(?:to|till)\s|'
+          '$_dash',
+          unicode: true,
+          caseSensitive: false,
+        ).hasMatch(text)) {
       return null;
     }
     return text;
   }
 
-  static String _leadingAmountOnly(String ingredient) => ingredient
-      .replaceFirst(_approximatelyRe, '')
-      .replaceFirstMapped(_rangeRe, (m) => '${m[1]} ');
+  static String _leadingAmountOnly(String ingredient) =>
+      QuantityParser.normalizeMixedFraction(
+        ingredient.replaceFirst(_approximatelyRe, ''),
+      ).replaceFirstMapped(_rangeRe, (match) {
+        final mid = QuantityParser.midpoint(match[0]!);
+        return mid?.toString() ?? match[0]!;
+      });
 
   static final RegExp _startsWithAmountRe = RegExp('^$_amount(?:\\s|\$)');
   static final RegExp _wordAfterHyphenRe = RegExp(r'^[-–][A-Za-zÅÄÖåäö]');
@@ -188,12 +200,8 @@ class IngredientParser {
   static bool _canPrecedeUnit(String before) =>
       before.isEmpty || !before.contains(' ') || _amountOnlyRe.hasMatch(before);
 
-  // "1/2" is an amount too; parseQuantity does not read it. "2-3" is read
-  // from its low end.
-  static double _amountBeforeUnit(String text) {
-    final amount = text.trim().replaceFirst(_rangeTailRe, '');
-    return QuantityParser.parseAsciiFraction(amount) ?? parseQuantity(amount);
-  }
+  static double _amountBeforeUnit(String text) =>
+      QuantityParser.midpoint(text) ?? parseQuantity(text);
 
   /// Parses an ingredient string into structured components.
   static RegexParseResult parseIngredient(String rawIngredient) {
@@ -262,10 +270,18 @@ class IngredientParser {
         final afterUnit = words.skip(i + 1);
 
         // "creme fraiche naturell, 2 dl": the amount closes the line, as on
-        // Instagram, so the words before it are the name.
+        // Instagram, so the words before it are the name. Never fire on a
+        // cutting phrase like "cut into 4 slices" or "skuren i 4 skivor".
         if (afterUnit.isEmpty &&
             i >= 2 &&
-            !_startsWithAmountRe.hasMatch(ingredient)) {
+            !_startsWithAmountRe.hasMatch(ingredient) &&
+            !const {
+              'into',
+              'in',
+              'i',
+              'to',
+              'of',
+            }.contains(lowerWords[i - 2])) {
           final amount = words[i - 1];
           if (_writtenAmountRe.hasMatch(amount[0])) {
             final name = words
@@ -283,7 +299,14 @@ class IngredientParser {
         // "2 avokador, i bitar", "7 gula lökar (ca 900 g)", "rödlök i
         // skivor": a unit that does not follow the amount describes the
         // ingredient, and is not what it is measured in.
+        // Also keep the spice "2 whole cloves" intact when "clove(s)" ends
+        // the line without naming garlic.
         if (i >= headEnd || !_canPrecedeUnit(beforeUnit.join(' '))) continue;
+        if (afterUnit.isEmpty &&
+            (lowerWords[i] == 'clove' || lowerWords[i] == 'cloves') &&
+            !beforeUnit.any((w) => w.toLowerCase() == 'garlic')) {
+          continue;
+        }
 
         // "6 tunna skivor rökt lax": the size word belongs to the name.
         final amountWords = beforeUnit.toList();
@@ -460,41 +483,4 @@ class IngredientParser {
       return SwedishPluralization.formatIngredient(parsed.name, scaledQuantity);
     }
   }
-}
-
-/// Structured representation of a regex-parsed ingredient.
-///
-/// Named distinctly from the canonical [ParsedIngredient] model to avoid
-/// class name collisions when both are imported.
-class RegexParseResult {
-  final double quantity;
-  final String unit;
-  final String name;
-
-  const RegexParseResult({
-    required this.quantity,
-    required this.unit,
-    required this.name,
-  });
-
-  /// Generates a grouping key for ingredient consolidation.
-  String get key => unit.isEmpty ? name : '$unit $name';
-
-  @override
-  String toString() {
-    if (unit.isEmpty) return '$quantity $name';
-    return '$quantity $unit $name';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is RegexParseResult &&
-        other.quantity == quantity &&
-        other.unit == unit &&
-        other.name == name;
-  }
-
-  @override
-  int get hashCode => Object.hash(quantity, unit, name);
 }

@@ -329,8 +329,9 @@ void main() {
   }
 
   test(
-    'Malin 2026-12-04: an unlabelled dish stays in for "utan nötter" for the '
-    'week, while "5 nötfria middagar" still asks for a nut-free label',
+    'BUT-2794 (Malin 2026-12-29, supersedes 2026-12-04): an unlabelled dish '
+    'is held back for both week-wide "utan nötter" and per-dish "5 nötfria '
+    'middagar"',
     () async {
       final unlabelled = [
         for (var i = 0; i < 5; i++) _dish('plain$i', untagged: true),
@@ -339,7 +340,7 @@ void main() {
         '5 middagar utan nötter',
         unlabelled,
       );
-      expect(_all(week), hasLength(5));
+      expect(_all(week), isEmpty);
       final perDish = await service().generateMenuFromPrompt(
         '5 nötfria middagar',
         unlabelled,

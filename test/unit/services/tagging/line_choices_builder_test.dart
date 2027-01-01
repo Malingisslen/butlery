@@ -227,4 +227,168 @@ void main() {
     );
     expect(result.lineChoices, choices);
   });
+
+  group('English and written-name verification (BUT-2795)', () {
+    const soySauce = IngredientData(
+      id: 'soy-sauce',
+      swedish: 'soja',
+      english: 'soy sauce',
+      aliasesEn: ['shoyu'],
+      group: 'condiment',
+      properties: {'contains-gluten', 'contains-soy'},
+    );
+    const tamari = IngredientData(
+      id: 'tamari',
+      swedish: 'tamari',
+      english: 'tamari',
+      aliasesEn: ['tamari soy sauce'],
+      group: 'condiment',
+      properties: {'contains-soy', 'vegan-friendly'},
+    );
+    const blueberry = IngredientData(
+      id: 'blueberry',
+      swedish: 'blåbär',
+      english: 'blueberry',
+      group: 'fruit',
+      properties: {'vegan-friendly'},
+    );
+    const tomato = IngredientData(
+      id: 'tomato',
+      swedish: 'tomat',
+      english: 'tomato',
+      group: 'vegetable',
+      properties: {'vegan-friendly'},
+    );
+    const almond = IngredientData(
+      id: 'almond',
+      swedish: 'mandel',
+      english: 'almond',
+      group: 'nut',
+      properties: {'contains-tree-nuts'},
+    );
+    const cress = IngredientData(
+      id: 'cress',
+      swedish: 'krasse',
+      english: 'cress',
+      group: 'herb',
+      properties: {'vegan-friendly'},
+    );
+    const pyRow = IngredientData(
+      id: 'py',
+      swedish: 'py',
+      english: 'py',
+      group: 'other',
+      properties: {'vegan-friendly'},
+    );
+    const toRow = IngredientData(
+      id: 'to',
+      swedish: 'to',
+      english: 'to',
+      group: 'other',
+      properties: {'vegan-friendly'},
+    );
+    const gaRow = IngredientData(
+      id: 'ga',
+      swedish: 'ga',
+      english: 'ga',
+      group: 'other',
+      properties: {'vegan-friendly'},
+    );
+    const cresRow = IngredientData(
+      id: 'cres',
+      swedish: 'cres',
+      english: 'cres',
+      group: 'other',
+      properties: {'vegan-friendly'},
+    );
+
+    IngredientLine customChoice(
+      List<(String written, IngredientData row)> alts,
+    ) {
+      final parts = [
+        for (final (written, row) in alts)
+          IngredientLine(names: [written], ingredients: [row], known: true),
+      ];
+      return IngredientLine(
+        names: [for (final (w, _) in alts) w],
+        ingredients: [for (final (_, r) in alts) r],
+        known: true,
+        parts: parts,
+        choice: [
+          for (final (w, _) in alts) (label: w, names: [w], written: [w]),
+        ],
+      );
+    }
+
+    bool secondKnown(List<(String written, IngredientData row)> alts) =>
+        _build([customChoice(alts)])!.lines.single.alternatives[1].known;
+
+    bool firstKnown(List<(String written, IngredientData row)> alts) =>
+        _build([customChoice(alts)])!.lines.single.alternatives[0].known;
+
+    test('rejects an alternative whose written text does not name its row', () {
+      expect(secondKnown([('smör', _smor), ('hemlig sås', _olja)]), isFalse);
+      expect(firstKnown([('smör', _smor), ('hemlig sås', _olja)]), isTrue);
+    });
+
+    test(
+      'matches English names, aliasesEn, and redundant gluten-free on GF foods',
+      () {
+        expect(
+          secondKnown([('soy sauce', soySauce), ('tamari', tamari)]),
+          isTrue,
+        );
+        expect(
+          firstKnown([('soy sauce', soySauce), ('tamari', tamari)]),
+          isTrue,
+        );
+        expect(
+          firstKnown([('shoyu', soySauce), ('tamari soy sauce', tamari)]),
+          isTrue,
+        );
+        expect(
+          secondKnown([('shoyu', soySauce), ('tamari soy sauce', tamari)]),
+          isTrue,
+        );
+        expect(
+          secondKnown([
+            ('soy sauce', soySauce),
+            ('gluten-free tamari', tamari),
+          ]),
+          isTrue,
+        );
+        // A shared gluten-free claim must not turn a different food into tamari.
+        expect(
+          secondKnown([('soy sauce', soySauce), ('gluten-free miso', tamari)]),
+          isFalse,
+        );
+        // Never strip "gluten-free" when the matched row carries gluten.
+        expect(
+          firstKnown([('gluten-free soy sauce', soySauce), ('tamari', tamari)]),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'English plural stemming handles -ies, -oes, -s and guards short/ss words',
+      () {
+        // Positive plural matches.
+        expect(
+          secondKnown([('smör', _smor), ('blueberries', blueberry)]),
+          isTrue,
+        );
+        expect(secondKnown([('smör', _smor), ('tomatoes', tomato)]), isTrue);
+        expect(secondKnown([('smör', _smor), ('almonds', almond)]), isTrue);
+        expect(secondKnown([('smör', _smor), ('cress', cress)]), isTrue);
+
+        // Length and -ss guards: 4-char "-ies"/"-oes", 3-char "-s", and "-ss"
+        // must not stem down to unrelated roots.
+        expect(secondKnown([('smör', _smor), ('pies', pyRow)]), isFalse);
+        expect(secondKnown([('smör', _smor), ('toes', toRow)]), isFalse);
+        expect(secondKnown([('smör', _smor), ('gas', gaRow)]), isFalse);
+        expect(secondKnown([('smör', _smor), ('cress', cresRow)]), isFalse);
+      },
+    );
+  });
 }

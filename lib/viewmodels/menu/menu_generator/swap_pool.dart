@@ -79,7 +79,7 @@ class SwapPool {
     final candidates = [
       for (final r in {...removed, ...available})
         if (!inWeekIds.contains(r.id) &&
-            meals.any((m) => fitsMealSlot(r.mealType, m)) &&
+            meals.any((m) => fitsMealSlotForRecipe(r, m)) &&
             _mayBeSwapped(r, avoided, mayCause))
           r,
     ]..shuffle();

@@ -13164,7 +13164,10 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
+      "egg",
       "meat",
+      "mustard",
       "pork"
     ]
   },
@@ -25190,6 +25193,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-lactose",
       "dairy",
       "processed"
     ]
@@ -31057,8 +31061,7 @@
     "isCompoundName": false,
     "properties": [
       "contains-gluten",
-      "plant-based",
-      "vegan-friendly"
+      "processed"
     ]
   },
   {
@@ -43153,8 +43156,10 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "fish",
+      "processed",
+      "seafood"
     ]
   },
   {

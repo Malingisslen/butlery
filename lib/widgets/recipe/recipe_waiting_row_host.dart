@@ -46,6 +46,7 @@ class RecipeWaitingRowHost extends StatefulWidget {
     required this.recipeId,
     required this.commentsKey,
     this.isOwner = true,
+    this.watchSuggestions = true,
     this.shareRequest,
   });
 
@@ -57,6 +58,7 @@ class RecipeWaitingRowHost extends StatefulWidget {
   /// Suggestions, the share request and comments wait for the owner only; a
   /// member who is not the owner can still have a conflict to open.
   final bool isOwner;
+  final bool watchSuggestions;
 
   /// The share request the owner arrived through, while it is unanswered.
   final SocialRequest? shareRequest;
@@ -86,6 +88,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     super.initState();
     _uid = ServiceLocator.get<PermissionService>().currentUserId;
     _listenToConflicts();
+    if (!widget.watchSuggestions) return;
     if (!widget.isOwner) {
       _listenToOwnSuggestions();
       return;

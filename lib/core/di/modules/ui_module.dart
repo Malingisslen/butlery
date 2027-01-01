@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 
 // All ViewModels
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -98,7 +99,7 @@ import 'package:butlery/core/di/modules/messaging_module.dart';
 /// This module registers all ViewModels that can be registered in DI.
 /// ViewModels requiring instance-specific data (like RecipeDetailViewModel)
 /// must be created manually in views.
-class UIModule implements DIModule {
+class UIModule implements DIModule, HasFactoryTypes {
   @override
   String get name => 'UI';
 
@@ -174,6 +175,19 @@ class UIModule implements DIModule {
     MyReportsViewModel,
     MyContentDecisionsViewModel,
   ];
+
+  /// Singletons registered in [configureUserScope]; every other type in
+  /// [provides] is a `registerFactory` registration that health checks must
+  /// verify with `isRegistered` instead of instantiating.
+  static const Set<Type> _userScopedSingletons = {
+    PersonalTagViewModel,
+    CookbookViewModel,
+    BackgroundImport,
+  };
+
+  @override
+  Set<Type> get factoryTypes =>
+      provides.where((t) => !_userScopedSingletons.contains(t)).toSet();
 
   @override
   int get priority => 100; // UI has lowest priority, runs after all other modules
@@ -287,14 +301,20 @@ class UIModule implements DIModule {
         ),
       );
 
+      container.registerLazySingleton<HouseholdChoiceSources>(
+        () => HouseholdChoiceSources(),
+      );
+
       container.registerLazySingleton<PortionHouseholdReader>(
         () => PortionHouseholdReader(
           ownProfile: () => container<UserService>().currentUserProfile,
+          sources: container<HouseholdChoiceSources>(),
         ),
       );
 
       container.registerFactory<WeeklyMenuPlanViewModel>(
         () => WeeklyMenuPlanViewModel(
+          householdChoices: container<HouseholdChoiceSources>(),
           portionHousehold: container<PortionHouseholdReader>(),
           service: container<WeeklyMenuPlanService>(),
           revisions: container<WeeklyMenuPlanService>().revisions,

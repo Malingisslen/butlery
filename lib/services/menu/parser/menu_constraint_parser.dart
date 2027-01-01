@@ -12,7 +12,7 @@ import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
 import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
-import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
+import 'package:butlery/services/menu/parser/eaters_reader.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/foods_in_doubt.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
@@ -20,9 +20,9 @@ import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
-import 'package:butlery/services/menu/parser/party_reader.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
+import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/menu/parser/two_week_reader.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
@@ -30,6 +30,7 @@ import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
+import 'package:butlery/services/search/denied_food.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
@@ -82,6 +83,7 @@ class MenuConstraintParser {
       readsParties,
       hasAgreedDiet,
       weeks: weeks,
+      typed: prompt,
     );
     if (said == null) return wish.copyWith(rawPrompt: prompt);
     final trace = wish.trace;
@@ -108,6 +110,7 @@ class MenuConstraintParser {
     bool readsParties,
     bool hasAgreedDiet, {
     int weeks = 1,
+    String? typed,
   }) {
     ParsedMenuRequest read(Lexicon words) => _read(
       prompt,
@@ -116,6 +119,7 @@ class MenuConstraintParser {
       readsParties,
       hasAgreedDiet,
       weeks,
+      typed ?? prompt,
     );
     final strict = read(lexicon);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
@@ -130,11 +134,13 @@ class MenuConstraintParser {
     bool readsParties,
     bool hasAgreedDiet,
     int weeks,
+    String typed,
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
+    final englishRewritten = rewriteEnglishAllergyPhrasing(prompt);
     var working = WishText.joinEndings(
-      normalize(WishText.readSigns(prompt)),
+      normalize(WishText.readSigns(englishRewritten)),
     ).replaceAll(_shortAndRe, 'och');
     // Spoken-register passes (voice prompts, but harmless for typed text):
     // fillers out first so they can't mask a correction marker, then
@@ -201,11 +207,14 @@ class MenuConstraintParser {
     final dinnerDaysOff = <int>{};
     bool skipFrukost = false;
 
-    if (readsParties) {
-      working = extractParties(working, lexicon, eaterCounts, understood);
-    }
-    working = extractEaterCounts(working, lexicon, eaterCounts, understood);
-    working = extractSpokenCounts(working, lexicon, eaterCounts, understood);
+    working = readEaters(
+      working,
+      typed,
+      lexicon,
+      eaterCounts,
+      understood,
+      readsParties: readsParties,
+    );
     final usualWeek = extractUsualWeek(
       working,
       lexicon,
@@ -264,6 +273,8 @@ class MenuConstraintParser {
       globalDietaryRequire,
       understood,
     );
+    final refusedSpans = <RefusedSpan>[];
+    final workingBeforeNegs = working;
     working = extractAllergenNegations(
       working,
       lexicon,
@@ -271,6 +282,7 @@ class MenuConstraintParser {
       globalExcludedTags,
       understood,
       doubts: allergyDoubts,
+      refusedSpans: refusedSpans,
     );
     working = _extractAllergyCompounds(
       working,
@@ -308,8 +320,14 @@ class MenuConstraintParser {
 
     final settled = weekWide.settle({
       for (final slot in slotRequests)
-        for (final sub in slot.subRequests) ...sub.requiredTags,
-      for (final pin in dayPins) ...pin.constraint.requiredTags,
+        for (final sub in slot.subRequests) ...[
+          ...sub.requiredTags,
+          ...sub.searchTerms,
+        ],
+      for (final pin in dayPins) ...[
+        ...pin.constraint.requiredTags,
+        ...pin.constraint.searchTerms,
+      ],
       for (final entry in notUnderstood)
         for (final m in _wordsRe.allMatches(entry)) m.group(0)!,
     });
@@ -330,6 +348,10 @@ class MenuConstraintParser {
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     String unread(String said) =>
         withoutReadFree(said, lexicon, globalAllergenAvoid);
+    final refusedWords = {
+      ...globalExcludedTags,
+      for (final s in refusedSpans) s.token,
+    };
     addUnreadRefusals(
       unread(withoutThrift),
       notUnderstood.map(unread).where((part) => part.isNotEmpty).toList(),
@@ -337,7 +359,7 @@ class MenuConstraintParser {
       allergyDoubts,
       afterNo: guard.saidNoBefore,
       keepsOut: globalAllergenAvoid.isNotEmpty,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
     );
     final safeSlots = [
       for (final slot in merged)
@@ -365,7 +387,15 @@ class MenuConstraintParser {
       lexicon,
       allergyDoubts,
       keptOut: globalAllergenAvoid,
-      leftOut: globalExcludedTags,
+      leftOut: refusedWords,
+    );
+    final resolvedTrailing = resolveTrailingAllergy(
+      originalPrompt: typed,
+      working: workingBeforeNegs,
+      refusedSpans: refusedSpans,
+      doubts: allergyDoubts,
+      notUnderstood: notUnderstood,
+      lexicon: lexicon,
     );
     return ParsedMenuRequest(
       slotRequests: safeSlots,
@@ -391,9 +421,9 @@ class MenuConstraintParser {
       leftovers: leftovers,
       trace: ExtractionTrace(
         understood: understood,
-        notUnderstood: notUnderstood,
+        notUnderstood: resolvedTrailing.notUnderstood,
         warnings: warnings,
-        allergyDoubts: List.unmodifiable(allergyDoubts),
+        allergyDoubts: List.unmodifiable(resolvedTrailing.doubts),
       ),
       rawPrompt: prompt,
     );
@@ -541,6 +571,9 @@ class _NegatedAllergenGuard {
   }
 
   final Lexicon _lexicon;
+  late final Map<String, String> _foldedNouns = DeniedFood.allergenNouns(
+    _lexicon,
+  );
 
   // Allergen -> the first word after a negation that asks for it.
   final _phrases = <String, String>{};
@@ -560,8 +593,12 @@ class _NegatedAllergenGuard {
 
   String? _allergenOfTag(String? tag) {
     if (tag == null) return null;
-    return _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
+    final direct =
+        _lexicon.of(LexiconCategory.allergenNounStems)[tag] ??
         inflectedAllergenNoun(tag, _lexicon);
+    if (direct != null) return direct;
+    final named = DeniedFood.allergenNamed(WishText.fold(tag), _foldedNouns);
+    return named != null && !DeniedFood.isNoAllergen(named) ? named : null;
   }
 
   // The allergen a word names, itself or through the dish tag it reads as.
@@ -595,6 +632,8 @@ class _NegatedAllergenGuard {
       proteinCategory: c.proteinCategory,
       isSoft: c.isSoft,
       firm: firm,
+      cheap: c.cheap,
+      searchTerms: c.searchTerms,
     );
   }
 
@@ -604,7 +643,8 @@ class _NegatedAllergenGuard {
     if (identical(c, pin.constraint)) return pin;
     if (c.requiredTags.isEmpty &&
         c.requiredCuisines.isEmpty &&
-        c.dietaryFree.isEmpty) {
+        c.dietaryFree.isEmpty &&
+        c.searchTerms.isEmpty) {
       return null;
     }
     return DayPin(

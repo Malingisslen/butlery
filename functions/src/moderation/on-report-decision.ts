@@ -11,6 +11,8 @@ import { logger } from "firebase-functions/logger";
 import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore";
 import { closesReport, recordDecision } from "./report-decision";
 import { defaultPushDeps, Notice, pushNotices } from "./moderation-notices";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
 
 /** The part of the trigger event the handler reads. */
 export interface ReportDecisionEvent {
@@ -62,6 +64,10 @@ export async function handleReportDecision(
 export const onReportDecision = onDocumentUpdatedWithAuthContext(
   { document: "reports/{reportId}", retry: true },
   (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("onReportDecision", event.time);
+      return;
+    }
     const db = getFirestore();
     return handleReportDecision(event, {
       db,

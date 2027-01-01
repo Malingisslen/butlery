@@ -90,7 +90,38 @@ import '../../../test_support/base_unit_test.dart';
 /// collaborativeListsStream, and lets a test arm a thrown exception per
 /// method. Real behaviour matters here — we want the service's optimistic /
 /// rollback orchestration to actually run.
-class _FakeShoppingRepository extends Fake implements ShoppingRepository {
+class _FakeShoppingRepository extends Fake
+    implements ShoppingRepository, ShoppingListOpening {
+  bool openHeaders = false;
+  int fullReads = 0;
+  int subscriptions = 0;
+  final itemReads = <String>[];
+  Completer<void>? rowGate;
+  bool deny = false;
+
+  @override
+  Future<List<UnifiedShoppingList>>? readPersonalHeaders() {
+    if (!openHeaders) return null;
+    return Future.value([
+      for (final l in _lists.values)
+        if (!l.isCollaborative)
+          l.copyWith(
+            items: const [],
+            rowsLoaded: false,
+            updatedAt: l.updatedAt,
+          ),
+    ]);
+  }
+
+  @override
+  Future<List<UnifiedShoppingItem>> readPersonalItems(String id) async {
+    itemReads.add(id);
+    final items = _lists[id]!.items;
+    await rowGate?.future;
+    if (deny) throw StateError('unavailable');
+    return items;
+  }
+
   final Map<String, UnifiedShoppingList> _lists = {};
   final StreamController<List<UnifiedShoppingList>> _collabController =
       StreamController<List<UnifiedShoppingList>>.broadcast();
@@ -130,8 +161,16 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
   Future<void> close() => _collabController.close();
 
   @override
-  Stream<List<UnifiedShoppingList>> collaborativeListsStream() =>
-      _collabController.stream;
+  Stream<List<UnifiedShoppingList>> collaborativeListsStream() {
+    subscriptions++;
+    if (!openHeaders) return _collabController.stream;
+    return _initialAndChanges();
+  }
+
+  Stream<List<UnifiedShoppingList>> _initialAndChanges() async* {
+    yield _lists.values.where((l) => l.isCollaborative).toList();
+    yield* _collabController.stream;
+  }
 
   /// When set, [readAll] answers only after the gate opens, with the lists
   /// that existed when it was CALLED — a read still in flight at sign-out.
@@ -139,6 +178,7 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
 
   @override
   Future<List<UnifiedShoppingList>> readAll() async {
+    fullReads++;
     final snapshot = _lists.values.toList();
     await readAllGate?.future;
     return snapshot;
@@ -206,6 +246,7 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
     String listId,
     UnifiedShoppingItem item, {
     UnifiedShoppingItem? before,
+    UnifiedShoppingList? knownList,
   }) async {
     if (throwOnUpdateItem != null) throw throwOnUpdateItem!;
     updatedItems.add(item);
@@ -450,6 +491,112 @@ void main() {
   // -------------------------------------------------------------------------
   // State emission
   // -------------------------------------------------------------------------
+
+  group('opening lists on demand (BUT-2802)', () {
+    setUp(() {
+      fakeRepo.openHeaders = true;
+      for (final id in ['A', 'B', 'C', 'W']) {
+        fakeRepo.seed(
+          UnifiedShoppingList(
+            id: id,
+            name: id,
+            ownerId: 'u',
+            ownerDisplayName: 'U',
+            generatedForWeek: id == 'W' ? '2026-W48' : null,
+            items: [UnifiedShoppingItem(name: 'Row $id', amount: 1)],
+          ),
+        );
+      }
+      fakeRepo.seed(
+        UnifiedShoppingList.collaborative(
+          name: 'Shared',
+          ownerId: 'u',
+          ownerDisplayName: 'U',
+          memberPermissions: const {},
+        ),
+      );
+    });
+
+    test(
+      'only reads active and linked rows and keeps one membership feed',
+      () async {
+        await service.initialize();
+        await service.initialize();
+        expect(fakeRepo.fullReads, 0);
+        expect(fakeRepo.subscriptions, 1);
+        expect(service.collaborativeLists.single.name, 'Shared');
+        expect(service.activeList!.items.single.name, 'Row A');
+        expect(fakeRepo.itemReads, unorderedEquals(['W', 'A']));
+        expect(
+          service.lists.firstWhere((l) => l.id == 'B').rowsLoaded,
+          isFalse,
+        );
+        expect(await service.setActiveList('B'), isTrue);
+        expect(service.activeList!.items.single.name, 'Row B');
+        await service.setActiveList('A');
+        expect(fakeRepo.itemReads, unorderedEquals(['W', 'A', 'B']));
+        fakeRepo.emitCollab([]);
+        await Future<void>.delayed(Duration.zero);
+        expect(service.collaborativeLists, isEmpty);
+      },
+    );
+
+    test('does not open a failed header as empty and can retry', () async {
+      await service.initialize();
+      fakeRepo.deny = true;
+      expect(await service.setActiveList('B'), isFalse);
+      expect(service.activeListId, 'A');
+      fakeRepo.deny = false;
+      expect(await service.setActiveList('B'), isTrue);
+      expect(service.activeList!.items.single.name, 'Row B');
+    });
+
+    test(
+      'sign-out discards an outstanding read for an inactive list',
+      () async {
+        await service.initialize();
+        fakeRepo.rowGate = Completer<void>();
+        final opening = service.setActiveList('B');
+        await Future<void>.delayed(Duration.zero);
+        service.resetForLogout();
+        fakeRepo.rowGate!.complete();
+        expect(await opening, isFalse);
+        expect(service.lists, isEmpty);
+        expect(service.activeListId, isNull);
+      },
+    );
+    test(
+      'a later tap wins when a row read finishes after the switch',
+      () async {
+        await service.initialize();
+        fakeRepo.rowGate = Completer<void>();
+        final earlier = service.setActiveList('B');
+        final preview = service.loadRows(['B']);
+        expect(await service.setActiveList('W'), isTrue);
+        fakeRepo.rowGate!.complete();
+        expect(await earlier, isFalse);
+        expect(await preview, isTrue);
+        expect(service.activeListId, 'W');
+        expect(fakeRepo.itemReads.where((s) => s == 'B'), hasLength(1));
+      },
+    );
+
+    test(
+      'adding to a closed list keeps its stored rows and the open selection',
+      () async {
+        await service.initialize();
+        final added = await service.addItemTo(
+          'B',
+          name: 'Pasta',
+          category: 'Pasta',
+        );
+        expect(added, isNotNull);
+        final result = service.lists.firstWhere((l) => l.id == 'B');
+        expect(result.items.map((row) => row.name), ['Row B', 'Pasta']);
+        expect(service.activeListId, 'A');
+      },
+    );
+  });
 
   group('injected dependencies (BUT-1508)', () {
     test('the user id and the attribution name come from the injected '

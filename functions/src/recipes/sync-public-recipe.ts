@@ -17,6 +17,9 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { Collections } from "../shared/collections";
 import { ACCOUNT_MATURITY_MS } from "../shared/caller-eligibility";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
+import { isCascadeEventExpired } from "../shared/with-timeout";
+import { cleanupDeletedRecipe } from "../cleanup/cleanup-recipe-storage";
 import { deleteRemovedPhotos, RemovedPhotosDeps } from "../cleanup/removed-photos";
 import { erasureUnderway } from "../social/hold-shares-on-block";
 import { markHouseholdIndexDirty, MarkResult } from "../family/household-recipe-index-store";
@@ -573,20 +576,52 @@ async function syncPublicStep(
   await steps.syncPublicCopy(uid, recipeId);
 }
 
+/** Keep the last copy until all invitations have been settled. Both the
+ * writer and the photo cleanup can request this, including on a failed write.
+ * Share the result only within this delivery. A retry gets a fresh attempt.
+ */
+export async function handleRecipeChange(
+  steps: RecipeWriteSteps,
+  uid: string,
+  recipeId: string,
+  before: Data | null,
+  after: Data | null,
+  cleanup: (last: Data, finishInvitations: () => Promise<unknown>) => Promise<void>,
+): Promise<void> {
+  if (before === null || after !== null) {
+    return handleRecipeWritten(steps, uid, recipeId, before, after);
+  }
+  let pending: Promise<unknown> | undefined;
+  const finish = () => pending ??= steps.endInvitedSeats(uid, recipeId, before);
+  try {
+    await handleRecipeWritten(
+      { ...steps, endInvitedSeats: finish }, uid, recipeId, before, null,
+    );
+  } finally {
+    // Cleanup must run even when the profile copy will need another attempt.
+    await cleanup(before, finish);
+  }
+}
+
 export const syncPublicRecipe = onDocumentWritten(
   // retry:true: v2 event triggers drop a thrown error otherwise. The handler
   // re-reads current state, so a re-run converges on the same result.
-  // 300 s: a deleted recipe can leave up to fifty people their own copy.
+  // Allow for both invited copies and paginated reference cleanup.
   {
     document: `${Collections.users}/{uid}/${Collections.recipes}/{recipeId}`,
     retry: true,
-    timeoutSeconds: 300,
+    timeoutSeconds: 540,
   },
   async (event) => {
+    if (isCascadeEventExpired(event.time)) {
+      logCascadeAbandoned("syncPublicRecipe", event.time);
+      return;
+    }
     const before = event.data?.before?.exists ? (event.data.before.data() as Data) : null;
     const after = event.data?.after?.exists ? (event.data.after.data() as Data) : null;
     const { uid, recipeId } = event.params;
-    await handleRecipeWritten({
+    const deletedAtMs = eventMillis(event.time);
+    await handleRecipeChange({
       markHouseholdIndex: (owner, recipe, b, a) =>
         markHouseholdIndexDirty(getFirestore(), owner, recipe, b, a),
       deleteRemovedPhotos: (owner, recipe, a) =>
@@ -605,12 +640,13 @@ export const syncPublicRecipe = onDocumentWritten(
       endInvitedSeats: (owner, recipe, last) =>
         endSeatsOfDeletedRecipe(getFirestore(), owner, recipe, {
           doc: last,
-          deletedAtMs: eventMillis(event.time),
+          deletedAtMs,
         }),
       endLink: (owner, recipe) =>
         removeEndedLink(getFirestore(), owner, recipe, eventMillis(event.time)),
       recountSaves: (from) => recountSaves(getFirestore(), from),
-    }, uid, recipeId, before, after);
+    }, uid, recipeId, before, after, (last, finish) =>
+      cleanupDeletedRecipe(uid, recipeId, last, deletedAtMs, finish));
   },
 );
 

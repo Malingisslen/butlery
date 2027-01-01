@@ -3993,7 +3993,7 @@ neither passed an `auditRepository` at all.
   cast before the poll-vote rule landed, and the app is not live, so today it covers nothing.
   Measured, not assumed: the three readers are `.where()` LIST queries, so the split does break
   them. Verified in the same review that no privacy-policy or in-app copy claims this data is
-  exported — `docs/legal/privacy_policy.md` and its Swedish twin describe the export by right,
+  exported — `assets/legal/privacy_policy_en.md` and its Swedish twin describe the export by right,
   never by section. BUT-2018, 2026-09-05
 
 - **The `blocks` read limb is NOT split, and the sentence that priced the split was false
@@ -7241,6 +7241,20 @@ unlabelled recipe still passes as before.
   field is dropped and the dish is re-tagged from the rows it holds. Nothing writes `missing`
   before part 5 of `tasks/lankade-recept-plan.md`, so no stored dish is in that state yet.
 
+## SUPERSEDES "A week-wide \"utan X\" keeps unlabelled recipes" (BUT-2794, Malin 2026-12-29)
+
+Retires verbatim: "`MenuService._passesGlobals` lets a recipe with no `tagResult` through the
+week's allergen filter (`globalAllergenAvoid`: "utan nötter", "nötallergi", or "nötfritt" in a
+clause with no count or meal), unless a manual override on it says CONTAINS" and "Every other
+unlabelled recipe still passes as before" in the BUT-2519 entry above.
+- `MenuService._passesGlobals` now enforces `_allTrustedFree` for every week-wide allergen or
+  diet demand (`globalAllergenAvoid` and `globalDietaryRequire`) regardless of whether
+  `tagResult` is null. Newly imported, not-yet-tagged recipes are therefore held back unless a
+  trusted manual FREE override exists, matching `_matchesConstraint`.
+- **Why:** an explicit "utan nötter" wish must fail closed on unlabelled recipes so a newly
+  imported recipe containing nuts cannot slip into a nut-free week before tagging completes.
+  Decided by Malin 2026-12-29 (BUT-2794).
+
 ## A suggestion's step headings are accepted without being shown (BUT-2518, 2026-12-05, default taken, awaiting Malin)
 
 - `RecipeSuggestionService.accept` writes the suggestion's `instructionSections` with its steps,
@@ -10338,6 +10352,24 @@ after a privacy review, not Malin's decisions.
   for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
   save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.
 
+### Export, child consent and dormant shares (BUT-2789, decision 2026-12-29)
+
+Malin confirmed the defaults of rows 35–39 and 41 in the Art. 15(4) register.
+For reports people filed, return their submission and withhold the other
+account's id, erasure timing and moderation history. See [row 42](../security/article-15-4-balancing-register.md) and the short verdict in the project rules.
+[The regulation, Articles 7 and 15](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/introduktion-till-gdpr/dataskyddsforordningen-i-fulltext/)
+provides the context. The retention intervals below are product decisions.
+
+A child's profile and its consent receipt are written together. Grants,
+withdrawals, changes of scope and replacement of a guardian's record use
+the existing 730-day consent class. Receipts omit names and food choices.
+A routine profile edit does not renew the consent.
+
+The two-year household sweep now includes allergy shares. The warning
+mentions them in both languages and must give members 30 full days to return,
+including members whose first warning used the old text. A recent share or
+opening the app stops deletion. This supersedes the exclusion in BUT-2748.
+
 ### An adult who leaves, stops sharing or erases their account is no dish's reason in anyone's own weeks (BUT-2748, 2026-12-27)
 
 SUPERSEDES, in the BUT-2740 entry, "Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases
@@ -10348,7 +10380,7 @@ privacy review, not Malin's decisions.
 
 - **A premise that was wrong.** A dormant purge deletes the diner profiles but never the household document, so
   `onDinerProfileDeleted` finds the members and takes a diner's need out of their weeks. Measured in the emulator before and
-  after this change; a test holds it. The purge leaves the adults' own shares, and so their reasons.
+  after this change; a test holds it. The original exclusion of adult shares was superseded by BUT-2789.
 - **The others' weeks.** Every way out deletes or shrinks the share, and the event still holds its keys, so
   `onHouseholdAllergenShareWritten` cleans the other current members' own weeks after the household's. It never touches the
   sharer's own weeks (BUT-2569).
@@ -10693,3 +10725,133 @@ tonåringar tar aldrig bort vuxna", with or without children's profiles. The res
 - **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
   (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
 - **An app from before this change** shows the refusal without a reason.
+
+### "Coconut milk (400ml)", "soy milk, plain" and "white or yellow onion" (BUT-2758, 2026-12-27)
+
+SUPERSEDES the last point of the earlier BUT-2758 entry on "white" and "unsweetened", "Not covered, since the yes does not
+reach them". Malin's decision 2026-12-27, card "Får jag ta bort felvarningen även på de tre raderna som finns kvar?", answer
+"Ja, ta bort dem". Her yes covers the false warning on rows of these three shapes. Reading them as unknown, not free, was a
+condition of the task.
+
+- **What.** `kTagGeneratorVersion` is 2.4.37. "Coconut milk (400ml)" and "soy milk, plain" no longer warn for milk and lactose,
+  and "1 white or yellow onion" no longer for egg. Each row is unknown for every allergen and diet the food itself does not
+  hold, as in that entry, so "coconut milk (400ml)" loses the "free from gluten" it had.
+- **A warning comes back.** "Soy milk, plain" now warns for soy and "oat milk, plain" for gluten. Before, "milk" was read in
+  their place and both allergens showed as unknown.
+- **"Plain", "vanilla" or an amount:** after the first comma or parenthesis, alone or with words of the closed list, and when the row's
+  whole food is a registry name that ends in "milk" and holds no milk. "Dill sauce or soy milk, plain", "soy milk, vanilla yogurt" and "fish balls (400g)"
+  warn as before, since the sauce, yogurt and fish balls may hold real milk.
+- **"White or" / "white, yellow or":** followed by "yellow", "brown" or "red" and one word for the food, with an amount or words of the closed list
+  before it. The shape decides, not the food, so "1 white or yellow cheese" and "white or brown sugar" no longer warn for egg
+  either. The cheese still warns for milk. "1 white or brown egg", "1 white or 2 yolks", "1 egg white or yellow onion", "1 egg white, yellow or red onion" and "1
+  white or yellow onion, 1 egg" warn for egg as before. "White or dark chocolate" (and "white or milk chocolate", "white / dark chocolate", without egg-white words before "white") is read as white chocolate and dark/milk chocolate, so it warns for milk and lactose instead of egg and loses the false free-from milk/lactose it had before; "1 egg white and/or dark chocolate" and "1 beaten white and/or dark chocolate" still warn for egg.
+- **The cost.** Someone who means an egg white or a yellow onion gets unknown instead of egg.
+- **The name shown as unknown** on these rows, and on those of that entry, is the food ("onion"), not the describing word
+  ("white").
+- **Not covered:** "soy yogurt, plain" and "coconut milk (400ml can)" still warn for milk, and "white and yellow onion" and "1 white or yellow bell pepper" for egg.
+
+### "LF mjölk" and "pasta, ej glutenfri" are not free (BUT-2760, 2026-12-27)
+
+SUPERSEDES "An exact registry name keeps full verdict authority" in the BUT-2483 entry of 2026-12-21 and in the BUT-2608 entry,
+for the rows below. Default taken on Malin's standing rule that a false "free from" is fixed directly. She was shown no card.
+
+- **What was wrong.** The registry has "LF grädde", "lf mjölk" and "LF yoghurt" as names of the lactose-free products, so such
+  a row read as free of laktos, "ej LF mjölk" too. LF is also short for low fat. "Mjölk, ej laktosfri" and "pasta, ej glutenfri"
+  were matched to the lactose-free milk and the gluten-free pasta, and read as free.
+- **What.** When a row is matched to a registry food named "laktosfri" or "glutenfri" and the row holds a code or letter that can
+  mean something else, or a no before the word or its own code (`ej L`, `ej LF`, `ej Lfri`, `ej G`, `ej GF`, `ej Gfri`), its
+  laktos or gluten is unknown (`UnsureFreeFrom`), even when the word "laktosfri"/"glutenfri" also stands on the line. So is each
+  diet that rules it out. The row's other verdicts stand: "LF mjölk" still contains mjölk and is still free of gluten.
+- **"Minus L" before another food.** `MatchCertainty._openedAnotherFood` now checks past an exact two-word own name and any
+  describing words after it, so "2 dl minus L pasta", "2 dl minus L färsk pasta" and "2 dl minus L pasta plus salt" are unknown
+  instead of free of gluten or lactose, while "2 dl minus L" and "2 dl minus L mjölk" stay lactose-free.
+- **Shopping list letters.** `ShoppingLineCleaner.clean` checks `raw` for uppercase `(L)`/`(G)` right before the food, so
+  "3 (L) tortillabröd" and "1 cup (L) mjölk" keep `(l)` on the list instead of being covered by ordinary stock.
+- **The word wins.** "Laktosfri mjölk (LF)" and "LF mjölk (laktosfri)" are free as before, and so is "GF pasta", since GF has no
+  other plausible meaning in a recipe.
+- **The registry is unchanged,** so the rule works with the registry already in Firestore.
+- **The version** is 2.4.37, shared with the BUT-2758 entry above, so both changes reach stored results in one retagging.
+- **The cost.** Someone who writes "LF mjölk" for lactose-free milk gets "Ej kontrollerat" for laktos.
+- **Not covered:** lowercase "2 (l) mjölk" and "200 (g) mozzarella" stay indistinguishable from litres and grams after a bare
+  number, and `(ML)` stays read as millilitres (existing `shopping_line_cleaner_test.dart` expectation and mirrored in
+  `functions/src/family/free-from-marks.ts`, where `lib/services/ingredients/free_from_marks.dart` is at 500 lines).
+
+### An unknown word before a known food proves nothing free (BUT-2779, 2026-12-28)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.37." in the BUT-2758 entry above, "The version is 2.4.37, shared with the BUT-2758 entry above, so both changes reach stored results in one retagging." in the BUT-2760 entry above, and "Rows such as \"krossat vete till servering\" were read as pork; the food itself was not read there before either, and the row is now unknown." and "An unknown word right before a food the app knows ("zhoug mjölk") is still read as describing it. BUT-2779 holds that and "zhoug filet"; neither is accepted, only left out of this change." in the BUT-2773 entry above. `kTagGeneratorVersion` is 2.4.38.
+
+- **What.** In `MatchCertainty._covers`, any word appearing before the matched food that is neither recognized by `isFood` (in `certifiedLookup`, this also includes exact single-word names of other parts already judged `known` on the same row, so compound foods like `grytkött` in "500 g grytkött i kycklingbuljong" stay read), nor a salad leaf (`DescribingWords.leaves`) before `sallad`/`sallat`, nor accepted by `WordsBefore.describe` sets `unread = true`, so the row is unexplained and proves nothing free ("zhoug mjölk", "zhoug filet", "zorka tomat"). `IngredientLineParts` strips a trailing `till servering`, `till garnering` or `till dekoration` after a letter before lookup so rows such as "krossat vete till servering" keep reading the food (`cracked-wheat`).
+- **Word lists and endings.** `WordsBefore.describe` accepts `MatchCertainty.describes`, `WordsBeside.sayNothing(afterMed: false)`, Swedish participle/adjective endings (`_how`) except `_foodEnding` (including `oat`, `wheat`, `krydda`, `chocolat`, `crust`, `curd`, `kurd`, `flathead`, `goat`, `griljerad`, `lindad`, `creamed`, `floured`, `crusted`, `battered`, `breaded`, `buttered`, `smörad`, `gräddfärsk`, `gräddfärskt`, `ostad` and `panerad`), `_others` (including `garnera`, `servera`, `huvud` and `ring`, without `kind`), `GroceryBrands`, `_makers` (including `köket`, without `planti`, `sproud`, `yipin`, `anamma`, `fazer` or `cloetta`), and a word preceded by `(?<!\p{L})` and followed by `®`/`™` in the line. `leaves`, `dishHeads` and `kindStems` moved from `MatchCertainty` to `DescribingWords`.
+- **Corpus measurement (497 gold recipes, 372 verified, 4 219 lines in `butlery-corpus`).**
+  - Baseline (`2.4.36`): `cov1 = 255` (verified `210`), `allKnown = 214` (verified `175`), `knownLines = 3 743`.
+  - Raw handoff patch: `cov1 = 239` (verified `197`, -13), `allKnown = 203` (verified `166`, -9), `knownLines = 3 683`.
+  - After adding unambiguous Swedish words (`alltför`, `aning`, `bricka`, `dm`, `grön`, `hela`, `jämnstor`, `kokhett`, `kuvert`, `ljum`, `långsmala`, `nystötta`, `några`, `röd`, `skalet`, `skalremsor`, `späd`, `späda`, `strån`, `stånd`, `thailändsk`, `uppbunden`, `vispbar`): `cov1 = 250` (verified `206`, -4), `allKnown = 211` (verified `173`, -2), `knownLines = 3 704`. The 4 verified recipes losing `cov1` are `Den glada sillen` (`inte`), `Fisk à la Madame Junod` (`herbamare-salt`), `Sura jordpäron från Österrike` (`fett`) and `Prickad potatis` (OCR typo `söderklämda`); only `Den glada sillen` and `Prickad potatis` lose `allKnown`.
+- **Not covered / left unknown on purpose.** `fett`, `inte`, `herbamare`, `reko`, `söderklämda` and `lättmajonnäs + gräddfil` stay unknown. `alpro` is still stripped by `GroceryBrands`, and exact registry entry `griljerad-skinka` (`"griljerad skinka"`) lacks `gluten`/`egg`/`mustard` in the registry itself (so `WordsBefore` is never asked for it, though `griljerad` before other foods such as `"griljerad lax"` or `"julgriljerad skinka"` is rejected). Malin approved the corpus uncertainty delta on 2026-12-28.
+
+### Light margarine, and what a pasted list keeps (BUT-2716, BUT-2746, 2026-12-27)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.38." in the BUT-2779 entry above. Defaults taken while mending the two tickets,
+not Malin's decisions.
+
+- **What.** `kTagGeneratorVersion` is 2.4.39, so every recipe is tagged once more.
+- **Light margarine has milk.** "Margarin (lätt)", "margarin, lätt", "margarine (low fat)" and "low fat margarine" are read
+  as lättmargarin, as margarine under 60 % fat already is. They read as free of milk before. How it is prepared is not
+  read so: "margarin, lätt smält", "margarin (lätt rumstempererat)", "margarin (lättsaltat)". The import keeps "(lätt)"
+  right after its own food. When a word or an amount follows ("margarin (lätt) 1 pkt.") the row says
+  "lättmargarin 1 pkt." instead, since the tagger can stop at a parenthesis and hide that it did not understand the rest.
+- **Nothing opens a list.** A recipe with no rows is free of nothing; one row makes it read as free of every food in the
+  text that was left out. So a rescue may add to a list that already has a row, and never give a text its first one. Three
+  versions of this change broke that, each with a false "free".
+- **A tip is a step.** "Tips: servera med räkor" after the list goes last among the steps. A food named only there is not
+  read for allergens, as the decision about foods a text only mentions (FO-22, Malin 2026-12-22). It is moved only when it
+  reads as plain sentences to its end (`ListTip`), every other food the text names outside its steps is in a row, and no
+  word in the list may be a food nobody knows ("zhoug", `UnknownWords`). Else it
+  stays among the rows: as a row it also keeps the recipe from reading as free of a food that was lost, and a warning too
+  many is better than one too few. After a tip that goes on as a list ("Tips: servera med bröd Till såsen: sojasås") the
+  foods are added by name, to a list that has rows.
+- **A list no sign could split stays one row.** The foods the tagger reads in it itself are no longer added by name under it.
+  In such a row an allergen can go from contains to unknown, since the split that gave it was wrong. It does not become free.
+- **A row under a row below the method.** "Lite sojasås" right under "2 dl grädde" there is a row.
+- **Dairy foods in a sentence.** Crème fraiche and other common dairy foods are in `DishNameAllergens`, so a list that is hard
+  to part no longer loses them and reads as free of milk. They join a list that has a row. Aged cheese is only in the half
+  that says it may hold milk: it says nothing of lactose.
+- **Measured** 2026-12-27 against main with BUT-2754 in it, on 82 565 generated texts, 16 507 of them made after the last
+  change; 45 000 have foods without amounts under a title or a heading. The 9 136 texts that give no rows on main give none
+  here. No text got a wrong "free" for a food it names that main did not give. Texts with one: 6 905 (main 8 581), nearly
+  all among those 45 000. The texts are generated, not real recipes.
+- **Not covered, and as before.** "Mandel 1 förpackning" is cut in two. "Kaka ingredienser jordnötter" over measured rows
+  loses the food. Foods without an amount over measured rows under a title, and the first food after "Ingredienser:" on
+  its line, can be lost while other rows are read, and the recipe then reads as free of them (lists without amounts or
+  "Ingredienser" were mended in BUT-2781). A food the app does not know below the method ("Zhoug"); a list on one line
+  that mixes orders.
+
+### A group that vanishes with its owner's account does not empty the household (BUT-2776, 2026-12-27)
+
+Default taken; follows villkor 13 (Malin 2026-12-07, "Ja, hushållet lever vidare").
+- **What.** The erasure hands the group over or unlinks the household before it deletes the group, but every step goes on after a
+  failure. A household still linked when the group went lost everybody but the erased owner. Now `onHouseholdGroupWritten` asks whether the
+  owner is erased: a marker in `erasures_in_progress` under an hour old, or no Auth account. A `group_moves` row means a handover and is
+  left alone. If erased, whoever was on the group's last member list stays, whoever had already left goes out with their share,
+  the group and chat links go, and `deleteFamilyData` takes the owner out. A failure throws, so the event is retried, which also
+  covers "Radera nu", that has no retry of its own.
+- **Not keeping the group for a re-run.** That would leave the erased person's group standing after "Radera nu", and a re-run would hand it
+  over without the open-report check, since the first run cleared the chat's pointer to the group.
+- **A missing `users/{uid}` is not proof of erasure**, since what follows deletes that person's household data.
+- **Accepted gap.** The marker's write and every unlink fail, and the trigger runs in the seconds before the Auth account is gone.
+
+### Glazed ham holds its crust, a Christmas ham may (A2, 2026-12-29)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.39." in the BUT-2716/BUT-2746 entry above, and "exact registry entry `griljerad-skinka` (`\"griljerad skinka\"`) lacks `gluten`/`egg`/`mustard` in the registry itself (so `WordsBefore` is never asked for it, though `griljerad` before other foods such as `\"griljerad lax\"` or `\"julgriljerad skinka\"` is rejected)" in the BUT-2779 entry above. `kTagGeneratorVersion` is 2.4.40. Default taken, not Malin's decision.
+
+- **What.** Registry row `griljerad-skinka` gets `contains-gluten`, `egg` and `mustard` in `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv` (synced to Firestore by `sync-ingredients.yml` on merge; snapshot rebuilt by `tools/ingredient_snapshot.dart`, nutrition table hash refreshed by `tools/nutrition_table_build.dart`). "griljerad skinka", "glaserad skinka", "glazed ham" and "baked ham" read that row and now contain gluten, ägg and senap; they read as free of all three before. `MatchCertainty._read` no longer treats a prefixed coating word (`_coatingWords`, including `griljerad`/`glaserad`) as a match on its own, so `"julgriljerad skinka"` and `"zhouggriljerad skinka"` stay fail-closed (`cov < 1`, never free) while still warning for the crust's allergens.
+- **Julskinka.** "julskinka" reads `christmas-ham`, not `griljerad-skinka` (the row has the name itself; the alias on `griljerad-skinka` never wins). `christmas-ham` is in `UnknownMake.someMakersAdd` with `contains-gluten`, `egg` and `mustard`, so a julskinka proves none of them absent: it reads "Ej kontrollerat", not "innehåller", since it is sold and left over both with and without its crust.
+- **The cost.** "glazed ham" and "glaserad skinka" glazed with only honey or sugar warn for gluten and ägg too, and "rimmad julskinka", which is raw, reads unknown for the three. A warning too many rather than one too few.
+- **Not covered.** The alias `julskinka` stays on `griljerad-skinka` in the registry, unused by the lookup.
+
+### Plant-based brands without a named plant base stay unknown (A3, 2026-12-29)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.40." in the A2 entry above (and `2.4.41` in `tag_generator.dart`), and "`alpro` is still stripped by `GroceryBrands`" in the BUT-2779 entry above. Default taken under Malin's standing rule against false "free from" verdicts and `docs/loften/mersocialt.md` (`MS-31`), no decision card.
+
+- **What.** `kTagGeneratorVersion` is 2.4.42. `GroceryBrands.strip` strips a plant-based brand (`alpro`) only when the remaining name explicitly states a plant base and product form (`alpro sojamjölk`, `alpro havredryck`, `alpro mandelmjölk`, `alpro kokosmjölk`, `alpro risdryck`, `alpro soy milk`, etc.), never turning `"alpro mjölk"` into cow's milk or `"alpro dryck"` into rum (`rom`).
+- **Tagger guard.** `WordsBefore.describe` rejects plant-based brands (`alpro`, `oatly`, `planti`, `violife`, `naturli`, `sproud`, `oddlygood`) even when followed by `®`/`™`, and removes `alpro`/`oatly` from `_makers`. `MatchCertainty._withoutBrand` strips `alpro®`/`alpro-` only when `GroceryBrands.strip` accepts the explicit plant-base product. `FreeOfClaim` treats those plant-based brands as ruling out `_animal` (and `certifiedLookup` drops a false `rom` match on `"alpro dryck"` without `rom`/`rum`), so `"alpro mjölk"`, `"alpro yoghurt"`, `"alpro grädde"`, `"alpro dryck"`, `"planti grädde"`, `"sproud mjölk"`, `"naturli smör"`, and `"violife ost"` never report cow's dairy (`mjölk`/`laktos` = `Ej kontrollerat`) and never read as free of soy, gluten, or tree nuts.
+- **Pantry identity unchanged.** `GroceryBrands._brands` is unchanged and `FreeFromMarks` already intercepts `alpro`, so `IngredientIdentity.nameKey` and `functions/src/family/pantry-identity.ts` are unaffected.

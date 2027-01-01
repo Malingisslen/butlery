@@ -10,7 +10,10 @@
  * over the cap declines without being listed whole.
  */
 
-import { QUARANTINE_PREFIX } from "../../account/cascade/storage";
+import {
+  FEEDBACK_STORAGE_PREFIX,
+  QUARANTINE_PREFIX,
+} from "../../account/cascade/storage";
 import { userStoragePrefixes } from "../../account/account-deletion-cascade";
 import { MAX_SECTION_ROWS, SectionDef } from "./account-sections";
 import { Decline, Row, sortRows } from "./project";
@@ -23,10 +26,13 @@ export const STORAGE_SECTIONS: readonly SectionDef[] = [
       // Placeholders are skipped, so they get a bound of their own.
       let scanned = 0;
       for (const prefix of userStoragePrefixes(uid)) {
-        // BUT-818: a quarantined image keeps its folder path, marked as held back.
+        // BUT-818 / BUT-2788: quarantined images and feedback screenshots keep
+        // a folder prefix so their paths cannot collide with `users/{uid}/`.
         const label = prefix.startsWith(QUARANTINE_PREFIX)
           ? QUARANTINE_PREFIX
-          : "";
+          : prefix.startsWith(FEEDBACK_STORAGE_PREFIX)
+            ? FEEDBACK_STORAGE_PREFIX
+            : "";
         let pageToken: string | undefined;
         do {
           const [files, next] = await bucket().getFiles({

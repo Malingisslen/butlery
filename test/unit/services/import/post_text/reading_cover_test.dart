@@ -195,4 +195,128 @@ void main() {
     expect(DishNameAllergens.addsOne('grädde', ['50 g parmesan']), isTrue);
     expect(DishNameAllergens.addsOne('morötter', const []), isFalse);
   });
+
+  group('fish and bread words in DishNameAllergens (BUT-2781)', () {
+    for (final word in [
+      'forell',
+      'regnbågsforell',
+      'öring',
+      'laxöring',
+      'ål',
+      'rödspätta',
+      'abborre',
+      'baguette',
+      'surdegsbaguette',
+      'ciabatta',
+      'croissant',
+      'tzatziki',
+      'sojasås',
+      'soy sauce',
+      'crab',
+      'oyster',
+    ]) {
+      test('"$word" adds an allergen when no row has it', () {
+        expect(DishNameAllergens.mayHoldOne(word), isTrue);
+        expect(DishNameAllergens.addsOne(word, ['1 dl vatten']), isTrue);
+      });
+    }
+
+    test('soy sauce adds gluten even beside tofu, while tamari does not', () {
+      expect(DishNameAllergens.addsOne('soy sauce', ['200 g tofu']), isTrue);
+      expect(DishNameAllergens.addsOne('sojasås', ['200 g tofu']), isTrue);
+      expect(
+        DishNameAllergens.addsOne('sojasås', ['200 g tofu', '2 dl vetemjöl']),
+        isFalse,
+      );
+      expect(DishNameAllergens.addsOne('tamari', ['200 g tofu']), isFalse);
+    });
+
+    test('rows holding the same fish or bread satisfy addsOne', () {
+      expect(
+        DishNameAllergens.addsOne('forell', ['400 g forellfilé']),
+        isFalse,
+      );
+      expect(DishNameAllergens.addsOne('öring', ['400 g laxöring']), isFalse);
+      expect(DishNameAllergens.addsOne('ål', ['200 g rökt ål']), isFalse);
+      expect(
+        DishNameAllergens.addsOne('rödspätta', ['400 g rödspättafilé']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('abborre', ['300 g abborrfilé']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('baguette', ['1 surdegsbaguette']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('baguette', ['1 glutenfri baguette']),
+        isTrue,
+      );
+      expect(
+        DishNameAllergens.addsOne('ciabatta', ['2 ciabattabröd']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('croissant', ['2 croissanter']),
+        isFalse,
+      );
+      expect(DishNameAllergens.addsOne('tzatziki', ['2 dl tzatziki']), isFalse);
+      expect(
+        DishNameAllergens.addsOne('tzatziki', ['2 dl vegansk tzatziki']),
+        isTrue,
+      );
+      expect(DishNameAllergens.addsOne('crab sauce', ['200 g crab']), isFalse);
+      expect(
+        DishNameAllergens.addsOne('oyster sauce', ['200 g oyster mushroom']),
+        isTrue,
+      );
+    });
+
+    test('non-fish Swedish words containing "ål" or "öring" stay false', () {
+      for (final word in [
+        'kål',
+        'vitkål',
+        'blomkål',
+        'skål',
+        'fläsksvål',
+        'ålder',
+        'omröring',
+        'beröring',
+      ]) {
+        expect(DishNameAllergens.mayHoldOne(word), isFalse, reason: word);
+        expect(
+          DishNameAllergens.addsOne(word, ['1 dl vatten']),
+          isFalse,
+          reason: word,
+        );
+      }
+    });
+
+    test('havregryn, formfranska, and pinjenötter satisfy addsOne unless '
+        'marked free-from', () {
+      expect(
+        DishNameAllergens.addsOne('havregrynsgröt', ['1 dl havregryn']),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('havregrynsgröt', [
+          '1 dl glutenfri havregryn',
+        ]),
+        isTrue,
+      );
+      expect(
+        DishNameAllergens.addsOne('smörgåstårta', [
+          '1 formfranska',
+          '2 dl grädde',
+        ]),
+        isFalse,
+      );
+      expect(
+        DishNameAllergens.addsOne('pesto', ['50 g pinjenötter', '2 dl grädde']),
+        isFalse,
+      );
+    });
+  });
 }

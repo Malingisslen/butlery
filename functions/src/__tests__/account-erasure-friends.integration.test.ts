@@ -177,7 +177,7 @@ async function wholeErasure(): Promise<void> {
   check("whole: the child a friend added stays", members.includes(f.child), members);
   check("whole: a child nobody vouches for is removed", !members.includes(f.strangerChild), members);
 
-  await cleanupUserSocialData(f.victim);
+  await cleanupUserSocialData(f.victim, { bucket: () => storage.bucket() });
   check("whole: onUserDeleted lowers no count again", (await read(`public_profiles/${f.friend}`))?.friendsCount === 2);
 }
 
@@ -208,7 +208,7 @@ async function seatsFailThenFinish(): Promise<void> {
   check("seats fail: the child is still in the chat",
     ((await backstop(f)).memberIds as string[]).includes(f.child));
 
-  await cleanupUserSocialData(f.victim);
+  await cleanupUserSocialData(f.victim, { bucket: () => storage.bucket() });
   const group = await backstop(f);
   check("seats fail: onUserDeleted finishes the group", !JSON.stringify(group).includes(f.victim), group);
   check("seats fail: and the friends' lists", !(await exists(`users/${f.child}/friends/${f.victim}`)) &&

@@ -138,7 +138,6 @@
       "docs/legal/dpia-household-allergen-sharing.md",
       "docs/legal/family-rating-dpia.md",
       "docs/legal/pooled-ratings-lia.md",
-      "docs/legal/privacy_policy.md",
       "docs/legal/tos.md",
       "functions/src/moderation/**",
       "functions/src/moderation/erasure-hold.ts",

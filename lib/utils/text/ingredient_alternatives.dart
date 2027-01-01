@@ -56,11 +56,12 @@ abstract final class IngredientAlternatives {
       'kan bytas(?: ut)? mot|byt(?: gärna)? mot|ersätt med|kan ersättas med|'
       'går (?:även|också) bra med|funkar (?:även|också) med';
   static final RegExp _offerBefore = RegExp(
-    '^(?:$_offerWords|ev\\.|ev|eventuellt)\\s+(.+)\$',
+    '^(?:$_offerWords|ev\\.|ev|eventuellt|optional|e\\.\\s?g\\.?|for example)\\s+(.+)\$',
   );
   static final RegExp _offerBeforeChoice = RegExp(
     '^(?:$_offerWords)\\s+(.+)\$',
   );
+  static final RegExp _parenAddition = RegExp(r'^(?:och|samt|and)\s+(.+)$');
   static final RegExp _offerAfter = RegExp(
     r'^(.+?)\s+(?:funkar|fungerar|går)\s+(?:också|även)(?:\s+bra)?$|'
     r'^(.+?)\s+istället$',
@@ -68,7 +69,7 @@ abstract final class IngredientAlternatives {
 
   static final RegExp _optional = RegExp(
     '^(?:${_b}eller$_a\\s*|${_b}ev\\.\\s*|${_b}ev$_a\\s*|${_b}eventuellt$_a\\s*|'
-    '${_b}gärna$_a\\s*|${_b}valfritt$_a\\s*)+',
+    '${_b}optional$_a\\s*|${_b}gärna$_a\\s*|${_b}valfritt$_a\\s*)+',
   );
 
   /// Every alternative in [line], in the order written, each still carrying
@@ -102,6 +103,13 @@ abstract final class IngredientAlternatives {
         if (offer != null) {
           offered.add(offer);
           return ' ';
+        }
+        if (!choicesOnly) {
+          final addition = _parenAddition.firstMatch(inner)?.group(1);
+          if (addition != null && !describesOnly(addition)) {
+            offered.add(addition);
+            return ' ';
+          }
         }
         // "smör eller (margarin)": the parenthesis is the alternative.
         if (_afterChoice.hasMatch(prefix)) return ' $inner ';

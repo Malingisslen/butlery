@@ -1,62 +1,11 @@
-/**
- * BUT-458: Backfill `recipeOwnerId` + `sharedWithUserIds` on existing
- * `recipe_comments` docs.
- *
- * **LIFECYCLE — REMOVE THIS FILE WHEN:**
- *   1. A successful invocation returns `hasMore: false` (no comments left
- *      missing the denorm fields), AND
- *   2. A 30-day soak window has passed without rule-error reports tied to
- *      missing denorm fields.
- *
- * After both conditions are satisfied, delete this file and remove the
- * `backfillRecipeCommentsDenorm` export from `functions/src/index.ts` plus
- * the `test:backfill-recipe-comments` script entry in `functions/package.json`.
- * One-shot migration code is liability after the soak; new comments
- * always write the denorm fields client-side via FirebaseCommentsRepository.
- *
- * Comments written before the BUT-458 denorm have neither field; their
- * security-rule path falls back to author-only read. This migration stamps
- * the fields so that:
- *   - Recipe owners can read all comments on their own recipe.
- *   - Shared/collaborative recipe members can read all comments on the
- *     recipe.
- *
- * **Lookup strategy** (no collectionGroup index required for this script —
- * we use the existing per-user `recipes` index):
- *   1. Read each `recipe_comments` doc lacking `recipeOwnerId`.
- *   2. Use a `collectionGroup('recipes')` query filtering on `__name__`
- *      to find the owning recipe doc. (`recipeId` is unique across users
- *      since it's a Firestore-generated id.)
- *   3. Stamp `recipeOwnerId` (the parent `users/{uid}` segment) and
- *      `sharedWithUserIds` (from `core.socialData.memberPermissions`
- *      excluding the owner).
- *   4. If no recipe doc is found (orphaned comment — recipe was deleted
- *      or lives in a top-level shape we don't know about), stamp
- *      `recipeOwnerId = authorId, sharedWithUserIds = []` so the row
- *      stays author-only-readable forever (graceful degradation).
- *
- * **Do not run again after BUT-2112.** Account erasure removes `recipeOwnerId`
- * from comments on an erased owner's recipes, and step 1 above reads exactly
- * those rows as unmigrated.
- *
- * **Region:** europe-west1 (Butlery convention).
- *
- * **Auth:** admin custom claim required (`request.auth.token.admin === true`
- * or `role === 'admin'`). Non-admin callers get `permission-denied`.
- */
-
-import {
-  onCall,
-  HttpsError,
-  CallableRequest,
-} from "firebase-functions/v2/https";
+// BUT-2112, BUT-2803: retired. Do not replay. An erased owner's comments
+// deliberately lack recipeOwnerId. The original resolver survives only
+// to exercise ownership and erasure regressions against test doubles.
 import { logger } from "firebase-functions/logger";
-import { FieldPath, Firestore, getFirestore } from "firebase-admin/firestore";
+import { FieldPath, Firestore } from "firebase-admin/firestore";
 import pLimit from "p-limit";
 
-import { requireAdmin } from "../shared/require-admin";
 
-const REGION = "europe-west1";
 // BATCH_SIZE bumped from 200 → 450 (BUT-741): Firestore writeBatch hard cap
 // is 500 ops; previous setting wasted ~55% of per-batch capacity, doubling
 // the number of round-trips needed.
@@ -70,7 +19,6 @@ const MAX_BATCHES_PER_INVOCATION = 23;
 // under Firestore's per-second per-database read quota during the burst.
 const RESOLVE_CONCURRENCY = 20;
 
-const getDb = () => getFirestore();
 
 /**
  * Resolve the recipe-ownership snapshot for a given recipeId by
@@ -129,12 +77,6 @@ export async function resolveRecipeOwnership(
   return { recipeOwnerId, sharedWithUserIds };
 }
 
-interface BackfillRequest {
-  /** Dry-run: scan + log without writing. Default false. */
-  dryRun?: boolean;
-  /** Hard ceiling on docs to process this invocation. */
-  maxComments?: number;
-}
 
 interface BackfillResponse {
   success: boolean;
@@ -148,7 +90,7 @@ interface BackfillResponse {
 
 /**
  * Iterate `recipe_comments` paginated by document id, stamping denorm
- * fields. Exposed for unit testing alongside the callable wrapper.
+ * fields in a test store.
  */
 export async function runBackfill(
   db: Firestore,
@@ -325,39 +267,3 @@ export async function runBackfill(
     hasMore,
   };
 }
-
-/**
- * Admin-only callable that triggers the backfill.
- */
-export const backfillRecipeCommentsDenorm = onCall(
-  { region: REGION },
-  async (
-    request: CallableRequest<BackfillRequest>
-  ): Promise<BackfillResponse> => {
-    requireAdmin(request);
-
-    const { dryRun = false, maxComments = 10000 } = request.data ?? {};
-
-    logger.info(
-      `[backfill-recipe-comments] starting: dryRun=${dryRun}, maxComments=${maxComments}, admin=${request.auth?.uid}`
-    );
-
-    try {
-      const result = await runBackfill(getDb(), { dryRun, maxComments });
-
-      logger.info(
-        `[backfill-recipe-comments] done: ${JSON.stringify(result)}`
-      );
-
-      return result;
-    } catch (e) {
-      logger.error(
-        `[backfill-recipe-comments] fatal: ${e instanceof Error ? e.message : String(e)}`
-      );
-      throw new HttpsError(
-        "internal",
-        `Backfill failed: ${e instanceof Error ? e.message : String(e)}`
-      );
-    }
-  }
-);

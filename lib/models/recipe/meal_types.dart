@@ -10,6 +10,8 @@ class MealTypes {
   static const dessert = 'Dessert';
   static const mellanmal = 'Mellanmål';
   static const fika = 'Fika';
+  static const tillbehor = 'Tillbehör';
+  static const grundrecept = 'Grundrecept';
 
   /// The meal types the app offers, in the order it offers them.
   static const List<String> all = [
@@ -19,6 +21,8 @@ class MealTypes {
     dessert,
     mellanmal,
     fika,
+    tillbehor,
+    grundrecept,
   ];
 
   // Mirrored in functions/scripts/migrate-meal-type.js, which rewrites stored
@@ -43,6 +47,33 @@ class MealTypes {
     'snack': mellanmal,
     'snacks': mellanmal,
     'fika': fika,
+    'kakor': fika,
+    'kaka': fika,
+    'bakverk': fika,
+    'baking': fika,
+    'cookies': fika,
+    'pastry': fika,
+    'pastries': fika,
+    'bullar': fika,
+    'muffins': fika,
+    'tillbehör': tillbehor,
+    'tillbehor': tillbehor,
+    'side': tillbehor,
+    'side dish': tillbehor,
+    'sides': tillbehor,
+    'accompaniment': tillbehor,
+    'grundrecept': grundrecept,
+    'sås': grundrecept,
+    'sas': grundrecept,
+    'såser': grundrecept,
+    'saser': grundrecept,
+    'sauce': grundrecept,
+    'sauces': grundrecept,
+    'dressing': grundrecept,
+    'marinad': grundrecept,
+    'marinade': grundrecept,
+    'buljong': grundrecept,
+    'fond': grundrecept,
   };
 
   /// The app's spelling of [raw] when it names a meal type, ignoring case

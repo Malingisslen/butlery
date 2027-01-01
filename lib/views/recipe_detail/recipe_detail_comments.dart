@@ -45,12 +45,14 @@ class RecipeDetailComments extends StatefulWidget {
   final Recipe recipe;
   final VoidCallback? onCommentPosted;
   final bool initiallyExpanded;
+  final bool loadPreview;
 
   const RecipeDetailComments({
     super.key,
     required this.recipe,
     this.onCommentPosted,
     this.initiallyExpanded = false,
+    this.loadPreview = true,
   });
 
   @override
@@ -67,7 +69,21 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
     super.initState();
     _isExpanded = widget.initiallyExpanded;
     if (_isExpanded) _markSeen();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _initializeComments());
+    if (_isExpanded || widget.loadPreview) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _initializeComments(),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(RecipeDetailComments oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.loadPreview && !oldWidget.loadPreview && !_isInitialized) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _initializeComments(),
+      );
+    }
   }
 
   void _markSeen() {
@@ -88,7 +104,7 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
 
     final vm = Provider.of<SocialRecipeViewModel>(context, listen: false);
     await vm.initialize();
-    // Always load comments for header preview snippet
+    if (!mounted) return;
     await vm.refreshComments(widget.recipe.id);
     if (_isExpanded && mounted) {
       vm.startWatchingComments(widget.recipe.id);
@@ -147,7 +163,11 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
           setState(() => _isExpanded = !_isExpanded);
           if (_isExpanded) {
             _markSeen();
-            vm.startWatchingComments(widget.recipe.id);
+            if (_isInitialized) {
+              vm.startWatchingComments(widget.recipe.id);
+            } else {
+              unawaited(_initializeComments());
+            }
           } else {
             vm.stopWatchingComments();
           }

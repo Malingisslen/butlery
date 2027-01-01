@@ -73,6 +73,10 @@ const DIFFERENT: [string, string][] = [
   ["sojasås g", "glutenfri sojasås"], ["glass (m)", "mjölkfri glass"], ["glass M", "mjölkfri glass"],
   ["pasta (mg)", "glutenfri mjölkfri pasta"], ["mjölk (L)", "lmjölk"], ["grädde (L)", "grädde (ej L)"],
   ["korv (V)", "vegansk korv"], ["korv (V)", "vegetarisk korv"], ["glass (DF)", "glass"],
+  ["Lfri mjölk", "mjölk"], ["mjölk (Lfri)", "mjölk"], ["Lfritt smör", "laktosfritt smör"],
+  ["pasta MG", "pasta"], ["MG pasta", "pasta"], ["(L) mjölk", "mjölk"],
+  ["mjölk (LF)", "laktosfri mjölk"], ["mjölk (LF)", "mjölk"], ["choklad (NF)", "nötfri choklad"],
+  ["choklad NF", "choklad"], ["glass (MF)", "mjölkfri glass"], ["glass (MF)", "glass"],
 ];
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -158,7 +162,7 @@ const cases: UnitCase[] = [
         ["_notLetterCodes", dartStrings(DART.marks, "_notLetterCodes"), [...LISTS.NOT_LETTER_CODES]],
         ["_joinedFoods", dartStrings(DART.marks, "_joinedFoods"), [...LISTS.JOINED_FOODS]],
         ["_saidAfterM", dartStrings(DART.marks, "_saidAfterM"), [...LISTS.SAID_AFTER_M]],
-        ["_plantBrands", dartStrings(DART.marks, "_plantBrands"), [...LISTS.PLANT_BRANDS]],
+        ["_plantBrand", dartStrings(DART.marks, "_plantBrand"), [...LISTS.PLANT_BRANDS]],
         ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
         ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
         ["_saysWhich", dartStrings(DART.marks, "_saysWhich"), [...LISTS.SAYS_WHICH]],
@@ -234,12 +238,20 @@ const cases: UnitCase[] = [
         ["yoghurt m naturell, rostad müsli", "mjölkfri yoghurt"],
         ["glass m mörk choklad", "mjölkfri glass"],
         ["mjölk (l)", "laktosfri mjölk"], ["mjölk (l)", "mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
+        ["Lfri mjölk", "mjölk"], ["mjölk (Lfri)", "mjölk"], ["Lfri mjölk", "laktosfri mjölk"],
+        ["Lfri mjölk", "mjölk (L)"], ["Lfree milk", "laktosfri milk"], ["Gfri pasta", "pasta"],
+        ["Mfri glass", "glass"], ["pasta MG", "pasta"], ["400 g MG pasta", "pasta"],
+        ["LF mjölk", "laktosfri mjölk"], ["LF mjölk", "mjölk"], ["mjölk (LF)", "mjölk (ej LF)"],
+        ["choklad (N.F.)", "choklad"], ["NF choklad", "nötfri choklad"], ["glass MF", "mjölkfri glass"],
+        ["pasta (ej GF)", "glutenfri pasta"], ["ej NF-choklad", "choklad"],
+        ["2 dl M glass", "glass"], ["1 förp M glass", "mjölkfri glass"],
         ["L-grädde", "grädde"], ["L-grädde", "laktosfri grädde"], ["pasta (mg)", "glutenfri mjölkfri pasta"],
       ]) assertEqual(sameItem(marked, "x", other, "x"), false, `same id: ${marked} / ${other}`);
       for (const [name, plain] of [
         ["mjölk 1 l, kall", "mjölk"], ["räkor strl L, skalade", "räkor"], ["räkor strl M/L", "räkor"],
         ["ägg L, kokta", "ägg"], ["L-ägg, kokta", "ägg"], ["lax m skinn", "lax"],
         ["glass m ekologisk, mörk choklad", "glass"], ["salt (200 mg)", "salt"],
+        ["2 dl glass m nötter", "2 dl glass"],
       ]) assertEqual(sameItem(name, "x", plain, "x"), true, `same id: ${name} / ${plain}`);
       assertEqual(sameItem("benfri kyckling", "chicken", "benfri kycklingfilé", "chicken"), true,
         "same id, same cut");

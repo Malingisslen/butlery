@@ -67,7 +67,7 @@ void main() {
     );
   });
 
-  test('the code default handed to Remote Config is false', () async {
+  test('offline defaults match the five active features', () async {
     final remote = _MockRemoteConfig();
     when(() => remote.setDefaults(any())).thenAnswer((_) async {});
     when(() => remote.setConfigSettings(any())).thenAnswer((_) async {});
@@ -77,7 +77,22 @@ void main() {
     final defaults =
         verify(() => remote.setDefaults(captureAny())).captured.single
             as Map<String, dynamic>;
-    expect(defaults['enable_recipe_invitations'], isFalse);
+    for (final key in [
+      'enable_recipe_invitations',
+      'enable_household_week',
+      'enable_household_list',
+      'enable_group_recurring_rules',
+      'enable_on_device_ocr',
+    ]) {
+      expect(defaults[key], isTrue, reason: key);
+    }
+    for (final key in [
+      'enable_published_feed',
+      'enable_food_corrections',
+      'enable_portion_swaps',
+    ]) {
+      expect(defaults[key], isFalse, reason: key);
+    }
   });
 
   test('nothing but the gate reads the raw flag, nor skips the constant', () {

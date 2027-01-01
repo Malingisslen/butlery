@@ -133,6 +133,11 @@ class SkippedFoodLines {
       }
     }
     final texts = [for (final row in rows) row.text];
+    final mentioned = {
+      if (_reading.title.isNotEmpty) _reading.title,
+      ..._reading.steps,
+      for (final i in _reading.stepLines) _page[i],
+    };
     return (
       rows: rows,
       mayLackFood:
@@ -142,7 +147,8 @@ class SkippedFoodLines {
             ..._unasked,
             for (final row in refused) row.text,
           ], texts) ||
-          await _food.phrasesLeaveDoubt(_phrases, texts),
+          await _food.phrasesLeaveDoubt(_phrases, texts) ||
+          await _food.mentionsLeaveDoubt(mentioned, texts),
     );
   }
 

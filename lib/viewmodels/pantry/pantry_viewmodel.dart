@@ -98,6 +98,7 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
 
     await executeAsyncVoid(
       () async {
+        _pantryService.refreshPantry();
         _items = await _pantryService.getAll(userId);
       },
       errorPrefix: AppLocale.current.pantryLoadFailed,

@@ -1,0 +1,647 @@
+diff --git a/docs/loften/veckomenyn.md b/docs/loften/veckomenyn.md
+index 1374dfcce..94c8a1655 100644
+--- a/docs/loften/veckomenyn.md
++++ b/docs/loften/veckomenyn.md
+@@ -195,7 +195,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md,
+ | V-245 | Märket syns på hushållets lista och på veckans egen lista, inte på listor delade med vänner och inte när veckans varor skickas till en annan egen lista | Förval 2026-12-26 (plan BUT-2545, avgörande 1), inte Malins eget val. Hon kan ändra det | BYGGT | buy_later.dart (weekOfRow); buy_later_test.dart, fresh_row_split_test.dart "rows going to another list are not split" <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
+ | V-262 | Två veckor blir en inköpslista, skafferiet räknas av en gång, och listan följer båda veckorna. Det bockade räknas bara för de veckor det köptes till | Plan BUT-2545, godkänd av Malin 2026-12-26; bockregeln är ett förval i plan BUT-2548 | DELVIS | Räkningen finns: two_week_source.dart, week_buckets.dart, week_list_sync.dart, week_lists.dart; two_week_list_test.dart, menu_shopping_list_writer_two_weeks_test.dart, household_list_merge_test.dart, week_list_follower_test.dart. En bock på den andra veckolistan medan listorna skrivs räknas direkt (other_week_lists.dart), och med "Slå samman dubbletter" av svarar en bock där för sin egen rätt, dag och mängd (BUT-2732). Knappen skickar båda (V-288), och vecka 2 läses med samma regler som vecka 1: ingen hemma, valda alternativ och resor (menu_shopping_list_writer_two_weeks_test.dart "week 1 is read by the same rules", weekly_menu_plan_week_pair_test.dart). Saknas: avstängt i appen, som V-275, och inte provat i körande app <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras --> |
+ | V-263 | Veckor som skickats ihop skickas ihop tills de har passerat | Förval 2026-12-26, projektkoordinatorn, inte Malins val. Lätt att ändra | DELVIS | Regeln finns i sent_weeks.dart; sent_weeks_test.dart, two_week_list_test.dart "the weeks sent together". Är vecka 1 slut innan paret skickats går vecka 2 ensam (two_week_pair_store_test.dart). Saknas: avstängt i appen, som V-275 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras --> |
+-| V-275 | Ber man om två veckor fylls två. "Varannan vecka", "räcker i två veckor" och "för två veckor sedan" ger en vecka. "Tre veckor" fyller två och säger det | Plan BUT-2548, efter plan BUT-2545 godkänd av Malin 2026-12-26 | DELVIS | Orden läses: two_week_reader.dart, week_mention_judge.dart; two_week_reader_test.dart, two_week_wish_facit_test.dart. Två veckor fylls (steg B2, `two_week_run.dart`): veckomeny_two_weeks_flow_test.dart. De blir en gemensam lista (V-262, V-288). Saknas: läsningen är avstängd i appen tills ett nytt blindprov av orden är godkänt <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras --> |
++| V-275 | Ber man om två veckor fylls två. "Varannan vecka", "räcker i två veckor" och "för två veckor sedan" ger en vecka. "Tre veckor" fyller två och säger det | Plan BUT-2548, efter plan BUT-2545 godkänd av Malin 2026-12-26 | DELVIS | Orden läses: two_week_reader.dart, week_mention_judge.dart; two_week_reader_test.dart, two_week_wish_facit_test.dart. Två veckor fylls (steg B2, `two_week_run.dart`): veckomeny_two_weeks_flow_test.dart. De blir en gemensam lista (V-262, V-288). Saknas: läsningen är avstängd i appen tills ett nytt blindprov av orden är godkänt <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->. Blindprov 3 (150 nya meningar): 140 rätt på antalet veckor, under golvet 95 % |
+ | V-276 | "Vi blir 8 på lördag" i en önskan om två veckor gäller bara den närmaste lördagen | Förval 2026-12-26, projektkoordinatorn, inte Malins val. Lätt att ändra | DELVIS | Regeln finns i menu_week_pass.dart (`forPass`); parsed_request_for_pass_test.dart "guests come once, on the nearest day". Fylls vecka för vecka: veckomeny_two_weeks_flow_test.dart "guests once". Är den lördagen redan planerad säger kvittot att antalet inte ändrades. Saknas: läsningen är avstängd i appen <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
+ | V-283 | En önskan om två veckor fyller bara tomma platser i veckan på skärmen och i den efter. En full vecka lämnas och nämns i kvittot; texten läses aldrig som en ändring och planerar aldrig om en full vecka | Byggplan BUT-2548 (A2, A3), efter plan BUT-2545 godkänd av Malin 2026-12-26 | DELVIS | `two_week_run.dart`, `runWishAction` i veckomeny_wish_flow.dart; two_week_run_test.dart, veckomeny_two_weeks_flow_test.dart "keep what is planned", "a full first week". Saknas: avstängt i appen, som V-275 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras --> |
+ | V-284 | Varje vecka fylls för sig med sina egna fasta dagar, resor, ätare och allergier, med samma allergikoll som en enda vecka | Byggplan BUT-2548 (A2, A3), efter plan BUT-2545 godkänd av Malin 2026-12-26 | DELVIS | `runPass` i veckomeny_week_pass.dart körs en gång per vecka; veckomeny_two_weeks_flow_test.dart "each week has its own". Hushållets allergilista per vecka har inget eget prov, eftersom kollen inte är ändrad. Saknas: avstängt i appen, som V-275 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras --> |
+diff --git a/lib/services/menu/parser/two_week_reader.dart b/lib/services/menu/parser/two_week_reader.dart
+index 23f18ac0c..438cdcefb 100644
+--- a/lib/services/menu/parser/two_week_reader.dart
++++ b/lib/services/menu/parser/two_week_reader.dart
+@@ -50,7 +50,7 @@ class _WeeksReader {
+     for (final m in mentions) {
+       judgeWeekMention(_text, m);
+     }
+-    final chosen = _chosen(mentions);
++    final chosen = chosenWeeks(_text, mentions);
+     final weeks = chosen?.weeks ?? 1;
+     final text = _without(mentions, isTwo: weeks > 1);
+     if (text == null && weeks == 1) return _asTyped;
+@@ -98,7 +98,9 @@ class _WeeksReader {
+       '(?:veckor(?:na|s)?(?:-?$_menuEnding)?|matveckor(?:na)?|'
+       'vecko(?:menyer|scheman|matsedlar))$_end';
+   static const _weekNoun = '(?:vecka|veckas|v(?!\\s*\\d))$_end';
+-  static const _dayNoun = '(?:dagar(?:na|s)?(?:-?$_menuEnding)?|dar|dygn)$_end';
++  static const _dayNoun =
++      '(?:dagar(?:na|s)?(?:-?$_menuEnding)?|dags-?$_menuEnding|dar|dygn|dgr|d)'
++      '$_end';
+   static const _plainWords =
+       '(?:hela?|enda|fulla|kommande|närmaste|närmsta|nästa|följande|nästkommande|'
+       'extra|vanliga?|stycken|st|lugna?|olika|ny|bra)';
+@@ -132,26 +134,98 @@ class _WeeksReader {
+     '$_lead(?<low>$_number)\\s*(?:-|–|eller|till)\\s*',
+   );
+ 
+-  static final _oneAndAHalf = RegExp(
+-    '$_start$_lead(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka$_end$_tail',
+-  );
+-
+   static const _next =
+       '(?:nästa|nästnästa|kommande|nästkommande|följande)(?:\\s+vecka)?$_end';
+   static const _calendarWeek =
+       '(?:jul|jullovs|nyårs|mellandags|påsk|påsklovs|sportlovs|höstlovs|lovs?|'
+       'midsommar|semester|arbets|skol)veckan';
+ 
+-  /// "Den här och nästa vecka", "nästa vecka och veckan efter".
++  static const _weekAfter =
++      '(?:(?:veckan|den)\\s+(?:direkt\\s+)?(?:efter|därpå|därefter)'
++      '(?:\\s+(?:de[tn]|nästa))?|den\\s+(?:efter|på)följande(?:\\s+veckan)?)$_end';
++
++  /// "Den här och nästa vecka", "nästa vecka och den därpå".
+   static final _pair = RegExp(
+-    '$_start$_lead(?:(?:hela\\s+|resten\\s+av\\s+)?'
++    '$_start$_lead(?:(?:både\\s+)?(?:hela\\s+|resten\\s+av\\s+)?'
+     '(?:(?:den\\s+här|denna)(?:\\s+veckan?)?|nästa(?:\\s+vecka)?|'
+     '(?:den\\s+)?(?:veckan|$_calendarWeek))'
+     '\\s+(?:och|o|samt|plus|\\+|&)\\s+(?:(?:även|också|hela|sen|sedan)\\s+)*'
+-    '(?:$_next|$_calendarWeek$_end|veckan\\s+(?:efter|därpå|därefter)(?:\\s+de[tn])?$_end)'
++    '(?:$_next|$_calendarWeek$_end|$_weekAfter)'
+     '|(?:båda|bägge)\\s+veckorna$_end)$_tail',
+   );
+ 
++  static const _menuNoun =
++      '(?:meny|matsedel|matplan|vecko(?:meny|matsedel|schema|plan|planering))';
++
++  /// "En meny för den här veckan och en för nästa". "En för nu och en för sen"
++  /// says nothing of weeks alone, and only goes with weeks named elsewhere.
++  static final _oneEach = RegExp(
++    '$_start(?:en|1)(?:\\s+$_menuNoun)?\\s+(?:för|till)\\s+'
++    '(?:den\\s+här(?:\\s+veckan)?|denna(?:\\s+vecka)?|nästa(?:\\s+vecka)?|(?<now>nu))'
++    '\\s*(?:,|och|o|å|samt|plus|\\+|&)\\s*(?:en|1)(?:\\s+$_menuNoun)?\\s+'
++    '(?:för|till)\\s+(?:$_next|$_weekAfter|(?<later>sen|sedan|senare)$_end)',
++  );
++
++  /// "Dubbla veckor", "en halv månad", "en och en halv vecka". "Dubbla
++  /// veckomenyn" is about how much to cook.
++  static final _doubled = RegExp(
++    '$_start$_lead(?:dubbla\\s+(?:veckor|vecko(?:menyer|scheman|matsedlar))|'
++    '(?:en\\s+)?dubbel(?:\\s*vecka|veckor|\\s*vecko(?:meny|matsedel|schema|plan))|'
++    'en\\s+halv\\s+månad|(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka)$_end$_tail',
++  );
++
++  /// "Veckomeny x2", "2 x veckomeny". Two only: a higher number is as likely
++  /// how many eat, as is one with people or dishes after it. "Fisk i veckan
++  /// x2" is how often.
++  static final _twice = RegExp(
++    '$_start(?:(?:(?:en|1)\\s+)?(?:vecko(?:meny|matsedel|schema|plan|planering)|'
++    '(?<=(?:^|[.,;!?\\n]|$_s(?:planera|meny|matsedel|för|en|1|hela?))\\s*)veckan?)'
++    '\\s*(?:x|×|\\*|gånger|ggr)\\s*(?:2|två)$_end'
++    '(?=\\s*(?:\$|[.,;!?:)\\n]|(?:tack|pls|plz|please|snälla|framåt|framöver|med|'
++    'utan|för|till|och|men|inga|inget|ingen)$_end|[a-zåäö]*(?:fri|fritt|skt)$_end))'
++    '|(?:2|två)\\s*(?:x|×|\\*|gånger|ggr)\\s*vecko(?:meny|matsedel|schema|plan)$_end)',
++  );
++
++  static const _englishMenu =
++      '(?:menus?|meals?|meal\\s?plan|plan|food|dinners?|meny|matsedel)$_end';
++  static final _englishNumbers = 'one 1 two 2 three 3 four 4'.split(' ');
++  static const _weeksEnglish =
++      '(?:(?:for|för|a|the|next|coming)\\s+)*'
++      "(?:(?:[1-4]|one|two|three|four)[\\s-]*weeks?|fortnight)(?:['’]s?)?$_end";
++
++  /// "A two week menu", "meals for the next two weeks": only beside a word for
++  /// a menu, or alone. What stands between them ("nut free") is not matched, so
++  /// it stays in the wish.
++  static final _english = RegExp(
++    '$_start$_weeksEnglish(?:\\s+(?:menu|meal\\s?plan)$_end|(?=\\s+(?:[a-z-]+\\s+){0,4}$_englishMenu)|'
++    '(?<=$_englishMenu\\s+$_weeksEnglish)|(?<=^\\s*$_weeksEnglish)'
++    '(?=\\s*(?:please|pls|plz|thanks|tack)?[\\s.!?]*\$))',
++  );
++
++  static int _weeksInEnglish(RegExpMatch m) {
++    final at = _englishNumbers.indexWhere(m.group(0)!.contains);
++    return at < 0 ? 2 : at ~/ 2 + 1;
++  }
++
++  /// "Orkar inte planera varje vecka, ta två i ett svep".
++  late final _insteadOfEach = RegExp(
++    '(?<=$_s(?:planera[r]?|göra?\\s+(?:en\\s+)?$_menuNoun)\\s+varje\\s+vecka'
++    '\\s*[.,;!?]?\\s*(?:(?:så|men)\\s+)?)$_start(?:ta|gör|kör|planera|fixa|fyll)'
++    '\\s+(?<n>$_number)(?:\\s+$_smallWords)*(?=\\s*(?:\$|[.,;!?\\n]))',
++  );
++
++  /// "14 middagar": as many as two weeks have evenings. They are dishes too, so
++  /// they stay in the wish. "14 måltider" and "14 luncher och middagar" may be
++  /// one week's, and "vecka 14 middagar" is.
++  late final _dinners = RegExp(
++    '$_start(?<!(?:$_s(?:vecka|veckorna|v)\\.?|[-–/+]|$_s(?:till|eller|och))\\s*)'
++    '(?<n>$_number)\\s*(?:(?:st|stycken|[a-zåäö]+[ae])\\s+){0,2}'
++    '(?:middagar|middagsrätter|middagsmål|kvällar)$_end'
++    '(?!\\s*(?:och|eller|/|&|\\+)\\s*(?:lunch|frukost))'
++    '(?!\\s*(?:/|(?:per|i|varje|om|på|under)$_e)\\s*(?:(?:en|1|samma|hela?)\\s+)?'
++    '(?:vecka|veckan|månad|månaden|år|året|dag|dagen|helg|helgen|gång|[a-zåäö]+dag)$_end)',
++  );
++
+   static const _and = '\\s*(?:och|o|samt|till|,|&|\\+|-|–)\\s*';
+   static const _weekSaid = '(?:vecka|v)\\.?\\s*';
+   static const _countsNothing =
+@@ -212,22 +286,26 @@ class _WeeksReader {
+       }
+     }
+ 
+-    for (final m in _pair.allMatches(_text)) {
+-      add(WeekMention(m, 2));
+-    }
+-    for (final m in _numbered.allMatches(_text)) {
+-      final weeks = _weeksNumbered(m);
+-      if (weeks != null) add(WeekMention(m, weeks));
+-    }
+-    for (final m in _oneAndAHalf.allMatches(_text)) {
++    for (final m in [
++      ..._pair.allMatches(_text),
++      ..._oneEach
++          .allMatches(_text)
++          .where((m) => (m.namedGroup('now') ?? m.namedGroup('later')) == null),
++      ..._doubled.allMatches(_text),
++      ..._twice.allMatches(_text),
++    ]) {
+       add(WeekMention(m, 2));
+     }
+-    for (final m in _month.allMatches(_text)) {
+-      add(WeekMention(m, 4));
+-    }
+-    for (final m in _months.allMatches(_text)) {
+-      final value = _valueOf(m.namedGroup('n')!);
+-      if (value != null) add(WeekMention(m, value * 4));
++    for (final (m, weeks) in [
++      for (final m in _english.allMatches(_text)) (m, _weeksInEnglish(m)),
++      for (final m in _insteadOfEach.allMatches(_text))
++        (m, _valueOf(m.namedGroup('n')!)),
++      for (final m in _numbered.allMatches(_text)) (m, _weeksNumbered(m)),
++      for (final m in _month.allMatches(_text)) (m, 4),
++      for (final m in _months.allMatches(_text))
++        (m, (_valueOf(m.namedGroup('n')!) ?? 0) * 4),
++    ]) {
++      if (weeks != null && weeks > 0) add(WeekMention(m, weeks));
+     }
+     for (final m in [
+       // "4 - två veckor" is two weeks and four of something else.
+@@ -256,8 +334,13 @@ class _WeeksReader {
+         ),
+       );
+     }
+-    if (found.isEmpty) return found;
+-    _bare(found).forEach(add);
++    if (found.isNotEmpty) _bare(found).forEach(add);
++    for (final m in _dinners.allMatches(_text)) {
++      final count = _numbers.read(m.namedGroup('n'));
++      if (count == 14 || count == 21 || count == 28) {
++        add(WeekMention(m, count! ~/ 7, isDinners: true));
++      }
++    }
+     return found..sort((a, b) => a.start.compareTo(b.start));
+   }
+ 
+@@ -275,7 +358,8 @@ class _WeeksReader {
+   }
+ 
+   static const _smallWords =
+-      '(?:nej|nä|nja|ja|jo|eller|jag|vi|menar|förresten|inte|ej|gör|ta|tar|kör|det|'
++      '(?:i\\s+ett\\s+svep|på\\s+en\\s+gång|på\\s+raken|samtidigt|ville|'
++      'nej|nä|nja|ja|jo|eller|jag|vi|menar|förresten|inte|ej|gör|ta|tar|kör|det|'
+       'räcker|blir|bara|endast|med|på|hellre|helst|istället|i\\s+stället|idag|i\\s+dag|nu|'
+       'den|här|gången|tack|just|utan|alltså|dvs|vill|ha|bra|fint|snarare|'
+       'förlåt|vänta|ursäkta|st|stycken|pls|snälla)';
+@@ -317,36 +401,10 @@ class _WeeksReader {
+   static RegExp _asWord(RegExpMatch m) =>
+       RegExp('$_s${RegExp.escape(m.namedGroup('n')!)}$_e');
+ 
+-  static final _namesOneWeek = RegExp(
+-    '(?<!$_s(?:i|per|varje|om)\\s)$_s(?:(?:nästa|den\\s+här|denna)\\s+veckan?|veckan|'
+-    'veckomeny[a-zåäö]*|vecka\\s+(?:ett|en|\\d+))$_e',
+-  );
+-
+-  /// The last weeks asked for stand, and a single week named after two only
+-  /// when it takes them back: "en räcker", not "en vecka med fisk och en vecka
+-  /// med kött".
+-  WeekMention? _chosen(List<WeekMention> mentions) {
+-    WeekMention? chosen;
+-    final asked = mentions.where((m) => m.kind == WeekMentionKind.asked);
+-    final sharesOut = asked.where((m) => m.weeks == 1 && !m.isBare).length > 1;
+-    for (final m in asked) {
+-      if (chosen == null || m.weeks > 1 || m.changesMind && !sharesOut) {
+-        chosen = m;
+-      }
+-    }
+-    if (chosen != null) return chosen;
+-    final told = mentions
+-        .where((m) => m.kind == WeekMentionKind.told)
+-        .lastOrNull;
+-    if (told == null) return null;
+-    final others = _text.replaceRange(told.start, told.end, ' ');
+-    return _namesOneWeek.hasMatch(others) ? null : told;
+-  }
+-
+   // --- Taking the words out ---
+ 
+   static final _compound = RegExp(
+-    '^(?:veckors|dagars)-?(?:meny|matsedel|schema|plan|period)',
++    '^(?:veckors|dagars|dags)-?(?:meny|matsedel|schema|plan|period)',
+   );
+   static final _perWeek = RegExp(
+     '$_start(?:(?:per|varje|i\\s+varje|vardera)\\s+vecka|i\\s+varje(?=\\s*(?:\$|[,.])))$_end',
+@@ -368,12 +426,11 @@ class _WeeksReader {
+     var text = _text;
+     var changed = false;
+     for (final m in mentions.reversed) {
+-      if (m.weeks == 1 && !isTwo && !m.isBare) continue;
++      if (m.isDinners || m.weeks == 1 && !isTwo && !m.isBare) continue;
+       final number = m.number;
+       final isTaken = m.isBare
+           ? _endsSentence(m.end) || !m.saysNot
+-          : (m.kind != WeekMentionKind.elsewhere ||
+-                    m.match.namedGroup('short') != null) &&
++          : (m.kind != WeekMentionKind.elsewhere || m.isTooFew) &&
+                 (mayTakePhrase(text, m.match, false, isNo) ||
+                     _isLastWords(m, isNo));
+       if (isTaken) {
+@@ -395,7 +452,10 @@ class _WeeksReader {
+     }
+     if (!changed) return null;
+     if (isTwo) {
+-      for (final m in _perWeek.allMatches(text).toList().reversed) {
++      for (final m in [
++        ..._perWeek.allMatches(text),
++        ..._oneEach.allMatches(text),
++      ]..sort((a, b) => b.start.compareTo(a.start))) {
+         if (_times.hasMatch(text.substring(0, m.start))) continue;
+         if (mayTakePhrase(text, m, false, isNo)) {
+           text = withoutPhrase(text, m, '');
+diff --git a/lib/services/menu/parser/week_mention_judge.dart b/lib/services/menu/parser/week_mention_judge.dart
+index 0692ba6e1..d917be845 100644
+--- a/lib/services/menu/parser/week_mention_judge.dart
++++ b/lib/services/menu/parser/week_mention_judge.dart
+@@ -21,7 +21,13 @@ enum WeekMentionKind {
+ }
+ 
+ class WeekMention {
+-  WeekMention(this.match, this.weeks, {this.number, this.isBare = false});
++  WeekMention(
++    this.match,
++    this.weeks, {
++    this.number,
++    this.isBare = false,
++    this.isDinners = false,
++  });
+ 
+   final RegExpMatch match;
+   final int weeks;
+@@ -32,12 +38,20 @@ class WeekMention {
+   /// A number whose weeks are named elsewhere: "nej förresten, en räcker".
+   final bool isBare;
+ 
++  /// Dinners enough for the weeks ("14 middagar"), which name no weeks. A
++  /// number of weeks said elsewhere goes before them.
++  final bool isDinners;
++
+   WeekMentionKind kind = WeekMentionKind.asked;
+   bool changesMind = false;
+ 
+   /// Whether the words themselves hold a no: "inte två".
+   bool get saysNot => _saysNot.hasMatch(match.group(0)!);
+ 
++  /// Whether the weeks are called too few: "två veckor räcker inte".
++  bool get isTooFew =>
++      match.groupNames.contains('short') && match.namedGroup('short') != null;
++
+   int get start => match.start;
+   int get end => match.end;
+ }
+@@ -114,6 +128,33 @@ final _planned = RegExp(
+ );
+ final _tellsBefore = RegExp('$_s(?:är|blir|varar)\\s*\$');
+ final _during = RegExp('^(?:det\\s+(?:är|blir)|i|under)$_e');
++
++/// "Två veckor är vi borta".
++final _awayAfter = RegExp(
++  '^\\s*(?:är|ska|åker|reser)\\s+(?:vi|jag|han|hon|de|dom|familjen|barnen)\\s+'
++  '(?:[a-zåäö]+\\s+)?(?:bort|borta|bortresta?|iväg|utomlands|på\\s+(?:resa|semester))$_e',
++);
++
++/// A diet or a trial that lasts the weeks: "jag ska vara laktosfri i två
++/// veckor som test".
++final _livesSo = RegExp(
++  '$_s(?:vara|är|äta|äter|leva|lever|testa[r]?|prova[r]?|som\\s+(?:ett\\s+)?test|'
++  'på\\s+prov)$_e',
++);
++
++/// Dinners already there, for the freezer, or to choose among. The bar stands
++/// where the dinners do.
++final _notDinnersToPlan = RegExp(
++  '$_s(?:frys|jobba)[a-zåäö]*|$_s(?:har|hade|finns|fått|sparat|bland|av)\\s+(?:redan\\s+)?\\||'
++  '$_s(?:att\\s+välja|välja\\s+(?:på|mellan|bland)|kvar|redan|sparade|planerade)$_e',
++);
++
++final _isEnglish = RegExp('$_s(?:weeks?|fortnight)');
++final _englishBefore = RegExp(
++  '$_s(?:in|every|each|after|within|last|past|previous|lasts?|keeps?|not|no)'
++  '(?:\\s+(?:for|the|a))*\\s*\$|$_s(?:away|gone|been|was|were|had|ate|made)$_e',
++);
++final _englishAfter = RegExp('^\\s*(?:ago|old|later|from\\s+now)$_e');
+ final _mindChange = RegExp(
+   '$_s(?:bara|räcker|nej|endast|hellre|istället|i\\s+stället|förresten|ändå)$_e',
+ );
+@@ -143,7 +184,7 @@ void judgeWeekMention(String text, WeekMention m) {
+   final lead = names.contains('lead') ? m.match.namedGroup('lead')! : '';
+   final adj = names.contains('adj') ? m.match.namedGroup('adj') : null;
+   final contrasts = lead.startsWith('inte');
+-  if (m.match.namedGroup('short') != null ||
++  if (m.isTooFew ||
+       _passed.hasMatch(adj.orEmpty()) ||
+       _whenBefore.hasMatch(left) ||
+       _whenAfter.hasMatch(right) ||
+@@ -155,12 +196,44 @@ void judgeWeekMention(String text, WeekMention m) {
+       _notTheSame.hasMatch(left) ||
+       (!contrasts && _notThese.hasMatch(left) && !_tooMuch.hasMatch(left))) {
+     m.kind = WeekMentionKind.elsewhere;
+-  } else if (_tellsBefore.hasMatch(left) ||
+-      _during.hasMatch(whole) && !_planned.hasMatch('$left $right')) {
++  } else if (m.isDinners && _notDinnersToPlan.hasMatch('$left | $right') ||
++      _awayAfter.hasMatch(right) ||
++      _isEnglish.hasMatch(whole) &&
++          (_englishBefore.hasMatch(left) || _englishAfter.hasMatch(right))) {
++    m.kind = WeekMentionKind.elsewhere;
++  } else if (m.isDinners ||
++      _tellsBefore.hasMatch(left) ||
++      _during.hasMatch(whole) &&
++          (_livesSo.hasMatch('$left | $right') ||
++              !_planned.hasMatch('$left $right'))) {
+     m.kind = WeekMentionKind.told;
+   }
+ }
+ 
++final _namesOneWeek = RegExp(
++  '(?<!$_s(?:i|per|varje|om)\\s)$_s(?:(?:nästa|den\\s+här|denna)\\s+veckan?|veckans?|'
++  'veckomeny[a-zåäö]*|vecka\\s+(?:ett|en|\\d+))$_e',
++);
++
++/// The mention that says how many weeks [text] asks for. The last weeks asked
++/// for stand, and a single week named after two only when it takes them back:
++/// "en räcker", not "en vecka med fisk och en vecka med kött".
++WeekMention? chosenWeeks(String text, List<WeekMention> mentions) {
++  WeekMention? chosen;
++  final asked = mentions.where((m) => m.kind == WeekMentionKind.asked);
++  final sharesOut = asked.where((m) => m.weeks == 1 && !m.isBare).length > 1;
++  for (final m in asked) {
++    if (chosen == null || m.weeks > 1 || m.changesMind && !sharesOut) {
++      chosen = m;
++    }
++  }
++  if (chosen != null) return chosen;
++  final told = mentions.where((m) => m.kind == WeekMentionKind.told).lastOrNull;
++  if (told == null) return null;
++  final others = text.replaceRange(told.start, told.end, ' ');
++  return _namesOneWeek.hasMatch(others) ? null : told;
++}
++
+ final _stop = RegExp(r'[.!?\n]');
+ 
+ String _sentenceOf(String text, WeekMention m) {
+diff --git a/tasks/but-2548-plan.md b/tasks/but-2548-plan.md
+index 1ab3ed9a4..348c128a8 100644
+--- a/tasks/but-2548-plan.md
++++ b/tasks/but-2548-plan.md
+@@ -123,3 +123,47 @@ Rörs inte: `calendar_weekly_menu_widget.dart`, arkets text och kvitton (B4), `f
+ Inget syns i appen än. När det slås på: har du fyllt två veckor med en önskan gäller "Till inköpslistan" båda veckorna
+ första gången, och de blir en lista. Tills du skickat vet bara din telefon att veckorna hör ihop. Är ingen hemma vid en
+ måltid köps inget till den, i båda veckorna.
++
++---
++
++# BUT-2548 steg B1b: fler sätt att be om två veckor
++
++Trimmar ordläsaren från B1 efter blindprovet: 136 av 150 rätt (90,7 %), Malins golv är 95 %. Ingen allergi tappades
++eller hittades på. **Läsningen förblir avstängd** (`readsWeeks`), så inget här når appen.
++Intressentroutern på filerna: tier single (Product Manager, Security Architect), inga högriskträffar.
++Godkänd av den ledande tråden 2026-12-27 som en del av den godkända planen, inte frågad till Malin på nytt.
++
++Inga öppna frågor som ändrar bygget. Hellre en vecka för lite än två när en menades.
++
++## Ändringar
++
++`two_week_reader.dart` och `week_mention_judge.dart`, inga nya filer. Klasser av uttryck, inte enskilda meningar:
++
++1. **Antal middagar.** Precis 14, 21 eller 28 middagar eller kvällar är två, tre eller fyra veckor, när inget annat
++   antal veckor och ingen enskild vecka nämns. Antalet rätter står kvar i önskan. Inte "14 måltider", "14 luncher och
++   middagar", "vecka 14 middagar", "14 middagar i månaden" eller middagar till frysen.
++2. **Korta dagar.** "14d", "14 dgr", "14-dagsmeny".
++3. **Dubbelt.** "Dubbla veckor", "dubbelvecka", "en halv månad", "veckomeny x2". Inte "dubbla veckomenyn", "x2 pers"
++   eller "fisk i veckan x2".
++4. **Två veckor i par.** "Nästa vecka och den därpå", "en meny för den här veckan och en för nästa".
++5. **Engelska.** "Two week menu", "two weeks", "fortnight", bara intill ett ord för meny eller ensamt.
++6. **Bara talet.** "Planera varje vecka, ta två i ett svep", "bara en vecka, jag ville ha två".
++7. **Läst för mycket.** "Veckans meny" är en vecka. En kost eller ett test som varar i två veckor berättas, det beställs inte.
++   "Två veckor är vi borta" ber inte om något.
++8. Valet mellan flera nämnda veckor flyttas till `week_mention_judge.dart`, så att läsaren håller sig under 500 rader.
++
++Rörs inte: numrerade veckor ("vecka 27 och 28"), som läses som i dag och är en egen fråga till Malin.
++
++## Prov
++
++- [x] `two_week_reader_test`: egna meningar per klass, med motexempel som ska förbli en vecka
++- [x] `two_week_wish_facit_test`: de nya uttrycken runt allergifacit tappar eller hittar inte på någon allergi eller kost
++- [x] Alla prov i `test/unit/services/menu` och `test/unit/viewmodels/menu`, `flutter analyze` på ändrade filer
++- [x] Blindprovets 14 missar körda om: 10 rätt, de 4 kvar är numrerade veckor. De övriga 136 meningarna är inte körda om
++- [ ] Nytt blindprov med osedda meningar innan läsningen slås på (V-275)
++
++## För Malin
++
++Inget syns i appen än. När läsningen slås på förstår appen fler sätt att be om två veckor, till exempel "14 middagar",
++"dubbla veckor" och "nästa vecka och den därpå". Störst risk är att den fyller två veckor när du menade en. Därför
++läser den en vecka när den är osäker. Innan den slås på görs ett nytt prov med meningar den aldrig har sett.
+diff --git a/test/unit/services/menu/parser/two_week_reader_test.dart b/test/unit/services/menu/parser/two_week_reader_test.dart
+index cc20533e7..831de4db7 100644
+--- a/test/unit/services/menu/parser/two_week_reader_test.dart
++++ b/test/unit/services/menu/parser/two_week_reader_test.dart
+@@ -66,6 +66,25 @@ void main() {
+       'Vi är borta i helgen. Två veckor tack',
+       'jag har fått i uppgift att planera två veckor',
+       'två veckor, en vecka hemma och en vecka på landet',
++      'mat 14 dgr',
++      '14-dagsmeny tack',
++      'gör dubbla veckor den här gången',
++      'dubbla veckor, en för nu och en för sen',
++      'en dubbelvecka tack',
++      'matsedel för en halv månad',
++      'en och en halv vecka',
++      'veckomeny x 2',
++      '2 x veckomeny',
++      'veckomatsedel gånger två, tack',
++      'både den här veckan och veckan därpå',
++      'nästa vecka och den efter det',
++      'denna vecka och den efterföljande',
++      'en meny för den här veckan och en för nästa',
++      'two weeks please',
++      'menu for the next two weeks',
++      'a fortnight',
++      'jag orkar inte planera varje vecka så gör två på en gång',
++      'sist blev det en vecka, vi ville ha två',
+     ]) {
+       test(wish, () {
+         final parsed = read(wish);
+@@ -126,6 +145,31 @@ void main() {
+       'samma gryta två veckor i rad',
+       'jag skrev två veckor, ändra till en vecka',
+       'först tänkte jag två veckor, men ge mig en vecka med soppor',
++      '7d matplan',
++      'om 14 d kommer mamma',
++      'dubbla veckomenyn, vi är åtta',
++      'dubbla veckans portioner',
++      'inte dubbla veckor, bara en',
++      'en halv månad kvar till lön',
++      'veckomeny x2 pers',
++      'veckomeny x2 fiskrätter',
++      'veckomeny x4',
++      'fisk i veckan x2',
++      'fisk 2x vecka',
++      'nästa vecka och den som kommer på lördag är glutenfri',
++      'nästa vecka och veckan efter är vi bortresta',
++      'två veckor är vi borta, sen vill vi ha soppa',
++      'en rätt för nu och en för sen',
++      'a one week menu',
++      'in two weeks we have guests, plan dinner',
++      'menu every two weeks',
++      'we ate a two week menu',
++      'we were away for two weeks, make a menu',
++      'fisk varje vecka, ta två',
++      'planera varje vecka, två fiskrätter',
++      'en vecka tack, vi ville ha två barnstolar',
++      'jag ska vara glutenfri i två veckor som test, gör veckans matsedel',
++      'jag äter mjölkfri mat i två veckor, planera veckans middagar',
+     ]) {
+       test(wish, () {
+         expect(read(wish).weeks, 1);
+@@ -134,6 +178,59 @@ void main() {
+     }
+   });
+ 
++  group('dinners enough for two weeks or more ask for them', () {
++    for (final (wish, dinners, asked) in [
++      ('14 snabba middagar åt fyra personer', 14, null),
++      ('fjorton glutenfria middagar', 14, null),
++      ('14 middagar, gärna fisk varje vecka', 14, null),
++      ('14 middagar och 5 frukostar', 14, null),
++      ('14 middagar på två veckor', 14, null),
++      ('21 middagar tack', 21, 3),
++    ]) {
++      test(wish, () {
++        final parsed = read(wish);
++        expect(parsed.weeks, 2);
++        expect(parsed.weeksAsked, asked);
++        expect(
++          dinnersIn(parsed),
++          dinners,
++          reason: 'the dishes are still asked',
++        );
++      });
++    }
++  });
++
++  group('as many dinners, dishes or people for something else do not', () {
++    for (final wish in [
++      '10 middagar',
++      '7-14 middagar',
++      '14 måltider',
++      '14 luncher',
++      '14 middagar och luncher',
++      'vecka 14 middagar med fisk',
++      'v.14 middagar',
++      '14 middagar nästa vecka',
++      'en vecka, 14 middagar',
++      '14 middagar per vecka',
++      '14 middagar i månaden räcker',
++      '14 middagar på en söndag',
++      'fyll frysen med 14 middagar',
++      'vi har 14 middagar kvar',
++      'jag har lagat 14 middagar',
++      'ge mig 14 middagar att välja mellan',
++      'inte 14 middagar, bara 7',
++      'jag jobbar 14 kvällar',
++      '14 middagsgäster på lördag',
++      'laga för 14, middagar med kyckling',
++    ]) {
++      test(wish, () {
++        final (on, off) = (read(wish), read(wish, readsWeeks: false));
++        expect(on.weeks, 1);
++        expect(tell(on), tell(off));
++      });
++    }
++  });
++
+   group('what stands beside the weeks is read as in a wish for one', () {
+     const same = {
+       'fisk på fredag, två veckor': 'fisk på fredag',
+@@ -166,6 +263,13 @@ void main() {
+       'min son tål inte mjölk. två veckor tack': {'mjölk'},
+       'allergisk mot fisk två veckor': {'fisk'},
+       'nötallergi, två veckor': {'nötter'},
++      '14 d utan nötter': {'nötter'},
++      'inga ägg veckomeny x2': {'ägg'},
++      'veckomeny x2 glutenfritt': {'gluten'},
++      'dubbla veckor nötfritt och utan mjölk': {'nötter', 'mjölk'},
++      'utan nötter och dubbla veckor och mjölk': {'nötter', 'mjölk'},
++      'inte mjölk nästa vecka och den därpå': {'mjölk'},
++      'jag ska äta glutenfritt i två veckor, planera mat': {'gluten'},
+     };
+     kept.forEach((wish, allergens) {
+       test(wish, () {
+@@ -229,6 +333,20 @@ void main() {
+     expect(read('1-2 veckor').weeks, 2);
+   });
+ 
++  test('words between English weeks and the menu stay in the wish', () {
++    final parsed = read('a two-week vegan meal plan without eggs');
++    expect(parsed.weeks, 2);
++    expect(
++      parsed.slotRequests.single.subRequests.single.dietaryFree,
++      contains('vegansk'),
++    );
++    expect(parsed.trace.allergyDoubts.single.phrase, 'without eggs');
++    expect(
++      read('a two week nut free menu').trace.notUnderstood.single,
++      contains('nut free'),
++    );
++  });
++
+   test('weeks between two refused foods are not a food to refuse', () {
+     for (final wish in [
+       'utan nötter och två veckor och mjölk',
+diff --git a/test/unit/services/menu/parser/two_week_wish_facit_test.dart b/test/unit/services/menu/parser/two_week_wish_facit_test.dart
+index 0263a6109..e119b0828 100644
+--- a/test/unit/services/menu/parser/two_week_wish_facit_test.dart
++++ b/test/unit/services/menu/parser/two_week_wish_facit_test.dart
+@@ -97,6 +97,16 @@ void main() {
+         '${w.text}, två veckor',
+         '${w.text} i två veckor',
+         '${w.text}. Två veckor tack!',
++        'dubbla veckor, ${w.text}',
++        'dubbla veckor ${w.text}',
++        'veckomeny x2, ${w.text}',
++        '${w.text}, veckomeny x2',
++        '${w.text} veckomeny x2',
++        '14d, ${w.text}',
++        'nästa vecka och den därpå, ${w.text}',
++        '${w.text} nästa vecka och den därpå',
++        'en meny för den här veckan och en för nästa, ${w.text}',
++        'two week menu, ${w.text}',
+       ]) {
+         final both = read(said);
+         final (a, b) = (_keptOut(alone), _keptOut(both));
+@@ -134,6 +144,11 @@ void main() {
+         'vecka 3 och 4 ${w.text}',
+         'vecka 3-4 ${w.text}',
+         '4 - två veckor ${w.text}',
++        '14 middagar ${w.text}',
++        '14d ${w.text}',
++        'dubbla veckor-${w.text}',
++        'veckomeny x2 ${w.text}',
++        'a two week ${w.text} menu',
+       ]) {
+         tried++;
+         final (on, off) = (read(said), read(said, readsWeeks: false));

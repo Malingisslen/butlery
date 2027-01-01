@@ -15,7 +15,7 @@ import {
   buildMemberCopy,
   memberCopyChanged,
 } from "../recipes/member-recipe-copy";
-import { InvitedCopiesFailedError, MemberCopyFailedError, SaveCountFailedError, handleRecipeWritten } from "../recipes/sync-public-recipe";
+import { InvitedCopiesFailedError, MemberCopyFailedError, SaveCountFailedError, handleRecipeChange, handleRecipeWritten } from "../recipes/sync-public-recipe";
 
 type Data = Record<string, unknown>;
 
@@ -232,12 +232,62 @@ async function trigger(): Promise<void> {
   check("the owner's own rating starts nothing", rated.order === "" && rated.error === null, rated);
 }
 
+async function deletionDelivery(): Promise<void> {
+  const last = recipe();
+  let marks = 0, seats = 0, cleanups = 0;
+  let failProfile = false, failCleanup = false, failSeats = false;
+  const runDelivery = (after: Data | null) => handleRecipeChange({
+    markHouseholdIndex: async () => { marks++; return "marked"; },
+    deleteRemovedPhotos: async () => undefined,
+    syncPublicCopy: async () => { if (failProfile) throw new Error("profile"); },
+    syncMemberCopy: async () => undefined,
+    syncInvitedCopies: async () => "gone",
+    endInvitedSeats: async (owner, id, doc) => {
+      if (doc !== last || owner !== "o" || id !== "r") throw new Error("wrong snapshot");
+      seats++;
+      if (failSeats) throw new Error("seats");
+    },
+    endLink: async () => undefined,
+    recountSaves: async () => undefined,
+  }, "o", "r", last, after, async (doc, finish) => {
+    cleanups++;
+    if (doc !== last) throw new Error("wrong document");
+    await finish();
+    if (failCleanup) throw new Error("cleanup");
+  });
+  await runDelivery(recipe({title: "Changed"}));
+  check("edits never invoke deletion cleanup", cleanups === 0 && seats === 0);
+  marks = 0;
+  await runDelivery(null);
+  check("a delete marks once, ends seats once and cleans once",
+    marks === 1 && seats === 1 && cleanups === 1);
+  const retry = async (reason: string) => {
+    let rejected = false;
+    try { await runDelivery(null); } catch { rejected = true; }
+    check(reason + " requests redelivery", rejected);
+  };
+  failProfile = true;
+  await retry("profile failure");
+  check("cleanup still runs after a failed public copy", cleanups === 2 && seats === 2);
+  failProfile = false;
+  failSeats = true;
+  await retry("failed copy to invitees");
+  check("a failed copy attempt is shared until retry", cleanups === 3 && seats === 3);
+  failSeats = false;
+  failCleanup = true;
+  await retry("cleanup failure");
+  failCleanup = false;
+  await runDelivery(null);
+  check("redelivery retries each step once", cleanups === 5 && seats === 5 && marks === 5);
+}
+
 async function main(): Promise<void> {
   allowlist();
   corrections();
   everyWrittenKeyIsPlaced();
   changes();
   await trigger();
+  await deletionDelivery();
   console.log(`\n${run - failed}/${run} passed`);
   if (failed > 0) process.exit(1);
 }

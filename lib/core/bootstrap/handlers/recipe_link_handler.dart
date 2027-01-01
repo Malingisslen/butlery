@@ -7,22 +7,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/bootstrap/handlers/app_shell_readiness.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:butlery/core/constants/routes.dart';
 
 /// Whether the app has a signed-in person on its main pages, so a linked
-/// recipe can open without covering the terms, the age check or the
-/// introduction.
+/// recipe (or any other deep link/share) can open without covering the terms,
+/// the age check or the introduction. Delegates to [AppShellReadiness].
 abstract final class RecipeLinkReadiness {
-  static String? _uid;
+  static bool isReady(String? uid) => AppShellReadiness.isReady(uid);
 
-  static bool isReady(String? uid) => uid != null && uid == _uid;
+  static void markReady(String uid) => AppShellReadiness.markReady(uid);
 
-  static void markReady(String uid) => _uid = uid;
-
-  static void reset() => _uid = null;
+  static void reset() => AppShellReadiness.reset();
 }
 
 /// Pushes the page for [code].
@@ -65,10 +64,16 @@ class _RecipeLinkCheckpointState extends State<RecipeLinkCheckpoint> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      RecipeLinkReadiness.markReady(widget.uid);
+      AppShellReadiness.markReady(widget.uid);
       unawaited(DeepLinkHandler().processPendingDeepLink(context));
       unawaited(IncomingShareHandler().processPendingShare());
     });
+  }
+
+  @override
+  void dispose() {
+    AppShellReadiness.clearReady(widget.uid);
+    super.dispose();
   }
 
   @override

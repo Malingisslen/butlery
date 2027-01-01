@@ -85,10 +85,8 @@ jobs:
     # BUT-2658: the sqlite3 build hook downloads once, with no retry.
     - run: bash tools/ci_fetch_sqlite3.sh
 
-    - name: Run Flutter analyze
-      run: |
-        echo "🔍 Running Flutter analyze..."
-        flutter analyze
+    # Build Validation runs the strict analyzer and promise ledgers for this
+    # same change. The architecture job owns the structural checks below.
 
     # BUT-768: fail PR if Python artifacts (Pillow / pip side-loads,
     # __pycache__, .pyc, .py) land under lib/. Past introduction of
@@ -170,12 +168,6 @@ jobs:
         node --test scripts/__tests__/staging_functions_test.mjs
         bash scripts/__tests__/staging_functions_state_test.sh
 
-    # CLAUDE.md rule 12: a promise ledger row without status, source or evidence lets a
-    # surface count as done with nothing behind it. Ratchet on tools/loften_baseline.json.
-    - name: Check promise ledgers
-      run: |
-        node --test tools/check_loften.test.mjs
-        node tools/check_loften.mjs
 
     # BUT-1746: a literal null in a Firestore `.where()` builds NO condition —
     # the call compiles, reads as a filter, and degrades the query into an
@@ -252,7 +244,7 @@ jobs:
           architecture_validation_report.json
         retention-days: 30
 
-    # BUT-495: report duration; soft budget 5m — analyzer + arch tests only.
+    # BUT-495: report duration; soft budget 5m — architecture checks.
     - name: Report job duration
       if: always()
       env:

@@ -7,11 +7,14 @@ import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/food_keeping.dart';
 import 'package:butlery/services/pantry/keeps_days.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/week_buckets.dart';
+
+part 'fresh_row_remaining.dart';
 
 /// The list's lines after [FreshRowSplit.split].
 typedef FreshRowSplitResult = ({
@@ -106,6 +109,7 @@ class FreshRowSplit {
     final lines = <MenuShoppingMergeLine>[];
     final boughtAfterAll = <String>{};
     final neededParts = <String, Set<int>>{};
+    final usedUpIds = {for (final item in pass.usedUp) item.id};
     var extraLines = 0;
     for (final (:row, line: _, taken: _, staple: _, atHome: _) in pass.rows) {
       (_asked[IngredientIdentity.nameKey(row.name)] ??= []).addAll(row.origins);
@@ -124,7 +128,7 @@ class FreshRowSplit {
         if (line == null) continue;
         final written = _source.sent == null
             ? [line]
-            : _overWeeks(passed, line, key);
+            : _overWeeks(passed, line, key, usedUpIds);
         if (written.length > 1) extraLines += written.length - 1;
         lines.addAll(written);
         continue;
@@ -169,6 +173,7 @@ class FreshRowSplit {
           rows,
           _source.boughtParts[key],
           _source.openParts[key] ?? const {},
+          usedUpIds: usedUpIds,
         ).entries)
           if (!isElsewhere(part)) named(part, line),
       ];
@@ -272,12 +277,13 @@ class FreshRowSplit {
     return (bought.amount ?? 0) >= need - _nothing;
   }
 
-  /// The rows of a food that keeps, over weeks sent together. Nothing is
-  /// written for a week a settled row answers for.
+  /// Pass local purchases to the reconciler so it can retain any increase.
+  /// A purchase on another list still answers for its weeks there.
   List<MenuShoppingMergeLine> _overWeeks(
     MenuShoppingPantryRow passed,
     MenuShoppingMergeLine line,
     String key,
+    Set<String> usedUpIds,
   ) {
     final sent = _source.sent!;
     final dishes = passed.row.origins;
@@ -298,7 +304,9 @@ class FreshRowSplit {
       computed: sent.weeks,
       settled: settled,
     );
-    if (buckets.every((bucket) => bucket.settled != null)) return const [];
+    if (buckets.every((bucket) => bucket.settled?.elsewhere == true)) {
+      return const [];
+    }
     if (buckets.length == 1) return [line.withWeeks(_span(needed))];
 
     final rows = <int, AggregatedShoppingItem>{};
@@ -311,13 +319,19 @@ class FreshRowSplit {
       if (row == null) return [line.withWeeks(_span(needed))];
       rows[index] = row;
     }
-    final left = _linesOf(passed, rows, {
-      for (final (index, bucket) in buckets.indexed)
-        if (bucket.settled case final row? when row.ticked) index: row.at,
-    }, const {});
+    final left = _linesOf(
+      passed,
+      rows,
+      {
+        for (final (index, bucket) in buckets.indexed)
+          if (bucket.settled case final row? when row.ticked) index: row.at,
+      },
+      const {},
+      usedUpIds: usedUpIds,
+    );
     return [
       for (final (index, bucket) in buckets.indexed)
-        if (bucket.settled == null)
+        if (bucket.settled?.elsewhere != true)
           ?left[index]?.withWeeks(_span(bucket.weeks)),
     ];
   }
@@ -349,130 +363,4 @@ class FreshRowSplit {
     _parts.add((placements: placements, rows: rows));
     return rows;
   }
-
-  /// What is left to buy of each part. What is at home goes first to the parts
-  /// [bought] whose purchase reached the pantry, and then to the earliest part
-  /// still to buy. A purchase that never reached it ("Lägg köpta varor i skafferiet" off)
-  /// takes nothing from the others.
-  static Map<int, MenuShoppingMergeLine> _linesOf(
-    MenuShoppingPantryRow passed,
-    Map<int, AggregatedShoppingItem> parts,
-    Map<int, DateTime?>? bought,
-    Set<int> open,
-  ) {
-    final (:row, :line, :taken, :staple, :atHome) = passed;
-    final ticks = bought ?? const <int, DateTime?>{};
-    final ticked = parts.keys.where(ticks.containsKey);
-    final reached = {
-      for (final part in ticked)
-        if (_reachedPantry(ticks[part], parts[part]!, atHome)) part,
-    };
-    if (staple) return const {};
-    // With a part that reached it, food at home nobody can count is that
-    // purchase.
-    if (line == null && reached.isEmpty) {
-      if (_isCounted(passed, parts.values)) return const {};
-      return {
-        for (final part in _stillToBuy(parts.keys, open, ticks.keys))
-          part: MenuShoppingPantryDeduction.lineOf(
-            _named(row, parts[part]!),
-            parts[part]!.amount,
-          ),
-      };
-    }
-
-    var left = taken;
-    final toBuy = <int, double?>{};
-    for (final part in [
-      ...reached,
-      ...parts.keys.where((part) => !ticks.containsKey(part)),
-      ...ticked.where((part) => !reached.contains(part)),
-    ]) {
-      final need = parts[part]!.amount;
-      if (need == null || need <= 0) {
-        if (left <= _nothing) toBuy[part] = need;
-        continue;
-      }
-      final per = left <= _nothing
-          ? null
-          : PantryUnitFactor.unitsOfToPerFrom(row.unit, parts[part]!.unit);
-      final used = per == null ? 0.0 : (left * per < need ? left * per : need);
-      if (per != null) left -= used / per;
-      if (need - used > _nothing) toBuy[part] = need - used;
-    }
-    return {
-      for (final MapEntry(key: part, value: of) in parts.entries)
-        if (toBuy.containsKey(part))
-          part: MenuShoppingPantryDeduction.lineOf(
-            _named(row, of),
-            toBuy[part],
-            mark: line?.mark ?? MenuShoppingPantryMark.none,
-            uncertain: line?.uncertain ?? false,
-          ),
-    };
-  }
-
-  /// Whether what is at home was measured against every one of [parts], so
-  /// that none of them is covered by food nobody can count.
-  static bool _isCounted(
-    MenuShoppingPantryRow passed,
-    Iterable<AggregatedShoppingItem> parts,
-  ) =>
-      passed.row.extraAmounts.isEmpty &&
-      parts.every((part) => (part.amount ?? 0) > 0) &&
-      passed.taken >= passed.row.amount! - _nothing;
-
-  /// The rows that food at home nobody can count leaves on the list. A part
-  /// that is gone from it while another is [open] may be the one answered
-  /// "Har hemma", which says nothing of the open one: buying one too many is
-  /// the safe side. With every part open the food covers them all.
-  static Iterable<int> _stillToBuy(
-    Iterable<int> parts,
-    Set<int> open,
-    Iterable<int> ticked,
-  ) {
-    final waiting = parts.where(
-      (part) => open.contains(part) && !ticked.contains(part),
-    );
-    return waiting.length == parts.length ? const [] : waiting;
-  }
-
-  /// Whether a tick at [at] put [part] in the pantry. The phone that ticks
-  /// stamps the pantry row right after, so a purchase that arrived left a row
-  /// at least as new, without an amount or in a unit [part] can be counted in.
-  /// A tick without a time counts as arrived: buying one too many is the safe
-  /// side.
-  static bool _reachedPantry(
-    DateTime? at,
-    AggregatedShoppingItem part,
-    List<PantryItem> atHome,
-  ) =>
-      at == null ||
-      atHome.any(
-        (item) =>
-            item.addedAtKnown &&
-            !item.addedAt.isBefore(at) &&
-            ((part.amount ?? 0) <= 0 ||
-                item.quantity == null ||
-                MenuShoppingPantryDeduction.perUnitOf(item, part.unit) != null),
-      );
-
-  /// A remainder this small is rounding, not food to buy.
-  static const _nothing = 1e-6;
-
-  /// [part] under the name, aisle and registry id of the whole [row].
-  static AggregatedShoppingItem _named(
-    AggregatedShoppingItem row,
-    AggregatedShoppingItem part,
-  ) => AggregatedShoppingItem(
-    name: row.name,
-    amount: part.amount,
-    unit: part.unit,
-    category: row.category,
-    sourceCount: part.sourceCount,
-    recipeCount: part.recipeCount,
-    extraAmounts: part.extraAmounts,
-    ingredientId: row.ingredientId,
-    origins: part.origins,
-  );
 }

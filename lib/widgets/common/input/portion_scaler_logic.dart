@@ -6,6 +6,7 @@ import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
+import 'package:butlery/services/shopping/english_ingredient_names.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
 /// Contains the business logic for portion scaling and unit conversion
@@ -105,7 +106,7 @@ class PortionScalerLogic {
   /// `Recipe.structuredIngredients` — one entry per ingredient line, with
   /// raw-only fallbacks for legacy/manually-edited recipes. Structured
   /// entries scale via the persisted `amount` (no string re-parse); range
-  /// lines scale both endpoints; everything else keeps the v1 string path.
+  /// lines use the written midpoint; everything else keeps the v1 string path.
   static List<String> scaleEntries(
     List<RecipeIngredient> entries,
     int originalPortions,
@@ -144,9 +145,8 @@ class PortionScalerLogic {
   ) {
     if (entry.raw.trim().isEmpty) return entry.raw;
 
-    // Ranges first: a structured entry holds only a range's low end, so
-    // rebuilding the line from it would drop the top.
-    final ranged = _scaleRange(entry.raw, factor);
+    // Legacy records may contain just the lower end of a range.
+    final ranged = _scaleRange(entry.raw, factor, convertToSwedish);
     if (ranged != null) return ranged;
 
     // A fraction line is scaled from its text: the stored name can be shorter
@@ -185,7 +185,7 @@ class PortionScalerLogic {
       );
       return '$formatted ${converted.unit} ${entry.name}$note';
     }
-    return '${SwedishPluralization.formatIngredient(entry.name, converted.quantity)}$note';
+    return '${_formatCountedIngredient(entry.name, converted.quantity)}$note';
   }
 
   /// Shared two-pass unit conversion: optional American→Swedish, then the
@@ -205,7 +205,12 @@ class PortionScalerLogic {
       q = c.quantity;
       u = c.unit;
     }
-    if (u.isNotEmpty && SmartUnitConverter.shouldConvert(q, u)) {
+    if (u.isNotEmpty &&
+        SmartUnitConverter.shouldConvert(
+          q,
+          u,
+          convertToSwedish: convertToSwedish,
+        )) {
       final c = SmartUnitConverter.convertToReadableUnit(q, u);
       q = c.quantity;
       u = c.unit;
@@ -213,35 +218,76 @@ class PortionScalerLogic {
     return (quantity: q, unit: u);
   }
 
-  /// BUT-444: "2-3 dl" must scale both endpoints ("4-6 dl" at 2x) — the v1
-  /// pipeline parsed the range as 1.0 and scaled from that. Matches a
-  /// leading range, fractions included, with a "ca" before it kept.
-  /// Unit conversion is deliberately skipped for ranges: the endpoints
-  /// could convert to different units (e.g. 8-12 msk → 1,2 dl-1,8 dl),
-  /// which reads worse than keeping the source unit.
-  static final RegExp _leadingRange = RegExp(
+  // Scale from the original amount so legacy stored values cannot erase
+  // a range. Keep the rest of the line, including notes, in its own words.
+  static final _leadingRange = RegExp(
     r'^\s*((?:ca\.?|cirka|ungefär|ungef\.|ev\.?)\s+)?'
-    '(${QuantityParser.amountPattern})'
-    r'\s*['
-    '${QuantityParser.rangeDashes}'
-    r']\s*(?:(?:ca|ev)\.?\s+)?'
-    '(${QuantityParser.amountPattern})'
+    '(${QuantityParser.amountPattern}${QuantityParser.rangeSeparator}'
+    r'(?:(?:ca|ev)\.?\s+)?'
+    '${QuantityParser.amountPattern})'
     r'(?=\s|[a-zåäö]|$)(.*)$',
     caseSensitive: false,
   );
 
-  static String? _scaleRange(String line, double factor) {
+  static String? _scaleRange(
+    String line,
+    double factor,
+    bool convertToSwedish,
+  ) {
     final match = _leadingRange.firstMatch(line);
     if (match == null) return null;
-    final from = QuantityParser.amountValue(match.group(2)!);
-    final to = QuantityParser.amountValue(match.group(3)!);
-    if (from == null || to == null || to < from) return null;
-    final low = from * factor;
-    final high = to * factor;
-    final rest = match.group(4).orEmpty();
-    return '${match.group(1).orEmpty()}'
-        '${TextFormatting.toSwedishHalfFraction(low)}'
-        '-${TextFormatting.toSwedishHalfFraction(high)}$rest';
+    final mid = QuantityParser.midpoint(match[2]!);
+    if (mid == null) return null;
+    final rest = match[3].orEmpty();
+    final unit = rest.trimLeft().split(RegExp(r'\s+')).first;
+    final asSwedish =
+        convertToSwedish && _americanUnits.contains(unit.toLowerCase());
+    if (factor == 1 && !asSwedish) return line;
+    final converted = asSwedish
+        ? _convertUnits(mid * factor, unit, true)
+        : null;
+    final amount = TextFormatting.toSwedishHalfFraction(
+      converted?.quantity ?? mid * factor,
+    );
+    final tail = converted == null
+        ? rest
+        : rest.replaceFirst(unit, converted.unit);
+    return '${match[1].orEmpty()}$amount$tail';
+  }
+
+  /// Swedish count nouns in `SwedishPluralization._specialCases` that are not
+  /// in `SwedishPluralization.irregularPlurals`.
+  static const Set<String> _extraSwedishCountNouns = {
+    'burk',
+    'påse',
+    'förpackning',
+    'ask',
+  };
+
+  /// Formats a unitless counted ingredient without adding Swedish plural
+  /// endings to unknown or English words (e.g. "½ leek", not "½ leekar"),
+  /// and keeps fractional amounts in (0, 1] singular ("½ morot", "½ lime").
+  static String _formatCountedIngredient(String name, double quantity) {
+    final qtyStr = TextFormatting.toSwedishHalfFraction(quantity);
+    if (quantity > 0 && quantity <= 1.0) {
+      return '$qtyStr $name';
+    }
+    final lower = name.trim().toLowerCase();
+    // Multi-word inputs are already guarded inside SwedishPluralization
+    // (it preserves measurement units and leaves unknown nouns as written).
+    if (lower.contains(' ')) {
+      return SwedishPluralization.formatIngredient(name, quantity);
+    }
+    if (englishIngredientNames.containsKey(lower)) {
+      return '$qtyStr $name';
+    }
+    if (lower.endsWith('platt') ||
+        SwedishPluralization.irregularPlurals.containsKey(lower) ||
+        _extraSwedishCountNouns.contains(lower) ||
+        (lower.endsWith('a') && lower.length > 1)) {
+      return SwedishPluralization.formatIngredient(name, quantity);
+    }
+    return '$qtyStr $name';
   }
 
   /// Scales a single ingredient by the given scale factor
@@ -252,9 +298,7 @@ class PortionScalerLogic {
   ) {
     if (ingredient.trim().isEmpty) return ingredient;
 
-    // BUT-444: range-aware before the single-quantity parser (which coerces
-    // "2-3" to 1.0). Keeps the string path correct for legacy callers too.
-    final ranged = _scaleRange(ingredient, scaleFactor);
+    final ranged = _scaleRange(ingredient, scaleFactor, convertToSwedish);
     if (ranged != null) return ranged;
 
     final parsed = IngredientParser.parseIngredient(ingredient);
@@ -288,7 +332,7 @@ class PortionScalerLogic {
       return '$formattedQuantity ${converted.unit} ${parsed.name}';
     } else {
       // Use pluralization for ingredients without unit
-      return SwedishPluralization.formatIngredient(parsed.name, scaledQuantity);
+      return _formatCountedIngredient(parsed.name, scaledQuantity);
     }
   }
 }

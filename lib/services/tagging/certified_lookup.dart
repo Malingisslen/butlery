@@ -12,9 +12,11 @@ import 'package:butlery/services/tagging/household_lookup_reader.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
+import 'package:butlery/services/tagging/registry_line.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:butlery/services/tagging/unshown_food.dart';
+import 'package:butlery/services/tagging/unsure_free_from.dart';
 
 /// A recipe line as read: its text, the names in it and the choice it offers.
 typedef IngredientLineRead = ({
@@ -28,12 +30,14 @@ IngredientLineRead readIngredientLine(
   Set<String>? additionalKnown,
   Set<String>? joins,
 }) {
+  if (RegistryLine.isHeading(raw)) return (raw: raw, names: [], choice: null);
+  final text = RegistryLine.forLookup(raw);
   final read = IngredientLineParts.read(
-    raw,
+    text,
     additionalKnown: additionalKnown,
     joins: joins,
   );
-  return (raw: raw, names: read.names, choice: read.choice);
+  return (raw: text, names: read.names, choice: read.choice);
 }
 
 /// What a match can hold that some allergen or diet verdict reads.
@@ -72,8 +76,9 @@ IngredientLookupResult certifiedLookup(
   IngredientLine judged(
     String raw,
     ({String parsed, String normalized}) part,
-    Iterable<String> others,
-  ) {
+    Iterable<String> others, {
+    Set<String> knownHere = const {},
+  }) {
     final line =
         byName[part.normalized] ??
         IngredientLine(
@@ -93,12 +98,23 @@ IngredientLookupResult certifiedLookup(
             )
           : line;
     }
+    if (FreeOfClaim.isPlantBrandDrink(raw, line.ingredients.single)) {
+      return IngredientLine(
+        names: line.names,
+        ingredients: const [],
+        known: false,
+      );
+    }
     final hit = DriedFruit.mark(
       raw,
       part.normalized,
       UnsaidAnimal.mark(
         part.parsed,
-        DriedLasagneSheets.mark(raw, line.ingredients.single),
+        UnsureFreeFrom.mark(
+          raw,
+          part.parsed,
+          DriedLasagneSheets.mark(raw, line.ingredients.single),
+        ),
         line: raw,
       ),
       others: others,
@@ -138,7 +154,7 @@ IngredientLookupResult certifiedLookup(
             written: part.parsed,
             name: part.normalized,
             hit: hit,
-            isFood: foods.contains,
+            isFood: (word) => foods.contains(word) || knownHere.contains(word),
           );
     return IngredientLine(
       names: line.names,
@@ -151,6 +167,21 @@ IngredientLookupResult certifiedLookup(
   final household = HouseholdLookupReader(meanings, foods);
   final lines = <IngredientLine>[];
   for (final read in reads) {
+    // Keep the original line number for household choices and weights.
+    if (read.names.isEmpty && RegistryLine.isHeading(read.raw)) {
+      lines.add(
+        household.take(
+          read.raw,
+          const IngredientLine(
+            names: [],
+            ingredients: [],
+            known: true,
+          ),
+          merged: false,
+        ),
+      );
+      continue;
+    }
     final merged = MergedRow.isMerged(read.raw);
     if (merged) unmatched.add(read.raw.trim());
     final judgedParts = [
@@ -160,16 +191,33 @@ IngredientLookupResult certifiedLookup(
             if (other != part) other.parsed,
         ]),
     ];
-    final parts = [
+    // A compound food on the same row may already be read in full as its own
+    // part ("grytkött" in "500 g grytkött i kycklingbuljong") without standing
+    // verbatim in [foods]; re-judge the combined part with those exact names.
+    final knownHere = {
       for (final p in judgedParts)
-        if (!merged && _readInFull(p, read.names, judgedParts))
+        if (p.known && p.names.length == 1 && !p.names.single.contains(' '))
+          p.names.single,
+    };
+    final parts = [
+      for (var i = 0; i < judgedParts.length; i++)
+        if (!merged && _readInFull(judgedParts[i], read.names, judgedParts))
           IngredientLine(
-            names: p.names,
-            ingredients: p.ingredients,
+            names: judgedParts[i].names,
+            ingredients: judgedParts[i].ingredients,
             known: true,
           )
+        else if (!merged &&
+            !judgedParts[i].known &&
+            judgedParts[i].ingredients.isNotEmpty &&
+            knownHere.isNotEmpty &&
+            read.names[i].normalized.contains(' '))
+          judged(read.raw, read.names[i], [
+            for (final other in read.names)
+              if (other != read.names[i]) other.parsed,
+          ], knownHere: knownHere)
         else
-          p,
+          judgedParts[i],
     ];
     for (final p in parts) {
       (p.known ? certain : unmatched).add(p.partialName ?? p.names.single);

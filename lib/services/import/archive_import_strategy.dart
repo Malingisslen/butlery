@@ -110,7 +110,7 @@ class ArchiveImportStrategy extends ImportStrategy with ImportValidationMixin {
           yieldText: sourceRecipe.yieldText,
           timeMinutes: sourceRecipe.timeMinutes,
           rating: sourceRecipe.rating,
-          personalTagIds: sourceRecipe.personalTagIds,
+          // Archive labels are search filters, never the reader's tag IDs.
           sourceUrl: 'Från Butlerys arkiv',
           imageUrls: sourceRecipe.imageUrls,
           createdAt: clock.now(),

@@ -319,8 +319,8 @@ void main() {
   });
 
   // BUT-444: structured-first scaling. The persisted amount is the source of
-  // truth — no string re-parse — and range quantities scale both endpoints
-  // instead of being coerced to 1.0 (the v1 "scales silently wrong" bug).
+  // truth. A legacy record can carry just one end of a range, so always
+  // scale that range from the original text.
   group('PortionScalerLogic.scaleEntries (BUT-444)', () {
     test(
       'structured entry scales via the persisted amount, not the string',
@@ -362,7 +362,7 @@ void main() {
       expect(result.single, '2 msk smör, rumstempererat');
     });
 
-    test('range "2-3 dl" doubles to "4-6 dl" (both endpoints)', () {
+    test('range "2-3 dl" doubles to "5 dl" (midpoint)', () {
       // Ranges have amount == null in the structured model; v1 coerced the
       // quantity to 1.0 and scaled from that — silently wrong.
       const entry = RecipeIngredient(
@@ -375,7 +375,7 @@ void main() {
         4,
         false,
       );
-      expect(result.single, '4-6 dl mjölk');
+      expect(result.single, '5 dl mjölk');
     });
 
     test('range scales fractionally with Swedish fraction formatting', () {
@@ -389,7 +389,7 @@ void main() {
         3,
         false,
       );
-      expect(result.single, '1 ½-3 vitlöksklyftor');
+      expect(result.single, '2 ¼ vitlöksklyftor');
     });
 
     test(
@@ -441,7 +441,7 @@ void main() {
         4,
         false,
       );
-      expect(result.single, '4-6 dl mjölk');
+      expect(result.single, '5 dl mjölk');
     });
 
     test('hyphenated ingredient names without quantities are not mangled by '
@@ -454,6 +454,224 @@ void main() {
         false,
       );
       expect(result.single, 'chili-flakes efter smak');
+    });
+  });
+
+  group('PortionScalerLogic — word ranges and English/Swedish plurals', () {
+    test(
+      'scales the midpoint for English "to" and Swedish "till" ranges',
+      () {
+        expect(
+          PortionScalerLogic.scaleIngredients(
+            const [
+              '2 to 3 carrots',
+              '1 to 2 cups flour',
+              '2 TO 3 carrots',
+              '2–3 carrots',
+              '2-3 carrots',
+              '2 till 3 morötter',
+              '1 1/2 to 2 dl grädde',
+              '½ till 1 tsk salt',
+              'ca 2 to 3 msk olja',
+            ],
+            4,
+            2,
+            false,
+          ),
+          const [
+            '1 ¼ carrots',
+            '¾ cups flour',
+            '1 ¼ carrots',
+            '1 ¼ carrots',
+            '1 ¼ carrots',
+            '1 ¼ morötter',
+            '0,88 dl grädde',
+            '0,38 tsk salt',
+            'ca 1 ¼ msk olja',
+          ],
+        );
+      },
+    );
+
+    test('scales the midpoint for structured "to"/"till" range entries', () {
+      const entries = [
+        RecipeIngredient(
+          amount: 2,
+          unit: '',
+          name: 'to 3 carrots',
+          raw: '2 to 3 carrots',
+        ),
+        RecipeIngredient(
+          amount: 2,
+          unit: '',
+          name: 'till 3 morötter',
+          raw: '2 till 3 morötter',
+        ),
+      ];
+      expect(PortionScalerLogic.scaleEntries(entries, 4, 2, false), const [
+        '1 ¼ carrots',
+        '1 ¼ morötter',
+      ]);
+      expect(PortionScalerLogic.scaleEntries(entries, 4, 8, false), const [
+        '5 carrots',
+        '5 morötter',
+      ]);
+    });
+
+    test('does not misread non-range "to"/"till" words or inverted ranges', () {
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const [
+            '1 lök till stekning',
+            '2 carrots to serve',
+            '2 tillagade morötter',
+            '2 tomatoes',
+          ],
+          4,
+          2,
+          false,
+        ),
+        const [
+          '½ lök till stekning',
+          '1 carrots to serve',
+          '1 tillagade morötter',
+          '1 tomatoes',
+        ],
+      );
+      // A hyphenated mixed fraction has a single amount.
+      final inverted = PortionScalerLogic.scaleIngredients(
+        const ['1-1/2 cups'],
+        4,
+        2,
+        false,
+      );
+      expect(inverted.single.trim(), '¾ cups');
+    });
+
+    test('does not add Swedish plural endings to English or unknown words', () {
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const [
+            '1 leek',
+            '1 onion',
+            '1 carrot',
+            '1 banana',
+            '1 chicken',
+            '1 lime',
+            '1 yellow onion',
+          ],
+          4,
+          2,
+          false,
+        ),
+        const [
+          '½ leek',
+          '½ onion',
+          '½ carrot',
+          '½ banana',
+          '½ chicken',
+          '½ lime',
+          '½ yellow onion',
+        ],
+      );
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const [
+            '1 leek',
+            '1 onion',
+            '1 carrot',
+            '1 banana',
+            '1 chicken',
+            '1 sats',
+          ],
+          4,
+          8,
+          false,
+        ),
+        const [
+          '2 leek',
+          '2 onion',
+          '2 carrot',
+          '2 banana',
+          '2 chicken',
+          '2 sats',
+        ],
+      );
+      const structured = [
+        RecipeIngredient(amount: 1, unit: '', name: 'leek', raw: '1 leek'),
+        RecipeIngredient(
+          amount: 1,
+          unit: '',
+          name: 'onion',
+          raw: '1 onion',
+          note: 'chopped',
+        ),
+      ];
+      expect(PortionScalerLogic.scaleEntries(structured, 4, 2, false), const [
+        '½ leek',
+        '½ onion, chopped',
+      ]);
+      expect(PortionScalerLogic.scaleEntries(structured, 4, 8, false), const [
+        '2 leek',
+        '2 onion, chopped',
+      ]);
+    });
+
+    test('keeps Swedish plurals for >1 and singular for fractions in (0, 1]', () {
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const ['1 morot', '1 lök', '1 äpple', '1 potatis'],
+          4,
+          2,
+          false,
+        ),
+        const ['½ morot', '½ lök', '½ äpple', '½ potatis'],
+      );
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const [
+            '1 morot',
+            '1 lök',
+            '1 potatis',
+            '1 tomat',
+            '1 vitlöksklyfta',
+            '1 stor lök',
+          ],
+          4,
+          8,
+          false,
+        ),
+        const [
+          '2 morötter',
+          '2 lökar',
+          '2 potatisar',
+          '2 tomater',
+          '2 vitlöksklyftor',
+          '2 stora lökar',
+        ],
+      );
+      // Unitless container/piece nouns only reach _formatCountedIngredient via
+      // structured entries (IngredientParser classifies bare "1 burk" as unit).
+      const structuredContainers = [
+        RecipeIngredient(amount: 1, unit: '', name: 'burk', raw: '1 burk'),
+        RecipeIngredient(amount: 1, unit: '', name: 'påse', raw: '1 påse'),
+        RecipeIngredient(
+          amount: 1,
+          unit: '',
+          name: 'förpackning',
+          raw: '1 förpackning',
+        ),
+        RecipeIngredient(amount: 1, unit: '', name: 'ask', raw: '1 ask'),
+        RecipeIngredient(amount: 1, unit: '', name: 'skiva', raw: '1 skiva'),
+      ];
+      expect(
+        PortionScalerLogic.scaleEntries(structuredContainers, 4, 8, false),
+        const ['2 burkar', '2 påsar', '2 förpackningar', '2 askar', '2 skivor'],
+      );
+      expect(
+        PortionScalerLogic.scaleIngredients(const ['1 äpple'], 4, 6, false),
+        const ['1 ½ äpplen'],
+      );
     });
   });
 }

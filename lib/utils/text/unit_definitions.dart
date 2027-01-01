@@ -46,11 +46,18 @@ class UnitDefinitions {
     'matsked', 'matskedar', 'tesked', 'teskedar', 'kryddmått',
     'gram', 'kilo', 'liter', 'deciliter', 'milliliter',
 
-    // American units
+    // American & English units
     'cup', 'cups', 'oz', 'fl oz', 'floz', 'tbsp', 'tsp',
     'lb', 'lbs', 'pound', 'pounds', 'ounce', 'ounces',
     'pint', 'pints', 'quart', 'quarts', 'gallon', 'gallons',
     'tablespoon', 'tablespoons', 'teaspoon', 'teaspoons',
+    'stick', 'sticks', 'clove', 'cloves', 'can', 'cans', 'tin', 'tins',
+    'slice', 'slices', 'pinch', 'pinches', 'dash',
+    'sprig', 'sprigs', 'stalk', 'stalks', 'head', 'heads',
+    'package', 'packages', 'pkg', 'pack', 'packs', 'packet', 'packets',
+    'bag', 'bags', 'jar', 'jars', 'bottle', 'bottles',
+    'handful', 'handfuls', 'cube', 'cubes',
+    'piece', 'pieces', 'pc', 'pcs', 'serving', 'servings', 'bunches',
   };
 
   /// Checks if a word is a known measurement unit (case-insensitive).
@@ -96,6 +103,23 @@ class UnitDefinitions {
     'pints': 'pint',
     'quarts': 'quart',
     'gallons': 'gallon',
+    'sticks': 'stick',
+    'cloves': 'clove',
+    'cans': 'can',
+    'tins': 'tin',
+    'pinches': 'pinch',
+    'packages': 'package',
+    'packets': 'packet',
+    'packs': 'pack',
+    'bags': 'bag',
+    'jars': 'jar',
+    'bottles': 'bottle',
+    'bunches': 'bunch',
+    'cubes': 'cube',
+    'stalks': 'stalk',
+    'heads': 'head',
+    'handfuls': 'handful',
+    'servings': 'serving',
   };
 
   static const Map<String, String> _englishMetric = {
@@ -134,7 +158,8 @@ class UnitDefinitions {
 
   /// Multiplier to the family's base unit, and that base unit, for units
   /// that convert (volume to ml, weight to g). Spoons use their standard ml
-  /// equivalence.
+  /// equivalence; US volume and weight measures match `SmartUnitConverter` so
+  /// mixed-system recipes merge and deduct instead of landing in extraAmounts.
   static const Map<String, (double, String)> _baseFactors = {
     'l': (1000.0, 'ml'),
     'dl': (100.0, 'ml'),
@@ -143,10 +168,19 @@ class UnitDefinitions {
     'msk': (15.0, 'ml'),
     'tsk': (5.0, 'ml'),
     'krm': (1.0, 'ml'),
+    'tbsp': (15.0, 'ml'),
+    'tsp': (5.0, 'ml'),
+    'cup': (237.0, 'ml'),
+    'fl oz': (29.6, 'ml'),
+    'pint': (473.0, 'ml'),
+    'quart': (946.0, 'ml'),
+    'gallon': (3790.0, 'ml'),
     'kg': (1000.0, 'g'),
     'hg': (100.0, 'g'),
     'g': (1.0, 'g'),
     'mg': (0.001, 'g'),
+    'lb': (454.0, 'g'),
+    'oz': (28.3, 'g'),
   };
 
   /// Null for a unit with no convertible family ("st", "klyfta", unknown).

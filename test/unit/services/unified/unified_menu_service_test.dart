@@ -10,7 +10,7 @@
 ///   participant) but skips ones the user already owns to avoid duplicates
 /// - _loadMenus() is resilient: a malformed menu doc does NOT crash the
 ///   whole load (other valid menus still appear)
-/// - _loadMenus() degrades gracefully if the realtime_menus query throws
+/// - _loadMenus() degrades gracefully if the live menu query throws
 ///   (owned menus still load, no crash)
 /// - createMenu() throws when there is no authenticated user
 /// - createMenu() writes a doc to Firestore AND adds to in-memory list
@@ -99,6 +99,12 @@ class _GatedQuery extends Fake
   _GatedQuery(this._read);
 
   final Future<QuerySnapshot<Map<String, dynamic>>> _read;
+
+  @override
+  Query<Map<String, dynamic>> limit(int count) {
+    expect(count, inInclusiveRange(1, 100));
+    return this;
+  }
 
   @override
   Query<Map<String, dynamic>> where(
@@ -431,10 +437,10 @@ void main() {
         expect(service.menus.map((m) => m.menuTitle), ['Meny']);
       });
 
-      /// Proves: realtime_menus where user is a participant (but NOT
+      /// Proves: realtime_resources where user is a participant (but NOT
       /// owner) are merged into the loaded list. Skipping this is the
       /// exact bug fix the comment in production code calls out.
-      test('merges realtime_menus where user is a participant', () async {
+      test('merges realtime_resources where user is a participant', () async {
         await _seedOwnedMenu(fakeFirestore, ownerId: 'user-1', title: 'My own');
         // BUT-2216: seeded through the real writer, so the reader is held
         // to the shape RealtimeMenuData actually stores.
@@ -444,7 +450,8 @@ void main() {
             'Middag': [RecipeFactory.build(id: 'r1', title: 'Köttbullar')],
           },
         ).serializeContent();
-        await fakeFirestore.collection('realtime_menus').add({
+        await fakeFirestore.collection('realtime_resources').add({
+          'type': 'menu',
           ...content,
           'ownerId': 'user-2',
           'ownerDisplayName': 'Bea',
@@ -507,44 +514,55 @@ void main() {
       });
 
       /// Proves: a menu present in both collections is listed once.
-      test('lists a menu found in both collections once', () async {
-        await fakeFirestore
-            .collection('realtime_resources')
-            .doc('same')
-            .set(resourceDoc(type: 'menu'));
-        await fakeFirestore
-            .collection('realtime_menus')
-            .doc('same')
-            .set(resourceDoc(type: 'menu'));
+      test(
+        'reads only live menus, ignoring an old copy and a retired-only menu',
+        () async {
+          await fakeFirestore
+              .collection('realtime_resources')
+              .doc('same')
+              .set(resourceDoc(type: 'menu'));
+          await fakeFirestore
+              .collection('realtime_menus')
+              .doc('same')
+              .set(resourceDoc(type: 'menu'));
+          await fakeFirestore
+              .collection('realtime_menus')
+              .doc('retired')
+              .set(resourceDoc(type: 'menu'));
 
-        await service.initialize();
+          await service.initialize();
 
-        expect(service.menus.map((m) => m.id), ['same']);
-      });
+          expect(service.menus.map((m) => m.id), ['same']);
+        },
+      );
 
-      /// Proves: realtime_menus where the user IS the owner are skipped
+      /// Proves: realtime_resources where the user IS the owner are skipped
       /// (because they would already be loaded in the menus collection),
       /// avoiding duplicates in the UI list.
-      test('skips realtime_menus owned by the current user (dedup)', () async {
-        await fakeFirestore.collection('realtime_menus').add({
-          'ownerId': 'user-1', // current user owns this realtime menu
-          'ownerDisplayName': 'Anna',
-          'participantIds': ['user-1', 'friend-1'],
-          'menuSnapshot': {
-            'title': 'My realtime menu',
-            'categories': <String, dynamic>{},
-          },
-        });
+      test(
+        'skips realtime_resources owned by the current user (dedup)',
+        () async {
+          await fakeFirestore.collection('realtime_resources').add({
+            'type': 'menu',
+            'ownerId': 'user-1', // current user owns this realtime menu
+            'ownerDisplayName': 'Anna',
+            'participantIds': ['user-1', 'friend-1'],
+            'menuSnapshot': {
+              'title': 'My realtime menu',
+              'categories': <String, dynamic>{},
+            },
+          });
 
-        await service.initialize();
+          await service.initialize();
 
-        expect(
-          service.menus,
-          isEmpty,
-          reason:
-              'user-owned realtime menus must be skipped to avoid duplicate display',
-        );
-      });
+          expect(
+            service.menus,
+            isEmpty,
+            reason:
+                'user-owned realtime menus must be skipped to avoid duplicate display',
+          );
+        },
+      );
 
       /// Proves: a corrupt realtime_menu doc (missing menuSnapshot) is
       /// silently skipped rather than crashing the entire load — one bad
@@ -553,13 +571,15 @@ void main() {
         'skips realtime menus with null menuSnapshot, keeps others',
         () async {
           // Bad doc
-          await fakeFirestore.collection('realtime_menus').add({
+          await fakeFirestore.collection('realtime_resources').add({
+            'type': 'menu',
             'ownerId': 'user-2',
             'participantIds': ['user-1'],
             'menuSnapshot': null,
           });
           // Good doc
-          await fakeFirestore.collection('realtime_menus').add({
+          await fakeFirestore.collection('realtime_resources').add({
+            'type': 'menu',
             'ownerId': 'user-2',
             'ownerDisplayName': 'Bea',
             'participantIds': ['user-1'],

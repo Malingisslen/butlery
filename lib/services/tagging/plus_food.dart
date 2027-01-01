@@ -6,6 +6,14 @@ import 'package:butlery/services/tagging/words_beside.dart';
 /// it an "och", whose second part has to be read (BUT-2773).
 abstract final class PlusFood {
   static final _plus = RegExp(r'\s+plus\s+', caseSensitive: false);
+  static final _parenPlus = RegExp(
+    r'\(\s*(?:(?:ev\.?|eventuellt|optional)\s+)?(?:plus\s+|\+\s*)((?:[^()]|\([^()]*\))+)\)',
+    caseSensitive: false,
+  );
+  static final _alreadyOptional = RegExp(
+    r'^(?:ev\.?\s+|eventuellt\s+|optional\s+|eller\s+|or\s+)',
+    caseSensitive: false,
+  );
   static final _end = RegExp('[,;(]');
 
   /// "Plus (ev.) zhoug": the food comes after it.
@@ -28,13 +36,23 @@ abstract final class PlusFood {
   /// Words that say nothing beside a food but are bought as one of their own.
   static const _ownFood = {'mix', 'kulor', 'spray'};
 
-  /// [row] with each "plus" before a named food written "och".
-  static String asAnd(String row) => row.replaceAllMapped(
-    _plus,
-    (m) => _namesFood(row.substring(m.end)) ? ' och ' : m[0]!,
-  );
+  /// [row] with each "plus" before a named food written "och", and each
+  /// parenthetical `"(plus ...)"` before a named food written `"(ev. ...)"` so
+  /// added foods inside parentheses are read fail-closed.
+  static String asAnd(String row) => row
+      .replaceAllMapped(_parenPlus, (m) {
+        final rest = m[1]!.trim();
+        if (!rest.split(_end).any(namesFood)) return m[0]!;
+        return _alreadyOptional.hasMatch(rest) ? '($rest)' : '(ev. $rest)';
+      })
+      .replaceAllMapped(
+        _plus,
+        (m) => namesFood(m.input.substring(m.end)) ? ' och ' : m[0]!,
+      );
 
-  static bool _namesFood(String after) => _word
+  /// Whether [after] names a food rather than only an amount or purpose for
+  /// the row's first food.
+  static bool namesFood(String after) => _word
       .allMatches(
         after.replaceFirst(_inPassing, '').split(_end).first.toLowerCase(),
       )

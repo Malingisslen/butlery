@@ -6,6 +6,7 @@ library;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/count_reader.dart';
+import 'package:butlery/services/menu/parser/food_search_terms.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/slot_builder.dart';
@@ -195,6 +196,7 @@ bool hasAnyModifier(String fragment, Lexicon lexicon) {
   final tokens = fragment.split(_whitespaceSplitRe);
   if (tokens.any((tok) => allergenFreeKey(tok, lexicon) != null)) return true;
   if (tokens.any((tok) => tok.startsWith('snabb'))) return true;
+  if (tokens.any((tok) => lookupFoodSearchTerm(tok) != null)) return true;
   final maps = [
     LexiconCategory.dietaryStems,
     LexiconCategory.cuisineStems,

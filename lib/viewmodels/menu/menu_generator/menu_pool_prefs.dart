@@ -59,6 +59,9 @@ abstract final class MenuPoolPrefs {
       userService.currentUserProfile,
     );
     final householdService = ServiceLocator.tryGet<HouseholdService>();
+    if (useHouseholdAllergens && householdService != null) {
+      await ensureHouseholdFriendsReady();
+    }
     final hasFriendHousehold = householdService?.hasHousehold ?? false;
     var (prefs, source) = (ownPrefs, MenuPrefSource.singleUser);
     if (useHouseholdAllergens && hasFriendHousehold) {

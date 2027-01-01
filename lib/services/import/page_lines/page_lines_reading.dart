@@ -198,13 +198,31 @@ class PageLinesReading {
     if (rows.isEmpty) {
       return PageLinesOutcome._(cost: cost, reachedAi: true);
     }
+    final title = reading.title.isNotEmpty
+        ? reading.title
+        : ruled?.title ?? pageTitle;
+    final description = (ruled?.description).orEmpty();
+    final instructions = reading.steps.isNotEmpty
+        ? reading.steps
+        : ruled?.instructions ?? const [];
+    final mayLackFood =
+        reading.mayLackFood ||
+        whole.mayLackFood ||
+        await food.mentionsLeaveDoubt(
+          [
+            if (reading.title.isEmpty && title.isNotEmpty) title,
+            if (description.isNotEmpty) description,
+            if (reading.steps.isEmpty) ...instructions,
+          ],
+          [for (final row in rows) row.name],
+        );
     final recipe = _recipe(
       reading,
       rows,
       ruled: ruled,
       pageTitle: pageTitle,
       url: url,
-      mayLackFood: reading.mayLackFood || whole.mayLackFood,
+      mayLackFood: mayLackFood,
     );
     return PageLinesOutcome._(
       result: ImportResult.success(
@@ -212,6 +230,7 @@ class PageLinesReading {
         metadata: {
           'strategy': strategyName,
           'extraction_method': 'page_lines',
+          if (first.commentsOmitted) 'commentsOmitted': true,
           'url': url,
           'requiresReview': true,
           'usedLlm': true,
@@ -293,7 +312,20 @@ class PageLinesReading {
       imageUrls: ruled?.imageUrls,
       sourceUrl: url,
     );
-    return recipe.copyWith(
+    final enriched = Recipe(
+      type: recipe.type,
+      core: recipe.core.copyWith(
+        prepTimeMinutes: ruled?.prepTimeMinutes,
+        cookTimeMinutes: ruled?.cookTimeMinutes,
+        cuisine: ruled?.cuisine,
+        difficulty: ruled?.difficulty,
+        nutritionInfo: ruled?.nutritionInfo,
+        instructionSections: reading.steps.isNotEmpty
+            ? reading.stepSections
+            : ruled?.core.alignedInstructionSections,
+      ),
+    );
+    return enriched.copyWith(
       sourceAuthor: ruled?.sourceAuthor,
       sourceArtefact: SourceArtefact(
         type: SourceArtefactType.url,

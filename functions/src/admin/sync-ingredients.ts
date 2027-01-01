@@ -50,7 +50,6 @@ import { PRODUCTION_PROJECT } from "./require-project";
 
 const projectId = initializeAdminApp().options.projectId;
 
-const db = getFirestore();
 
 type Options = SyncOptions;
 
@@ -295,7 +294,7 @@ async function logSyncEvent(
   reportPath: string,
   aliasesAtRiskCount: number
 ): Promise<void> {
-  await db.collection("system_events").add({
+  await getFirestore().collection("system_events").add({
     type: "ingredient_sync",
     added: report.counts.added,
     updated: report.counts.updated,
@@ -359,6 +358,7 @@ async function askConfirmation(question: string): Promise<boolean> {
 }
 
 async function main(): Promise<void> {
+  const db = getFirestore();
   const parsed = parseSyncArgs(process.argv.slice(2));
   if (!parsed.ok) {
     console.log(`❌ ${parsed.error}`);

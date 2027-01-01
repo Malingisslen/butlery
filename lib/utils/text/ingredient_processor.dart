@@ -9,11 +9,11 @@
 /// // User types: "ca 3-5 dl mjölk (kall)"
 /// final processed = IngredientProcessor.processRawIngredient('ca 3-5 dl mjölk (kall)');
 /// // Result:
-/// // - quantity: 5.0 (maximum from range)
+/// // - quantity: 4.0 (midpoint of range)
 /// // - unit: 'dl'
 /// // - originalName: 'mjölk' (for display)
 /// // - normalizedName: 'mjölk' (for search/tags)
-/// // - cleanedText: '5 dl mjölk' (approximations and parentheses removed)
+/// // - cleanedText: '4 dl mjölk' (approximations and parentheses removed)
 /// ```
 /// **Pattern B - Shopping List Generation (Database Data)**
 /// ```dart
@@ -172,7 +172,7 @@ class IngredientProcessor {
   /// final input = "ca 3-5 dl glutenfri mjölk (kall) till gröten";
   /// final result = IngredientProcessor.processRawIngredient(input);
   /// // Result:
-  /// // - quantity: 5.0 (max from range)
+  /// // - quantity: 4.0 (midpoint of range)
   /// // - unit: 'dl'
   /// // - originalName: 'glutenfri mjölk'
   /// // - normalizedName: 'glutenfri mjölk' (diet descriptor preserved!)
@@ -318,7 +318,7 @@ class IngredientProcessor {
   /// ```dart
   /// final raw = "ca 3-5 dl mjölk (kall)";
   /// final cleaned = IngredientProcessor.preprocessOnly(raw);
-  /// // Returns: "5 dl mjölk"
+  /// // Returns: "4 dl mjölk"
   /// ```
   static String preprocessOnly(String rawText, {bool keepRanges = false}) {
     return IngredientPreprocessor.preprocess(
@@ -349,7 +349,7 @@ class IngredientProcessor {
   /// //   'hadApproximation': true,
   /// //   'hadRange': true,
   /// //   'before': 'ca 3-5 dl mjölk',
-  /// //   'after': '5 dl mjölk'
+  /// //   'after': '4 dl mjölk'
   /// // }
   /// ```
   static Map<String, dynamic> getPreprocessingChanges(String rawText) {

@@ -39,6 +39,59 @@ List<AggregatedShoppingItem> _aggregate(List<ScaledRecipe> placements) =>
     MenuShoppingAggregator.aggregateForMerge(placements).items;
 
 void main() {
+  group('shopping amounts and tap water (BUT-2787)', () {
+    for (final derive in [false, true]) {
+      List<AggregatedShoppingItem> products(List<String> lines) => _aggregate([
+        _p(
+          _recipe('r', [
+            for (final line in lines)
+              derive
+                  ? StructuredIngredientDeriver.derive(line)
+                  : RecipeIngredient.rawOnly(line),
+          ]),
+        ),
+      ]);
+      test('written range reaches the upper end (derived $derive)', () {
+        final item = products(['2 till 3 dl mjölk']).single;
+        expect(item.name, 'mjölk');
+        expect(item.amount, 3);
+        expect(item.unit, 'dl');
+      });
+      test('about qualifies the amount, not the name (derived $derive)', () {
+        final item = products(['about 2 cups flour']).single;
+        expect(item.name, 'vetemjöl');
+        // One US cup is 237 ml. The default list displays decilitres.
+        expect(item.amount, 4.74);
+        expect(item.unit, 'dl');
+        const line = 'about 2 cups flour';
+        final asWritten = MenuShoppingAggregator.aggregateForMerge([
+          _p(
+            _recipe('cup', [
+              derive
+                  ? StructuredIngredientDeriver.derive(line)
+                  : RecipeIngredient.rawOnly(line),
+            ]),
+          ),
+        ], convertUnits: false).items.single;
+        expect(asWritten.name, 'vetemjöl');
+        expect(asWritten.unit, 'cup');
+        expect(asWritten.amount, 2);
+      });
+      test('skip plain water only (derived $derive)', () {
+        final rows = products([
+          '1 dl vatten',
+          '2 cups water',
+          '1 dl mineralvatten',
+          '2 dl coconut water',
+        ]);
+        expect(
+          rows.map((item) => item.name),
+          unorderedEquals(['mineralvatten', 'coconut water']),
+        );
+      });
+    }
+  });
+
   group('MenuShoppingAggregator (BUT-956)', () {
     test('same ingredient + same unit across recipes sums into one line', () {
       // The ticket's marquee case: 2 dl mjöl + 1 dl mjöl → 3 dl mjöl.

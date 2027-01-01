@@ -198,6 +198,7 @@ class _NutritionAmountSheetState extends State<NutritionAmountSheet> {
                           label: l10n.nutritionAmountUnitLabel,
                           child: Wrap(
                             spacing: AppDimensions.space4,
+                            runSpacing: AppDimensions.space8,
                             children: [
                               for (final unit in _line.enterableUnits)
                                 ButleryChoiceChip(

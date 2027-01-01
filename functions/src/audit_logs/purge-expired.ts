@@ -74,6 +74,8 @@ export const CONSENT_OPERATION_PREFIX = "consent_";
  *   - lib/repositories/firebase/firebase_user_repository.dart
  *     → "consent_granted" and "consent_revoked" (logOwnAllergenConsent),
  *       resourceType "own_allergen_preferences" (BUT-2569, 2026-12-21)
+ *   - firebase_diner_profile_repository.dart → "consent_granted" and
+ *     "consent_revoked", resourceType "diner_profile"
  *   - family/set-household-recipe-share.ts → "consent_granted" and
  *     "consent_revoked", resourceType "household_recipe_share"
  *   - LEGACY, no live writer: "consent_deleted" was written by deleteConsent between

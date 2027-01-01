@@ -6,6 +6,7 @@
  */
 
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { enforceRateLimit } from "../middleware/rate_limiter";
@@ -297,7 +298,7 @@ export function countsForSite(fields: SanitizedParseEvent): boolean {
 export const logParseEvent = onCall(
   // BUT-760: user-facing import-telemetry callable — App Check
   // defense-in-depth. Inert until App Check flipped to Enforce in console.
-  { enforceAppCheck: true },
+  { cors: WEB_CALLABLE_ORIGINS, enforceAppCheck: true },
   async (request: CallableRequest<ParseEventData>) => {
     // Require authentication
     if (!request.auth) {

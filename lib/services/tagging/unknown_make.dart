@@ -146,7 +146,12 @@ abstract final class UnknownMake {
     },
     'dashi': {'soy', 'contains-gluten'},
     'ponzu': {'fish'},
-    'tapenade': {'fish', 'sulfites'},
+    // Fish (anchovies) is a registry property on tapenade (4/4 Swedish jars).
+    'tapenade': {'sulfites'},
+    // Many makers include peanuts or tree nuts in massaman curry paste.
+    'massaman-curry-paste': {'peanut', 'tree-nut'},
+    // Many Swedish gingerbread cookies and home-baked recipes use butter.
+    'pepparkakor': {'dairy', 'contains-lactose'},
     'nuts-generic': {'peanut'},
     'korv': {'mustard'},
     'bbq-sauce': {'mustard'},
@@ -203,6 +208,9 @@ abstract final class UnknownMake {
     'fiskfrikadeller': {'contains-gluten', 'egg', 'dairy', 'contains-lactose'},
     // Fresh sheets are often made with egg.
     'wonton-wrappers': {'egg'},
+    // A Christmas ham is often sold, or left over, with its crust of
+    // breadcrumbs, egg and mustard on, and as often without.
+    'christmas-ham': {'contains-gluten', 'egg', 'mustard'},
     // "Remoulade" is a name of it.
     'tartar-sauce': {'mustard'},
     // The yolk is stirred with mustard and cream, and topped with prawns or
@@ -228,7 +236,9 @@ abstract final class UnknownMake {
     final id = row.id.toLowerCase();
     const milk = {'dairy', 'contains-lactose'};
     final isMeatless =
-        name.startsWith('vegetarisk') ||
+        (name.startsWith('vegetarisk') &&
+            !name.endsWith('fond') &&
+            !name.contains('buljong')) ||
         name.startsWith('vegofärs') ||
         name.startsWith('växtbaserad') ||
         name.startsWith('quorn');

@@ -98,6 +98,11 @@ class LeftOutFood {
   static bool _contains(TriState? status) => status == TriState.contains;
   static bool _notFree(TriState? status) => status != TriState.free;
 
+  static Set<String> _containsIn(Map<String, TriState> said) => {
+    for (final allergen in AllergenConfig.all)
+      if (_contains(said[allergen.key])) allergen.key,
+  };
+
   /// Whether the tagger knows [food] and reads it as free from everything.
   Future<bool> isFreeFromAll(String food) async =>
       (await _where([food], _notFree))?.isEmpty ?? false;
@@ -143,6 +148,172 @@ class LeftOutFood {
     }
     return false;
   }
+
+  /// Whether any text in [texts] (a step, the title, or the description)
+  /// mentions an allergen-bearing food — with or without an amount — that
+  /// [rows] does not safely account for (BUT-2609).
+  ///
+  /// Uses the tagger first so known non-allergen foods (such as "nötfärs" or
+  /// "coconut milk") never cause false doubt, and falls back to
+  /// [DishNameAllergens.addsOne] only when the tagger leaves a food word
+  /// unknown.
+  ///
+  /// [namesSwappedOut] answers true for a food word that names an ingredient a
+  /// swap replaced (BUT-2488), e.g. "falukorven" after swapping out "600 g
+  /// falukorv", without lending that swapped-out row's allergens to [rows].
+  Future<bool> mentionsLeaveDoubt(
+    Iterable<String> texts,
+    List<String> rows, {
+    Future<bool> Function(String food)? namesSwappedOut,
+  }) async {
+    for (final text in texts) {
+      if (text.trim().isEmpty) continue;
+      if (await _textLeavesDoubt(text, rows, namesSwappedOut)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _textLeavesDoubt(
+    String text,
+    List<String> rows,
+    Future<bool> Function(String food)? namesSwappedOut,
+  ) async {
+    final missing = ReadingCover.foodsMissing(text, rows);
+    if (missing.isEmpty) return false;
+    for (final clause in PostFoodWords.withoutLinks(
+      text,
+    ).split(_clauseBreak)) {
+      final words = PostFoodWords.wordsOf(clause);
+      final hits = PostFoodWords.foodsAt(words);
+      var i = 0;
+      while (i < hits.length) {
+        final run = [hits[i]];
+        var end = hits[i].at + hits[i].food.split(' ').length;
+        i++;
+        while (i < hits.length && hits[i].at == end) {
+          run.add(hits[i]);
+          end = hits[i].at + hits[i].food.split(' ').length;
+          i++;
+        }
+        if (await _runLeavesDoubt(run, missing, rows, namesSwappedOut)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _runLeavesDoubt(
+    List<({int at, String food})> run,
+    Set<String> missing,
+    List<String> rows,
+    Future<bool> Function(String food)? namesSwappedOut,
+  ) async {
+    final active = [
+      for (final (:food, at: _) in run)
+        if (!ReadingCover.isCookingWord(food) &&
+            PostFoodWords.wordsOf(food).any(missing.contains) &&
+            !(await namesSwappedOut?.call(food) ?? false))
+          food,
+    ];
+    if (active.isEmpty) return false;
+    final kept = [
+      for (final (:food, at: _) in run)
+        if (!ReadingCover.isCookingWord(food)) food,
+    ];
+    if (kept.length == 1) return _foodWordLeavesDoubt(kept.single, rows);
+    if (kept.any(_isOwnDish)) {
+      for (final food in active) {
+        if (await _foodWordLeavesDoubt(food, rows)) return true;
+      }
+      return false;
+    }
+    final said = await _reading([kept.join(' ')]);
+    if (said == null) return true;
+    if (await _isNewTo(rows, _containsIn(said))) return true;
+    if (!said.values.contains(TriState.unknown)) return false;
+    for (final food in active) {
+      if (await _foodWordLeavesDoubt(food, rows)) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _foodWordLeavesDoubt(String span, List<String> rows) async {
+    if (_isOwnDish(span)) return DishNameAllergens.addsOne(span, rows);
+    if (_isCoveredCategoryHead(span, rows)) return false;
+    final said = await _reading([span]);
+    if (said == null) return true;
+    if (await _isNewTo(rows, _containsIn(said))) return true;
+    return said.values.contains(TriState.unknown) &&
+        DishNameAllergens.addsOne(span, rows);
+  }
+
+  /// Whether [span] names the main composite dish before any accompaniment in
+  /// [title] (e.g. "köttbullar" in "Klassiska köttbullar med gräddsås", but
+  /// never "bearnaisesås" in "Lax med bearnaisesås"): ready-made registry rows
+  /// for the main dish carry commercial ingredients a homemade recipe omits.
+  bool _isOwnDish(String span) {
+    final head = title.split(_titleGoesOn).first;
+    return CompositeFood.isNamedIn(span) && PageNoiseLines.isDish(span, head);
+  }
+
+  static final _titleGoesOn = RegExp(
+    r'[,:;(&+/–-]|\s(?:med|i|på|och|till|with|in|on|and|for)\s',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static const _categoryHeads = {'ost', 'buljong', 'korv', 'nötter'};
+
+  static final _substituteRow = RegExp(
+    r'vegansk|vegetabilisk|växtbaserad|\p{L}fri(?:a|tt)?(?!\p{L})|'
+    r'(?:vegan|vego|soja|soy|tofu|quorn|havre|oat|kokos|coconut|'
+    r'mandel|almond|cashew|ris|rice|jord|muskot)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _agedCheese = RegExp(
+    r'parmesan|prästost|västerbotten|pecorino',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _nonCheeseOst = RegExp(
+    r'(?:most|rost|post|kost)$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Whether a generic category word in a step ("ost", "buljong", "korven",
+  /// "nötter") refers to a specific compound already listed in [rows]
+  /// ("färskost", "fiskbuljong", "falukorv", "pinjenötter").
+  ///
+  /// Never matches choice rows ("fetaost eller oliver"), aged lactose-free
+  /// cheeses for bare "ost", non-cheese "*most/*rost/*post/*kost" words, or
+  /// plant/peanut/coconut substitutes.
+  static bool _isCoveredCategoryHead(String span, List<String> rows) {
+    final words = PostFoodWords.wordsOf(span);
+    if (words.length != 1) return false;
+    final head = _categoryHeads
+        .where((h) => ReadingCover.isSameWord(words.single, h))
+        .firstOrNull;
+    if (head == null) return false;
+    return rows.any((row) {
+      if (_choice.hasMatch(row) || _substituteRow.hasMatch(row)) return false;
+      if (head == 'ost' && _agedCheese.hasMatch(row)) return false;
+      return PostFoodWords.wordsOf(row).any(
+        (w) =>
+            w.length > head.length &&
+            w.endsWith(head) &&
+            (head != 'ost' || !_nonCheeseOst.hasMatch(w)),
+      );
+    });
+  }
+
+  static final _clauseBreak = RegExp(r'[,;.!?():/\[\]–—]+');
 
   /// Whether [food] may have an allergen that [rows] lack.
   Future<bool> _adds(String food, List<String> rows, _Reads reads) async {

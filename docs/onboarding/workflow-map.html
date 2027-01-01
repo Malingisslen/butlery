@@ -187,9 +187,9 @@
     },
     {
       "id": "svc-recipe-link-handler",
-      "label": "Receptlänk i appen (väntar tills huvudsidorna syns)",
+      "label": "AppShellReadiness & receptlänk i appen (väntar tills huvudsidorna syns)",
       "context": "service",
-      "path": "lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
+      "path": "lib/core/bootstrap/handlers/app_shell_readiness.dart, lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
     },
     {
       "id": "cf-recipe-page",
@@ -1503,7 +1503,7 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart, lib/services/shopping/week_lists.dart, lib/services/shopping/week_list_sync.dart, lib/services/shopping/other_week_lists.dart, lib/services/shopping/sent_weeks.dart, lib/services/shopping/two_week_source.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart, lib/services/shopping/week_lists.dart, lib/services/shopping/week_list_sync.dart, lib/services/shopping/week_list_reconciler.dart, lib/services/shopping/week_list_remainder.dart, lib/services/shopping/other_week_lists.dart, lib/services/shopping/sent_weeks.dart, lib/services/shopping/two_week_source.dart"
     },
     {
       "id": "svc-two-week-pair-store",
@@ -3777,7 +3777,7 @@
         {
           "from": "vm-menu-generator",
           "to": "svc-household",
-          "payload": "getAggregatedAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
+          "payload": "Invänta vängrupperna innan hushållet kontrolleras (BUT-2801). aggregateAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
           "transport": "method call",
           "verified": true
         },
@@ -5004,7 +5004,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden. Får ålderskontrollen eller slutförandet inget svar erbjuder guiden \"Logga ut\", en gäst får först frågan att allt raderas (BUT-2727).",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds; felmeddelanden visas direkt ovanför knapparna även med ihopfällt formulär och \"Prova utan konto\" styrs av enable_guest_entry som är av under gästlistan), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), profilladdningsfel med \"Logga ut\" för alla kontotyper, och den serverautoritativa åldersgrinden (15 år) som prövas först vid tryck på Nästa i onboarding-guiden (aldrig på 4:e siffran; år under 15 ber först om bekräftelse med möjlighet att ändra årtal före den permanenta spärrskärmen). Får ålderskontrollen eller slutförandet inget svar erbjuder guiden \"Logga ut\", en gäst får först frågan att allt raderas (BUT-2727, BUT-2782).",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -5063,7 +5063,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "verifyAgeGate() när Nästa trycks på ålderssidan; födelseåret skrivs som fyra siffror i BirthYearField och Nästa är avstängd tills ett giltigt år finns",
+          "payload": "ålderskontroll först vid Nästa (aldrig på 4:e siffran): år under 15 visar bekräftelsedialog (\"Ändra årtal\" vs fortsätt till OnboardingAgeGateBlockedView); giltigt år >= 15 kör verifyAgeGate() (BUT-2782)",
           "transport": "method call",
           "verified": true
         },
@@ -5795,7 +5795,7 @@
         {
           "from": "v-recipe-detail",
           "to": "vm-cook-snap",
-          "payload": "CookSnapViewModel skapas per receptvy, startar watchCookSnaps(recipeId)",
+          "payload": "På privata odelade recept startar CookSnapViewModel och watchCookSnaps(recipeId) först när bildraden öppnas. Delade recept visar förhandsvisningen direkt.",
           "transport": "method call",
           "verified": true
         },
@@ -5981,7 +5981,7 @@
         {
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
-          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något. Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
+          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något. Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76). Sedan 2026-12-27 står ett tips efter listan (\"Tips: servera med bröd\") sist bland stegen när all annan mat i texten fått en rad; annars står det kvar bland raderna (BUT-2746).",
           "transport": "method-call",
           "verified": true
         },
@@ -6181,7 +6181,7 @@
         {
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
-          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05). Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
+          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05). Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76). Sedan 2026-12-27 står ett tips efter listan (\"Tips: servera med bröd\") sist bland stegen när all annan mat i texten fått en rad; annars står det kvar bland raderna (BUT-2746).",
           "transport": "method-call",
           "verified": true
         },
@@ -6256,7 +6256,7 @@
         {
           "from": "svc-incoming-share-handler",
           "to": "v-photo-import",
-          "payload": "pushNamed(photoImport, paths) — autentiseringsgrind",
+          "payload": "pushNamed(photoImport, paths) — köas bakom AppShellReadiness tills villkor, ålderssida och TermsGate är klara (BUT-2782)",
           "transport": "navigation",
           "verified": true
         },
@@ -7198,7 +7198,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-weekly-plan",
-          "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486); på fliken Min resa (del 5b) läses personens egen vecka (readOwnWeek) och varorna går till den egna listan",
+          "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486); på fliken Min resa (del 5b) läses personens egen vecka (readOwnWeek) och varorna går till den egna listan. Även vid automatisk synkning följer listan den vecka som faktiskt sparades i Min resa (BUT-2786)",
           "transport": "method call",
           "verified": true
         },
@@ -7219,14 +7219,14 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-unified-shopping",
-          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. BUT-2548: raderna som skrivs räknas om från listans rader vid skrivningen (WeekListSync), så en vara som bockats av under tiden räknas med. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
+          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. Ökar behovet efter avbockning eller redigering får mellanskillnaden en egen obockad rad (BUT-2786). BUT-2548: raderna som skrivs räknas om från listans rader vid skrivningen (WeekListSync), så en vara som bockats av under tiden räknas med. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-unified-shopping",
           "to": "repo-shopping",
-          "payload": "createPersonalList/updateList",
+          "payload": "createPersonalList/updateList. Vid start hämtas raderna i den öppna listan och länkade veckolistor. Övriga personliga listor hämtas vid behov. Delade listor kommer från en enda prenumeration.",
           "transport": "method call",
           "verified": true
         },
@@ -7264,7 +7264,7 @@
     {
       "id": "flow-menu-3",
       "label": "Samarbeta om menyn",
-      "description": "En delad meny som användaren gått med i öppnas levande i den vanliga veckomenyn (Routes.realtimeMenu med menyns id): MenuViewModel startar en MenuLiveSession som äger RealtimeMenuViewModel, byt rätt och slumpa om skrivs till realtidsmenyn, promptfältet, Rensa, Ladda sparad och kalendervyn visas inte, och en deltagare utan redigeringsrätt kan inte byta. Konfliktbannern i veckomenyn och i förhandsvisningen filtrerar på realtidsmenyns id. Sparade menyer läser realtime_resources och äldre realtime_menus. Röstning per menyplats finns som kod men ingen vy instansierar den, och reglerna nekar varje röst (mätt 2026-10-09). BUT-1736 (2026-07-30): det visningsnamn som PERSISTERAS på menydokumentet (ownerDisplayName, lastEditedByDisplayName) och som alla deltagare läser hämtas nu från profilen (UserService.profileDisplayName) i stället för Auth-handtaget via PermissionService — Auth-namnet är det juridiska namnet på Google-/Apple-kontot, som användaren inte valt att visa och som varken profilpropageringen (on-profile-updated) eller raderingskaskaden når. Går namnet inte att lösa stämplas den lokaliserade okänd-användare-etiketten, aldrig ett Auth-namn.",
+      "description": "En delad meny som användaren gått med i öppnas levande i den vanliga veckomenyn (Routes.realtimeMenu med menyns id): MenuViewModel startar en MenuLiveSession som äger RealtimeMenuViewModel, byt rätt och slumpa om skrivs till realtidsmenyn, promptfältet, Rensa, Ladda sparad och kalendervyn visas inte, och en deltagare utan redigeringsrätt kan inte byta. Konfliktbannern i veckomenyn och i förhandsvisningen filtrerar på realtidsmenyns id. Sparade menyer läser dokument av typen menu i realtime_resources när användaren öppnar menyväljaren eller delar en meny. Röstning per menyplats finns som kod men ingen vy instansierar den, och reglerna nekar varje röst (mätt 2026-10-09). BUT-1736 (2026-07-30): det visningsnamn som PERSISTERAS på menydokumentet (ownerDisplayName, lastEditedByDisplayName) och som alla deltagare läser hämtas nu från profilen (UserService.profileDisplayName) i stället för Auth-handtaget via PermissionService — Auth-namnet är det juridiska namnet på Google-/Apple-kontot, som användaren inte valt att visa och som varken profilpropageringen (on-profile-updated) eller raderingskaskaden når. Går namnet inte att lösa stämplas den lokaliserade okänd-användare-etiketten, aldrig ett Auth-namn.",
       "features": [
         "MENU-07",
         "MENU-08",
@@ -7375,7 +7375,7 @@
         {
           "from": "svc-unified-menu",
           "to": "ds-realtime-resources",
-          "payload": "sparade menyer: delade menyer där användaren är deltagare (participantIds), plus äldre realtime_menus",
+          "payload": "delade menyer av typen menu där användaren är deltagare (participantIds)",
           "transport": "Firestore query",
           "verified": true
         }
@@ -7497,7 +7497,7 @@
         {
           "from": "svc-unified-shopping",
           "to": "repo-shopping",
-          "payload": "createPersonalList/updateList/deleteList för egna listor. BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_sharing_sheet.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_sheet.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
+          "payload": "createPersonalList/updateList/deleteList för egna listor. Vid avbockning används listan på skärmen för att välja var köpet ska sparas. Ägarskapet kontrolleras för den egna listan och delade listor läses i transaktionen (BUT-2786). BUT-1665 (2026-07-26): en enskild varuändring på en DELAD lista går inte längre den vägen — den går via mutateCollaborativeList, som läser om det LIVE-dokumentet inne i en Firestore-transaktion och applicerar ändringen där. Tidigare byggdes hela items-arrayen om från klientens cache och skrevs över, vilket tyst raderade det en annan hushållsmedlem hunnit bocka av. Rättigheterna prövas mot serverns dokument (owner/admin/edit — en view-only-medlem nekas) och en icke-ägare kan inte skriva om ownerId/memberPermissions. Offline finns en medvetet svagare reservväg: efter 8 s utan serversvar appliceras ändringen på cachen och skrivningen köas till återanslutning, vilket återinför den gamla risken att tappa en samtidig ändring — men bara offline, där ingen säkrare skrivning finns. BUT-1726 (2026-07-30): lägga till/ta bort/ändra behörighet för en medlem eller lämna listan går VARKEN via update() eller mutateCollaborativeList, utan via en egen updateCollaborativeListMembership(updated, base) — tidigare skrev den vanliga update()-vägen ingen åtkomstkontroll alls (kunde inte skilja en avsiktlig ACL-ändring från en gammal medlemskarta som bara följde med en omdöpning), så dialogen sa \"klart\" medan servern inte hade ändrat något. Anropas från ListMemberOperations (removeMember/updateMemberPermission, nått via shopping_sharing_sheet.dart) → unified_shopping_service.updateSharedListMembership → shopping_list_management_module.updateListMembership. Refuserar skrivningen om serverns dokument gått om [base] sedan klienten läste det. BUT-1718 (2026-09-12): att LÄMNA en lista går genom samma metod men med intent: MembershipWriteIntent.selfRemoval, som byter ut requireEditRights + requireNoPrivilegeEscalation mot requireSelfRemovalOnly — de två nekar annars precis den skrivningen, den första innan en view-only-medlem ens når medlemslogiken. Argumentet är obligatoriskt, inte defaultat. Vägen in är shopping_leave_list_action.dart från delningsdialogen (shopping_sharing_sheet.dart) → collaborative.leaveList → unified_shopping_service.leaveSharedList → shopping_list_management_module.leaveList, som också tar bort listan lokalt och nollar aktiv lista: läsregeln nekar dokumentet i samma sekund skrivningen landar.",
           "transport": "method call",
           "verified": true
         },
@@ -7518,7 +7518,7 @@
         {
           "from": "vm-collaborative-shopping",
           "to": "svc-shopping-presence",
-          "payload": "30s närvaro-heartbeat + ström av aktiva shoppare på listan",
+          "payload": "visa vilka som handlar och uppdatera närvaron var 30:e sekund medan appen är i förgrunden",
           "transport": "onSnapshot stream",
           "verified": true
         },
@@ -7894,7 +7894,7 @@
         {
           "from": "v-friend-profile",
           "to": "vm-friends",
-          "payload": "getFriendshipStatus/getMutualFriends — samma FriendsViewModel-instans som vänlistan",
+          "payload": "Vänprofilen och vänlistan startar vid behov en gemensam laddning av vänner (BUT-2801). getFriendshipStatus/getMutualFriends använder samma FriendsViewModel-instans som vänlistan",
           "transport": "method call",
           "verified": true
         },
@@ -9447,7 +9447,7 @@
     {
       "id": "flow-cook-4",
       "label": "skafferi — automatiskt tillägg av köpta varor",
-      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden. Huset på en inköpsrad (markAtHome) lägger varan i samma skafferi utan avbockning och har eget Ångra (BUT-2491).",
+      "description": "När man bockar av en vara på sin egen lista eller hushållets lista läggs den i skafferiet. Vännernas listor fyller aldrig på skafferiet hemma (BUT-2786). Funktionen är på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden. Huset på en inköpsrad (markAtHome) lägger varan i samma skafferi utan avbockning och har eget Ångra (BUT-2491).",
       "features": [
         "COOK-10"
       ],
@@ -9523,7 +9523,7 @@
         {
           "from": "repo-ingredient",
           "to": "ds-ingredients",
-          "payload": "sökningen körs I MINNET mot den cachade ingrediens-collectionen (~5,6k dok); Firestore läses bara för att fylla/uppdatera cachen — sedan BUT-1475 hämtar en bakgrundsrefresh bara dok med updatedAt > baslinjen (stale-while-revalidate, 1 h TTL), inte hela collectionen per session",
+          "payload": "Sökningen körs i minnet. Vid start återställs en giltig lokal kopia och bara ändringar efter senaste updatedAt hämtas. Saknad eller skadad kopia ger en full läsning. Efter en timme hämtas ändringar i bakgrunden (BUT-1475, BUT-2801).",
           "transport": "firestore-read",
           "verified": true,
           "status": "live"

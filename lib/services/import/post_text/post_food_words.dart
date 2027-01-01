@@ -125,7 +125,8 @@ abstract final class PostFoodWords {
     'hummus', 'lupin', 'pesto', 'allergen', 'allergi', 'allergy',
     // Fish, shellfish, molluscs.
     'fisk', 'torsk', 'sill', 'sardell', 'sardin', 'ansjovis', 'makrill',
-    'tonfisk', 'räkor', 'räka', 'räkorna', 'kräft', 'skaldjur', 'mussl',
+    'tonfisk', 'räkor', 'räka', 'räkorna', 'kräft', 'skaldjur', 'skagen',
+    'mussl',
     'krabb', 'hummer', 'ostron', 'bläckfisk', 'kaviar', 'löjrom', 'fish',
     'salmon', 'tuna', 'anchov', 'sardine', 'mackerel', 'shrimp', 'prawn',
     'crab', 'lobster', 'crayfish', 'mussel', 'clam', 'oyster', 'squid',

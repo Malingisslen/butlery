@@ -1,5 +1,6 @@
 // lib/services/unified/unified_menu_service.dart
 
+import 'package:butlery/repositories/firebase/modules/menu_library_module.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/services/attribution_source.dart';
 import 'package:clock/clock.dart';
@@ -21,7 +22,6 @@ import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.da
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
 
-import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 
@@ -57,14 +57,14 @@ class MenuImportResult {
 /// **What This Service Does NOT Contain:**
 /// - Business logic implementation (delegated to specialized modules for focused responsibility)
 /// - Direct Firebase operations (handled by modules and repository layers for proper abstraction)
-/// - Authentication management (handled by FirebaseAuthRepository and authentication mixins)
+/// - Authentication management (handled by AuthModule and authentication mixins)
 /// **Usage Examples:**
 /// ```dart
 /// final menuService = UnifiedMenuService(firestore, authRepository);
 /// await menuService.initialize();
 /// ```
 class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
-  final FirebaseFirestore _firestore;
+  final MenuLibraryModule _library;
   final FirestoreRepository _firestoreRepository;
 
   // Core services
@@ -80,6 +80,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
   // State
   final List<SharedMenu> _menus = [];
   bool _isInitialized = false;
+  Future<void>? _pendingLoad;
   bool _isLoading = false;
   String? _error;
 
@@ -122,7 +123,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
     required ShareRecipientFilter filterShareRecipients,
     FirebaseSharedMenuRepository? sharedMenuRepository,
   }) : _firestoreRepository = firestoreRepository,
-       _firestore = firestoreRepository.firestore,
+       _library = MenuLibraryModule(firestoreRepository.firestore),
        _userServiceLink = userService,
        _realtimeMenuServiceLink = realtimeMenuService,
        _permissionServiceLink = permissionService,
@@ -135,7 +136,14 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
   FirestoreRepository get firestoreRepository => _firestoreRepository;
 
   /// Initialize the unified menu service
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    final generation = _generation;
+    return _pendingLoad ??= _initialize().whenComplete(() {
+      if (_generation == generation) _pendingLoad = null;
+    });
+  }
+
+  Future<void> _initialize() async {
     if (_isInitialized) {
       AppLogger.debug('UnifiedMenuService already initialized');
       return;
@@ -182,13 +190,10 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
       _menus.clear();
 
       // Load user's own menus from Firestore
-      final querySnapshot = await _firestore
-          .collection(FirestoreCollections.menus)
-          .where('sharedByUserId', isEqualTo: userId)
-          .get();
+      final owned = await _library.owned(userId);
       if (generation != _generation) return;
 
-      for (final doc in querySnapshot.docs) {
+      for (final doc in owned) {
         try {
           final menu = SharedMenu.fromFirestore(doc.data(), doc.id);
           // BUT-2522: a week template is never shared, so it stays out of
@@ -200,59 +205,52 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
         }
       }
 
-      // Joined collaborative menus: live ones in realtime_resources, plus the
-      // legacy realtime_menus collection the app no longer writes.
+      // Joined menus share the live resource collection with other types.
       final seenIds = _menus.map((m) => m.id).toSet();
-      for (final collection in const ['realtime_resources', 'realtime_menus']) {
-        try {
-          final snapshot = await _firestore
-              .collection(collection)
-              .where('participantIds', arrayContains: userId)
-              .get();
-          if (generation != _generation) return;
+      try {
+        final joined = await _library.joined(userId);
+        if (generation != _generation) return;
 
-          for (final doc in snapshot.docs) {
-            try {
-              final data = doc.data();
-              // realtime_resources holds other resource types too; filtering
-              // here avoids a second where clause and its composite index.
-              if (collection == 'realtime_resources' &&
-                  data['type'] != 'menu') {
-                continue;
-              }
-              // Skip if user is the owner (already loaded in menus collection)
-              if (data['ownerId'] != userId &&
-                  data['menuSnapshot'] != null &&
-                  seenIds.add(doc.id)) {
-                // BUT-2216: read the dishes and title with the model's own
-                // parser, which knows how RealtimeMenuData stores them.
-                final content = RealtimeMenuData.fromFirestore(data);
-                _menus.add(
-                  SharedMenu(
-                    id: doc.id,
-                    menuSnapshot: content.menuSnapshot,
-                    menuTitle: content.menuTitle.isNotEmpty
-                        ? content.menuTitle
-                        : AppLocale.current.labelCollaborativeMenu,
-                    sharedByUserId: (data['ownerId'] as String?).orEmpty(),
-                    sharedByDisplayName:
-                        data['ownerDisplayName'] as String? ?? '?',
-                    sharedAt:
-                        (data['createdAt'] as Timestamp?)?.toDate() ??
-                        clock.now(),
-                    allowCollaboration: true,
-                    realtimeMenuId: doc.id,
-                  ),
-                );
-              }
-            } catch (e) {
-              AppLogger.error('Error parsing realtime menu ${doc.id}', e);
+        for (final doc in joined) {
+          try {
+            final data = doc.data();
+            // realtime_resources holds other resource types too; filtering
+            // here avoids a second where clause and its composite index.
+            if (data['type'] != 'menu') {
+              continue;
             }
+            // Skip if user is the owner (already loaded in menus collection)
+            if (data['ownerId'] != userId &&
+                data['menuSnapshot'] != null &&
+                seenIds.add(doc.id)) {
+              // BUT-2216: read the dishes and title with the model's own
+              // parser, which knows how RealtimeMenuData stores them.
+              final content = RealtimeMenuData.fromFirestore(data);
+              _menus.add(
+                SharedMenu(
+                  id: doc.id,
+                  menuSnapshot: content.menuSnapshot,
+                  menuTitle: content.menuTitle.isNotEmpty
+                      ? content.menuTitle
+                      : AppLocale.current.labelCollaborativeMenu,
+                  sharedByUserId: (data['ownerId'] as String?).orEmpty(),
+                  sharedByDisplayName:
+                      data['ownerDisplayName'] as String? ?? '?',
+                  sharedAt:
+                      (data['createdAt'] as Timestamp?)?.toDate() ??
+                      clock.now(),
+                  allowCollaboration: true,
+                  realtimeMenuId: doc.id,
+                ),
+              );
+            }
+          } catch (e) {
+            AppLogger.error('Error parsing realtime menu ${doc.id}', e);
           }
-        } catch (e) {
-          AppLogger.warning('Could not load collaborative menus: $e');
-          // Non-critical - continue with owned menus
         }
+      } catch (e) {
+        AppLogger.warning('Could not load collaborative menus: $e');
+        // Non-critical - continue with owned menus
       }
 
       AppLogger.info('Loaded ${_menus.length} menus (including collaborative)');
@@ -314,9 +312,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
       );
 
       final menuData = menu.toFirestore();
-      final docRef = await _firestore
-          .collection(FirestoreCollections.menus)
-          .add(menuData);
+      final docRef = await _library.create(menuData);
       final createdMenu = SharedMenu.fromFirestore(menuData, docRef.id);
       _menus.add(createdMenu);
       notifyListeners();
@@ -331,10 +327,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
     final result = await safeExecute(() async {
       try {
         final menuData = menu.toFirestore();
-        await _firestore
-            .collection(FirestoreCollections.menus)
-            .doc(menu.id)
-            .update(menuData);
+        await _library.update(menu.id, menuData);
 
         final index = _menus.indexWhere((m) => m.id == menu.id);
         if (index != -1) {
@@ -356,10 +349,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
   Future<bool> deleteMenu(String menuId) async {
     final result = await safeExecute(() async {
       try {
-        await _firestore
-            .collection(FirestoreCollections.menus)
-            .doc(menuId)
-            .delete();
+        await _library.remove(menuId);
         _menus.removeWhere((m) => m.id == menuId);
         notifyListeners();
 
@@ -658,6 +648,7 @@ class UnifiedMenuService with ErrorHandlingMixin, FirebaseServiceMixin {
   ).displayName;
   void resetForLogout() {
     _generation++;
+    _pendingLoad = null;
     _isLoading = false;
     _menus.clear();
     _isInitialized = false;

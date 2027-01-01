@@ -50,6 +50,16 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
+    test('short final instructions are real steps (BUT-2797)', () async {
+      final result = await strategy.import(
+        'Chokladkräm\nIngredienser:\n2 dl mjölk\n100 g choklad\nGör så här:\nSmält chokladen i mjölken.\nLåt svalna\nServera',
+      );
+      expect(
+        result.recipe!.instructions,
+        containsAllInOrder(['Låt svalna.', 'Servera.']),
+      );
+    });
+
     group('Ingredient sub-group headings (caption imports)', () {
       // Pasted captions ("Deg:", "Fyllning:") should keep their grouping the
       // same way the LLM/OCR tiers do — the heading lands on each ingredient's
@@ -59,6 +69,13 @@ void main() {
         List<RecipeIngredient> list,
         String needle,
       ) => list.firstWhere((e) => e.raw.toLowerCase().contains(needle));
+
+      test('importing a negated claim never assigns personal tags', () async {
+        final result = await strategy.import(
+          'Inte glutenfri kaka\nIngredienser:\n2 dl mjöl\n1 ägg\nGör så här:\nBlanda och grädda i 20 min.',
+        );
+        expect(result.recipe!.personalTagIds ?? const <String>[], isEmpty);
+      });
 
       test('captures "Deg:"/"Fyllning:" onto structured entries (both '
           'measurement-first and scored ingredients)', () async {
@@ -1713,15 +1730,14 @@ Koka potatisen i 20 minuter.
       });
 
       test('should extract servings information', () async {
-        // Arrange — each input mapped to the portions the parser actually
-        // extracts today (null where no pattern matches). The extractor keys on
-        // "N portion..." / "för N" / "N pers"; "Serves N", "For N people" and
-        // "Yield: N servings" have no matching pattern, so they yield null.
+        // Arrange — each input mapped to the portions the parser extracts
+        // (Swedish "N portion..." / "för N" / "N pers" plus English
+        // "Serves N" / "Yield: N servings", BUT-2795).
         final servingsTests = <String, int?>{
-          'Recipe\nServes 4\nIngredients:\n- Item': null,
+          'Recipe\nServes 4\nIngredients:\n- Item': 4,
           'Recipe\nFor 6 people\nIngredients:\n- Item': null,
           'Recipe\n4 portioner\nIngredients:\n- Item': 4,
-          'Recipe\nYield: 8 servings\nIngredients:\n- Item': null,
+          'Recipe\nYield: 8 servings\nIngredients:\n- Item': 8,
           'Recipe\n4 pers\nIngredients:\n- Item': 4,
           'Recipe\nFör 3 personer\nIngredients:\n- Item': 3,
           // An ingredient that starts with "pers" is not a yield (p05).

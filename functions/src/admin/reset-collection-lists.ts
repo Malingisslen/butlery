@@ -511,11 +511,6 @@ export const COLLECTIONS_DELIBERATELY_UNTOUCHED: Record<string, string> = {
     "deleting it — and it needs no protection either, because nothing reads " +
     "it. Clearing the duplicate is its own cleanup, not this script's job.",
 
-  notification_metrics:
-    "Client writes are `if false` in firestore.rules, and the name appears in " +
-    "functions/src only in this register — no Cloud Function writes it. Named " +
-    "by the notification pipeline's design and never built.",
-
   // --- Anti-abuse state a reset must NOT clear ---------------------------
 
   mfa_recovery_attempts:

@@ -126,7 +126,7 @@ async function publishViaRest(projectId: string, topic: string, data: string): P
 
 export const schedulerTick = onSchedule(
   {
-    schedule: "* * * * *",
+    schedule: "*/5 * * * *",
     timeZone: "UTC",
     timeoutSeconds: 60,
     retryCount: 0,

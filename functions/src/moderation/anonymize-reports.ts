@@ -12,6 +12,7 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
 import { commitInChunks } from "../shared/batch-update";
 import { stageCascadeAuditEntry } from "../cleanup/cascade-audit-log";
+import { hashUid } from "../shared/hash-uid";
 
 /**
  * BUT-781: anonymize /reports rows where the deleted user was the reported
@@ -21,17 +22,17 @@ import { stageCascadeAuditEntry } from "../cleanup/cascade-audit-log";
  * removes the linked PII (contentOwnerId → null, plus a `contentOwnerAnonymizedAt`
  * tombstone for audit) while keeping the rest of the row intact.
  *
- * BEST-EFFORT PER CHUNK: a failed batch commit logs a warn and continues, and
- * the return value counts rows MATCHED, not commits that succeeded. That is
- * load-bearing rather than incidental — `liftErasureHold` re-probes `reports`
- * precisely because this function cannot report its own failure, and the
- * deviation entry for the legal hold reasons from the same fact.
+ * Defaults to best-effort per chunk (`strict: false`) for legacy callers such
+ * as `liftErasureHold`, which re-probes `reports` after calling this. Erasure
+ * cascade callers pass `{ strict: "attempt-all" }` so every chunk is attempted
+ * and any chunk failure surfaces loudly for retry / audit reporting.
  *
  * Takes an injected Firestore so callers can run it against a stub.
  */
 export async function anonymizeReportsByContentOwnerWithDb(
   database: Firestore,
-  userId: string
+  userId: string,
+  opts: { strict?: boolean | "attempt-all" } = {},
 ): Promise<number> {
   const snapshot = await database
     .collection("reports")
@@ -62,10 +63,8 @@ export async function anonymizeReportsByContentOwnerWithDb(
       });
     },
     {
-      // Prefix only. `commitInChunks` logs this label on a failed chunk, and a
-      // full uid there lands unredactable in Cloud Logging's textPayload —
-      // the rule every other log on this path already follows.
-      label: `BUT-781: report anonymize for ${userId.slice(0, 6)}`,
+      label: `BUT-781: report anonymize for ${hashUid(userId)}`,
+      strict: opts.strict,
       // BUT-886: update + audit.
       opsPerItem: 2,
     }

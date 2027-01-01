@@ -270,6 +270,6 @@ UserProfile _profile({required UsualWeeks? own, required bool adult}) =>
       joinedAt: DateTime.utc(2026),
       lastActiveAt: DateTime.utc(2026),
       settingsMerged: true,
-      birthYear: adult ? 1990 : DateTime.now().year - 15,
+      birthYear: adult ? 1990 : usualNow.year - 15,
       usualWeeks: SavedUsualWeeks(usual: own),
     );

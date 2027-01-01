@@ -17,13 +17,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
 import 'package:butlery/core/bootstrap/retagging_start.dart';
+import 'package:butlery/services/cooking/active_allergens.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
+import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
@@ -72,6 +73,7 @@ import 'package:butlery/repositories/firebase/firebase_storage_repository.dart';
 
 // Social repositories (for UnifiedRecipeService dependencies)
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
+import 'package:butlery/services/menu/pooled_menu_ratings.dart';
 
 // Content services
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -232,6 +234,7 @@ class ContentModule implements DIModule {
     CookEventRepository,
     UnifiedRecipeService,
     UnifiedMenuService,
+    PooledMenuRatings,
     ImportManager,
     ParserShadowSampler,
     RecipeCookingService,
@@ -430,6 +433,8 @@ class ContentModule implements DIModule {
       dispose: (s) => s.dispose(),
     );
 
+    container.registerLazySingleton<PooledMenuRatings>(PooledMenuRatings.new);
+
     container.registerLazySingleton<UnifiedMenuService>(
       () => UnifiedMenuService(
         firestoreRepository: app<FirestoreRepository>(),
@@ -526,16 +531,29 @@ class ContentModule implements DIModule {
       ),
     );
 
-    // BUT-202: substitution suggestions — user-scoped because it depends on
-    // IngredientLookupService (which is user-scoped via TaggingModule for the
-    // UserIngredientRepository override).
+    // BUT-202 / BUT-2785: substitution suggestions — user-scoped because it
+    // depends on IngredientLookupService. Combines the cook's own tracked
+    // allergens/diets with the household's diner profiles and valid shares
+    // cached in HouseholdChoiceSources so a child or household member is never
+    // offered an unsafe substitute, without redundant Firestore reads.
     container.registerLazySingleton<SubstitutionSuggestionService>(
       () => SubstitutionSuggestionService(
         lookupService: app<IngredientLookupService>(),
         safetyFilter: container<SubstitutionSafetyFilter>(),
-        avoided: () =>
-            ServiceLocator.tryGet<UserService>()?.allergenPreferences ??
-            UserAllergenPreferences.none,
+        avoided: () {
+          final profile =
+              ServiceLocator.tryGet<UserService>()?.currentUserProfile;
+          final own = profile?.allergenPreferences;
+          final cachedHousehold =
+              ServiceLocator.tryGet<HouseholdChoiceSources>()
+                  ?.latestActive
+                  ?.avoided;
+          return mergeActiveAllergens(own: own, household: cachedHousehold);
+        },
+        householdAvoided: () async =>
+            (await ServiceLocator.tryGet<HouseholdChoiceSources>()
+                    ?.ensureActive(includeNames: false))
+                ?.avoided,
       ),
     );
 
@@ -935,7 +953,8 @@ class ContentModule implements DIModule {
         // Kärnflöde 8B: the week's shopping list follows saves of the week.
         // Wired here because every save goes through this service.
         container<MenuShoppingListGenerator>().followMenuSaves(
-          service.savedWeeks,
+          service.savesForList(ownWeek: false),
+          ownSaves: service.savesForList(ownWeek: true),
         );
         return service;
       });
@@ -1096,13 +1115,10 @@ class ContentModule implements DIModule {
         final unifiedRecipeService = container<UnifiedRecipeService>();
         await unifiedRecipeService.initialize();
 
-        // UnifiedMenuService and RecipeParserService are independent after
-        // OfflineService + UnifiedRecipeService — initialize in parallel.
-        await Future.wait([
-          container<UnifiedMenuService>().initialize(),
-          if (container.isRegistered<RecipeParserService>())
-            container<RecipeParserService>().init(),
-        ]);
+        // Menus are loaded by the picker or the first sharing operation.
+        if (container.isRegistered<RecipeParserService>()) {
+          await container<RecipeParserService>().init();
+        }
 
         // Here and not only at app start: this also runs after a new sign-in.
         startRetagging();
