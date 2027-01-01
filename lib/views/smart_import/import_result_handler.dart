@@ -16,6 +16,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/tagging/allergen_mismatch.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/import/duplicate_recipe_finder.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
@@ -199,6 +200,52 @@ abstract final class ImportResultHandler {
   }) async {
     if (!await checkForDuplicates(context, recipe) || !context.mounted) return;
     navigateToRecipeEditor(context, recipe, relatedNames: relatedNames);
+  }
+
+  /// Says what the reading of a link left out.
+  static void tellAboutReading(BuildContext context, ImportSucceeded result) {
+    final l10n = context.l10n;
+    if (result.aiDidNotRead) {
+      SnackBarUtils.showFailure(
+        context,
+        what: l10n.importAiDidNotRead,
+        preserved: l10n.importAiOwnReading,
+      );
+    } else if (result.commentsOmitted) {
+      SnackBarUtils.showInfo(context, l10n.importReaderCommentsOmitted);
+    }
+  }
+
+  /// Takes what "Läs med AI" gave a recipe under review. Only a recipe AI read
+  /// replaces the one on screen; after anything else the user is told, and
+  /// the recipe is as it was.
+  static Future<void> showAiReading(
+    BuildContext context,
+    SmartImportResult result,
+  ) async {
+    if (result is ImportSucceeded && !result.aiDidNotRead) {
+      tellAboutReading(context, result);
+      return openInEditor(
+        context,
+        result.recipe,
+        relatedNames: result.relatedNames,
+      );
+    }
+    final l10n = context.l10n;
+    SnackBarUtils.showFailure(
+      context,
+      what: switch (result) {
+        ImportFailed(:final message) => message,
+        ImportAiNotRead(reason: AiNotRead.quotaUsed) => l10n.textAiQuotaTitle,
+        ImportAiNotRead(reason: AiNotRead.unavailable) =>
+          l10n.textAiUnavailableTitle,
+        ImportSavedForLater() => l10n.importWaitingSaved,
+        ImportRateLimited(:final rateLimitResult) =>
+          rateLimitResult.swedishMessage,
+        _ => l10n.importAiDidNotRead,
+      },
+      preserved: l10n.importAiRecipeKept,
+    );
   }
 
   /// Saves the recipes ticked in a multi-recipe picker, first asking about each

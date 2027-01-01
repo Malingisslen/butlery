@@ -27,6 +27,7 @@ import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/import/pinterest_link.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
@@ -76,10 +77,14 @@ class ImportSucceeded extends SmartImportResult {
   /// the editor as links to the user's own recipes.
   final List<String> relatedNames;
   final bool commentsOmitted;
+
+  /// The user pressed "Läs med AI" and got the app's own reading.
+  final bool aiDidNotRead;
   const ImportSucceeded(
     this.recipe, {
     this.relatedNames = const [],
     this.commentsOmitted = false,
+    this.aiDidNotRead = false,
   });
 }
 
@@ -306,6 +311,15 @@ class SmartImportViewModel extends BaseViewModel
   /// What the import gave without AI, kept while the user is asked.
   ImportManagerResult? _withoutAi;
 
+  /// The running import was started with "Läs med AI", so the user is told when
+  /// AI did not read after all.
+  bool _askedForAi = false;
+
+  bool _aiCouldRead = false;
+
+  /// The link's page could have been read with AI, had the user said yes.
+  bool get aiCouldRead => _aiCouldRead;
+
   bool get isOnline => _connectivity?.isConnectedToInternet ?? true;
 
   /// Elapsed time since import started. Duration.zero when idle.
@@ -409,6 +423,7 @@ class SmartImportViewModel extends BaseViewModel
       _phase = ImportPhase.idle;
       _lastResult = null;
       _withoutAi = null;
+      _aiCouldRead = false;
       clearError();
     }
 
@@ -424,6 +439,7 @@ class SmartImportViewModel extends BaseViewModel
     _phase = ImportPhase.idle;
     _lastResult = null;
     _importedRecipe = null;
+    _aiCouldRead = false;
     clearError();
     notifyListeners();
   }
@@ -432,7 +448,11 @@ class SmartImportViewModel extends BaseViewModel
 
   /// Start the import process. A page given as [pageHtml] held a recipe when
   /// the user pressed "Hämta", so it is read as it is, without AI.
-  Future<SmartImportResult> startImport({String? pageHtml}) async {
+  /// [askedForAi] is a press on "Läs med AI".
+  Future<SmartImportResult> startImport({
+    String? pageHtml,
+    bool askedForAi = false,
+  }) async {
     if (!canImport || isImporting) {
       return ImportFailed(AppLocale.current.errorImportConditionsNotMet);
     }
@@ -441,6 +461,8 @@ class SmartImportViewModel extends BaseViewModel
     _lastResult = null;
     _importedRecipe = null;
     _withoutAi = null;
+    _askedForAi = askedForAi;
+    _aiCouldRead = false;
 
     final linkCode = recipeLinkCodeOfShared(_input);
     if (linkCode != null) return ImportRecipeLink(linkCode);
@@ -600,12 +622,7 @@ class SmartImportViewModel extends BaseViewModel
     final held = _withoutAi;
     if (held == null) return startImport();
     if (held.aiNotRead == AiNotRead.consentMissing) {
-      var saved = false;
-      try {
-        saved = await recordAiConsent();
-      } catch (e) {
-        AppLogger.error('AI consent could not be saved', e);
-      }
+      final saved = await saveAiYes();
       if (isDisposed) return _cancelledResult();
       if (!saved) return _fail(AppLocale.current.textAiConsentSaveFailed);
     }
@@ -619,9 +636,10 @@ class SmartImportViewModel extends BaseViewModel
     final held = _withoutAi;
     if (held == null) return _cancelledResult();
     _withoutAi = null;
+    _askedForAi = false;
     // Only the page-line question reads the no, and only it marks the import.
     if (held.aiNotRead == AiNotRead.consentMissing &&
-        held.metadata?['noRecipeData'] == true) {
+        (held.metadata?['noRecipeData'] == true || held.aiCouldRead)) {
       await keepAiNo();
       if (isDisposed) return _cancelledResult();
     }
@@ -632,6 +650,7 @@ class SmartImportViewModel extends BaseViewModel
   Future<SmartImportResult> _handleImportResult(
     ImportManagerResult result,
   ) async {
+    _aiCouldRead = result.aiCouldRead;
     final aiNotRead = result.aiNotRead;
     if (aiNotRead != null) {
       _withoutAi = result;
@@ -639,6 +658,14 @@ class SmartImportViewModel extends BaseViewModel
       final notReadResult = ImportAiNotRead(aiNotRead);
       _lastResult = notReadResult;
       return notReadResult;
+    }
+
+    // The user has already had the help this page gives, before the press.
+    if (_askedForAi && _gaveNoRecipe(result)) {
+      return _fail(
+        AppLocale.current.importAiDidNotRead,
+        errorCode: ImportErrorCode.noRecipeContent,
+      );
     }
 
     // Check if user assistance is needed
@@ -690,10 +717,27 @@ class SmartImportViewModel extends BaseViewModel
       result.recipe!,
       relatedNames: relatedNamesOf(result.metadata),
       commentsOmitted: result.metadata?['commentsOmitted'] == true,
+      aiDidNotRead:
+          _askedForAi && !_aiTiers.contains(result.metadata?['successfulTier']),
     );
     _lastResult = successResult;
     return successResult;
   }
+
+  /// How a page read with AI names its reading.
+  static const _aiTiers = {PageLinesReading.tierName, 'LLM'};
+
+  /// The page was fetched and no recipe came of it. Any other failure has a
+  /// cause of its own to tell.
+  static bool _gaveNoRecipe(ImportManagerResult result) =>
+      result.needsAssistance ||
+      !result.isSuccess &&
+          result.rateLimitDenied == null &&
+          const {
+            null,
+            ImportErrorCode.noRecipeContent,
+            ImportErrorCode.parsingFailed,
+          }.contains(result.errorCode);
 
   Future<SmartImportResult> _handleBatchResult(BatchImportResult batch) async {
     final recipes = batch.successfulRecipes;
@@ -839,6 +883,8 @@ class SmartImportViewModel extends BaseViewModel
 
     clearError();
     _lastResult = null;
+    _askedForAi = false;
+    _aiCouldRead = false;
 
     final run = ++_importRun;
     bool cancelled() => run != _importRun;

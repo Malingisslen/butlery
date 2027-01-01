@@ -18368,6 +18368,30 @@
   "@textAiQuotaBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "importReadWithAi": "Läs med AI",
+  "@importReadWithAi": {
+    "description": "BUT-2808: Button on the review of an imported link, or in the import box, when AI could have read the page but the user has said no. Also the title of the dialog while it reads."
+  },
+  "importAiDidNotRead": "AI kunde inte läsa ut receptet från sidan.",
+  "@importAiDidNotRead": {
+    "description": "BUT-2808: After a press on importReadWithAi, when AI gave no recipe."
+  },
+  "importAiOwnReading": "Det här är appens egen läsning.",
+  "@importAiOwnReading": {
+    "description": "BUT-2808: Follows importAiDidNotRead when the app read the recipe by itself."
+  },
+  "importAiRecipeKept": "Receptet är kvar som det var.",
+  "@importAiRecipeKept": {
+    "description": "BUT-2808: Follows the reason when importReadWithAi changed nothing in the recipe on screen."
+  },
+  "importReadWithAiBusy": "En annan import pågår eller väntar på att du granskar den. Försök igen när den är klar.",
+  "@importReadWithAiBusy": {
+    "description": "BUT-2808: A press on importReadWithAi while another import is running or not shown yet."
+  },
+  "importReadingWithAi": "AI läser sidan …",
+  "@importReadingWithAi": {
+    "description": "BUT-2808: In the dialog while AI reads the page again."
+  },
   "photoAiConsentSaveFailed": "Ditt svar kunde inte sparas, så fotot skickades inte. Försök igen.",
   "@photoAiConsentSaveFailed": {
     "description": "Photo import: saving the AI consent failed, nothing was sent"

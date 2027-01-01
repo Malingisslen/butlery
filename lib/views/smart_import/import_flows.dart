@@ -330,12 +330,7 @@ abstract final class LinkImportFlow {
       case ImportSucceeded(:final recipe, :final relatedNames):
         await onRead();
         if (!context.mounted) return;
-        if (result.commentsOmitted) {
-          SnackBarUtils.showInfo(
-            context,
-            context.l10n.importReaderCommentsOmitted,
-          );
-        }
+        ImportResultHandler.tellAboutReading(context, result);
         await ImportResultHandler.openInEditor(
           context,
           recipe,

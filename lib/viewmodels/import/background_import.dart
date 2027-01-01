@@ -9,6 +9,10 @@ import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/viewmodels/import/waiting_list.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 
+/// How a press on "Läs med AI" went. [finished] says nothing of what the
+/// reading gave: that is in [BackgroundImport.outcome], null after Avbryt.
+enum AiLinkRead { finished, busy, offline, consentNotSaved }
+
 /// The link import, kept alive while the app is open so it goes on when the
 /// user leaves the import box (BUT-2484).
 ///
@@ -41,6 +45,10 @@ class BackgroundImport extends ChangeNotifier {
   WaitingList? _waiting;
   SmartImportResult? _outcome;
   String _link = '';
+
+  /// The last recipe AI could have read, and the link it came from. In memory
+  /// only, for the review that opens next.
+  ({String recipeId, String link})? _aiCouldRead;
   bool _wasOnline = true;
   bool _resumed = false;
   bool _disposed = false;
@@ -78,6 +86,40 @@ class BackgroundImport extends ChangeNotifier {
 
   Future<void> goOnWithoutAi() => _run((vm) => vm.goOnWithoutAi());
 
+  /// The link [recipeId] was imported from, when AI could have read its page
+  /// and the user has not said yes to AI.
+  String? linkAiCouldRead(String? recipeId) =>
+      recipeId != null && recipeId == _aiCouldRead?.recipeId
+      ? _aiCouldRead?.link
+      : null;
+
+  /// Why [readLinkWithAi] would not start now, or null. An import that is done
+  /// but not shown yet is in the way too: a new one would replace it.
+  AiLinkRead? get aiReadBlock => isOccupied
+      ? AiLinkRead.busy
+      : viewModel.isOnline
+      ? null
+      : AiLinkRead.offline;
+
+  /// Reads [link] again after a yes the user gave just now. The yes is saved
+  /// first, and nothing is fetched or sent when it was not.
+  /// [stillWanted] is asked once the yes is saved.
+  Future<AiLinkRead> readLinkWithAi(
+    String link, {
+    bool Function()? stillWanted,
+  }) async {
+    final block = aiReadBlock;
+    if (block != null) return block;
+    if (!await viewModel.saveAiYes()) return AiLinkRead.consentNotSaved;
+    if (_disposed || !(stillWanted?.call() ?? true)) return AiLinkRead.finished;
+    // A waiting link may have started meanwhile.
+    final blockNow = aiReadBlock;
+    if (blockNow != null) return blockNow;
+    viewModel.updateInput(link);
+    await _run((vm) => vm.startImport(askedForAi: true));
+    return AiLinkRead.finished;
+  }
+
   /// "Utan AI" after the AI limit, asked in the box.
   Future<void> retryWithoutLlm() => _run((vm) => vm.retryWithoutLlm());
 
@@ -101,6 +143,12 @@ class BackgroundImport extends ChangeNotifier {
     // Avbryt answers an empty failure.
     if (result is ImportFailed && result.message.isEmpty) return;
     _outcome = result;
+    if (result is ImportSucceeded) {
+      final id = result.recipe.id;
+      _aiCouldRead = vm.aiCouldRead && id.isNotEmpty
+          ? (recipeId: id, link: _link)
+          : null;
+    }
     if (persists) {
       if (result is ImportSucceeded) {
         await _store.saveReady(result.recipe, result.relatedNames);

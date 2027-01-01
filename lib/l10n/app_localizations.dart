@@ -33694,6 +33694,42 @@ abstract class AppLocalizations {
   /// **'Appen hittade inget helt recept på egen hand, och dina AI-tolkningar är slut för tillfället. Du kan gå vidare utan AI.'**
   String get textAiQuotaBody;
 
+  /// BUT-2808: Button on the review of an imported link, or in the import box, when AI could have read the page but the user has said no. Also the title of the dialog while it reads.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs med AI'**
+  String get importReadWithAi;
+
+  /// BUT-2808: After a press on importReadWithAi, when AI gave no recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI kunde inte läsa ut receptet från sidan.'**
+  String get importAiDidNotRead;
+
+  /// BUT-2808: Follows importAiDidNotRead when the app read the recipe by itself.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det här är appens egen läsning.'**
+  String get importAiOwnReading;
+
+  /// BUT-2808: Follows the reason when importReadWithAi changed nothing in the recipe on screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är kvar som det var.'**
+  String get importAiRecipeKept;
+
+  /// BUT-2808: A press on importReadWithAi while another import is running or not shown yet.
+  ///
+  /// In sv, this message translates to:
+  /// **'En annan import pågår eller väntar på att du granskar den. Försök igen när den är klar.'**
+  String get importReadWithAiBusy;
+
+  /// BUT-2808: In the dialog while AI reads the page again.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI läser sidan …'**
+  String get importReadingWithAi;
+
   /// Photo import: saving the AI consent failed, nothing was sent
   ///
   /// In sv, this message translates to:

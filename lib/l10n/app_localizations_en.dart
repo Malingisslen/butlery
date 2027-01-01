@@ -22034,6 +22034,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app found no complete recipe on its own, and you have used all your AI readings for now. You can go on without AI.';
 
   @override
+  String get importReadWithAi => 'Read with AI';
+
+  @override
+  String get importAiDidNotRead =>
+      'AI couldn\'t read the recipe from the page.';
+
+  @override
+  String get importAiOwnReading => 'This is the app\'s own reading.';
+
+  @override
+  String get importAiRecipeKept => 'The recipe is as it was.';
+
+  @override
+  String get importReadWithAiBusy =>
+      'Another import is running or waiting for your review. Try again when it is done.';
+
+  @override
+  String get importReadingWithAi => 'AI is reading the page …';
+
+  @override
   String get photoAiConsentSaveFailed =>
       'Your answer could not be saved, so the photo was not sent. Try again.';
 

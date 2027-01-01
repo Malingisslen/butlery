@@ -829,10 +829,15 @@ void main() {
       expect(consent, isEmpty);
     });
 
-    for (final (page, kept) in [(true, 1), (false, 0)]) {
+    for (final (mark, kept) in [
+      ('noRecipeData', 1),
+      // What a later strategy's answer still carries.
+      ('aiCouldRead', 1),
+      (null, 0),
+    ]) {
       test(
         'a no is ${kept == 1 ? '' : 'not '}kept when the question came '
-        '${page ? 'with a page read by the rules' : 'another way'}',
+        '${mark == null ? 'another way' : 'with a page marked $mark'}',
         () async {
           var no = 0;
           viewModel.keepAiNoOverride = () async => no++;
@@ -846,7 +851,7 @@ void main() {
             (_) async => ImportManagerResult.success(
               RecipeFactory.build(title: 'Soppa'),
               metadata: {
-                if (page) 'noRecipeData': true,
+                ?mark: true,
                 ...AiNotRead.consentMissing.asMetadata,
               },
             ).withAiNotRead(AiNotRead.consentMissing),
@@ -862,6 +867,101 @@ void main() {
         },
       );
     }
+
+    group('"Läs med AI" (BUT-2808)', () {
+      const page = 'https://blogg.example/soppa';
+      late ImportManagerResult answer;
+
+      ImportManagerResult readBy(
+        String tier, {
+        Map<String, dynamic> more = const {},
+      }) => ImportManagerResult.success(
+        RecipeFactory.build(title: 'Soppa'),
+        metadata: {'successfulTier': tier, ...more},
+      );
+
+      setUp(() {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+          ),
+        ).thenAnswer((_) async => answer);
+        viewModel
+          ..keepAiNoOverride = (() async {})
+          ..updateInput(page);
+      });
+
+      test('a no, now or earlier, leaves the page marked until the next '
+          'link', () async {
+        answer = readBy('HtmlTextParse', more: const {'aiCouldRead': true});
+        expect(await viewModel.startImport(), isA<ImportSucceeded>());
+        expect(viewModel.aiCouldRead, isTrue);
+
+        viewModel.updateInput('$page-2');
+        expect(viewModel.aiCouldRead, isFalse);
+
+        answer = answer.withAiNotRead(AiNotRead.consentMissing);
+        expect(await viewModel.startImport(), isA<ImportAiNotRead>());
+        expect(await viewModel.goOnWithoutAi(), isA<ImportSucceeded>());
+        expect(viewModel.aiCouldRead, isTrue);
+      });
+
+      test('an import nobody asked AI for says nothing of AI', () async {
+        answer = readBy('HtmlTextParse');
+        final read = await viewModel.startImport() as ImportSucceeded;
+        expect(read.aiDidNotRead, isFalse);
+
+        viewModel.updateInput('$page-2');
+        answer = ImportManagerResult.assistance(extractedText: 'text');
+        expect(await viewModel.startImport(), isA<ImportNeedsUserHelp>());
+      });
+
+      for (final (tier, byAi) in [
+        ('PageLines', true),
+        ('LLM', true),
+        ('HtmlTextParse', false),
+      ]) {
+        test('asked for, a recipe from $tier is '
+            '${byAi ? '' : 'not '}AI\'s', () async {
+          answer = readBy(tier);
+          final read =
+              await viewModel.startImport(askedForAi: true) as ImportSucceeded;
+          expect(read.aiDidNotRead, !byAi);
+        });
+      }
+
+      test('asked for, a page without a recipe is told as that, without the '
+          'help the page gave before', () async {
+        for (final none in [
+          ImportManagerResult.assistance(extractedText: 'text'),
+          ImportManagerResult.failure('x'),
+          ImportManagerResult.failure(
+            'x',
+            errorCode: ImportErrorCode.noRecipeContent,
+          ),
+        ]) {
+          answer = none;
+          viewModel.updateInput(page);
+          final read =
+              await viewModel.startImport(askedForAi: true) as ImportFailed;
+          expect(read.message, 'AI kunde inte läsa ut receptet från sidan.');
+          expect(read.errorCode, ImportErrorCode.noRecipeContent);
+        }
+      });
+
+      test('asked for, a page out of reach keeps its own cause', () async {
+        answer = ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.urlNotAccessible,
+        );
+        final read =
+            await viewModel.startImport(askedForAi: true) as ImportFailed;
+        expect(read.errorCode, ImportErrorCode.urlNotAccessible);
+        expect(read.message, isNot(contains('AI kunde inte')));
+      });
+    });
 
     test('a new try after an AI that was away asks for no consent', () async {
       reason = AiNotRead.unavailable;

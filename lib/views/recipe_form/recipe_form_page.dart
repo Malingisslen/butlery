@@ -22,10 +22,12 @@ import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/recipe_form/recipe_form_access_lost.dart';
 import 'package:butlery/views/recipe_form/recipe_form_save_flow.dart';
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/import/read_with_ai_button.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_draft_recovery_handler.dart';
 import 'package:butlery/widgets/recipe/recipe_form/draft_save_indicator.dart';
@@ -103,12 +105,19 @@ class RecipeFormPageState extends State<RecipeFormPage> {
   bool _controllersInitialized = false;
   int _syncedRestoreRevision = 0;
 
+  /// "Läs med AI", on a review of a page AI could have read.
+  Widget? aiReading;
+
   void update(VoidCallback fn) => setState(fn);
 
   @override
   void initState() {
     super.initState();
     if (isEdit) return;
+    aiReading = ReadWithAiButton.forReview(
+      widget.recipe?.id,
+      onRead: (result) => ImportResultHandler.showAiReading(context, result),
+    );
     _setupUploadNotifications();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final steps = widget.adjustSteps ? stepsKey.currentContext : null;
@@ -411,6 +420,7 @@ extension RecipeFormLayout on RecipeFormPageState {
                               isVoice: widget.entry.isVoice,
                               importedWithoutIngredients:
                                   widget.importedWithoutIngredients,
+                              reviewAction: aiReading,
                               currentUserId: currentUserId,
                               titleController: titleController,
                               descriptionController: descriptionController,
