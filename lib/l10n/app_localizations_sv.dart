@@ -21344,6 +21344,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importPreviewUnreadHeading => 'Kunde inte tolkas';
 
   @override
+  String get importPreviewReviewHeading => 'Titta igenom först';
+
+  @override
+  String importPreviewStruckLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rader ser överstrukna ut. Tryck för att granska receptet.',
+      one: '1 rad ser överstruken ut. Tryck för att granska receptet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importPreviewReadyHeading => 'Klara att spara';
 
   @override

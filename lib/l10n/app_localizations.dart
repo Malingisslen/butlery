@@ -32866,6 +32866,18 @@ abstract class AppLocalizations {
   /// **'Kunde inte tolkas'**
   String get importPreviewUnreadHeading;
 
+  /// No description provided for @importPreviewReviewHeading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titta igenom först'**
+  String get importPreviewReviewHeading;
+
+  /// BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rad ser överstruken ut. Tryck för att granska receptet.} other{{count} rader ser överstrukna ut. Tryck för att granska receptet.}}'**
+  String importPreviewStruckLines(int count);
+
   /// No description provided for @importPreviewReadyHeading.
   ///
   /// In sv, this message translates to:

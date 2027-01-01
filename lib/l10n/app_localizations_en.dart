@@ -21532,6 +21532,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importPreviewUnreadHeading => 'Could not be read';
 
   @override
+  String get importPreviewReviewHeading => 'Check these first';
+
+  @override
+  String importPreviewStruckLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines look crossed out. Tap to check the recipe.',
+      one: '1 line looks crossed out. Tap to check the recipe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get importPreviewReadyHeading => 'Ready to save';
 
   @override

@@ -291,6 +291,42 @@ void main() {
       );
     });
 
+    testWidgets('a recipe with only a crossed-out line is not in the batch', (
+      tester,
+    ) async {
+      ImportCorrectionSnapshot.capture(
+        clean,
+        source: ImportSource.photo,
+        cache: cache,
+      );
+      StruckRows.note(
+        [clean],
+        [
+          (text: clean.ingredients.join('\n'), struckLines: {0}),
+        ],
+        cache: cache,
+      );
+      final snapshots = <ParsedRecipe?>[];
+      await pumpPreview(
+        tester,
+        recipes: [clean, unread],
+        popped: [],
+        editorArgs: [],
+        editorSnapshots: snapshots,
+      );
+
+      expect(find.textContaining('ser överstruken ut'), findsOneWidget);
+      // Both recipes need review, so no row can be ticked into the batch.
+      expect(
+        find.byWidgetPredicate((w) => w is ButleryItemRow && w.checked != null),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('batch-import-unread-0')));
+      await tester.pumpAndSettle();
+
+      expect(snapshots.single?.struckRows, {0});
+    });
+
     testWidgets('a recipe imported without a snapshot opens without one', (
       tester,
     ) async {

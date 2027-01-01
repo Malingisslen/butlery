@@ -17199,6 +17199,14 @@
     }
   },
   "importPreviewUnreadHeading": "Could not be read",
+  "importPreviewReviewHeading": "Check these first",
+  "importPreviewStruckLines": "{count, plural, =1{1 line looks crossed out. Tap to check the recipe.} other{{count} lines look crossed out. Tap to check the recipe.}}",
+  "@importPreviewStruckLines": {
+    "description": "BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "importPreviewReadyHeading": "Ready to save",
   "importPhotoCameraButton": "Take photo",
   "importPhotoLibraryButton": "From the library",

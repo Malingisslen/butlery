@@ -27,7 +27,8 @@ Så byggs det:
 
 Gränser: bara telefonens egen läsning vet var på bilden orden står. Ett recept som läses av AI, ett återställt utkast och
 ett foto som fyller en del i ett redan öppet formulär får ingen märkning. En struken rad utan mängd ("salt") hittas inte.
-Öppet: recept som bockas i och sparas direkt ur listan med flera recept visas aldrig i formuläret, så märkningen syns inte.
+I listan med flera recept sparas ett recept med en struken rad inte direkt: det öppnas först (koordinatorns val
+2027-01-01, följer av Malins svar).
 
 För Malin: har du strukit en rad i ett recept du fotar står raden kvar, och under den står att den ser överstruken ut.
 Du tar bort den själv om den inte ska med. Appen tar aldrig bort något åt dig. Det gäller när telefonen läser fotot

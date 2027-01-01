@@ -30,10 +30,10 @@ import 'package:butlery/views/smart_import/import_result_handler.dart';
 /// Preview screen for batch file import.
 /// Shows parsed recipes as a selectable checklist before saving.
 ///
-/// A recipe with lines the reader could not read is never saved with the
-/// batch: it would save guessed text past the review (
-/// BUT-2158). Its row says how many lines, and a tap opens it in the editor,
-/// where the review shows them.
+/// A recipe with lines the reader could not read, or that look crossed out on
+/// the photo, is never saved with the batch: it would save guessed or struck
+/// text past the review (BUT-2158, BUT-2602). Its row says how many lines, and
+/// a tap opens it in the editor, where the review shows them.
 class BatchImportPreview extends StatefulWidget {
   final List<Recipe> recipes;
 
@@ -62,6 +62,10 @@ class _Row {
   Recipe recipe;
   final int unread;
 
+  /// BUT-2602: lines that look crossed out on the photo. Only the editor can
+  /// say which, so such a recipe is not saved with the batch either.
+  final int struck;
+
   /// BUT-2317: the editor takes a recipe's import snapshot out of the cache
   /// when it opens, and the snapshot is what shows the review. The row
   /// holds the snapshot of a recipe it sends to the editor and puts it back
@@ -70,14 +74,17 @@ class _Row {
   bool opened = false;
 
   _Row(this.recipe, {this.reviewSnapshot})
-    : unread = recipe.ingredients.where(UnreadLineDetector.isUnread).length;
+    : unread = recipe.ingredients.where(UnreadLineDetector.isUnread).length,
+      struck = reviewSnapshot?.struckRows.length ?? 0;
+
+  bool get needsReview => unread > 0 || struck > 0;
 }
 
 class _BatchImportPreviewState extends State<BatchImportPreview> {
   late List<_Row> _rows;
   final Set<_Row> _selected = {};
 
-  Iterable<_Row> get _batchRows => _rows.where((r) => r.unread == 0);
+  Iterable<_Row> get _batchRows => _rows.where((r) => !r.needsReview);
 
   @override
   void initState() {
@@ -87,7 +94,9 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
       for (final recipe in widget.recipes)
         _Row(
           recipe,
-          reviewSnapshot: recipe.ingredients.any(UnreadLineDetector.isUnread)
+          reviewSnapshot:
+              recipe.ingredients.any(UnreadLineDetector.isUnread) ||
+                  (cache?.peek(recipe.id)?.struckRows.isNotEmpty ?? false)
               ? cache?.retrieve(recipe.id)
               : null,
         ),
@@ -208,7 +217,7 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final unreadRows = _rows.where((r) => r.unread > 0).toList();
+    final reviewRows = _rows.where((r) => r.needsReview).toList();
     final readyRows = _batchRows.toList();
 
     return ButleryPage.undersida(
@@ -258,10 +267,14 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
               ],
             ),
           ),
-          if (unreadRows.isNotEmpty) ...[
+          if (reviewRows.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.space16),
-            SectionHeading(l10n.importPreviewUnreadHeading),
-            for (final row in unreadRows)
+            SectionHeading(
+              reviewRows.any((r) => r.struck > 0)
+                  ? l10n.importPreviewReviewHeading
+                  : l10n.importPreviewUnreadHeading,
+            ),
+            for (final row in reviewRows)
               ButleryItemRow(
                 key: ValueKey('batch-import-unread-${_rows.indexOf(row)}'),
                 padded: false,
@@ -280,7 +293,9 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
                 subtitleWidget: Text(
                   row.opened
                       ? l10n.importPreviewOpenedForReview
-                      : l10n.importPreviewUnreadLines(row.unread),
+                      : row.unread > 0
+                      ? l10n.importPreviewUnreadLines(row.unread)
+                      : l10n.importPreviewStruckLines(row.struck),
                   style:
                       (row.opened
                               ? AppTextStyles.bodySmall

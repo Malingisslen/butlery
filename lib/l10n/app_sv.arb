@@ -17751,6 +17751,14 @@
     }
   },
   "importPreviewUnreadHeading": "Kunde inte tolkas",
+  "importPreviewReviewHeading": "Titta igenom först",
+  "importPreviewStruckLines": "{count, plural, =1{1 rad ser överstruken ut. Tryck för att granska receptet.} other{{count} rader ser överstrukna ut. Tryck för att granska receptet.}}",
+  "@importPreviewStruckLines": {
+    "description": "BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "importPreviewReadyHeading": "Klara att spara",
   "importPhotoCameraButton": "Fota nu",
   "importPhotoLibraryButton": "Ur bildbiblioteket",
