@@ -25,10 +25,11 @@ class IncomingShareService {
   }
 
   final MethodChannel _channel;
+  // Single-subscription: these hold a share until the handler listens, where a
+  // broadcast stream would drop it (BUT-2602).
   final StreamController<List<String>> _mediaController =
-      StreamController<List<String>>.broadcast();
-  final StreamController<String> _textController =
-      StreamController<String>.broadcast();
+      StreamController<List<String>>();
+  final StreamController<String> _textController = StreamController<String>();
 
   /// Warm-start shares (app already running). Emits the image path list.
   Stream<List<String>> get mediaStream => _mediaController.stream;
@@ -74,6 +75,19 @@ class IncomingShareService {
   }
 
   Future<dynamic> _handleNativeCall(MethodCall call) async {
+    // Android says a share is queued; taking it through the same calls as at
+    // start means it cannot arrive twice.
+    if (call.method == 'onShareWaiting') {
+      final paths = await getInitialSharedImages();
+      if (paths.isNotEmpty && !_mediaController.isClosed) {
+        _mediaController.add(paths);
+      }
+      final text = await getInitialSharedText();
+      if (text != null && !_textController.isClosed) {
+        _textController.add(text);
+      }
+      return;
+    }
     if (call.method == 'onText') {
       final text = _coerceText(call.arguments);
       if (text != null && !_textController.isClosed) {
