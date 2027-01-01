@@ -12149,3 +12149,11 @@ who ate from the cook's own household roster, so the triggers reach the ids it w
 a refusal still drops the scope. Raised as Medium: `PartyAgain._laidIn` puts the earlier row's `recipeOwnerId` on the
 recipe `libraryRecipeById` found, which can be the kept copy of an ended invitation under another id. No access is
 widened: `on-household-week-written.ts` grants only on the recipe owner's own write.
+
+## 2027-01-01 - BUT-2817, signed-in cold start offline (gate review)
+
+`FirebaseUserRepository._isPartialSettingsCopy` takes `allergenPreferences` or `isMinor` as the mark of a whole
+settings copy. Client writers of `allergenPreferences`: the first save (`ProfileField.all`), onboarding's completion
+and the allergen transaction, each carrying the user's own answer; `isMinor` is server-written. The terms record in
+`acceptProviderTerms` may now be refused after the profile is made; `TermsGate` asks again when no record is found.
+No blocking finding.
