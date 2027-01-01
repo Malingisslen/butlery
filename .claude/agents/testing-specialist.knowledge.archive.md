@@ -40592,3 +40592,10 @@ against the reviewed bytes).
 Trigger: review of 'Senast ni bjöd'. `party_week_harness.dart` returned `emptyHousehold` for a missing household week from `fetchFreshWeek`; production returns null, `WeeklyMenuPlanService._read` makes a personal empty week, `LastPartyReader` sees another household and gives up. All 25 tests green.
 
 - Follow-up: `WeekPlanRouter.fetchFreshWeek` now fills a missing household week as `fetchForWeek` does; the router difference in the entry above was the production defect.
+
+### 2027-01-01 — BUT-2812 served dishes: suppression frames swallow serving sentences
+Trigger: staged `served_dishes.dart`; 101 tests green. A scratch probe through `LeftOutFood.mentionsLeaveDoubt`
+(rows potatis/lök/salt, real registry tagger) answered false (no doubt) for "Ett bra tillbehör är scones.",
+"A great side is pizza.", "En paj passar bra här.", "Servera något gott, som en kaka.",
+"Bjud gärna på en plåt med kakor.", and for title Lökpaj "Servera med den köpta ostpajen." over rows with
+milk and cheese. "Ett gott tillbehör är ostpaj." answered true only through the prefix "ost".

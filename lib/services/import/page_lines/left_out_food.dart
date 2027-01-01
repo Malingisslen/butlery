@@ -6,6 +6,8 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
+import 'package:butlery/services/import/page_lines/served_dishes.dart';
+import 'package:butlery/services/import/page_lines/words_as_no_food.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
@@ -168,7 +170,31 @@ class LeftOutFood {
   }) async {
     for (final text in texts) {
       if (text.trim().isEmpty) continue;
-      if (await _textLeavesDoubt(text, rows, namesSwappedOut)) {
+      final said = WordsAsNoFood.removedFrom(text);
+      if (await _textLeavesDoubt(said, rows, namesSwappedOut)) {
+        return true;
+      }
+    }
+    return _dishesLeaveDoubt(texts, rows, namesSwappedOut);
+  }
+
+  /// Whether a dish [texts] name beside the recipe's own may have an allergen
+  /// that [rows] lack.
+  Future<bool> _dishesLeaveDoubt(
+    Iterable<String> texts,
+    List<String> rows,
+    Future<bool> Function(String food)? namesSwappedOut,
+  ) async {
+    for (final (:word, :named, :beside) in ServedDishes.namedIn(
+      texts,
+      rows,
+      title: title,
+    )) {
+      if (await namesSwappedOut?.call(word) ?? false) continue;
+      if (!beside) {
+        if (DishNameAllergens.addsOne(named, rows)) return true;
+      } else if (!ServedDishes.isListed(word) ||
+          await _adds(word, rows, _Reads.food)) {
         return true;
       }
     }

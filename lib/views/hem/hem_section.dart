@@ -203,6 +203,7 @@ class _HemSectionState extends State<HemSection> {
           if (hero != null)
             HemTonightCard(
               hero: hero,
+              dishVerdict: viewModel.dishVerdict,
               onStartCooking: widget.onStartCooking,
               party: onCard ? party : null,
               onOpenParty: openParty,
