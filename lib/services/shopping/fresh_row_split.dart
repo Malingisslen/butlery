@@ -99,6 +99,13 @@ class FreshRowSplit {
     return ordered;
   }
 
+  /// [_reachedPantry], for the rows the pantry serves first.
+  static bool reachedPantry(
+    DateTime? at,
+    AggregatedShoppingItem part,
+    List<PantryItem> atHome,
+  ) => _reachedPantry(at, part, atHome);
+
   static FreshRowSplitResult split(
     MenuShoppingSource source,
     MenuShoppingMergeOptions options,

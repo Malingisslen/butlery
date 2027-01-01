@@ -166,6 +166,73 @@ void main() {
     });
   });
 
+  group('queued share (BUT-2602)', () {
+    late List<String> queuedPaths;
+    String? queuedText;
+
+    setUp(() {
+      queuedPaths = [];
+      queuedText = null;
+      // Behaves as MainActivity does: handing a share over removes it.
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getInitialMedia') {
+          final taken = [...queuedPaths];
+          queuedPaths.clear();
+          return taken;
+        }
+        final taken = queuedText;
+        queuedText = null;
+        return taken;
+      });
+    });
+
+    Future<void> notify() => messenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('onShareWaiting')),
+      (_) {},
+    );
+
+    test(
+      'a share announced before anyone listens still arrives once',
+      () async {
+        queuedPaths = ['/a.jpg'];
+        queuedText = '2 dl mjölk';
+        final service = IncomingShareService(channel: channel);
+        addTearDown(service.dispose);
+
+        await notify();
+        await pumpEventQueue();
+        final media = <List<String>>[];
+        final texts = <String>[];
+        service.mediaStream.listen(media.add);
+        service.textStream.listen(texts.add);
+        await notify();
+        await pumpEventQueue();
+
+        expect(media, [
+          ['/a.jpg'],
+        ]);
+        expect(texts, ['2 dl mjölk']);
+        expect(await service.getInitialSharedImages(), isEmpty);
+        expect(await service.getInitialSharedText(), isNull);
+      },
+    );
+
+    test('a share taken at start is not sent again when announced', () async {
+      queuedText = '2 dl mjölk';
+      final service = IncomingShareService(channel: channel);
+      addTearDown(service.dispose);
+      final texts = <String>[];
+
+      expect(await service.getInitialSharedText(), '2 dl mjölk');
+      service.textStream.listen(texts.add);
+      await notify();
+      await pumpEventQueue();
+
+      expect(texts, isEmpty);
+    });
+  });
+
   group('shared text (BUT-2241)', () {
     test('getInitialSharedText returns the native text', () async {
       messenger.setMockMethodCallHandler(channel, (call) async {

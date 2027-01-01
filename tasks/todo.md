@@ -1,3 +1,15 @@
+# Aktiv plan (2027-01-01): fel efter granskningen (BUT-2735, 2734, 2742, 2602)
+
+Router: single, Data / Integrations Engineer. Villkor: aldrig för lite på listan, aldrig falskt "fritt från".
+
+- [x] BUT-2734: `week_list_reconciler.dart`: en rad svarar för sin egen dag och måltid, inte bara receptet
+- [x] BUT-2735: skafferiet drar av det avbockade först, så köpet inte räknas en gång till för en annan dag
+- [ ] BUT-2742: inklistrad text med "är utan X" ger inte "innehåller X"; kvar X okänt eller som förut vid tvekan (opus-builder)
+- [ ] BUT-2602: delning når importen också när Android återställt appen; överstruken rad i foto
+- [ ] Test per fel (alla 21 veckodagspar, båda bockordningarna), granskning, PR, koordinatorns klartecken
+
+För Malin: inköpslistan ska aldrig visa för lite, "utan jordnötter" ska inte bli "innehåller", och det du delar till Butlery ska komma fram.
+
 # Aktiv plan (2026-12-27): en lista utan mängder och rubrik ska läsas hel (BUT-2781)
 
 Router: single, Data / Integrations Engineer.

@@ -8,7 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/shopping/fresh_row_split.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
@@ -74,6 +76,7 @@ class MenuShoppingSource {
     this.boughtParts = const {},
     this.openParts = const {},
     this.settled = const {},
+    this.ticked = const {},
   });
 
   /// A day in the week whose generated list receives the rows.
@@ -121,6 +124,9 @@ class MenuShoppingSource {
   /// Read only when [sent] is set.
   final Map<String, List<SettledRow>> settled;
 
+  /// The dishes of the ticked rows, by name key, and when each was ticked.
+  final Map<String, List<TickedDish>> ticked;
+
   /// This knowing [rows], the menu's own rows on the list it goes to, and
   /// [otherRows], those on the person's other week lists for these weeks.
   /// [listWeek] is the list's own week, for a row that names none.
@@ -155,6 +161,7 @@ class MenuShoppingSource {
       settled: together
           ? WeekListReconciler.settledOf(own, others, listWeek)
           : const {},
+      ticked: tickedOf([...own, if (together) ...others]),
     );
   }
 
@@ -193,6 +200,7 @@ class MenuShoppingMergePreview {
     this.usedUp = const [],
     this.coveredBy = const {},
     this.neededParts = const {},
+    this.asked = const {},
   });
 
   final MenuShoppingSource source;
@@ -234,8 +242,35 @@ class MenuShoppingMergePreview {
   /// [FreshRowSplitResult.neededParts], for the sync into the week's list.
   final Map<String, Set<int>> neededParts;
 
+  /// The dishes the week asks each food for, by name key, those covered by
+  /// the pantry included.
+  final Map<String, List<ShoppingItemOrigin>> asked;
+
   /// The pantry could not be read, so nothing was subtracted.
   final bool pantryUnavailable;
+
+  /// Whether the purchase ticked on [row] is food the pantry subtraction
+  /// counted: it is on, and the tick reached the pantry.
+  bool isInPantry(UnifiedShoppingItem row) =>
+      row.bought &&
+      options.subtractPantry &&
+      !pantry.unavailable &&
+      FreshRowSplit.reachedPantry(
+        row.purchasedAt,
+        AggregatedShoppingItem(
+          name: row.name,
+          amount: row.amount,
+          unit: row.unit,
+          category: row.category,
+          sourceCount: 1,
+          recipeCount: 1,
+        ),
+        MenuShoppingPantryDeduction.matching(
+          row.name,
+          row.ingredientId,
+          pantry.items,
+        ),
+      );
 
   int get recipeCount => source.recipeCount;
 
@@ -341,6 +376,7 @@ class MenuShoppingMergePlanner {
                 if (item.isStaple) item,
             ],
       ranOut: ranOut,
+      first: _alreadyBought(source, aggregation.items, pantry.items),
     );
 
     final split = splitFresh
@@ -356,6 +392,7 @@ class MenuShoppingMergePlanner {
       // Two rows for one food were not merged, and the figures must add up.
       mergedCount: aggregation.mergedCount - (split?.extraLines ?? 0),
       neededParts: split?.neededParts ?? const {},
+      asked: _asked(aggregation.items),
       convertedCount: aggregation.convertedCount,
       atHomeCount: pass.atHomeCount,
       covered: [
@@ -382,10 +419,61 @@ class MenuShoppingMergePlanner {
     );
   }
 
+  static Map<String, List<ShoppingItemOrigin>> _asked(
+    List<AggregatedShoppingItem> rows,
+  ) {
+    final asked = <String, List<ShoppingItemOrigin>>{};
+    for (final row in rows) {
+      (asked[IngredientIdentity.nameKey(row.name)] ??= []).addAll(row.origins);
+    }
+    return asked;
+  }
+
+  /// The indices of the rows whose purchase is ticked and reached the pantry:
+  /// what is at home is theirs first, so another dish's row is not covered by
+  /// it and then counted against the tick once more (BUT-2735).
+  static Set<int> _alreadyBought(
+    MenuShoppingSource source,
+    List<AggregatedShoppingItem> rows,
+    List<PantryItem> pantry,
+  ) {
+    final first = <int>{};
+    for (final MapEntry(key: food, value: ticks) in source.ticked.entries) {
+      final its = [
+        for (final (i, row) in rows.indexed)
+          if (IngredientIdentity.nameKey(row.name) == food) i,
+      ];
+      for (final (:dish, :at) in ticks) {
+        Iterable<int> where(bool Function(ShoppingItemOrigin asked) fits) =>
+            its.where((i) => !first.contains(i) && rows[i].origins.any(fits));
+        var found = where((asked) => isSameDishSlot(dish, asked));
+        // A dish moved since the tick.
+        if (found.isEmpty) {
+          found = where((asked) => asked.dishKey == dish.dishKey);
+        }
+        if (found.isEmpty) continue;
+        final i = found.first;
+        final atHome = MenuShoppingPantryDeduction.matching(
+          rows[i].name,
+          rows[i].ingredientId,
+          pantry,
+        );
+        if (FreshRowSplit.reachedPantry(at, rows[i], atHome)) first.add(i);
+      }
+    }
+    return first;
+  }
+
   /// See [MenuShoppingPantryDeduction.run].
   static MenuShoppingPantryPass againstPantry(
     List<AggregatedShoppingItem> rows,
     List<PantryItem> pantry, {
     Set<String> ranOut = const {},
-  }) => MenuShoppingPantryDeduction.run(rows, pantry, ranOut: ranOut);
+    Set<int> first = const {},
+  }) => MenuShoppingPantryDeduction.run(
+    rows,
+    pantry,
+    ranOut: ranOut,
+    first: first,
+  );
 }

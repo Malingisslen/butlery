@@ -252,8 +252,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     required bool isPost,
   }) async {
     final split = breaksLines
-        ? RunOnRecipeText.split(written)
-        : (text: written, rows: const <String>[], over: const <String>[]);
+        ? RunOnRecipeText.split(
+            written,
+            keepsRefused: options?[unstoredTextOption] == true,
+          )
+        : (
+            text: written,
+            rows: const <String>[],
+            over: const <String>[],
+            refused: const <String>[],
+          );
     // Breaking the lines may cost no food, so the rows are held against
     // those the text gives as it was written.
     final uncut = split.text == written && split.rows.isEmpty
@@ -264,6 +272,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       options,
       listed: split.rows,
       over: isPost ? const [] : split.over,
+      refused: split.refused,
       uncut: uncut?.recipe.ingredients ?? const [],
     );
   }
@@ -273,6 +282,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     Map<String, dynamic>? options, {
     List<String> listed = const [],
     List<String> over = const [],
+    List<String> refused = const [],
     List<String> uncut = const [],
   }) async {
     final normalized = normalizeText(
@@ -298,6 +308,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       post: options?[postTextOption] == true,
       listed: listed,
       over: over,
+      refused: refused,
       uncut: uncut,
     );
     return result == null
@@ -1468,7 +1479,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// [titleSource] is the pre-preprocess text used ONLY for the title, so the
   /// ingredient/instruction splitters can't truncate a compound title.
   /// [listed] is what [RunOnRecipeText] found in a list it broke into lines,
-  /// [over] what stood over that list, [uncut] the rows the text gives without
+  /// [over] what stood over that list, [refused] the sentences there whose food
+  /// is no row, [uncut] the rows the text gives without
   /// it.
   Future<({Recipe recipe, List<ParseConfidence>? confidences, bool isWhole})?>
   _parseTextToRecipe(
@@ -1476,6 +1488,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     String titleSource, {
     List<String> listed = const [],
     List<String> over = const [],
+    List<String> refused = const [],
     List<String> uncut = const [],
     double? rating,
     bool photoPage = false,
@@ -2436,6 +2449,23 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       ),
       titleSource,
     );
+
+    // A food that gives no row is read for allergens only where the recipe
+    // names it, and one it names nowhere reads as free (BUT-2742).
+    for (final said in {...refused, ...FoodsOverList.saidOnlyIn(over)}) {
+      final named = {
+        for (final kept in [
+          recipeName,
+          description,
+          ...cleanedIngredients,
+          ...cleanedInstructions,
+        ])
+          ...PostFoodWords.foodsIn(kept),
+      };
+      if (!named.containsAll(PostFoodWords.foodsIn(said))) {
+        description = '$description $said'.trim();
+      }
+    }
 
     // CRIT-12: Log warning when no ingredients/instructions found instead of
     // inserting placeholder strings that confuse the tagging system

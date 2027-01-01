@@ -16,16 +16,20 @@ import 'package:butlery/services/import/post_text/run_together_text.dart';
 /// numbers, emoji, slashes, dashes and commas. A list without any is cut by
 /// [RunTogetherText], and when that is in doubt it stays as it was written.
 abstract final class RunOnRecipeText {
-  /// [text] with its lines broken, what the list in them held, and what stood
-  /// over the list on its own line in a text with no heading over a list.
-  static ({String text, List<String> rows, List<String> over}) split(
+  /// [text] with its lines broken, and what [RunOnListedRows] says of the list
+  /// in them.
+  static ({
     String text,
-  ) {
+    List<String> rows,
+    List<String> over,
+    List<String> refused,
+  })
+  split(String text, {bool keepsRefused = false}) {
     final written = text.replaceAll(_oddBreak, '\n').split('\n');
     final first = written.indexWhere((l) => l.trim().isNotEmpty);
     final alone = written.where((l) => l.trim().isNotEmpty).length == 1;
     final lines = <String>[];
-    final listed = RunOnListedRows();
+    final listed = RunOnListedRows(keepsRefused: keepsRefused);
     for (var i = 0; i < written.length; i++) {
       final cells = i == first
           ? _titleAndCells(written[i])
@@ -48,7 +52,12 @@ abstract final class RunOnRecipeText {
             _cutAt(written[i], RunOnHeadings.hardSeparator).length > 2,
       );
     }
-    return (text: lines.join('\n'), rows: listed.rows, over: listed.over);
+    return (
+      text: lines.join('\n'),
+      rows: listed.rows,
+      over: listed.over,
+      refused: listed.refused,
+    );
   }
 
   static final _oddBreak = RegExp('\r\n?|[\u2028\u2029\u0085\v]');
