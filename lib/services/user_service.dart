@@ -324,11 +324,8 @@ class UserService extends ChangeNotifier
   Future<void> updateProfileStats({int? friendsCount}) =>
       _status.updateProfileStats(friendsCount: friendsCount);
 
-  /// BUT-916: the terms step's "Skapa konto". The acceptance is recorded
-  /// first and awaited (not the best-effort record of an e-mail sign-up),
-  /// then the profile is made with the name the user confirmed. False when
-  /// either write failed; [error] then says so and nothing is half-made
-  /// that would let the next load skip the step without a record.
+  /// BUT-916: the terms step's "Skapa konto". The profile is made with the
+  /// name the user confirmed.
   @override
   Future<bool> acceptProviderTerms({required String displayName}) =>
       _loader.acceptProviderTerms(displayName: displayName);

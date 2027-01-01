@@ -9,6 +9,7 @@ import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/account/terms_acceptance.dart';
@@ -357,7 +358,10 @@ class OwnProfileLoader with ErrorHandlingMixin {
         if (_port.profile != null) {
           // This branch only runs when no profile existed yet, which is the
           // account-creation moment.
-          await recordTermsAcceptance(_repository, user.uid);
+          await awaitOrLeaveQueued(
+            recordTermsAcceptance(_repository, user.uid),
+            what: 'terms acceptance',
+          );
           AppLogger.success(
             '✅ Profil skapad automatiskt: ${_port.profile!.displayName}',
           );
@@ -414,10 +418,7 @@ class OwnProfileLoader with ErrorHandlingMixin {
     if (user == null) return false;
     _port.clearError();
     try {
-      await _repository.recordTermsAcceptance(
-        user.uid,
-        UserService.currentTermsVersion,
-      );
+      await acceptCurrentTerms(_repository, user.uid);
     } catch (e) {
       AppLogger.warning('Terms acceptance not recorded: $e');
       if (_isStillSignedInAs(user.uid)) {
@@ -461,7 +462,10 @@ class OwnProfileLoader with ErrorHandlingMixin {
   /// Ensures base user document exists in 'users' collection for friends system
   Future<void> _ensureBaseUserDocument(String userId) async {
     try {
-      await _repository.ensureBaseUserDocument(userId);
+      await awaitOrLeaveQueued(
+        _repository.ensureBaseUserDocument(userId),
+        what: 'base user document',
+      );
 
       AppLogger.info(
         '✅ Base user document ensured for: ${userId.maskedUserId}',
