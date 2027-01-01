@@ -6,6 +6,8 @@ import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/run_together_signs.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 
+part 'foods_left_in_sentence.dart';
+
 /// The foods a sentence lists together with an amount: "Jag tar alltid 1 msk
 /// senap, selleri och grädde" (BUT-2754).
 ///
@@ -61,9 +63,12 @@ abstract final class FoodsBesideAmount {
         replaced.addAll(same);
         if (isNew || same.isNotEmpty) rows.add(row.said);
       }
-      if (!hasAmount) continue;
       final known = [...read, ...cut, ...rows];
-      final rest = _unread(sentence, known, mayHoldOne).toList();
+      final rest = [
+        if (hasAmount) ..._unread(sentence, known, mayHoldOne),
+        for (final food in _LeftInSentence.of(sentence, known)) food.said,
+      ];
+      if (rest.isEmpty) continue;
       isMissing |= rest.isNotEmpty;
       // In the order they were written: "Jordnötter.2 dl mjölk".
       final said = sentence.toLowerCase();
@@ -98,7 +103,7 @@ abstract final class FoodsBesideAmount {
   ) {
     return FoodsOverList.missingFrom([
       '',
-      _withoutRefused(sentence),
+      _withoutRefused(_ServingTip.without(sentence)),
     ], read).where(
       (food) => // "Doppa chokladbollen i 1 dl pärlsocker": the dish itself.
           !DishNameAllergens.addNothing(food, read) &&
@@ -314,7 +319,7 @@ abstract final class FoodsBesideAmount {
   /// "1 msk senap med zhoug", and "rör ner zhoug" after a measured food: what
   /// no list knows and the walk from the amount stops before.
   static _Item? _unknownBeside(String part, _Item? item) {
-    final said = part.trim();
+    final said = _ServingTip.without(part).trim();
     final opens = item == null
         ? WordsBesideAmount.putsIn.firstMatch(said)
         : item.isKnown
@@ -458,6 +463,7 @@ abstract final class FoodsBesideAmount {
       IngredientRowJudge.opensOnVerb('${part.trim()},') ||
       WordsBesideAmount.verb.hasMatch(part) ||
       WordsBesideAmount.isStep(part) ||
+      WordsBesideAmount.madeMore.hasMatch(part) ||
       WordsBesideAmount.refusal.hasMatch(part);
 
   /// Where in [part] an amount of food begins.
@@ -482,19 +488,4 @@ abstract final class FoodsBesideAmount {
   static int? _amountAt(String text) =>
       RunTogetherSigns.amount.firstMatch(text)?.end ??
       WordsBesideAmount.spelledOut.firstMatch(text)?.end;
-}
-
-class _Item {
-  const _Item(this.text, {required this.isKnown, this.amount = ''});
-
-  /// "The pasta water": no row, and what is listed beside it is read.
-  static const water = _Item('', isKnown: true);
-
-  final String text;
-
-  /// The amount of an unknown food; a known one has it in [text].
-  final String amount;
-
-  String get said => '$amount $text'.trim();
-  final bool isKnown;
 }
