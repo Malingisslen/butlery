@@ -62,6 +62,25 @@ class _FakeSettingsDoc extends Fake
 
 class _MockTransaction extends Mock implements Transaction {}
 
+class _MockSnapshot extends Mock
+    implements DocumentSnapshot<Map<String, dynamic>> {}
+
+class _CachedMetadata extends Fake implements SnapshotMetadata {
+  @override
+  bool get isFromCache => true;
+}
+
+DocumentSnapshot<Map<String, dynamic>> _cachedSnapshot(
+  Map<String, dynamic>? data,
+) {
+  final snapshot = _MockSnapshot();
+  when(() => snapshot.id).thenReturn(_alice);
+  when(() => snapshot.exists).thenReturn(data != null);
+  when(snapshot.data).thenReturn(data);
+  when(() => snapshot.metadata).thenReturn(_CachedMetadata());
+  return snapshot;
+}
+
 Future<void> _noTransaction(Transaction transaction) async {}
 
 const _alice = 'user-alice';
@@ -1046,6 +1065,107 @@ void main() {
       await _seedProfile(firestore, _profile(uid: _alice));
 
       expect(await repo.isDisplayNameAvailable('Alice'), isTrue);
+    });
+  });
+
+  group('fetchProfile without a connection (BUT-2817)', () {
+    late _MockDoc profileDoc;
+    late _MockDoc settingsDoc;
+    late FirebaseUserRepository repo;
+
+    setUpAll(() => registerFallbackValue(const GetOptions()));
+
+    setUp(() {
+      final firestore = _MockFirestore();
+      final profiles = _MockCollection();
+      final users = _MockCollection();
+      final settings = _MockCollection();
+      final userDoc = _MockDoc();
+      profileDoc = _MockDoc();
+      settingsDoc = _MockDoc();
+      when(() => firestore.collection('public_profiles')).thenReturn(profiles);
+      when(() => profiles.doc(_alice)).thenReturn(profileDoc);
+      when(() => firestore.collection('users')).thenReturn(users);
+      when(() => users.doc(_alice)).thenReturn(userDoc);
+      when(() => userDoc.collection('settings')).thenReturn(settings);
+      when(() => settings.doc('preferences')).thenReturn(settingsDoc);
+      repo = FirebaseUserRepository(
+        firestore: firestore,
+        authRepository: FakeAuthRepository()
+          ..setAuthState(
+            user: FakeUser(uid: _alice),
+            userId: _alice,
+            isAuthenticated: true,
+          ),
+      );
+    });
+
+    Future<UserProfile?> fetchWith(Map<String, dynamic>? settings) {
+      final profile = _cachedSnapshot(_profile().toFirestore());
+      final stored = _cachedSnapshot(settings);
+      when(() => profileDoc.get(any())).thenAnswer((_) async => profile);
+      when(() => settingsDoc.get(any())).thenAnswer((_) async => stored);
+      when(() => settingsDoc.get()).thenAnswer((_) async => stored);
+      return repo.fetchProfile(_alice);
+    }
+
+    test('a cached copy holding only a later change is not read as "no '
+        'allergies"', () async {
+      final got = await fetchWith({'useHouseholdAllergens': false});
+
+      expect(got?.displayName, 'Alice');
+      expect(got?.settingsMerged, isFalse);
+    });
+
+    test('a cached absence of the settings is not read as "no '
+        'allergies"', () async {
+      final got = await fetchWith(null);
+
+      expect(got?.displayName, 'Alice');
+      expect(got?.settingsMerged, isFalse);
+    });
+
+    test('a whole cached copy gives the stored allergies', () async {
+      final got = await fetchWith({
+        'hasCompletedOnboarding': true,
+        'isMinor': false,
+        'allergenPreferences': const UserAllergenPreferences(
+          trackedAllergens: {'gluten'},
+          trackedDietary: {},
+        ).withOwnConsent(DateTime.utc(2026)).toOwnSettings(),
+      });
+
+      expect(got?.settingsMerged, isTrue);
+      expect(got?.allergenPreferences?.trackedAllergens, {'gluten'});
+    });
+
+    test('a whole cached copy without allergies is still an answer', () async {
+      for (final whole in [
+        {'hasCompletedOnboarding': true, 'isMinor': false},
+        {'hasCompletedOnboarding': true, 'allergenPreferences': null},
+      ]) {
+        final got = await fetchWith(whole);
+        expect(got?.settingsMerged, isTrue, reason: '$whole');
+        expect(got?.hasCompletedOnboarding, isTrue, reason: '$whole');
+      }
+    });
+
+    test('a remembered absence is a failed read, not a missing profile, so '
+        'nothing is created over the stored one', () async {
+      final absent = _cachedSnapshot(null);
+      when(() => profileDoc.get(any())).thenAnswer((i) async {
+        final options = i.positionalArguments.first as GetOptions;
+        if (options.source == Source.cache) return absent;
+        throw FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'unavailable',
+        );
+      });
+
+      await expectLater(
+        repo.fetchProfile(_alice),
+        throwsA(isA<FirebaseException>()),
+      );
     });
   });
 

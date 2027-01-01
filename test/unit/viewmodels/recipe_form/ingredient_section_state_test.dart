@@ -381,9 +381,29 @@ void main() {
       expect(marks(s), [false, true, true]);
       expect(s.unreadLineCount, 2);
 
-      expect(s.clearLineUnread(1), isTrue);
-      expect(s.clearLineUnread(1), isFalse);
+      expect(s.clearLineMarks(1), isTrue);
+      expect(s.clearLineMarks(1), isFalse);
       expect(marks(s), [false, false, true]);
+      expect(s.unreadLineCount, 1);
+    });
+
+    test('one edit clears both marks, and neither mark erases the other', () {
+      final s = IngredientSectionState()..seedFromStructured(const [], 2);
+      addTearDown(s.dispose);
+
+      s.markLineStruck(1);
+      s.markLineUnread(1);
+      final row = s.rows.last as LineRow;
+      expect((row.unread, row.struck), (true, true));
+      expect(s.unreadLineCount, 1);
+
+      expect(s.clearLineMarks(1), isTrue);
+      expect((s.rows.last as LineRow).struck, isFalse);
+      expect(s.unreadLineCount, 0);
+
+      // The form marks unread first, struck second.
+      s.markLineUnread(1);
+      s.markLineStruck(1);
       expect(s.unreadLineCount, 1);
     });
 

@@ -16872,6 +16872,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Bara en del kunde läsas, fyll i resten';
 
   @override
+  String get struckIngredientNote =>
+      'Ser överstruken ut. Ta bort raden om den inte ska med.';
+
+  @override
   String unreadSaveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -21338,6 +21342,47 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importPreviewUnreadHeading => 'Kunde inte tolkas';
+
+  @override
+  String get importPreviewReviewHeading => 'Titta igenom först';
+
+  @override
+  String importPreviewStruckLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rader ser överstrukna ut. Tryck för att granska receptet.',
+      one: '1 rad ser överstruken ut. Tryck för att granska receptet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept sparas inte',
+      one: '1 recept sparas inte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.',
+      one:
+          'Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPreviewLeftConfirm => 'Spara de andra';
 
   @override
   String get importPreviewReadyHeading => 'Klara att spara';

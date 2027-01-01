@@ -81,6 +81,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
   bool _verificationDismissed = false;
   bool _wasAuthenticated = false;
   bool _signingOut = false;
+  bool _retryingProfile = false;
   String? _upgradeCheckedFor;
 
   /// Only gate users created after this date (grandfather existing users).
@@ -198,6 +199,23 @@ class _AuthWrapperState extends State<AuthWrapper> {
     }
   }
 
+  Widget _buildProfileLoadError() => Builder(
+    builder: (context) => _ProfileLoadErrorView(
+      message: _userService.error ?? context.l10n.errorCouldNotLoadProfile,
+      onRetry: _retryProfileLoad,
+      onSignOut: () => _signOutFromProfileError(context),
+    ),
+  );
+
+  Future<void> _retryProfileLoad() async {
+    setState(() => _retryingProfile = true);
+    try {
+      await _userService.retryLoadProfile();
+    } finally {
+      if (mounted) setState(() => _retryingProfile = false);
+    }
+  }
+
   @override
   void dispose() {
     AppLogger.debug(
@@ -263,22 +281,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
     final profile = _userService.currentUserProfile;
     if (profile == null) {
       // BUG-12: a null profile can mean "still loading" OR "load/create
-      // failed" (permission-denied / App Check / unavailable). Only show the
-      // bare spinner while genuinely loading — when the load errored, show a
-      // retryable error state so the user isn't stuck on an endless spinner.
-      if (_userService.hasError) {
-        return Builder(
-          builder: (context) => _ProfileLoadErrorView(
-            message:
-                _userService.error ?? context.l10n.errorCouldNotLoadProfile,
-            onRetry: () => _userService.retryLoadProfile(),
-            // Every signed-in account (email, Google, Apple, address-less, and
-            // guest) can sign out from a stuck profile load via the shared
-            // sign-out guard (BUT-2727, BUT-2782).
-            onSignOut: () => _signOutFromProfileError(context),
-          ),
-        );
-      }
+      // failed" (permission-denied / App Check / unavailable); a failed one
+      // gets a retryable error, so the user isn't stuck on the start screen.
+      if (_userService.hasError) return _buildProfileLoadError();
       // The start screen: plate line plus text, never a spinner.
       return const StartSplash();
     }
@@ -294,6 +299,13 @@ class _AuthWrapperState extends State<AuthWrapper> {
     }
     _onboardingChild = null;
     if (!profile.hasCompletedOnboarding) {
+      // Unread settings also read as "not onboarded", and the introduction
+      // would ask for, and save over, allergies the account already has.
+      if (!profile.settingsMerged) {
+        return _retryingProfile
+            ? const StartSplash()
+            : _buildProfileLoadError();
+      }
       AppLogger.debug('AuthWrapper: User needs onboarding');
       // BUT-745: Skip the resume Firestore round-trip for users who just
       // signed up — there can't be a progress doc yet, so the gate's

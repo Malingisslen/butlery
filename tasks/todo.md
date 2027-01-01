@@ -1,3 +1,39 @@
+# Aktiv plan (2027-01-01): en överstruken rad i ett fotat recept märks i formuläret (BUT-2602)
+
+Beslut: Malin 2027-01-01, kort "Hantera överstrukna rader i fotade recept?", svar "Markera raden, jag väljer".
+Router: single, Data / Integrations Engineer och Creative Director.
+
+Villkor (acceptans):
+- [x] Data: appen tar aldrig bort eller skriver om en rad. Ingredienslistan, allergenbedömningen och det sparade receptet
+  är desamma med och utan märkning. Ett fel i detektorn ger ingen märkning, aldrig en förlorad läsning
+- [x] Data: är det oklart vilken av flera lika rader som är struken märks ingen av dem
+- [x] Form: en lugn rad text under fältet, samma utseende som "Kunde inte läsas", ingen ny färg eller ikon,
+  aldrig två besked som säger samma sak. Den försvinner när man ändrar eller tar bort raden
+
+Så byggs det:
+- [x] `lib/services/ocr/struck_ingredient.dart` (ny): hittar strecket i den gråskalebild telefonen läste (logiken från det
+  tidigare försöket) och svarar med radnummer i texten i stället för att ta bort något
+- [x] `ocr_extraction_service.dart`: bilden behålls tills läsaren svarat; `OCRResult.struckLines` följer med i cachen
+- [x] `photo_page.dart`, `photo_import_read_mixin.dart`: radnumren följer sidan
+- [x] `lib/services/import/struck_rows.dart` (ny): parar ihop strukna textrader med receptens ingrediensrader. Tål
+  versaler, skiljetecken, radbrytning och importens egen städning, men kräver i övrigt samma text
+- [x] `parsed_recipe.dart`: `struckRows`, bara i minnet (inte i `toJson`), så att det följer med genom
+  `ParsedRecipeCache`, listan med flera recept och formuläret
+- [x] `recipe_form_viewmodel.dart`, `ingredient_section_state.dart`, `recipe_backward_compatibility_mixin.dart`,
+  `recipe_form_state.dart`, `sectioned_ingredient_list_builder.dart`: raden märks och avmärks som en oläst rad
+- [x] Ny text på svenska och engelska, rad FO-86 i `docs/loften/formularet.md`
+- [x] Tester: detektorn på ritade sidor, matchningen, hela vägen foto till märkt rad, samma lista med och utan märkning
+- [ ] Granskning, PR
+
+Gränser: bara telefonens egen läsning vet var på bilden orden står. Ett recept som läses av AI, ett återställt utkast och
+ett foto som fyller en del i ett redan öppet formulär får ingen märkning. En struken rad utan mängd ("salt") hittas inte.
+I listan med flera recept sparas ett recept med en struken rad inte direkt: det öppnas först (koordinatorns val
+2027-01-01, följer av Malins svar).
+
+För Malin: har du strukit en rad i ett recept du fotar står raden kvar, och under den står att den ser överstruken ut.
+Du tar bort den själv om den inte ska med. Appen tar aldrig bort något åt dig. Det gäller när telefonen läser fotot
+själv, inte när AI läser det.
+
 # Aktiv plan (2027-01-01): fel efter granskningen (BUT-2735, 2734, 2742, 2602)
 
 Router: single, Data / Integrations Engineer. Villkor: aldrig för lite på listan, aldrig falskt "fritt från".

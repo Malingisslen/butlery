@@ -26092,6 +26092,12 @@ abstract class AppLocalizations {
   /// **'Bara en del kunde läsas, fyll i resten'**
   String get unreadIngredientPartial;
 
+  /// No description provided for @struckIngredientNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ser överstruken ut. Ta bort raden om den inte ska med.'**
+  String get struckIngredientNote;
+
   /// No description provided for @unreadSaveTitle.
   ///
   /// In sv, this message translates to:
@@ -32859,6 +32865,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte tolkas'**
   String get importPreviewUnreadHeading;
+
+  /// No description provided for @importPreviewReviewHeading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titta igenom först'**
+  String get importPreviewReviewHeading;
+
+  /// BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rad ser överstruken ut. Tryck för att granska receptet.} other{{count} rader ser överstrukna ut. Tryck för att granska receptet.}}'**
+  String importPreviewStruckLines(int count);
+
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 recept sparas inte} other{{count} recept sparas inte}}'**
+  String importPreviewLeftTitle(int count);
+
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.} other{De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.}}'**
+  String importPreviewLeftMessage(int count);
+
+  /// BUT-2602: asked before saving a multi-recipe list with recipes still needing review
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara de andra'**
+  String get importPreviewLeftConfirm;
 
   /// No description provided for @importPreviewReadyHeading.
   ///

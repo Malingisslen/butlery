@@ -1,4 +1,4 @@
-/// Golden for the dialog while AI reads a page again (FO-86), light and dark,
+/// Golden for the dialog while AI reads a page again (FO-87), light and dark,
 /// over the "Läs med AI" button that opens it.
 ///
 /// Made and compared on Linux only (linux_golden_helper.dart).

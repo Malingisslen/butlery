@@ -345,6 +345,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     if (currentUserId != null && currentUserId == userId) {
       try {
         final settingsDoc = await _settingsDoc(userId).get();
+        if (_isPartialSettingsCopy(settingsDoc)) return profile;
         if (settingsDoc.exists && settingsDoc.data() != null) {
           final s = settingsDoc.data()!;
           return profile.copyWith(
@@ -453,6 +454,20 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       }
     }
     return profile;
+  }
+
+  /// Whether the device holds only this user's own later changes, not the
+  /// document: a merge write on a document that was never cached leaves a copy
+  /// with the written keys alone. A whole copy has the allergen key, written
+  /// with a new profile even when null, or the server's `isMinor`.
+  static bool _isPartialSettingsCopy(
+    DocumentSnapshot<Map<String, dynamic>> settings,
+  ) {
+    if (!settings.metadata.isFromCache) return false;
+    final data = settings.data();
+    return data == null ||
+        !(data.containsKey('allergenPreferences') ||
+            data.containsKey('isMinor'));
   }
 
   @override

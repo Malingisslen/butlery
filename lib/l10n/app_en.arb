@@ -11891,6 +11891,7 @@
   "cookingNoStepsShopping": "To the shopping list",
   "unreadIngredientEmpty": "Could not be read, fill in",
   "unreadIngredientPartial": "Only part could be read, fill in the rest",
+  "struckIngredientNote": "Looks crossed out. Remove the line if it doesn’t belong.",
   "unreadSaveTitle": "{count, plural, =1{One line is missing} other{{count} lines are missing}}",
   "@unreadSaveTitle": {
     "placeholders": {
@@ -17198,6 +17199,20 @@
     }
   },
   "importPreviewUnreadHeading": "Could not be read",
+  "importPreviewReviewHeading": "Check these first",
+  "importPreviewStruckLines": "{count, plural, =1{1 line looks crossed out. Tap to check the recipe.} other{{count} lines look crossed out. Tap to check the recipe.}}",
+  "@importPreviewStruckLines": {
+    "description": "BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "importPreviewLeftTitle": "{count, plural, =1{1 recipe will not be saved} other{{count} recipes will not be saved}}",
+  "@importPreviewLeftTitle": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftMessage": "{count, plural, =1{It needs a review first. Go back and tap it, or it is lost.} other{They need a review first. Go back and tap them, or they are lost.}}",
+  "@importPreviewLeftMessage": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftConfirm": "Save the others",
+  "@importPreviewLeftConfirm": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review"},
   "importPreviewReadyHeading": "Ready to save",
   "importPhotoCameraButton": "Take photo",
   "importPhotoLibraryButton": "From the library",

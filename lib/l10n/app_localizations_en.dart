@@ -17009,6 +17009,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only part could be read, fill in the rest';
 
   @override
+  String get struckIngredientNote =>
+      'Looks crossed out. Remove the line if it doesn’t belong.';
+
+  @override
   String unreadSaveTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -21526,6 +21530,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importPreviewUnreadHeading => 'Could not be read';
+
+  @override
+  String get importPreviewReviewHeading => 'Check these first';
+
+  @override
+  String importPreviewStruckLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines look crossed out. Tap to check the recipe.',
+      one: '1 line looks crossed out. Tap to check the recipe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes will not be saved',
+      one: '1 recipe will not be saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPreviewLeftMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'They need a review first. Go back and tap them, or they are lost.',
+      one: 'It needs a review first. Go back and tap it, or it is lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importPreviewLeftConfirm => 'Save the others';
 
   @override
   String get importPreviewReadyHeading => 'Ready to save';

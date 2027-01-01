@@ -46,6 +46,12 @@ class ParsedRecipeCache {
     return entry?.parsed;
   }
 
+  /// The entry for [sourceUrl] without taking it out.
+  ParsedRecipe? peek(String sourceUrl) {
+    _cleanup();
+    return _cache[sourceUrl]?.parsed;
+  }
+
   /// Check if a ParsedRecipe exists for the given sourceUrl.
   bool contains(String sourceUrl) {
     _cleanup();
