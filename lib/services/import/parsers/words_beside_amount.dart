@@ -66,9 +66,13 @@ abstract final class WordsBesideAmount {
   static final _tool = RunTogetherSigns.signOf(
     r'^\p{L}*(?:visp|skål|kastrull|panna|form|bunke|slev|sked|spatel|'
     r'gaffel|kniv|ugn|plåt|papper|folie|mixer|durkslag|kavel|minut|sekund|'
-    r'timm|grad|person|portion)(?:e?n|e?t|an|ar|er|or)?$|^(?:sil(?:en)?|grytan?)$|'
+    r'timm|grad|person|portion|ingrediens)(?:e?n|e?t|an|ar|er|erna|or)?$|^(?:sil(?:en)?|grytan?)$|'
+    r'^(?:(?:gryt)?lock(?:et)?|fat(?:et)?|(?:eng[åa]ngs)?handsk(?:e|en|ar|arna)|'
+    r'hand(?:en)?|händer(?:na)?|finger|fingrar(?:na)?|fingertopp(?:en|ar|arna)|'
+    r'bit(?:en|ar|arna)?|värmen?|dag(?:en)?|tid(?:en)?|stund(?:en)?|kväll(?:en)?|'
+    r'natt(?:en)?|morgon(?:en)?|lid|day|night|while|meantime|hands?|fingers?|fingertips?|gloves?|plate|heat)$|'
     r'^(?:bowl|pan|pot|skillet|spoon|spatula|fork|knife|oven|tray|foil|paper|'
-    r'minute|second|hour|degree|serving|temperature)s?$',
+    r'minute|second|hour|degree|serving|temperature|ingredient)s?$',
   );
 
   static final _made = RunTogetherSigns.signOf(
@@ -138,7 +142,8 @@ abstract final class WordsBesideAmount {
 
   /// "Senap och sen zhoug".
   static final next = RunTogetherSigns.signOf(
-    r'^\s*(?:sen|sedan|därefter|then)\s+',
+    r'^\s*(?:(?:och|and)\s+)?(?:sen|sedan|därefter|then|(?:om\s+(?:du|ni|man)\s+(?:vill|har)|'
+    r'if\s+you\s+(?:like|want|have))(?!\s+(?:ha|to)(?!\p{L})))\s+',
   );
 
   static final measured = RunTogetherSigns.signOf(
@@ -187,6 +192,20 @@ abstract final class WordsBesideAmount {
     r'add)\s+(?:(?:alltid|gärna|bara|i|always)\s+)?',
   );
 
+  /// A sentence that opens on putting a food in: "Blanda zhoug", "add zhoug".
+  /// Not when it goes on with how: "blanda noga", "rör om".
+  static final putsIn = RunTogetherSigns.signOf(
+    r'^(?:(?:blanda|vispa|mixa|rör|häll|lägg|ha|klicka|strö)'
+    r'(?:\s+(?:i|ner|ned|ihop|samman|till|på|över|även|också))*|'
+    r'tillsätt|använd|ta|addera|'
+    r'(?:stir|whisk|pour|mix|fold|toss|put)(?:\s+(?:in|together))?|add|use|combine)'
+    r'\s+(?!(?:om|noga|väl|helt|länge|genast|runt|sakta|bort|fram|av|ut|upp|'
+    r'i|ner|ned|ihop|samman|till|på|över|även|också|in|together|'
+    r'well|until|again|up|out)(?!\p{L}))',
+  );
+
+  static final beside = RunTogetherSigns.signOf(r'\s(?:med|with)\s+');
+
   static final forExample = RunTogetherSigns.signOf(
     r'(?<!\p{L})(?:t\.?\s?ex|bl\.?\s?a|e\.g|exempelvis)(?!\p{L})\.?',
   );
@@ -222,4 +241,42 @@ abstract final class WordsBesideAmount {
     r'till\s(?:servering|garnering|topping)|på\stoppen|efter\ssmak|'
     r'on\stop|to\sserve|to\staste|to\sgarnish)\.?$',
   );
+
+  /// "Glöm inte grädden", "varför inte lite selleri".
+  static const urges = {'glöm', 'missa', 'varför', 'why'};
+
+  /// "Inte bara senap", "inte för mycket selleri".
+  static const softens = {
+    'bara', 'minst', 'för', 'så', 'mycket', 'glömma', 'only', 'just', 'too', //
+    'much', 'forget',
+  };
+
+  static const no = {
+    'inte', 'ej', 'aldrig', 'ingen', 'inga', 'inget', 'not', 'no', 'never', //
+  };
+  static const without = {'utan', 'without'};
+  static const or = {'eller', 'or'};
+
+  /// Not at "eller" and "/": a choice is one row, read as a choice.
+  static final between = RunTogetherSigns.signOf(
+    r'\s*[,;]\s+|\s*[()]\s*|\s+[+&]\s+|(?:^|\s+)(?:och|samt|and|plus)\s+',
+  );
+
+  /// A small letter after the full stop goes on from "el." or "inkl.".
+  static final sentenceEnd = RunTogetherSigns.signOf(
+    r'(?<=[\p{L})][.!?])\s+(?!\p{Ll})',
+    cs: true,
+  );
+  static final partLabel = RunTogetherSigns.signOf(
+    r'^\s*(?:till|för|for)\s+(?:the\s+)?\p{L}+\s*(?::|\s[–-])\s*(?!\d)',
+  );
+
+  static final onlyLetters = RunTogetherSigns.signOf(r'\p{L}{3}');
+  static final word = RunTogetherSigns.signOf(r"\p{L}+(?:[-'’]\p{L}+)*");
+  static final signs = RunTogetherSigns.signOf(r'^[^\p{L}]+');
+  static final isCount = RunTogetherSigns.signOf(
+    '^(?:${RunTogetherSigns.about}${RunTogetherSigns.num})\\s+(?!${RunTogetherSigns.unit}(?!\\p{L}))',
+  );
+  static final number = RegExp(r'\d+');
+  static final spaces = RegExp(r'\s+');
 }

@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -111,6 +113,82 @@ Widget? mealAllergenLine(
   }
   return null;
 }
+
+/// What the box at [at] is to those who eat it, guests included; null when
+/// it is fine. One the week has not judged yet is "not checked".
+Widget? weekBoxLine(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  BoxSlot at,
+) =>
+    partyBoxLine(context, vm, at) ??
+    switch (vm.boxVerdict(at.day, at.slot)) {
+      LunchboxVerdict.unsafe => const MealAllergenLine(unsafe: true),
+      LunchboxVerdict.unjudged => const MealAllergenLine(unsafe: false),
+      LunchboxVerdict.safe || null => null,
+    };
+
+/// What the food in the Övrigt place at [day] is, one line each: a box, then
+/// every dish after the first, which the row itself names (BUT-2761). A dish
+/// that is not drawn must not hide its warning.
+class WeekOvrigtRest extends StatelessWidget {
+  const WeekOvrigtRest({
+    super.key,
+    required this.vm,
+    required this.day,
+    required this.hasBox,
+    required this.dishes,
+  });
+
+  final WeeklyMenuPlanViewModel vm;
+  final DayOfWeek day;
+  final bool hasBox;
+  final List<WeeklyMenuPlanEntry> dishes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final quiet = AppTextStyles.labelSmall.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    Widget line(String name, Widget? warning) => Padding(
+      padding: const EdgeInsets.only(top: AppDimensions.space4),
+      child: Wrap(
+        spacing: AppDimensions.space8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(name, style: quiet),
+          ?warning,
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasBox)
+          line(
+            weekBoxName(l10n, vm, day, MealSlot.ovrigt),
+            weekBoxLine(context, vm, (day: day, slot: MealSlot.ovrigt)),
+          ),
+        for (final dish in dishes)
+          line(
+            vm.entryTitle(dish),
+            partyDishLine(context, vm, dish) ??
+                mealAllergenLine(context, vm, dish),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Matlåda: Linsgryta", for a box named beside the dishes of its place.
+String weekBoxName(
+  AppLocalizations l10n,
+  WeeklyMenuPlanViewModel vm,
+  DayOfWeek day,
+  MealSlot slot,
+) => '${l10n.lunchboxMark}: ${vm.boxTitle(day, slot) ?? l10n.lunchboxNoDish}';
 
 /// The dish [entry] replaced with "Byt rätt", by its current name when the
 /// recipe is loaded, as the dish itself is named; null when it replaced none.

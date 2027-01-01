@@ -74,6 +74,36 @@ void main() {
     expect(inCard(find.text('Bullar')), findsOneWidget);
   });
 
+  testWidgets('the box beside the övrigt dishes is a row with its warning, '
+      'and a tap chooses it', (tester) async {
+    OvrigtSheetResult? picked;
+    await open(
+      tester,
+      (context) async => picked = await showOvrigtSheet(
+        context,
+        dayName: 'Måndag',
+        entries: const [
+          WeeklyMenuPlanEntry(
+            id: 'e1',
+            day: DayOfWeek.mon,
+            slot: MealSlot.ovrigt,
+            recipeId: 'r1',
+            recipeTitle: 'Bullar',
+          ),
+        ],
+        titleOf: (entry) => entry.recipeTitle,
+        warningOf: (_) => const Text('bulle-varning'),
+        box: (title: 'Matlåda: Gryta', warning: const Text('låd-varning')),
+      ),
+    );
+
+    expect(inCard(find.text('låd-varning')), findsOneWidget);
+    expect(inCard(find.text('bulle-varning')), findsOneWidget);
+    await tester.tap(find.text('Matlåda: Gryta'));
+    await tester.pumpAndSettle();
+    expect(picked, isA<OvrigtPickBox>());
+  });
+
   testWidgets('the duplicate comparison rows are in the card', (tester) async {
     Recipe recipe(String id) => RecipeFactory.build(id: id, title: 'Soppa');
     await open(

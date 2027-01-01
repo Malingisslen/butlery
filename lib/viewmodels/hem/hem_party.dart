@@ -8,14 +8,16 @@ import 'package:clock/clock.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
+import 'package:butlery/viewmodels/hem/hem_dish_verdict.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
 import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 
 /// [dishes] are the party's own. [guests] is the worst any dish of the day is
-/// to what the guests need, its lunch, övrigt and boxes too (V-250). It says nothing
-/// of the household's own allergies, which Hem does not read for a planned
-/// dish.
+/// to what the guests need or someone at home avoids, its lunch, övrigt and
+/// boxes too (V-250). The main dish's line on the card speaks for the
+/// household, so here it counts for the guests only.
 typedef HemParty = ({
   DayOfWeek day,
   int dishes,
@@ -35,6 +37,7 @@ HemParty? hemPartyTonight(
   HemHero? hero, {
   required bool on,
   required Recipe? Function(String recipeId) recipeById,
+  HemDishVerdict? household,
 }) {
   if (plan == null) return null;
   final day = hemShowsTonight(hero)
@@ -44,16 +47,23 @@ HemParty? hemPartyTonight(
   final today = plan.entries.where((e) => e.day == day);
   final (:unsafe, :unchecked) = PartyNeedsVerdict.marks(plan, recipeById);
   final boxes = PartyNeedsVerdict.boxMarks(plan, recipeById);
+  final atHome = {
+    for (final e in today)
+      if (!hemShowsTonight(hero) || e.id != hero!.entry!.id) household?.of(e),
+    for (final at in boxesOn(plan, day)) household?.ofBox(at),
+  };
   return (
     day: day,
     dishes: partyDishesOn(plan, day).length,
     eaters: plan.eaterCountFor(day, MealSlot.middag),
     guests:
         today.any((e) => unsafe.contains(e.id)) ||
-            boxes.unsafe.any((at) => at.day == day)
+            boxes.unsafe.any((at) => at.day == day) ||
+            atHome.contains(LunchboxVerdict.unsafe)
         ? PartyDishState.unsafe
         : today.any((e) => unchecked.contains(e.id)) ||
-              boxes.unchecked.any((at) => at.day == day)
+              boxes.unchecked.any((at) => at.day == day) ||
+              atHome.contains(LunchboxVerdict.unjudged)
         ? PartyDishState.unchecked
         : PartyDishState.fine,
   );

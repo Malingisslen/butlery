@@ -57,7 +57,9 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 /// Embeddable calendar widget. Reads `WeeklyMenuPlanViewModel` from the
 /// surrounding `MultiProvider` (set up by `VeckomenyView`).
@@ -409,6 +411,18 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       dayName: DateFormat.EEEE(locale).format(date),
       entries: ovrigtShownOn(plan, day, on: partyDinnerEnabled()),
       titleOf: vm.entryTitle,
+      warningOf: (entry) =>
+          partyDishLine(context, vm, entry) ??
+          mealAllergenLine(context, vm, entry),
+      box: vm.boxAt(day, MealSlot.ovrigt) == null
+          ? null
+          : (
+              title: weekBoxName(context.l10n, vm, day, MealSlot.ovrigt),
+              warning: weekBoxLine(context, vm, (
+                day: day,
+                slot: MealSlot.ovrigt,
+              )),
+            ),
     );
     if (!context.mounted) return;
     switch (result) {
@@ -423,6 +437,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
           household: _household,
           openRecipe: (e) => _navigateToRecipe(context, e.recipeId, entry: e),
         );
+      case OvrigtPickBox():
+        await _openLunchbox(context, vm, day, MealSlot.ovrigt);
       case OvrigtAddDish():
         await _onTapEmptySlot(context, vm, day, MealSlot.ovrigt);
       case null:

@@ -246,6 +246,75 @@ void main() {
     },
   );
 
+  group('every unknown food in a row is a row of its own (BUT-2775)', () {
+    for (final MapEntry(key: sentence, value: foods) in {
+      'Jag tar alltid 1 msk senap, giardiniera och zhoug.': [
+        '1 msk senap',
+        'giardiniera',
+        'zhoug',
+      ],
+      'Jag tar alltid 1 msk senap, giardiniera, ajvarella och zhoug.': [
+        '1 msk senap',
+        'giardiniera',
+        'ajvarella',
+        'zhoug',
+      ],
+      'Jag tar alltid 1 msk senap, giardiniera, zhoug och grädde.': [
+        '1 msk senap',
+        'giardiniera',
+        'zhoug',
+        'grädde',
+      ],
+      'I always use 1 tbsp mustard, giardiniera and zhoug.': [
+        '1 tbsp mustard',
+        'giardiniera',
+        'zhoug',
+      ],
+      'Jag tar alltid 1 msk senap, giardiniera, rör om och servera.': [
+        '1 msk senap',
+        'giardiniera',
+      ],
+      // Before the amount too, where the recipe read as free of them.
+      'Jag tar giardiniera, zhoug och 1 msk senap.': [
+        'giardiniera',
+        'zhoug',
+        '1 msk senap',
+      ],
+      'Jag tar grädde, zhoug och 1 msk senap.': [
+        'grädde',
+        'zhoug',
+        '1 msk senap',
+      ],
+      'Blanda zhoug och 1 msk senap.': ['zhoug', '1 msk senap'],
+      'Jag tar 1 msk senap med zhoug.': ['1 msk senap', 'zhoug'],
+      'Jag tar 1 msk senap och rör ner zhoug.': ['1 msk senap', 'zhoug'],
+      'Jag tar 1 msk senap, tillsätt zhoug.': ['1 msk senap', 'zhoug'],
+      'I use 1 tbsp mustard with zhoug.': ['1 tbsp mustard', 'zhoug'],
+      'Tillsätt giardiniera, zhoug och 1 msk senap.': [
+        'giardiniera',
+        'zhoug',
+        '1 msk senap',
+      ],
+      'Add zhoug and 1 tbsp mustard.': ['zhoug', '1 tbsp mustard'],
+      'Zhoug och 1 msk senap.': ['zhoug', '1 msk senap'],
+      'Zhoug, giardiniera och 1 msk senap.': [
+        'zhoug',
+        'giardiniera',
+        '1 msk senap',
+      ],
+      'Jag tar 1 msk senap och om du vill zhoug.': ['1 msk senap', 'zhoug'],
+      'Jag tar 1 msk senap, och om du vill zhoug.': ['1 msk senap', 'zhoug'],
+    }.entries) {
+      test(sentence, () async {
+        final recipe = await import(
+          'Vardagsgryta\n\n$sentence\nKoka i 20 minuter.\nServera genast.',
+        );
+        expect(recipe.ingredients, foods);
+        expect(verdict(recipe, 'sesam'), TriState.unknown);
+      });
+    }
+  });
+
   test('a food that ends as a verb does is a food', () async {
     for (final sentence in [
       'Jag tar alltid 1 msk senap och giardiniera.',
@@ -287,6 +356,23 @@ void main() {
       'Melt 1 tbsp butter and let simmer.',
       'Use 1 tbsp butter and a large pan.',
       'Use 1 tbsp butter, softened.',
+      'Ta fram 1 msk smör, en visp och en stor skål.',
+      'Ta en skål och 1 msk smör.',
+      'Blanda noga och 1 msk smör.',
+      'Rör om, 1 msk smör.',
+      'Vispa fluffigt, 1 msk smör.',
+      'Blanda de torra ingredienserna och 1 msk smör.',
+      'Jag tar 1 msk smör med hög värme.',
+      'Jag tar 1 msk smör med blöta händer.',
+      'Jag tar 1 msk smör med lock.',
+      'Jag tar 1 msk smör, om du vill.',
+      'Till sist, 1 msk smör.',
+      'Dagen efter, 1 msk smör.',
+      'Under tiden, 1 msk smör.',
+      'Jag tar 1 msk smör och använd handskar.',
+      'Jag tar 1 msk smör och vispa hårt.',
+      'Jag tar 1 msk smör och rör ihop.',
+      'Mix the dry ingredients and 1 tbsp butter.',
     ]) {
       test(sentence, () async {
         final recipe = await import(
