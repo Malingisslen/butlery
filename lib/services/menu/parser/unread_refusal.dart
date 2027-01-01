@@ -156,7 +156,7 @@ void addUnreadRefusals(
   if (foods.isEmpty) return;
   // "Räkor, ta bort dem" leaves out "dem", which no recipe holds, and the
   // parser drops the "nej" of "räkor, nej".
-  if (_saysNoAlone(text, lexicon) || leftOut.any(_pointsBack)) {
+  if (_saysNoAlone(text, lexicon) || leftOut.any(pointsBack)) {
     final unread = notUnderstood.expand(WishText.tokens).toSet();
     for (final word in foods) {
       if (leftOut.contains(word)) continue;
@@ -349,7 +349,7 @@ final _lone = RegExp(
 /// Whether [word], which the wish leaves out, names nothing itself and so is
 /// about a food said elsewhere: "dem", "sånt", "allt", "maten", the "gott" of
 /// "räkor inte gott" or the "bollar" of "räkor inte bollar".
-bool _pointsBack(String word) {
+bool pointsBack(String word) {
   final folded = WishText.fold(word);
   return _pointers.contains(folded) ||
       PlainWords.praise.contains(folded) ||

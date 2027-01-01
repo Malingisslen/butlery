@@ -146,6 +146,73 @@ abstract final class WordsBesideAmount {
     r'if\s+you\s+(?:like|want|have))(?!\s+(?:ha|to)(?!\p{L})))\s+',
   );
 
+  /// What a sentence says between two foods: "om du vill ha", "och sedan".
+  static final aside = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(?:om\s+(?:(?:du|ni|man)\s+(?:vill|har|gillar|önskar|tycker|orkar|kan)|så\s+önskas)'
+    r'(?:\s+(?:ha|det|hemma|om)(?!\p{L}))*|'
+    r'if\s+(?:you\s+(?:like|want|have|wish|prefer)|desired)(?:\s+(?:to|it|some|any)(?!\p{L}))*|'
+    r'(?<!(?:ringla|klicka|skeda|blanda|vispa|strö|sprid|häll|lägg|rör|vänd|toppa)\s)sedan|sen|därefter|then)(?!\p{L})',
+  );
+
+  /// A step that puts in what it goes on with, wherever in the sentence:
+  /// "toppa den gärna med", "ringla över", "dip them in".
+  static final putsInLate = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(?:(?:toppa[srd]?|krydda|servera|avsluta|garnera|smaksätt|smaksätta|pensla|'
+    r'fyll|blanda|rör|vispa|mixa|ät|njut|strö|bred|marinera|gnid|dekorera|gott|godast|bäst|perfekt|'
+    r'good|great|best|serve|top(?:ped)?|season(?:ed)?|finish|garnish(?:ed)?|drizzled?|brush(?:ed)?|'
+    r'fill(?:ed)?|mix(?:ed)?|stir|toss(?:ed)?|spread|rub|eat|sprinkled?)'
+    r'(?:\s+\p{L}+){0,3}?\s+(?:med|with)|'
+    r'(?:(?:ringla|klicka|skeda|blanda|vispa|tillsatt)(?:de|r)?|strö(?:dde|r)?|sprid(?:er)?|spred|häll(?:er|de)?|lägg(?:er)?|lade|rör(?:de)?|vänd(?:er|e)?|bred(?:er|de)?)(?:\s+(?:jag|vi|du|sedan|gärna))*'
+    r'(?:\s+(?:i|ner|ned|ut|över|på|till))*|'
+    r'tillsätt|addera|välj|add|(?:dip|dunk|doppa)(?:\s+\p{L}+)?\s+(?:in|into|i)|'
+    r'(?:drizzle|sprinkle|stir|spoon|fold|mix|blend|whisk|spread|swirl)(?:ed)?(?:\s+(?:in|over|on))?)\s+(?!(?:om|noga|väl|helt|'
+    r'länge|genast|runt|sakta|bort|fram|av|ut|upp|i|ner|ned|ihop|samman|till|på|över|'
+    r'även|också|in|together|well|until|again|up|out|over|on|occasionally|gently)(?!\p{L}))',
+  );
+
+  static final withWord = RunTogetherSigns.signOf(r'\s+(?:med|with)\s+');
+
+  /// Whether an "och" follows [word] in [said].
+  static bool joins(String said, String word) => RegExp(
+    '(?<!\\p{L})${RegExp.escape(word)}\\s+(?:och|and)\\s',
+    unicode: true,
+  ).hasMatch(said);
+
+  /// "Vänd dem ibland", "håll koll", "låt stå och dra": no food is named.
+  static final saysNoFood = RunTogetherSigns.signOf(
+    r'(?:^|\s)(?:dem|dom|them|it|den|det)(?:\s+\p{L}+)?$|^(?:håll|ha)\s+koll(?!\p{L})|^(?:drar?|vilar?|kvar)$|'
+    r'(?:\p{L}igare|(?<!jel)ly|\slika|water|vatten)$|sidan(?!\p{L})',
+  );
+
+  /// "Servera med", "serve the soup with".
+  static final servesWith = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(?:servera[srd]?|server(?:as|at)|served?)(?:\s+[\p{L}\d]+){0,4}?\s+'
+    r'(?:med|till|ihop|tillsammans|with|alongside)(?!\p{L})',
+  );
+
+  /// What tells that a food lies on the dish or in it: "på toppen",
+  /// "strödda över", "fyllda med".
+  static final onTheDish = RunTogetherSigns.signOf(
+    r'(?<!\p{L})(?:(?:be)?(?:topp|strö|ringl|fyll|varv|garner|klick|skeda|blanda[dt]|rörd|'
+    r'täck|pensl|marinera|glasera|gratinera|smaks|krydda|rulla|dränk|drizzl|'
+    r'sprinkl|stirr|swirl|fill|stuff|garnish|mixed|layer|coated|toss|dress|spoon|'
+    r'brush|spread)\p{L}*|ovanpå|över|over|on\s+top|'
+    r'(?:i|in\s+the)\s+(?:såsen|grytan|soppan|röran|salladen|pannan|sauce|stew|soup|pan|pot))(?!\p{L})',
+  );
+
+  /// "Zhoug strödd över", "zhoug ovanpå": how the food is put there.
+  static final lastOver = RunTogetherSigns.signOf(
+    r'(?:\s+(?:strö|ringla|klicka|skeda)\p{L}*)?\s+(?:över|ovanpå)(?=\s*(?:[.,!]|$))',
+  );
+
+  /// Where a sentence can go on with a new step.
+  static final goesToStep = RunTogetherSigns.signOf(
+    r'[,;()]|(?<!\p{L})(?:och|samt|and|men|but|sedan|sen|därefter|then)(?!\p{L})',
+  );
+
+  /// "Till servering:", "to serve:": what the foods after it are for.
+  static final label = RunTogetherSigns.signOf(r'^[^:\d]{1,40}:\s');
+
   static final measured = RunTogetherSigns.signOf(
     r'^(?:(?:a|an|my|some|the|en|ett|lite)\s+)(?:\p{L}+\s+){1,3}(?:of|av)\s+(?!(?:my|our|your)\s+own)',
   );

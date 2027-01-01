@@ -465,6 +465,142 @@ void main() {
     }
   });
 
+  group('an unknown food anywhere in the sentence (BUT-2816)', () {
+    for (final sentence in [
+      'Zhoug om du vill och 1 msk senap.',
+      'Zhoug, om du vill, och 1 msk senap.',
+      'Zhoug och sedan 1 msk senap.',
+      'Zhoug, rör om, och 1 msk senap.',
+      'Till servering: zhoug och 1 msk senap.',
+      'Jag tar 1 msk senap, om du vill ha zhoug.',
+      'I use 1 tbsp mustard and if you want to, zhoug.',
+      'Stek 400 g champinjoner och toppa dem gärna med zhoug.',
+      'Stek 400 g champinjoner och ringla sedan över zhoug.',
+      'Efter att ha stekt 500 g champinjoner rörde jag ner zhoug i kastrullen.',
+      'Fry 400 g mushrooms until golden and top with zhoug.',
+      'Boil 2 eggs, then dip them in zhoug.',
+      'Blanda 2 dl yoghurt till våfflor med zhoug.',
+      'Stek 400 g champinjoner, rör om, zhoug och servera.',
+      'Smält 2 msk smör och stek pannkakor med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och toppa med zhoug.',
+      'Stek 400 g champinjoner och servera med zhoug på toppen.',
+      'Stek 400 g champinjoner och servera genast, toppad med zhoug.',
+      'Stek 400 g champinjoner och servera toppad med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och gärna tillsätt zhoug.',
+      'Stek 400 g champinjoner och servera riset och avsluta med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och klicka zhoug i grytan.',
+      'Stek 400 g champinjoner, servera med ris och tillsätt zhoug i pannan.',
+      'Stek 400 g champinjoner, servera med ris och smaksätt med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och vänd ner zhoug.',
+      'Stek 400 g champinjoner, servera med ris och gärna toppa med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och pensla brödet med zhoug.',
+      'Stek 400 g champinjoner, servera med ris och sallad, och sedan rör du ner zhoug.',
+      'Stek 400 g champinjoner, servera med ris men rör ner zhoug i såsen.',
+      'Stek 400 g champinjoner och servera med zhoug strödd över.',
+      'Stek 400 g champinjoner och servera bröden fyllda med zhoug.',
+      'Stek 400 g champinjoner och servera med zhoug ovanpå.',
+      'Stek 400 g champinjoner och servera med zhoug i såsen.',
+      'Fry 400 g mushrooms, serve with rice and fold in the zhoug.',
+      'Fry 400 g mushrooms, serve with rice and spoon over zhoug.',
+      'Fry 400 g mushrooms, serve with rice drizzled with zhoug.',
+      'Fry 400 g mushrooms and serve with zhoug on top.',
+    ]) {
+      test(sentence, () async {
+        final recipe = await import('Vardagsgryta\n\n$sentence\n\n$_method');
+        expect(
+          recipe.ingredients.map((i) => i.toLowerCase()),
+          contains('zhoug'),
+        );
+        expect(
+          AllergenVerdict.forAllergen(recipe, 'sesam').effective,
+          TriState.unknown,
+        );
+      });
+    }
+  });
+
+  group('a known food put in the dish as it is served (BUT-2816)', () {
+    for (final (sentence, allergen) in [
+      (
+        'Stek 400 g champinjoner, servera i skålar och avsluta med grädde.',
+        'mjölk',
+      ),
+      (
+        'Stek 400 g champinjoner, servera soppan och blanda med grädde.',
+        'mjölk',
+      ),
+      (
+        'Stek 400 g champinjoner, servera med ris och använd grädde till såsen.',
+        'mjölk',
+      ),
+      (
+        'Stek 400 g champinjoner, servera med ris och tillsätt grädde i pannan.',
+        'mjölk',
+      ),
+      (
+        'Stek 400 g champinjoner, servera med sallad och klicka gräddfil i grytan.',
+        'mjölk',
+      ),
+      (
+        'Stek 400 g champinjoner och servera med sesamfrön strödda över.',
+        'sesam',
+      ),
+      ('Stek 400 g champinjoner och servera med 1 dl grädde.', 'mjölk'),
+    ]) {
+      test(sentence, () async {
+        final recipe = await import('Vardagsgryta\n\n$sentence\n\n$_method');
+        expect(
+          AllergenVerdict.forAllergen(recipe, allergen).effective,
+          TriState.contains,
+        );
+      });
+    }
+  });
+
+  // With no list of its own the recipe is read from these sentences, so
+  // nothing but the rule keeps the word out of the rows.
+  group('no step or word about a step is a food (BUT-2816)', () {
+    for (final (sentence, word) in [
+      ('Tvätta och skala 1 kilo morötter.', 'tvätta'),
+      ('Stek 2 msk smör i pannan och vänd dem ibland.', 'dem'),
+      ('Stek 400 g champinjoner, rör om, och håll koll.', 'koll'),
+      ('Koka 400 g potatis och låt stå, kvar.', 'kvar'),
+      (
+        'Hetta upp 2 msk olja och lägg i kycklingen med skinnsidan nedåt.',
+        'skinnsidan',
+      ),
+      ('If it looks too dry, add a splash of water, about 50 ml.', 'water'),
+      ('Whisk 2 eggs until smooth and pale.', 'pale'),
+      ('Add 2 tbsp butter and stir, really.', 'really'),
+      ('Om du vill ha det krämigare, vispa ner 1 dl grädde.', 'krämigare'),
+      ('Stek 400 g champinjoner och toppa inte med zhoug.', 'zhoug'),
+      ('Smält 2 msk smör och stek inte pannkakor med zhoug.', 'zhoug'),
+      ('Stek 400 g champinjoner och servera med zhoug.', 'zhoug'),
+      ('Stek 400 g champinjoner och servera med grädde.', 'grädde'),
+      ('Smält 2 msk smör och servera pannkakor med zhoug.', 'zhoug'),
+      ('Fry 400 g mushrooms, then serve with zhoug and harissa.', 'harissa'),
+      ('Stek 400 g champinjoner. Servera de 2 äggen med zhoug.', 'zhoug'),
+      ('Fry 400 g mushrooms and serve with zhoug.', 'zhoug'),
+      (
+        'Stek 400 g champinjoner och servera till ris som serveras med sallad.',
+        'sallad',
+      ),
+      ('Betyg 5, rör om, och 1 msk senap.', 'betyg'),
+      (
+        'Stek 400 g champinjoner, rör om, hela vägen hem igen.',
+        'vägen',
+      ),
+    ]) {
+      test(sentence, () async {
+        final recipe = await import('Vardagsgryta\n\n$sentence\n\n$_method');
+        expect(
+          recipe.ingredients.where((i) => i.toLowerCase().contains(word)),
+          isEmpty,
+        );
+      });
+    }
+  });
+
   test('food in the name of the recipe is no row (BUT-2742)', () async {
     final recipe = await import(
       'Gryta med 2 ägg, selleri och grädde\n\n$_list\n\n$_method',

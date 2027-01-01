@@ -24,6 +24,7 @@ import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/menu/parser/two_week_reader.dart';
+import 'package:butlery/services/menu/parser/unknown_refusals.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
@@ -421,7 +422,16 @@ class MenuConstraintParser {
       leftovers: leftovers,
       trace: ExtractionTrace(
         understood: understood,
-        notUnderstood: resolvedTrailing.notUnderstood,
+        notUnderstood: [
+          ...resolvedTrailing.notUnderstood,
+          ...unknownRefusals(
+            refusedSpans,
+            leftOut: globalExcludedTags,
+            understood: understood,
+            doubts: resolvedTrailing.doubts,
+            notUnderstood: resolvedTrailing.notUnderstood,
+          ),
+        ],
         warnings: warnings,
         allergyDoubts: List.unmodifiable(resolvedTrailing.doubts),
       ),
