@@ -184,6 +184,12 @@ abstract final class WordsBesideAmount {
     r'(?:\p{L}igare|(?<!jel)ly|\slika|water|vatten)$|sidan(?!\p{L})',
   );
 
+  /// "Gjorde dubbelt recept": how much was made. "Gjorde halva" may be the food.
+  static final madeMore = RunTogetherSigns.signOf(
+    r'^\s*(?:gör|gjorde|bakade|lagade|körde|tog|made|baked)\s+(?:dubbelt?|dubbla|halvt?|trippelt?|tredubbelt?|double|triple|half)'
+    r'(?:\s+(?:a\s+|the\s+)?(?:sats(?:en)?|recept(?:et)?|batch|recipe))?\s*[.!]?\s*$',
+  );
+
   /// "Servera med", "serve the soup with".
   static final servesWith = RunTogetherSigns.signOf(
     r'(?<!\p{L})(?:servera[srd]?|server(?:as|at)|served?)(?:\s+[\p{L}\d]+){0,4}?\s+'

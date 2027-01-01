@@ -586,6 +586,8 @@ void main() {
         'sallad',
       ),
       ('Betyg 5, rör om, och 1 msk senap.', 'betyg'),
+      ('Jag hade 2 dl grädde i såsen samt gjorde dubbelt recept.', 'dubbelt'),
+      ('I used 2 dl cream in the sauce and made double.', 'double'),
       (
         'Stek 400 g champinjoner, rör om, hela vägen hem igen.',
         'vägen',
@@ -599,6 +601,14 @@ void main() {
         );
       });
     }
+  });
+
+  test('halva is a food also where the amount made is told', () async {
+    final recipe = await import(
+      'Vardagsgryta\n\nJag hade 2 dl grädde i såsen samt gjorde halva.'
+      '\n\n$_method',
+    );
+    expect(recipe.ingredients.join(' '), contains('halva'));
   });
 
   test('food in the name of the recipe is no row (BUT-2742)', () async {

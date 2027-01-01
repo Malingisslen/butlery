@@ -463,6 +463,7 @@ abstract final class FoodsBesideAmount {
       IngredientRowJudge.opensOnVerb('${part.trim()},') ||
       WordsBesideAmount.verb.hasMatch(part) ||
       WordsBesideAmount.isStep(part) ||
+      WordsBesideAmount.madeMore.hasMatch(part) ||
       WordsBesideAmount.refusal.hasMatch(part);
 
   /// Where in [part] an amount of food begins.
