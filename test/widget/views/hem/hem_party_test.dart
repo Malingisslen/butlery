@@ -16,6 +16,7 @@ import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/views/hem/hem_not_tonight.dart';
 import 'package:butlery/views/hem/hem_party_opener.dart';
 import 'package:butlery/views/hem/hem_section.dart';
@@ -63,7 +64,10 @@ WeeklyMenuPlan _tonightParty({String? householdId}) => partyWeek(
 class _MockNextWeek extends Mock implements NextWeekService {}
 
 class _World {
-  _World(this.plan, {this.photo});
+  _World(this.plan, {this.photo, this.household});
+
+  /// What those at home avoid; null reads no household for the dish.
+  final UserAllergenPreferences? household;
 
   /// False while the library has not been read yet.
   bool libraryLoaded = true;
@@ -95,6 +99,10 @@ class _World {
       fixedDinnerDays: () => const {DayOfWeek.fri, DayOfWeek.sun},
       isAdult: () => true,
       partyEnabled: () => partyOn,
+      allergenScopeOn: () => false,
+      allergenScope: household == null
+          ? null
+          : (_) async => MealAllergenScope(household: household!),
     );
     await vm.load();
     return vm;
@@ -149,6 +157,120 @@ void main() {
       expect(find.text('Bjudning'), findsOneWidget);
       expect(find.text('3 rätter · 8 äter'), findsOneWidget);
     });
+  });
+
+  group('what the household avoids is said tonight (BUT-2761)', () {
+    const avoidsNuts = UserAllergenPreferences(
+      trackedAllergens: {'nötter'},
+      trackedDietary: {},
+    );
+    const line = 'Innehåller något som någon hemma undviker';
+
+    Future<void> show(WidgetTester tester, WeeklyMenuPlan plan) async {
+      final vm = await _World(plan, household: avoidsNuts).vm();
+      await tester.pumpWidget(_section(vm));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on the card of an ordinary dinner', (tester) async {
+      await atNow(tester, () async {
+        await show(tester, _openParty());
+
+        expect(
+          tester.widget<Text>(find.byKey(HemTonightCard.allergenKey)).data,
+          line,
+        );
+      });
+    });
+
+    testWidgets('on the card only, when it is the party main dish', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        await show(
+          tester,
+          partyWeek(
+            entries: [partyDish('e-main', _thu, recipeId: 'nut')],
+            parties: {_thu: const {}},
+          ),
+        );
+
+        expect(find.text(line), findsOneWidget);
+        expect(find.text('En rätt passar inte alla'), findsNothing);
+      });
+    });
+
+    testWidgets('on the party row, when it is another of its dishes', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        await show(
+          tester,
+          partyWeek(
+            entries: [
+              partyDish('e-main', _thu, recipeId: 'soup'),
+              partyDish(
+                'e-nut',
+                _thu,
+                recipeId: 'nut',
+                course: PartyCourse.dessert,
+              ),
+            ],
+            parties: {_thu: const {}},
+          ),
+        );
+
+        expect(find.byKey(HemTonightCard.allergenKey), findsNothing);
+        expect(find.text('En rätt passar inte alla'), findsOneWidget);
+      });
+    });
+
+    for (final (name, dessert, box, line) in [
+      ('a box with nuts', 'cake', 'nut', 'En rätt passar inte alla'),
+      ('an unknown box', 'cake', 'unknown', 'En rätt är inte kontrollerad'),
+      ('an unknown dessert', 'unknown', null, 'En rätt är inte kontrollerad'),
+      ('a free dessert and box', 'cake', 'safe', null),
+    ]) {
+      testWidgets('in the party row for $name', (tester) async {
+        await atNow(tester, () async {
+          await show(
+            tester,
+            partyWeek(
+              entries: [
+                partyDish('e-main', _thu, recipeId: 'soup'),
+                partyDish(
+                  'e-dessert',
+                  _thu,
+                  recipeId: dessert,
+                  course: PartyCourse.dessert,
+                ),
+              ],
+              parties: {_thu: const {}},
+            ).copyWith(
+              lunchboxes: {
+                if (box != null)
+                  BoxSlots.lunch(_thu): Lunchbox(
+                    source: LunchboxSource.prepDay,
+                    recipeId: box,
+                  ),
+              },
+            ),
+          );
+
+          expect(find.byKey(HemTonightCard.partyKey), findsOneWidget);
+          expect(find.byKey(HemTonightCard.allergenKey), findsNothing);
+          for (final said in [
+            'En rätt passar inte alla',
+            'En rätt är inte kontrollerad',
+          ]) {
+            expect(
+              find.text(said),
+              said == line ? findsOneWidget : findsNothing,
+            );
+          }
+        });
+      });
+    }
   });
 
   const unsafeLine = 'En rätt passar inte alla';

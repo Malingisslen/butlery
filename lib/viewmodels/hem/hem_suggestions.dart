@@ -1,6 +1,14 @@
 part of 'hem_viewmodel.dart';
 
 extension _HemSuggestions on HemViewModel {
+  /// The recipe moved or struck from tonight, while nothing took its place.
+  String? get _leftTonight {
+    final left = dinnerMover.freedRecipeId;
+    final plan = _plan;
+    if (left == null || plan == null) return null;
+    return hemHeroEntry(plan, clock.now())?.isTonight == true ? null : left;
+  }
+
   /// The household-safe pool ([hemSuggestionPool]). Row 3 suggests from it
   /// when the week has no dinner to show; a planned dish is swapped from it.
   /// The library often lands after the week is read, so [resolveRecipe]
@@ -96,4 +104,17 @@ extension _HemSuggestions on HemViewModel {
     );
     notifyListeners();
   }
+
+  List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
+    _cooks.poolFor(_suggestionPool, entry.cookId),
+    fits: (r) =>
+        _wish.fits(r, entry.meal) &&
+        PartyNeedsVerdict.allows(_plan, r, entry.day, entry.meal),
+    currentRecipeId: entry.recipeId,
+    inWeek: _weekRecipeIds,
+  );
+
+  Future<HemSwapStatus> _writeDish(HemDishSwap swap) => _writing(
+    () async => await _replaceDish?.call(swap) ?? HemDishWrite.changed,
+  );
 }

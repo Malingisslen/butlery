@@ -240,7 +240,7 @@ void main() {
       );
 
       scope = MealAllergenScope(household: avoidsGluten);
-      await withClock(Clock.fixed(_wednesday), vm.rereadLeftover);
+      await withClock(Clock.fixed(_wednesday), vm.rereadAllergens);
 
       expect(vm.hero!.leftoverVerdict, LunchboxVerdict.unsafe);
     });
@@ -269,7 +269,7 @@ void main() {
       await heroOn(_tuesday, vm);
       final reads = weeks.reads;
 
-      await withClock(Clock.fixed(_tuesday), vm.rereadLeftover);
+      await withClock(Clock.fixed(_tuesday), vm.rereadAllergens);
 
       expect(weeks.reads, reads);
       expect(scopesRead, isEmpty);

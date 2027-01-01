@@ -35,6 +35,7 @@ import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/viewmodels/hem/hem_week_saves.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_read.dart';
+import 'package:butlery/viewmodels/hem/hem_dish_verdict.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
@@ -43,6 +44,8 @@ import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/hem/hem_party.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel_from_services.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 
 export 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 export 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
@@ -75,6 +78,8 @@ class HemViewModel extends BaseViewModel {
     NextWeekService? Function()? nextWeek,
     Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
     Stream<void>? weekSaved,
+    Future<MealAllergenScope> Function(WeeklyMenuPlan plan)? allergenScope,
+    bool Function()? allergenScopeOn,
     bool Function() partyEnabled = partyDinnerEnabled,
   }) : _readWeek = readWeek,
        _partyEnabled = partyEnabled,
@@ -90,6 +95,12 @@ class HemViewModel extends BaseViewModel {
        _weekWish = weekWish,
        _cooks = HemCookRoster(householdRoster) {
     _dish = HemDishRead(pantry, portionHousehold);
+    _verdict = HemDishVerdict(
+      scope: allergenScope,
+      scopeOn: allergenScopeOn,
+      recipeById: recipeById,
+      onChanged: notifyListeners,
+    );
     dinnerMover = HemDinnerMover(
       recipeById: recipeById,
       write: moveDinner,
@@ -128,6 +139,7 @@ class HemViewModel extends BaseViewModel {
   final HemCookRoster _cooks;
   final Future<WeekWish> Function(DateTime week)? _weekWish;
   late final HemDishRead _dish;
+  late final HemDishVerdict _verdict;
   WeekWish _wish = WeekWish.none;
 
   /// "Inte i kväll".
@@ -165,7 +177,13 @@ class HemViewModel extends BaseViewModel {
     _hero,
     on: _partyEnabled(),
     recipeById: _recipeById,
+    household: _verdict,
   );
+
+  /// What the planned dish is to those at home who eat it; null for any other
+  /// hero and when there is nothing to say.
+  LunchboxVerdict? get dishVerdict => _verdict.of(_hero?.entry);
+  LunchboxVerdict? _toldVerdict;
 
   /// [party] as the card last heard of it.
   HemParty? _toldParty;
@@ -231,6 +249,7 @@ class HemViewModel extends BaseViewModel {
   @override
   void dispose() {
     _weekSaves.dispose();
+    _verdict.dispose();
     dinnerMover.dispose();
     super.dispose();
   }
@@ -238,11 +257,18 @@ class HemViewModel extends BaseViewModel {
   /// Reads the week of today. A second call while one runs wins.
   Future<void> load() => _load(keepPool: false);
 
-  /// [load] when the hero is leftovers, whose verdict depends on allergies and
-  /// eaters changed elsewhere in the app. Reads nothing for any other hero.
-  Future<void> rereadLeftover() async {
-    if (_hero?.leftover != null) await load();
+  /// Judges the shown dish again, since allergies and eaters may have changed
+  /// elsewhere in the app: [load] for leftovers, only the household for a
+  /// planned dish, and nothing for a suggestion.
+  Future<void> rereadAllergens() async {
+    if (_hero?.leftover != null) return load();
+    _judge(afresh: true);
   }
+
+  void _judge({bool afresh = false}) => _verdict.judge(
+    _hero?.entry != null || party != null ? _plan : null,
+    afresh: afresh,
+  );
 
   /// [keepPool] after a swap: the pool just used stays, so the household is
   /// not read again and "Byt rätt" does not drop out while it would be.
@@ -304,6 +330,8 @@ class HemViewModel extends BaseViewModel {
     // Before the notify, so the next later dinner is not drawn in between.
     if (_leftTonight != null) await _showSuggestion();
     if (isDisposed || generation != _generation) return;
+    _judge(afresh: !keepPool);
+    _toldVerdict = dishVerdict;
     _toldParty = party;
     _toldCooked = cookedTonight;
     notifyListeners();
@@ -327,6 +355,11 @@ class HemViewModel extends BaseViewModel {
   /// and one of them can change what the card warns of.
   Future<void> resolveRecipe() async {
     final hero = _hero;
+    _judge();
+    if (dishVerdict != _toldVerdict) {
+      _toldVerdict = dishVerdict;
+      notifyListeners();
+    }
     if (party case final now when now != _toldParty) {
       _toldParty = now;
       notifyListeners();
@@ -379,14 +412,6 @@ class HemViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// The recipe moved or struck from tonight, while nothing took its place.
-  String? get _leftTonight {
-    final left = dinnerMover.freedRecipeId;
-    final plan = _plan;
-    if (left == null || plan == null) return null;
-    return hemHeroEntry(plan, clock.now())?.isTonight == true ? null : left;
-  }
-
   /// Whether "Byt förslag" has another suggestion to show.
   bool get canSwapSuggestion {
     final left = _leftTonight;
@@ -401,15 +426,6 @@ class HemViewModel extends BaseViewModel {
     final writes = leftover == null ? _replaceDish : _leftoverDinner.replace;
     return dish != null && writes != null && _dishCandidates(dish).isNotEmpty;
   }
-
-  List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
-    _cooks.poolFor(_suggestionPool, entry.cookId),
-    fits: (r) =>
-        _wish.fits(r, entry.meal) &&
-        PartyNeedsVerdict.allows(_plan, r, entry.day, entry.meal),
-    currentRecipeId: entry.recipeId,
-    inWeek: _weekRecipeIds,
-  );
 
   /// "Byt rätt": the planned dish becomes the next recipe of the safe pool,
   /// in the week itself. The result carries what Ångra
@@ -457,10 +473,6 @@ class HemViewModel extends BaseViewModel {
               await _leftoverDinner.undo?.call(swap) ?? HemDishWrite.changed,
         )
       : _writeDish(swap.reversed);
-
-  Future<HemSwapStatus> _writeDish(HemDishSwap swap) => _writing(
-    () async => await _replaceDish?.call(swap) ?? HemDishWrite.changed,
-  );
 
   Future<HemSwapStatus> _writing(Future<HemDishWrite> Function() write) async {
     if (_swappingDish) return HemSwapStatus.unchanged;

@@ -7,8 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/main_tab_shown.dart';
 
-/// Has [hem] judge an evening of leftovers again whenever Hem is back on
-/// screen (BUT-2540): from another tab, from a page opened over it, or from
+/// Has [hem] judge the evening's dish again whenever Hem is back on screen
+/// (BUT-2540, BUT-2761): from another tab, from a page opened over it, or from
 /// the background. Hem stays built meanwhile, and what the household avoids
 /// or who eats may have changed.
 class HemLeftoverReread extends StatefulWidget {
@@ -45,7 +45,7 @@ class _HemLeftoverRereadState extends State<HemLeftoverReread>
     if (state == AppLifecycleState.resumed && _onScreen) _reread();
   }
 
-  void _reread() => unawaited(widget.hem.rereadLeftover());
+  void _reread() => unawaited(widget.hem.rereadAllergens());
 
   @override
   void dispose() {
