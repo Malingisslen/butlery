@@ -6,6 +6,8 @@
 /// week back exactly, and Ångra does nothing once the week has changed.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +24,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
@@ -108,6 +111,41 @@ void main() {
     );
     shopping.setShoppingState(lists: [list], personalLists: [list]);
   }
+
+  group('a generation that fails after an earlier suggestion (BUT-2741)', () {
+    testWidgetsOnMonday(
+      'puts no earlier dish in the week and shows the error',
+      (
+        tester,
+      ) async {
+        h.seedWeek(3);
+        await open(tester);
+        await tapMain(tester);
+        await tapUndo(tester);
+        expect(savedIds(), hasLength(3), reason: 'premise');
+        final saves = h.repository.saves.length;
+
+        final gate = h.menu.hold = Completer<void>();
+        await tester.tap(h.generateButton);
+        await tester.pump();
+        gate.completeError(StateError('generation'));
+        await tester.pumpAndSettle();
+
+        expect(h.menu.generations, 2, reason: 'premise');
+        expect(savedIds(), hasLength(3));
+        expect(h.repository.saves, hasLength(saves));
+        expect(find.text(_sv.menuFillRestAdded(3)), findsNothing);
+        expect(
+          Provider.of<MenuViewModel>(
+            tester.element(find.byType(VeckomenyBody)),
+            listen: false,
+          ).hasError,
+          isTrue,
+        );
+        expect(find.text(_sv.menuGenerateError), findsOneWidget);
+      },
+    );
+  });
 
   group('Fyll i resten av veckan', () {
     testWidgetsOnMonday('fills the open days, keeps what stood, and Ångra '
