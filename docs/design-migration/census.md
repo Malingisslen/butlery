@@ -102,7 +102,7 @@ Total counts every entry (a count where the list holds one); Live leaves out ent
 | `package4_t3_adoption_test.dart` | `_topBarFiles` | ADOPTION | LIVE | 13 | 13 | 13 |
 | `package4_t3_adoption_test.dart` | `_inkSnackbarFiles` | ADOPTION | LIVE | 9 | 9 | 9 |
 | `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 79 | 79 | 79 |
-| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 28 | 28 | 28 |
+| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 34 | 34 | 34 |
 | `p4_recipe_views_loading_test.dart` | `_forbidden` | BAN | LIVE | 4 | 4 | 4 |
 | `icon_census_test.dart` | `_residue` | RESIDUE | LIVE | 0 | 0 | 0 |
 | `icon_census_test.dart` | `_deletedByClosingTrack` | RESIDUE | RETIRED | 0 | 0 | 0 |
