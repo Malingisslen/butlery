@@ -158,6 +158,19 @@ class ImportManagerResult {
   /// Why AI could not read the text this import needed it for, or null.
   AiNotRead? get aiNotRead => AiNotRead.of(metadata);
 
+  /// AI could have read the page, but the user has not said yes to it. It
+  /// stays after a no, unlike [aiNotRead].
+  bool get aiCouldRead => metadata?['aiCouldRead'] == true;
+
+  /// This result, keeping the [aiCouldRead] of an earlier strategy of the
+  /// same import.
+  ImportManagerResult withAiCouldRead(bool earlier) => !earlier || aiCouldRead
+      ? this
+      : ImportManagerResult._withMetadata(
+          this,
+          {...?metadata, 'aiCouldRead': true},
+        );
+
   /// This result, saying that AI could not read the text. Null changes
   /// nothing.
   ImportManagerResult withAiNotRead(AiNotRead? reason) => reason == null

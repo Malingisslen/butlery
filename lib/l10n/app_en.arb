@@ -18370,6 +18370,34 @@
   "@textAiQuotaBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "importReadWithAi": "Read with AI",
+  "@importReadWithAi": {
+    "description": "BUT-2808: Button on the review of an imported link, or in the import box, when AI could have read the page but the user has said no. Also the title of the dialog while it reads."
+  },
+  "importAiDidNotRead": "AI couldn't read the recipe from the page.",
+  "@importAiDidNotRead": {
+    "description": "BUT-2808: After a press on importReadWithAi, when AI gave no recipe."
+  },
+  "importAiOwnReading": "This is the app's own reading.",
+  "@importAiOwnReading": {
+    "description": "BUT-2808: Follows importAiDidNotRead when the app read the recipe by itself."
+  },
+  "importAiRecipeKept": "The recipe is as it was.",
+  "@importAiRecipeKept": {
+    "description": "BUT-2808: Follows the reason when importReadWithAi changed nothing in the recipe on screen."
+  },
+  "importReadWithAiBusy": "Another import is running or waiting for your review. Try again when it is done.",
+  "@importReadWithAiBusy": {
+    "description": "BUT-2808: A press on importReadWithAi while another import is running or not shown yet."
+  },
+  "importReadWithAiReplacesEdits": "You have changed the recipe. If AI can read it, the recipe is replaced and your changes are not carried over.",
+  "@importReadWithAiReplacesEdits": {
+    "description": "BUT-2808: In a paragraph of its own under the AI consent question, after a press on importReadWithAi, when the user has changed the recipe under review."
+  },
+  "importReadingWithAi": "AI is reading the page …",
+  "@importReadingWithAi": {
+    "description": "BUT-2808: In the dialog while AI reads the page again."
+  },
   "photoAiConsentSaveFailed": "Your answer could not be saved, so the photo was not sent. Try again.",
   "@photoAiConsentSaveFailed": {
     "description": "Photo import: saving the AI consent failed, nothing was sent"

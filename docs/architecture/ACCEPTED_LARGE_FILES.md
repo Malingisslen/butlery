@@ -93,7 +93,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 706 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`), and which words are a lone description is in `lone_description.dart`. 493 before BUT-2608, 618 before BUT-2758. 2026-12-27 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
-| `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
+| `import_manager.dart` | 1319 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 664 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
@@ -127,7 +127,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 505 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 990 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
+| `url_import_strategy.dart` | 1011 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1190 | Week operations. Distribution, copying a week and overflow are now separate parts of the service (BUT-2806). |
@@ -197,7 +197,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |
 | `auth_view.dart` | 711 | Login/signup screen (drifted +61 from 631 — BUT-550 reconciled 2026-05-28) |
-| `recipe_form_viewmodel.dart` | 1045 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. Refreshed 2026-12-11: the Original tab added two getters for the source text and the unsure lines. |
+| `recipe_form_viewmodel.dart` | 1149 | Recipe form VM — delegates to 6 managers. Row refreshed 2026-08-14: recorded 729, measured 767 before BUT-1845 (+38 pre-existing drift) and 777 after it replaced the `mealTypes` re-export with `mealTypeOptions`. Refreshed 2026-10-08: measured 915 before BUT-2158 and 940 after it added the import review from a confidence snapshot. Refreshed 2026-12-05: 942 before BUT-2518 del 4 and 953 after it compared baked-in parts in `hasUnsavedChanges`, 971 after del 5c added the related-from-import link after save and the typed-part draft hooks. Refreshed 2026-12-09: 980 before the källtext follow-ups and 999 after they delegated the stored page text to `stored_source_text.dart`. Refreshed 2026-12-11: the Original tab added two getters for the source text and the unsure lines. Refreshed 2027-01-01: 1135 before BUT-2808 and 1149 after it added `hasOwnEdits`, whose comparison is in `opened_form_contents.dart`. |
 | `personal_tag_selector.dart` | 577 | Tag picker widget |
 | `universal_image_manager.dart` | 590 | Image management widget |
 | `friends_invitations_operations.dart` | 706 | Invitation operations |
@@ -214,7 +214,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `menu_preview_view.dart` | 326 | Shared menu preview screen |
 | `chat_action_handler.dart` | 756 | Chat action handling — extracted from messaging view; single handler class. The size guard matches on basename only, so a stale figure here reddens nothing; re-measure with `wc -l` in the same call that stages. |
 | `notification_preferences_view.dart` | 427 | Notification preferences settings screen — category toggles + quiet hours. Row refreshed 2026-08-14 (585 → 524 when BUT-1783 removed the sound/vibration section, → 527 when the digest dropdown became enum-driven). Still over 500, so the row stays. |
-| `smart_import_viewmodel.dart` | 969 | Smart import pipeline VM — delegates to ImportManager |
+| `smart_import_viewmodel.dart` | 1027 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
 | `unified_shopping_viewmodel.dart` | 1023 | Shopping list VM — personal + collaborative, sync |
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |

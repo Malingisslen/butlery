@@ -57,6 +57,7 @@ class RecipeFormFields extends StatelessWidget {
     required this.isEdit,
     this.isVoice = false,
     required this.importedWithoutIngredients,
+    this.reviewAction,
     required this.currentUserId,
     required this.titleController,
     required this.descriptionController,
@@ -86,6 +87,7 @@ class RecipeFormFields extends StatelessWidget {
   /// The Tala in entry: the title field gets its own microphone too.
   final bool isVoice;
   final bool importedWithoutIngredients;
+  final Widget? reviewAction;
   final String currentUserId;
   final TextEditingController? titleController;
   final TextEditingController? descriptionController;
@@ -182,6 +184,7 @@ class RecipeFormFields extends StatelessWidget {
                 .length,
             fieldsToCheck: viewModel.importFieldsToCheck,
           ),
+        ?reviewAction,
         if (_hasOriginal)
           UnderlineTabs<bool>(
             key: const ValueKey('importReviewTabs'),

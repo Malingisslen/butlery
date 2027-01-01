@@ -333,6 +333,39 @@ void main() {
       final result = await import(_page(data: _rows));
       expect(AiNotRead.of(result.metadata), isNull);
     });
+
+    test('a page AI could have read says so, also after a no and without a '
+        'recipe (BUT-2808)', () async {
+      for (final no in [false, true]) {
+        saidNo = no;
+        for (final html in [_page(), _noRecipe]) {
+          final result = await import(html);
+          expect(result.metadata!['aiCouldRead'], isTrue, reason: 'no: $no');
+        }
+      }
+      expect(llm.asked, isEmpty);
+      expect(llm.older, 0);
+    });
+
+    test('a page AI would not have been asked about does not', () async {
+      saidNo = true;
+      final long = '<p>${'Mycket text om en lång resa. ' * 200}</p>' * 9;
+      for (final result in [
+        await import(_page(data: _rows)),
+        await import(_page(), flag: false),
+        await import(_page().replaceFirst('<footer>', '$long<footer>')),
+        await import(_page(), options: {'skipLlm': true}),
+      ]) {
+        expect(result.metadata?['aiCouldRead'], isNull);
+      }
+    });
+  });
+
+  test('nor does a page AI read, or was kept from by something else than the '
+      'consent', () async {
+    expect((await import(_page())).metadata!['aiCouldRead'], isNull);
+    whyNoAi = AiNotRead.quotaUsed;
+    expect((await import(_page())).metadata!['aiCouldRead'], isNull);
   });
 
   group('a page in another language', () {
@@ -353,6 +386,9 @@ void main() {
 
       expect(llm.asked, isEmpty);
       expect(seen(on), seen(await import(html, flag: false)));
+
+      whyNoAi = AiNotRead.consentMissing;
+      expect((await import(html)).metadata?['aiCouldRead'], isNull);
     });
   });
 

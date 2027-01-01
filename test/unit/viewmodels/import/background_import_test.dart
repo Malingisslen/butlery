@@ -256,6 +256,132 @@ void main() {
     });
   });
 
+  group('"Läs med AI" (BUT-2808)', () {
+    late List<String> consent;
+    late FutureOr<bool> Function() save;
+
+    ImportManagerResult marked() => ImportManagerResult.success(
+      recipe,
+      metadata: const {'aiCouldRead': true},
+    );
+
+    BackgroundImport openAsking() {
+      consent = [];
+      final job = open();
+      job.viewModel.grantAiConsentOverride = () async {
+        consent.add('yes');
+        return save();
+      };
+      return job;
+    }
+
+    setUp(() => save = () => true);
+
+    test(
+      'the link stays with the recipe it gave, until the next recipe',
+      () async {
+        final held = holdFetches();
+        final job = openAsking();
+        await startLink(job, _first);
+        held.single.complete(marked());
+        await settle();
+        job.take();
+
+        expect(job.linkAiCouldRead('r1'), _first);
+        expect(job.linkAiCouldRead('another'), isNull);
+        expect(job.linkAiCouldRead(null), isNull);
+
+        await startLink(job, _second);
+        held.last.complete(ImportManagerResult.success(recipe));
+        await settle();
+        expect(job.linkAiCouldRead('r1'), isNull);
+      },
+    );
+
+    test('nothing is fetched before the yes is saved', () async {
+      final held = holdFetches();
+      final saved = Completer<bool>();
+      save = () => saved.future;
+      final job = openAsking();
+
+      final reading = job.readLinkWithAi(_first);
+      await settle();
+      expect(consent, ['yes']);
+      verifyNothingFetched();
+
+      saved.complete(true);
+      await settle();
+      expect(fetched(), [_first]);
+      held.single.complete(ImportManagerResult.success(recipe));
+      expect(await reading, AiLinkRead.finished);
+      expect(consent, hasLength(1));
+    });
+
+    test('a yes that could not be saved fetches nothing', () async {
+      save = () => false;
+      final job = openAsking();
+
+      expect(await job.readLinkWithAi(_first), AiLinkRead.consentNotSaved);
+
+      save = () => throw Exception('nere');
+      expect(await job.readLinkWithAi(_first), AiLinkRead.consentNotSaved);
+      verifyNothingFetched();
+    });
+
+    test('an import that runs, or is done and not shown, is in the way and '
+        'left alone', () async {
+      final held = holdFetches();
+      final job = openAsking();
+      await startLink(job, _first);
+      expect(job.aiReadBlock, AiLinkRead.busy);
+      expect(await job.readLinkWithAi(_second), AiLinkRead.busy);
+
+      held.single.complete(marked());
+      await settle();
+      expect(job.isRunning, isFalse);
+      expect(job.aiReadBlock, AiLinkRead.busy);
+      expect(await job.readLinkWithAi(_second), AiLinkRead.busy);
+
+      expect((job.take()! as ImportSucceeded).recipe.title, 'Pannkakor');
+      expect(job.aiReadBlock, isNull);
+      expect(fetched(), [_first]);
+      expect(consent, isEmpty);
+    });
+
+    test('offline nothing is saved, fetched or put in Väntar', () async {
+      connectivity.online = false;
+      final job = openAsking();
+
+      expect(await job.readLinkWithAi(_first), AiLinkRead.offline);
+
+      expect(consent, isEmpty);
+      verifyNothingFetched();
+      expect(await WaitingLinksStore().load(), isEmpty);
+    });
+
+    test('what changed while the yes was saved counts', () async {
+      holdFetches();
+      final job = openAsking();
+      save = () {
+        connectivity.online = false;
+        return true;
+      };
+      expect(await job.readLinkWithAi(_first), AiLinkRead.offline);
+
+      connectivity.online = true;
+      save = () => true;
+      await job.readLinkWithAi(_first, stillWanted: () => false);
+      verifyNothingFetched();
+
+      save = () async {
+        await startLink(job, _second);
+        return true;
+      };
+      expect(await job.readLinkWithAi(_first), AiLinkRead.busy);
+      expect(fetched(), [_second]);
+    });
+  });
+
   group('after the app was closed', () {
     test('a link that was running is fetched again, at most twice', () async {
       holdFetches();

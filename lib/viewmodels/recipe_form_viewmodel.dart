@@ -23,6 +23,7 @@ import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
+import 'package:butlery/viewmodels/recipe_form/opened_form_contents.dart';
 import 'package:butlery/viewmodels/recipe_form/part_as_own_recipe.dart';
 import 'package:butlery/viewmodels/recipe_form/related_from_import.dart';
 import 'package:butlery/viewmodels/recipe_form/stored_source_text.dart';
@@ -288,8 +289,21 @@ class RecipeFormViewModel extends BaseViewModel
       if (_isImportReview && _importGaps.contains(ImportGap.title)) {
         _state.clearPlaceholderTitle();
       }
+      // Last, so that nothing the import itself filled in or emptied above
+      // counts as the user's.
+      _openedContents = OpenedFormContents(
+        _state,
+        () => _imageManager.imageUrls,
+        relatedFromImport,
+      );
     }
   }
+
+  OpenedFormContents? _openedContents;
+
+  /// Whether the user has changed anything since the form opened on an import
+  /// or a copy. [hasUnsavedChanges] is the same question for a stored recipe.
+  bool get hasOwnEdits => _openedContents?.isEdited ?? false;
 
   /// Cuts each editor line the reader could not read down to [_readablePart],
   /// never guessed text, and marks it unread.
