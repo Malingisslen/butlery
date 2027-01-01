@@ -238,7 +238,7 @@ void main() {
     );
 
     test('entryVerdicts marks the entries someone at that meal cannot eat, '
-        'and leaves out a recipe it cannot find', () {
+        'and a recipe it cannot find is unchecked', () {
       final week = WeeklyMenuPlan.empty(
         userId: 'u1',
         date: DateTime(2026, 3, 2),
@@ -269,6 +269,78 @@ void main() {
       );
 
       expect(verdicts.unsafe, {onMon.id});
+      expect(verdicts.unchecked, {gone.id});
+    });
+
+    test('somebody whose allergens could not be read leaves every dish and '
+        'box unchecked', () {
+      final onMon = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'safe',
+        recipeTitle: 'safe',
+      );
+      final plan =
+          WeeklyMenuPlan.empty(
+            userId: 'u1',
+            date: DateTime(2026, 3, 2),
+          ).copyWith(
+            entries: [onMon],
+            lunchboxes: {
+              for (final slot in MealSlot.values)
+                (day: DayOfWeek.wed, slot: slot): const Lunchbox(
+                  source: LunchboxSource.prepDay,
+                  recipeId: 'safe',
+                ),
+            },
+          );
+      MealAllergenScope scope({required bool isComplete}) => MealAllergenScope(
+        household: _nuts,
+        isComplete: isComplete,
+      );
+
+      expect(
+        scope(
+          isComplete: true,
+        ).householdVerdicts(plan, (_) => _safeDish).unchecked,
+        isEmpty,
+      );
+      expect(
+        scope(
+          isComplete: true,
+        ).lunchboxVerdicts(plan, (_) => _safeDish).unjudged,
+        isEmpty,
+      );
+      final guess = scope(isComplete: false);
+      expect(guess.householdVerdicts(plan, (_) => _safeDish).unchecked, {
+        onMon.id,
+      });
+      expect(guess.lunchboxVerdicts(plan, (_) => _safeDish).unjudged, {
+        for (final slot in MealSlot.values) (day: DayOfWeek.wed, slot: slot),
+      });
+    });
+
+    test('a recipe it cannot find is not marked when nobody avoids '
+        'anything', () {
+      final plan =
+          WeeklyMenuPlan.empty(
+            userId: 'u1',
+            date: DateTime(2026, 3, 2),
+          ).copyWith(
+            entries: [
+              WeeklyMenuPlanEntry.create(
+                day: DayOfWeek.wed,
+                slot: MealSlot.middag,
+                recipeId: 'deleted',
+                recipeTitle: 'deleted',
+              ),
+            ],
+          );
+
+      final verdicts = MealAllergenScope(
+        household: UserAllergenPreferences.none,
+      ).entryVerdicts(plan, (_) => null);
+
       expect(verdicts.unchecked, isEmpty);
     });
 
@@ -306,12 +378,12 @@ void main() {
         expect(verdicts.unsafe, isEmpty);
       });
 
-      test('is in neither set when unknown dishes are let through', () {
+      test('is unchecked also when the menu may suggest unknown dishes', () {
         final verdicts = scopeWith(
           includeUnknown: true,
         ).entryVerdicts(plan, (_) => unknownDish);
 
-        expect(verdicts.unchecked, isEmpty);
+        expect(verdicts.unchecked, {monEntry.id});
         expect(verdicts.unsafe, isEmpty);
       });
 
@@ -635,8 +707,8 @@ void main() {
         expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.tue)});
       });
 
-      test('with unknown dishes let through the unknown box is in neither '
-          'set', () {
+      test('the unknown box is unjudged also when the menu may suggest '
+          'unknown dishes', () {
         final verdicts = MealAllergenScope(
           household: const UserAllergenPreferences(
             trackedAllergens: {'nötter'},
@@ -645,7 +717,7 @@ void main() {
           ),
         ).lunchboxVerdicts(plan, recipeFor);
 
-        expect(verdicts.unjudged, isEmpty);
+        expect(verdicts.unjudged, {BoxSlots.lunch(DayOfWeek.mon)});
         expect(verdicts.unsafe, {BoxSlots.lunch(DayOfWeek.tue)});
       });
     });
@@ -1228,6 +1300,33 @@ void main() {
       // A caller that adds a dish on its own must not act on the floor.
       expect(scope.isComplete, isFalse);
       expect(scope.knownPrefsAt(DayOfWeek.sun, MealSlot.middag), isNull);
+
+      // BUT-2761: a dish free of everything that was read is not called free.
+      final dinner = WeeklyMenuPlanEntry.create(
+        day: DayOfWeek.sun,
+        slot: MealSlot.middag,
+        recipeId: 'free',
+        recipeTitle: 'free',
+      );
+      final free = _dish(
+        'free',
+        allergen: {
+          for (final key in scope.household.trackedAllergens)
+            key: TriState.free,
+        },
+      );
+      expect(
+        scope
+            .householdVerdicts(
+              WeeklyMenuPlan.empty(
+                userId: 'u1',
+                date: DateTime(2026, 3, 2),
+              ).copyWith(entries: [dinner]),
+              (_) => free,
+            )
+            .unchecked,
+        {dinner.id},
+      );
     });
 
     group('lunchbox takers (BUT-2486)', () {

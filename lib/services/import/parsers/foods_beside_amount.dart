@@ -32,13 +32,16 @@ abstract final class FoodsBesideAmount {
       }
     }
     // Nothing beside the amount: "3 ägg" alone was judged as the row it is.
-    if (!_between.hasMatch(line.trim()) && _itemIn(line)?.text == line.trim()) {
+    if (!WordsBesideAmount.between.hasMatch(line.trim()) &&
+        _itemIn(line)?.text == line.trim()) {
       return none;
     }
     final rows = <String>[];
     final replaced = <String>[];
     var isMissing = false;
-    for (final sentence in _spelled(line).split(_sentenceEnd)) {
+    for (final sentence in _spelled(
+      line,
+    ).split(WordsBesideAmount.sentenceEnd)) {
       final (:listed, :hasAmount) = _listedIn(sentence, mayHoldOne);
       final from = rows.length;
       for (final row in listed) {
@@ -107,7 +110,7 @@ abstract final class FoodsBesideAmount {
   /// those joined to it as "selleri, grädde eller ägg". All else is read, since
   /// a food too many can be taken away and a lost one reads as free.
   static String _withoutRefused(String sentence) {
-    final words = _word.allMatches(sentence).toList();
+    final words = WordsBesideAmount.word.allMatches(sentence).toList();
     String wordAt(int i) =>
         i < 0 || i >= words.length ? '' : words[i][0]!.toLowerCase();
     bool isFoodAt(int i) => PostFoodWords.namesFood(wordAt(i));
@@ -116,8 +119,8 @@ abstract final class FoodsBesideAmount {
     var said = sentence;
     var isDenied = false;
     for (var i = 0; i < words.length; i++) {
-      final isWithout = _without.contains(wordAt(i));
-      if (!isWithout && !_no.contains(wordAt(i))) continue;
+      final isWithout = WordsBesideAmount.without.contains(wordAt(i));
+      if (!isWithout && !WordsBesideAmount.no.contains(wordAt(i))) continue;
       // "Inte grädde utan selleri" puts the celery in.
       if (isWithout && isDenied) {
         said = said.replaceRange(
@@ -128,14 +131,15 @@ abstract final class FoodsBesideAmount {
         continue;
       }
       isDenied = !isWithout;
-      if (_urges.contains(wordAt(i - 1)) || _softens.contains(wordAt(i + 1))) {
+      if (WordsBesideAmount.urges.contains(wordAt(i - 1)) ||
+          WordsBesideAmount.softens.contains(wordAt(i + 1))) {
         continue;
       }
       var at = i + 1;
       while (at < words.length &&
           gapBefore(at).isEmpty &&
           !isFoodAt(at) &&
-          !_without.contains(wordAt(at)) &&
+          !WordsBesideAmount.without.contains(wordAt(at)) &&
           _saysNoFood(wordAt(at))) {
         at++;
       }
@@ -144,7 +148,7 @@ abstract final class FoodsBesideAmount {
       }
       var last = at;
       for (var next = at + 1; next < words.length;) {
-        if (_or.contains(wordAt(next)) && isFoodAt(next + 1)) {
+        if (WordsBesideAmount.or.contains(wordAt(next)) && isFoodAt(next + 1)) {
           last = next + 1;
           next += 2;
         } else if (gapBefore(next) == ',' && isFoodAt(next)) {
@@ -176,7 +180,7 @@ abstract final class FoodsBesideAmount {
       PostFoodWords.namesFood(cut);
 
   static String _numbersOf(String row) =>
-      _number.allMatches(row).map((m) => m[0]).join(' ');
+      WordsBesideAmount.number.allMatches(row).map((m) => m[0]).join(' ');
 
   /// "Zhoug sist.", "Dukkah på toppen": the form says that something is put in,
   /// also when no list knows the word.
@@ -205,9 +209,9 @@ abstract final class FoodsBesideAmount {
     String sentence,
     bool Function(String) mayHoldOne,
   ) {
-    final parts = sentence.split(_between);
+    final parts = sentence.split(WordsBesideAmount.between);
     final items = List<_Item?>.filled(parts.length, null);
-    final label = _partLabel.firstMatch(sentence);
+    final label = WordsBesideAmount.partLabel.firstMatch(sentence);
     for (var at = 0; at < parts.length; at++) {
       if (items[at] != null) continue;
       final start = at == 0 && label != null
@@ -234,7 +238,7 @@ abstract final class FoodsBesideAmount {
         if (isAnyKnown) {
           items[at] = _unknownIn(said);
         } else if (WordsBesideAmount.unitFirst.hasMatch(said) &&
-            !_word
+            !WordsBesideAmount.word
                 .allMatches(said)
                 .any((w) => PostFoodWords.namesFood(w[0]!))) {
           items[at] = _unknownIn(said);
@@ -242,7 +246,12 @@ abstract final class FoodsBesideAmount {
         }
       }
     }
-    final listed = items.nonNulls.where((i) => i != _Item.water).toList();
+    final listed = [
+      for (final (at, item) in items.indexed) ...[
+        if (item != null && item != _Item.water) item,
+        if (isAnyKnown) ?_unknownBeside(parts[at], item),
+      ],
+    ];
     final isBesideWater = items.contains(_Item.water);
     final hasAmount = listed.isNotEmpty || parts.any(_hasMeasure);
     // "Forma 16 biffar", "koka i 3 dl vatten": one food alone is a row only
@@ -265,16 +274,17 @@ abstract final class FoodsBesideAmount {
     for (var i = at + 1; i < parts.length; i++) {
       if (parts[i].trim().isEmpty) continue;
       // "citronsaft i både biffar och sås": the pair says where it goes.
-      final said = parts[i].trim().split(WordsBesideAmount.goesOn);
+      final part = parts[i].replaceFirst(WordsBesideAmount.next, '');
+      final said = part.trim().split(WordsBesideAmount.goesOn);
       if (WordsBesideAmount.opensPair.hasMatch(parts[i - 1])) break;
-      final after = said.first.replaceFirst(WordsBesideAmount.next, '');
+      final after = said.first;
       if (_ends(after)) break;
       // "senap, i min gryta, och grädde".
       if (said.first.isEmpty) {
-        if (_ends(parts[i])) break;
+        if (_ends(part)) break;
         continue;
       }
-      final item = _itemIn(parts[i]);
+      final item = _itemIn(part);
       if (item != null) {
         items[i] = item;
         // An unknown word between two foods is a food as well.
@@ -283,38 +293,71 @@ abstract final class FoodsBesideAmount {
         }
         unknownAt = null;
         // "grädde om du har", "grädde så blir det gott".
-        if (_ends(parts[i])) break;
+        if (_ends(part)) break;
         continue;
       }
       if (_unknownIn(after) == null) {
-        if (_onlyDescribes(parts[i])) continue;
+        if (_onlyDescribes(part)) continue;
         break;
       }
-      if (unknownAt != null || WordsBesideAmount.state.hasMatch(parts[i - 1])) {
-        break;
-      }
+      if (WordsBesideAmount.state.hasMatch(parts[i - 1])) break;
+      // "Giardiniera och zhoug": two in a row are two foods.
+      if (unknownAt != null) items[unknownAt] = _unknownAfter(parts[unknownAt]);
       unknownAt = i;
     }
-    // "Senap och zhoug": a word that nothing here knows as a step, a tool or a
-    // description is a food the recipe cannot be read as free without.
+    // "Senap och zhoug": not a step, a tool or a description, so a food.
     if (unknownAt != null) {
-      items[unknownAt] ??= _unknownIn(
-        parts[unknownAt].trim().replaceFirst(WordsBesideAmount.next, ''),
-      );
+      items[unknownAt] ??= _unknownAfter(parts[unknownAt]);
     }
   }
 
+  /// "1 msk senap med zhoug", and "rör ner zhoug" after a measured food: what
+  /// no list knows and the walk from the amount stops before.
+  static _Item? _unknownBeside(String part, _Item? item) {
+    final said = part.trim();
+    final opens = item == null
+        ? WordsBesideAmount.putsIn.firstMatch(said)
+        : item.isKnown
+        ? WordsBesideAmount.beside.firstMatch(said)
+        : null;
+    if (opens == null) return null;
+    final rest = said.substring(opens.end);
+    return PostFoodWords.namesFood(rest) ||
+            WordsBesideAmount.refusal.hasMatch(said)
+        ? null
+        : _unknownIn(rest);
+  }
+
+  static _Item? _unknownAfter(String part) =>
+      _unknownIn(part.trim().replaceFirst(WordsBesideAmount.next, ''));
+
   static void _readBefore(List<String> parts, int at, List<_Item?> items) {
+    final unknown = <int, _Item>{};
     for (var i = at - 1; i >= 0 && items[i] == null; i--) {
       final part = parts[i].trim();
+      if (part.isEmpty) continue;
       if (WordsBesideAmount.refusal.hasMatch(part)) return;
-      final words = part.split(_spaces);
+      final words = part.split(WordsBesideAmount.spaces);
       final foods = PostFoodWords.foodsAt(PostFoodWords.wordsOf(part));
-      // "Jag tar zhoug och 1 msk senap".
+      // "Jag tar zhoug och 1 msk senap", "blanda zhoug och 1 msk senap".
       final taken = foods.isEmpty
-          ? WordsBesideAmount.takes.firstMatch(part)?.end
+          ? (WordsBesideAmount.takes.firstMatch(part) ??
+                    WordsBesideAmount.putsIn.firstMatch(part))
+                ?.end
           : null;
-      if (taken != null) items[i] = _unknownIn(part.substring(taken));
+      if (taken != null) {
+        items[i] = _unknownIn(part.substring(taken));
+        if (items[i] != null) {
+          unknown.forEach((place, food) => items[place] = food);
+        }
+        return;
+      }
+      if (foods.isEmpty && !_ends(part)) {
+        final own = _unknownIn(part);
+        if (own == null) return;
+        unknown[i] = own;
+        continue;
+      }
       if (foods.isEmpty ||
           !part.toLowerCase().endsWith(foods.last.food) ||
           foods.last.food.split(' ').length > words.length) {
@@ -325,8 +368,12 @@ abstract final class FoodsBesideAmount {
         from--;
       }
       items[i] = _Item(words.sublist(from).join(' '), isKnown: true);
+      unknown.forEach((place, food) => items[place] = food);
+      unknown.clear();
       if (from > 0) return;
     }
+    // "Zhoug och 1 msk senap": the sentence opens on them.
+    unknown.forEach((place, food) => items[place] = food);
   }
 
   /// The food [part] opens on, with its amount and what is said of it: "lite
@@ -334,11 +381,16 @@ abstract final class FoodsBesideAmount {
   static _Item? _itemIn(String part) {
     final text = part.trim().split(WordsBesideAmount.goesOn).first.trim();
     final amount = _amountAt(text) ?? 0;
-    final what = text.substring(amount).replaceFirst(_signs, '');
+    final what = text
+        .substring(amount)
+        .replaceFirst(WordsBesideAmount.signs, '');
     if (_ends(what)) return null;
     // "2 förkoka pastan" is a numbered step, "2 dl hemgjord sås" is not.
-    final mayBeUnknown = amount == 0 || !_isCount.hasMatch(text) ? 1 : 0;
-    final words = _word.allMatches(text).where((m) => m.start >= amount);
+    final mayBeUnknown =
+        amount == 0 || !WordsBesideAmount.isCount.hasMatch(text) ? 1 : 0;
+    final words = WordsBesideAmount.word
+        .allMatches(text)
+        .where((m) => m.start >= amount);
     var unknown = 0;
     int? end;
     for (final word in words) {
@@ -367,7 +419,8 @@ abstract final class FoodsBesideAmount {
     final measured = WordsBesideAmount.measured.firstMatch(text)?.end ?? 0;
     final from = amount > measured ? amount : measured;
     final words = [
-      for (final m in _word.allMatches(text.substring(from))) m[0]!,
+      for (final m in WordsBesideAmount.word.allMatches(text.substring(from)))
+        m[0]!,
     ];
     final said = words.where((w) => !_describes(w)).toList();
     if (said.isEmpty ||
@@ -375,7 +428,7 @@ abstract final class FoodsBesideAmount {
             !WordsBesideAmount.article.contains(words.first.toLowerCase()) &&
             WordsBesideAmount.opensStep(said.first) ||
         WordsBesideAmount.isThing(said) ||
-        !said.any(_onlyLetters.hasMatch)) {
+        !said.any(WordsBesideAmount.onlyLetters.hasMatch)) {
       return null;
     }
     return _Item(
@@ -386,7 +439,7 @@ abstract final class FoodsBesideAmount {
   }
 
   static bool _onlyDescribes(String part) =>
-      part.trim().split(_spaces).every(_describes);
+      part.trim().split(WordsBesideAmount.spaces).every(_describes);
 
   /// More than [_saysNoFood], for a word that would be a food nobody knows.
   static bool _describes(String word) =>
@@ -422,51 +475,13 @@ abstract final class FoodsBesideAmount {
   static bool _hasMeasure(String part) =>
       RunTogetherSigns.wordStart.allMatches(part).any((m) {
         final said = part.substring(m.start);
-        return _amountAt(said) != null && !_isCount.hasMatch(said);
+        return _amountAt(said) != null &&
+            !WordsBesideAmount.isCount.hasMatch(said);
       });
 
   static int? _amountAt(String text) =>
       RunTogetherSigns.amount.firstMatch(text)?.end ??
       WordsBesideAmount.spelledOut.firstMatch(text)?.end;
-
-  static RegExp _re(String s) => RunTogetherSigns.signOf(s);
-
-  /// Not at "eller" and "/": a choice is one row, read as a choice.
-  static final _between = _re(
-    r'\s*[,;]\s+|\s*[()]\s*|\s+[+&]\s+|(?:^|\s+)(?:och|samt|and|plus)\s+',
-  );
-
-  /// A small letter after the full stop goes on from "el." or "inkl.".
-  static final _sentenceEnd = RunTogetherSigns.signOf(
-    r'(?<=[\p{L})][.!?])\s+(?!\p{Ll})',
-    cs: true,
-  );
-  static final _partLabel = _re(
-    r'^\s*(?:till|för|for)\s+(?:the\s+)?\p{L}+\s*(?::|\s[–-])\s*(?!\d)',
-  );
-
-  static const _no = {
-    'inte', 'ej', 'aldrig', 'ingen', 'inga', 'inget', 'not', 'no', 'never', //
-  };
-  static const _without = {'utan', 'without'};
-  static const _or = {'eller', 'or'};
-
-  /// "Glöm inte grädden", "varför inte lite selleri".
-  static const _urges = {'glöm', 'missa', 'varför', 'why'};
-
-  /// "Inte bara senap", "inte för mycket selleri".
-  static const _softens = {
-    'bara', 'minst', 'för', 'så', 'mycket', 'glömma', 'only', 'just', 'too', //
-    'much', 'forget',
-  };
-  static final _onlyLetters = _re(r'\p{L}{3}');
-  static final _word = _re(r"\p{L}+(?:[-'’]\p{L}+)*");
-  static final _signs = _re(r'^[^\p{L}]+');
-  static final _isCount = _re(
-    '^(?:${RunTogetherSigns.about}${RunTogetherSigns.num})\\s+(?!${RunTogetherSigns.unit}(?!\\p{L}))',
-  );
-  static final _number = RegExp(r'\d+');
-  static final _spaces = RegExp(r'\s+');
 }
 
 class _Item {
@@ -481,7 +496,5 @@ class _Item {
   final String amount;
 
   String get said => '$amount $text'.trim();
-
-  /// Whether a word list knows the food.
   final bool isKnown;
 }

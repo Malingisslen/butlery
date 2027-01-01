@@ -29,6 +29,7 @@ import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 
 /// The "Ikväll" card at the top of Hem (HM-15–HM-19): the dish's photo, or
@@ -39,6 +40,7 @@ class HemTonightCard extends StatelessWidget {
     required this.hero,
     required this.onStartCooking,
     required this.onSwap,
+    this.dishVerdict,
     this.canSwap = true,
     this.cooksTonight = false,
     this.cooked = false,
@@ -53,6 +55,10 @@ class HemTonightCard extends StatelessWidget {
   final VoidCallback? onOpenParty;
 
   final HemHero hero;
+
+  /// What the planned dish is to those at home who eat it; null when there is
+  /// nothing to say. Leftovers carry their own.
+  final LunchboxVerdict? dishVerdict;
 
   /// With the choices and swaps of the planned dish, none for a suggestion.
   final void Function(Recipe recipe, List<EntryVariant> variants)
@@ -72,6 +78,7 @@ class HemTonightCard extends StatelessWidget {
   /// "Inte i kväll"; null hides the button.
   final VoidCallback? onNotTonight;
 
+  static const Key allergenKey = ValueKey('hem-tonight-allergen');
   static const Key partyKey = ValueKey('hem-tonight-party');
   static const Key notTonightKey = ValueKey('hem-not-tonight');
   static const Key startCookingKey = ValueKey('hem-start-cooking');
@@ -98,9 +105,11 @@ class HemTonightCard extends StatelessWidget {
         ? _weekday(context, hero.leftover!.day.isoWeekday)
         : l10n.hemSuggestion;
     final leftoverFrom = hero.leftoverFrom;
-    final warning = hero.leftover == null
+    final warning = hero.leftover != null
+        ? leftoverVerdictLabel(l10n, hero.leftoverVerdict)
+        : dishVerdict == null
         ? null
-        : leftoverVerdictLabel(l10n, hero.leftoverVerdict);
+        : leftoverVerdictLabel(l10n, dishVerdict);
     final meta = [
       label,
       if (recipe?.timeMinutes != null)
@@ -196,6 +205,17 @@ class HemTonightCard extends StatelessWidget {
           Text(
             [leftoverFromLabel(l10n, leftoverFrom), ?warning].join(' · '),
             key: const ValueKey('hem-tonight-leftover'),
+            style: AppTextStyles.labelMedium.copyWith(
+              color: paper,
+              shadows: AppShadows.onPhotoText,
+            ),
+          ),
+        ],
+        if (warning != null && leftoverFrom == null) ...[
+          const SizedBox(height: AppDimensions.space4),
+          Text(
+            warning,
+            key: allergenKey,
             style: AppTextStyles.labelMedium.copyWith(
               color: paper,
               shadows: AppShadows.onPhotoText,

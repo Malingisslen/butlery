@@ -13,7 +13,6 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/party_week_view.dart';
-import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
@@ -102,13 +101,12 @@ class _WeekMealListState extends State<WeekMealList> {
         .length;
   }
 
-  WeeklyMenuPlanEntry? _entryAt(DayOfWeek day) {
-    final at = [
-      for (final e in widget.vm.entriesAt(day, _slot))
-        if (!shownAsCourse(widget.plan, e, on: _partyOn)) e,
-    ];
-    return at.isEmpty ? null : at.first;
-  }
+  List<WeeklyMenuPlanEntry> _entriesAt(DayOfWeek day) => [
+    for (final e in widget.vm.entriesAt(day, _slot))
+      if (!shownAsCourse(widget.plan, e, on: _partyOn)) e,
+  ];
+
+  WeeklyMenuPlanEntry? _entryAt(DayOfWeek day) => _entriesAt(day).firstOrNull;
 
   void _onReorder(int from, int to) {
     final days = _days;
@@ -162,6 +160,27 @@ class _WeekMealListState extends State<WeekMealList> {
         : line;
   }
 
+  Widget? _withRest(
+    Widget? meta,
+    DayOfWeek day, {
+    required bool hasBox,
+    required List<WeeklyMenuPlanEntry> rest,
+  }) => !hasBox && rest.isEmpty
+      ? meta
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?meta,
+            WeekOvrigtRest(
+              vm: widget.vm,
+              day: day,
+              hasBox: hasBox,
+              dishes: rest,
+            ),
+          ],
+        );
+
   static String _cap(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
@@ -200,10 +219,12 @@ class _WeekMealListState extends State<WeekMealList> {
           onReorderItem: _onReorder,
           itemBuilder: (context, i) {
             final day = days[i];
-            final entry = _entryAt(day);
-            final box = entry == null && _slot != MealSlot.ovrigt
-                ? widget.vm.boxAt(day, _slot)
-                : null;
+            final entries = _entriesAt(day);
+            final entry = entries.firstOrNull;
+            // Only Övrigt holds a box and dishes at once; the dish then names
+            // the row and the box has a line under it.
+            final boxHere = widget.vm.boxAt(day, _slot);
+            final box = entry == null ? boxHere : null;
             final evening = box != null && _slot == MealSlot.middag
                 ? widget.vm.leftoverEvening(day)
                 : null;
@@ -214,7 +235,7 @@ class _WeekMealListState extends State<WeekMealList> {
             final title = entry != null
                 ? widget.vm.entryTitle(entry)
                 : box != null
-                ? widget.vm.boxTitle(day, _slot)
+                ? widget.vm.boxTitle(day, _slot) ?? context.l10n.lunchboxNoDish
                 : party
                 ? context.l10n.partyRow
                 : null;
@@ -259,13 +280,14 @@ class _WeekMealListState extends State<WeekMealList> {
                 ),
                 subtitleWidget: evening != null
                     ? _LeftoverMeta(evening: evening)
-                    : (box == null
-                              ? null
-                              : partyBoxLine(context, widget.vm, (
-                                  day: day,
-                                  slot: _slot,
-                                ))) ??
-                          _meta(context, day, entry, party: party),
+                    : box != null
+                    ? weekBoxLine(context, widget.vm, (day: day, slot: _slot))
+                    : _withRest(
+                        _meta(context, day, entry, party: party),
+                        day,
+                        hasBox: boxHere != null && _slot == MealSlot.ovrigt,
+                        rest: entries.skip(1).toList(),
+                      ),
                 title:
                     title ??
                     (widget.readOnly
