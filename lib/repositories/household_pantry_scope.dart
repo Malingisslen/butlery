@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 
 /// Which pantry a person reads and writes: their own, or their household's
@@ -17,10 +18,13 @@ class HouseholdPantryScope {
     required bool Function() weekEnabled,
     required bool Function() listEnabled,
     required Future<HouseholdShareStanding?> Function(String userId) standing,
+    HouseholdAbsenceStore? absence,
   }) : _weekEnabled = weekEnabled,
        _listEnabled = listEnabled,
-       _standing = standing;
+       _standing = standing,
+       _absence = absence;
 
+  final HouseholdAbsenceStore? _absence;
   final bool Function() _weekEnabled;
   final bool Function() _listEnabled;
   final Future<HouseholdShareStanding?> Function(String userId) _standing;
@@ -34,12 +38,23 @@ class HouseholdPantryScope {
 
   /// [userId]'s household standing, or null without a read when the
   /// household week is off. Throws [HouseholdShareStandingUnknownException]
-  /// when the device cannot tell.
+  /// when the device cannot tell and remembers no earlier "none"
+  /// ([HouseholdAbsenceStore]).
   Future<HouseholdShareStanding?> standingFor(String userId) {
     if (!_weekEnabled()) return Future.value(null);
     final known = _known[userId];
     if (known != null) return known;
-    final pending = _standing(userId);
+    final absence = _absence;
+    late final Future<HouseholdShareStanding?> pending;
+    pending = absence == null
+        ? _standing(userId)
+        : absence.answer(
+            userId,
+            _standing(userId),
+            isUnknown: (e) => e is HouseholdShareStandingUnknownException,
+            isCurrent: () => identical(_known[userId], pending),
+            dropKept: () => _known.remove(userId),
+          );
     _known[userId] = pending;
     pending.then<void>(
       (_) {},
@@ -95,16 +110,21 @@ class HouseholdPantryScope {
   int get drops => _drops;
   int _drops = 0;
 
-  void invalidate() {
-    forget();
+  /// [membershipMayHaveChanged] is false when only the choice between the
+  /// person's households did: someone in none still is.
+  void invalidate({bool membershipMayHaveChanged = true}) {
+    _drop(membershipMayHaveChanged: membershipMayHaveChanged);
     _changes.add(null);
   }
 
   /// Drops the kept standing without telling [changes]: for a reader refused
   /// again after a new standing, since telling would start the readers that
   /// were just refused once more (BUT-2615).
-  void forget() {
+  void forget() => _drop(membershipMayHaveChanged: true);
+
+  void _drop({required bool membershipMayHaveChanged}) {
     _known.clear();
     _drops++;
+    if (membershipMayHaveChanged) unawaited(_absence?.forget());
   }
 }

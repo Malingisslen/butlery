@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
@@ -93,6 +94,7 @@ class LocalUserDataRegistry {
     // Where the person is away is about their whereabouts: it goes on every
     // sign-out too (hushållet del 5b).
     await OwnTripStore.clearAll();
+    await HouseholdAbsenceStore.clearAll();
     // What last week's settling took from the pantry, kept for Ångra: it goes
     // on every sign-out (hushållet del 8, K11).
     await WeekReviewStore.clearAll();

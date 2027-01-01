@@ -259,6 +259,9 @@ class MessagingModule implements DIModule {
     }
   }
 
+  /// How long the app's start waits for notifications.
+  static const Duration _startPatience = Duration(seconds: 2);
+
   @override
   Future<void> initialize() async {
     try {
@@ -283,7 +286,10 @@ class MessagingModule implements DIModule {
       if (container.isRegistered<NotificationService>()) {
         try {
           final notificationService = container<NotificationService>();
-          await notificationService.initialize();
+          // Saving the push token never completes offline. Without this the
+          // start stood still until the container's own, longer limit; the
+          // rest finishes on its own when the server answers (BUT-2840).
+          await notificationService.initialize().timeout(_startPatience);
         } catch (e) {
           // NotificationService initialization may fail (e.g. FCM not available on web)
           // but should not block app startup

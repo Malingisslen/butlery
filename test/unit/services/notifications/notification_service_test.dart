@@ -536,6 +536,51 @@ void main() {
         ]);
       });
 
+      group('while the first start waits for a connection', () {
+        late Completer<void> answer;
+        late NotificationService service;
+
+        setUp(() {
+          answer = Completer<void>();
+          when(
+            () => fcm.initialize(
+              onMessageReceived: any(named: 'onMessageReceived'),
+              onMessageOpenedApp: any(named: 'onMessageOpenedApp'),
+              consentService: any(named: 'consentService'),
+            ),
+          ).thenAnswer((_) => answer.future);
+          service = buildWith(_FakeConsent(true));
+        });
+
+        void startedTimes(int times) => verify(
+          () => fcm.initialize(
+            onMessageReceived: any(named: 'onMessageReceived'),
+            onMessageOpenedApp: any(named: 'onMessageOpenedApp'),
+            consentService: any(named: 'consentService'),
+          ),
+        ).called(times);
+
+        test('a second start joins it', () async {
+          final both = [service.initialize(), service.initialize()];
+          await pumpEventQueue();
+          answer.complete();
+          await Future.wait(both);
+
+          startedTimes(1);
+          verify(() => tokenManager.initialize()).called(1);
+        });
+
+        test('a start after a sign-out is its own', () async {
+          unawaited(service.initialize());
+          await pumpEventQueue();
+          await service.resetForLogout();
+          unawaited(service.initialize());
+          await pumpEventQueue();
+
+          startedTimes(2);
+        });
+      });
+
       test('a push that arrives while the app is open is marked as delivered, '
           'unless it was sent to another account', () async {
         final service = buildWith(_FakeConsent(false));

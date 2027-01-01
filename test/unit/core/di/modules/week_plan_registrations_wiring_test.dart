@@ -16,6 +16,7 @@ import 'package:butlery/repositories/firebase/firebase_household_week_plan_repos
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -24,6 +25,11 @@ import 'package:butlery/services/user_service.dart';
 class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockUserService extends Mock implements UserService {}
+
+class _SignedIn extends Mock implements AuthRepository {
+  @override
+  String? get currentUserId => 'u1';
+}
 
 class _FakeOwnWeeksStore extends Fake
     implements FirebaseWeeklyMenuPlanRepository {}
@@ -82,7 +88,8 @@ void main() {
     when(() => users.currentUserProfile).thenReturn(null);
     container
       ..registerSingleton<FeatureFlagService>(flags)
-      ..registerSingleton<UserService>(users);
+      ..registerSingleton<UserService>(users)
+      ..registerSingleton<AuthRepository>(_SignedIn());
     // The production role binding, so the scope reads the profile the way
     // the app does.
     registerUserServiceRoles(container);

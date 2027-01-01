@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/core/di/modules/pantry_module.dart';
@@ -36,6 +37,22 @@ class _MockAuth extends Mock implements AuthRepository {}
 class _MockHouseholds extends Mock implements OwnHouseholds {}
 
 class _MockAudit extends Mock implements FirebaseAuditRepository {}
+
+class _Households extends Mock implements HouseholdRepository {}
+
+class _SignedIn extends Mock implements AuthRepository {
+  @override
+  String? get currentUserId => 'u1';
+}
+
+/// In no household, until the connection goes.
+class _Weeks extends Fake implements FirebaseHouseholdWeekPlanRepository {
+  bool offline = false;
+
+  @override
+  Future<HouseholdWeekOwner?> householdWeekOwner(String userId) async =>
+      offline ? throw const HouseholdWeekScopeUnknownException() : null;
+}
 
 /// A profile reader whose notifications are real, as UserService's are.
 class _Profiles extends ChangeNotifier implements OwnProfileReader {
@@ -142,6 +159,61 @@ void main() {
       await PantryModule().configureUserScope(container);
 
       expect(container.isRegistered<HomeHouseholdScopeSync>(), isTrue);
+    });
+  });
+
+  group('"no household" is remembered for an offline start (BUT-2840)', () {
+    late _MockFlags flags;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(true);
+    });
+
+    test('by the week scope WeekPlanRegistrations builds', () async {
+      container
+        ..registerSingleton<FeatureFlagService>(flags)
+        ..registerSingleton<AuthRepository>(_SignedIn())
+        ..registerSingleton<FirebaseAuditRepository>(_MockAudit());
+      WeekPlanRegistrations.register(container);
+      final weeks = _Weeks();
+      container
+        ..unregister<FirebaseHouseholdWeekPlanRepository>()
+        ..registerSingleton<FirebaseHouseholdWeekPlanRepository>(weeks);
+      final scope = container<HouseholdWeekScope>();
+      await scope.householdIdFor('u1');
+      await pumpEventQueue();
+
+      weeks.offline = true;
+      // As at a start: the kept answer is gone, the membership is the same.
+      scope.invalidate(membershipMayHaveChanged: false);
+
+      expect(await scope.householdIdFor('u1'), isNull);
+    });
+
+    test('by the pantry scope PantryModule builds', () async {
+      GetIt.instance
+        ..registerSingleton<FeatureFlagService>(flags)
+        ..registerSingleton<AuthRepository>(_SignedIn());
+      addTearDown(GetIt.instance.reset);
+      await PantryModule().configureUserScope(container);
+      final households = _Households();
+      container.registerSingleton<HouseholdRepository>(households);
+      when(
+        () => households.shareStanding('u1'),
+      ).thenAnswer((_) async => null);
+      final scope = container<HouseholdPantryScope>();
+      await scope.householdIdFor('u1');
+      await pumpEventQueue();
+
+      when(() => households.shareStanding('u1')).thenAnswer(
+        (_) async => throw const HouseholdShareStandingUnknownException(),
+      );
+      // The start's own profile load, with a home chosen.
+      profiles.load(_profile('u1', home: 'hh-left'));
+
+      expect(await scope.householdIdFor('u1'), isNull);
     });
   });
 

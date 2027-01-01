@@ -15,6 +15,10 @@ library;
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+// Where the plugin puts an arriving message; the app's package has no way in.
+// ignore: depend_on_referenced_packages
+import 'package:firebase_messaging_platform_interface/firebase_messaging_platform_interface.dart'
+    show FirebaseMessagingPlatform;
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -470,6 +474,78 @@ void main() {
         final consent = _RecordingConsent()..setConsent(false);
 
         await service.initialize(consentService: consent);
+      });
+
+      group('a second start while the token save waits for a connection', () {
+        late _MockUserService user;
+        late FCMService phone;
+
+        setUp(() {
+          user = _MockUserService();
+          // Offline, Firestore never answers a write.
+          when(
+            () => user.updateFCMToken(any()),
+          ).thenAnswer((_) => Completer<void>().future);
+          phone = _newFcm(
+            _RecordingMessaging(),
+            serverPushSupported: true,
+            getUserService: () => user,
+          );
+          addTearDown(phone.dispose);
+        });
+
+        Future<void> arrive() async {
+          FirebaseMessagingPlatform.onMessage.add(const RemoteMessage());
+          FirebaseMessagingPlatform.onMessageOpenedApp.add(
+            const RemoteMessage(),
+          );
+          await pumpEventQueue();
+        }
+
+        test('hands each message on once', () async {
+          final calls = <String>[];
+          void received(RemoteMessage _) => calls.add('received');
+          void opened(RemoteMessage _) => calls.add('opened');
+          final consent = _RecordingConsent()..setConsent(true);
+          for (var i = 0; i < 2; i++) {
+            unawaited(
+              phone.initialize(
+                consentService: consent,
+                onMessageReceived: received,
+                onMessageOpenedApp: opened,
+              ),
+            );
+            await pumpEventQueue();
+          }
+
+          await arrive();
+
+          expect(calls, unorderedEquals(['received', 'opened']));
+          verify(() => user.updateFCMToken(any())).called(1);
+        });
+
+        test('the next account\'s start does not wait for it, and only that '
+            'account is told of a message', () async {
+          final told = <String>[];
+          unawaited(
+            phone.initialize(
+              consentService: _RecordingConsent()..setConsent(true),
+              onMessageReceived: (_) => told.add('anna'),
+            ),
+          );
+          await pumpEventQueue();
+          await phone.unbindUser();
+
+          await phone
+              .initialize(
+                consentService: _RecordingConsent()..setConsent(false),
+                onMessageReceived: (_) => told.add('bo'),
+              )
+              .timeout(const Duration(seconds: 1));
+          await arrive();
+
+          expect(told, ['bo']);
+        });
       });
 
       test('without push consent it asks for no permission', () async {

@@ -64,6 +64,14 @@ class FCMService extends BaseService {
 
   String? _currentToken;
   bool _isInitialized = false;
+
+  /// The start-up under way. Its token save can wait for a connection while the
+  /// app goes on and asks again (BUT-2840).
+  Future<void>? _starting;
+
+  /// Counted up when the account lets go, so a start-up that waited through it
+  /// does nothing more.
+  int _startRun = 0;
   bool _isDisposed = false;
   bool _pushPermissionsRequested = false;
   ConsentService? _consentService;
@@ -85,40 +93,58 @@ class FCMService extends BaseService {
   /// because they originate from the user-scoped [NotificationService] while
   /// this service is app-scoped.
   ///
-  /// Shadows the parameterless [BaseService.initialize] because FCM init needs
-  /// callbacks.
+  /// A call for the same account while a start-up is under way gets that one; a
+  /// call for another account starts its own, since the first may be waiting
+  /// for an answer that never comes.
   @override
   Future<void> initialize({
     Function(RemoteMessage)? onMessageReceived,
     Function(RemoteMessage)? onMessageOpenedApp,
     ConsentService? consentService,
-  }) async {
+  }) {
     if (_isInitialized) {
       AppLogger.warning('FCMService already initialized, skipping...');
-      return;
+      return Future.value();
+    }
+    final starting = _starting;
+    if (starting != null &&
+        identical(_consentService, consentService) &&
+        _onMessageReceived == onMessageReceived &&
+        _onMessageOpenedApp == onMessageOpenedApp) {
+      return starting;
     }
 
+    _consentService?.removeListener(_onConsentChanged);
+    _onMessageReceived = onMessageReceived;
+    _onMessageOpenedApp = onMessageOpenedApp;
+    _consentService = consentService;
+    // Listen for mid-session consent changes (BUT-356). BUT-752:
+    // ConsentService implements Listenable so multiple subscribers co-exist.
+    _consentService?.addListener(_onConsentChanged);
+
+    final run = ++_startRun;
+    return _starting = _start(run).whenComplete(() {
+      if (run == _startRun) _starting = null;
+    });
+  }
+
+  Future<void> _start(int run) async {
     await safeExecute(
       () async {
         AppLogger.info('Initializing FCM service...');
 
-        _onMessageReceived = onMessageReceived;
-        _onMessageOpenedApp = onMessageOpenedApp;
-        _consentService = consentService;
-
-        // Listen for mid-session consent changes (BUT-356). BUT-752:
-        // ConsentService implements Listenable so multiple subscribers
-        // co-exist.
-        _consentService?.addListener(_onConsentChanged);
-
         await FcmPlatformSetup.initializeAndroidChannels(_localNotifications);
-        await _setupMessageHandlers();
+        if (run != _startRun) return;
+        await _setupMessageHandlers(run);
+        if (run != _startRun) return;
 
         if (!_serverPushSupported) {
           AppLogger.info('🔔 FCM: server push is mobile only, no token here');
-        } else if (await _hasPushConsent()) {
+        } else if (await _hasPushConsent() && run == _startRun) {
           await FcmPlatformSetup.requestPermissions(_messaging);
+          if (run != _startRun) return;
           await _refreshToken();
+          if (run != _startRun) return;
           _pushPermissionsRequested = true;
         } else {
           AppLogger.info(
@@ -126,7 +152,9 @@ class FCMService extends BaseService {
           );
         }
 
+        if (run != _startRun) return;
         if (_serverPushSupported) {
+          unawaited(_tokenRefreshSubscription?.cancel());
           // Cloud Functions send by FCM token; the FID API (register/onRegistered)
           // needs the server send path moved first (BUT-2508).
           // ignore: deprecated_member_use
@@ -143,24 +171,14 @@ class FCMService extends BaseService {
 
     // safeExecute returns null for a void operation even when it succeeds,
     // so success is read from the flag the operation sets last.
-    if (!_isInitialized) {
+    if (run == _startRun && !_isInitialized) {
       throw Exception('Failed to initialize FCM service');
     }
   }
 
-  /// BUT-1006: re-bind user-scoped state (consent listener, foreground
-  /// callbacks, permission-request gate) without re-running the
-  /// channel/message-handler setup that [initialize] does.
-  ///
-  /// Called by [NotificationService.onInitialize] on every user push —
-  /// the `_isInitialized` early-return in [initialize] would otherwise
-  /// leave the FCM service pointing at the previous user's disposed
-  /// `ConsentService` and `_handleForegroundMessage` closure (which
-  /// captures the prior user's `_userId`), causing:
-  /// * mid-session consent revoke to silently no-op for user B
-  /// * foreground push analytics to log under user A's `_userId`
-  /// * `StateError: No authenticated user` from
-  ///   `notification_service.dart` if user A's closure runs after logout
+  /// BUT-1006: gives this app-scoped service the signed-in account's consent
+  /// and callbacks. Called at every sign-in, since [initialize] does its work
+  /// only once and would leave the previous account's in place.
   ///
   /// Safe to call before [initialize] and after [onDispose].
   Future<void> bindUserContext({
@@ -175,6 +193,8 @@ class FCMService extends BaseService {
     final sameOnMessage = _onMessageReceived == onMessageReceived;
     final sameOnOpened = _onMessageOpenedApp == onMessageOpenedApp;
     if (sameConsent && sameOnMessage && sameOnOpened) return;
+    _startRun++;
+    _starting = null;
 
     // Detach the prior user's listener before swapping — failing to do this
     // would leave user A's ConsentService holding `_onConsentChanged` after
@@ -189,16 +209,8 @@ class FCMService extends BaseService {
     _onMessageReceived = onMessageReceived;
     _onMessageOpenedApp = onMessageOpenedApp;
 
-    // Reset the permission-request gate so user B's first consent grant
-    // triggers a fresh `requestPermission()` instead of being short-circuited
-    // by user A's prior request.
+    // So the next account's first consent asks for permission anew.
     _pushPermissionsRequested = false;
-
-    AppLogger.info(
-      '🔔 FCM: bindUserContext — consentService=${consentService != null}, '
-      'onMessage=${onMessageReceived != null}, '
-      'onOpened=${onMessageOpenedApp != null}',
-    );
   }
 
   /// Lets go of the account that is signing out, before its token is deleted:
@@ -261,8 +273,11 @@ class FCMService extends BaseService {
     }
   }
 
-  Future<void> _setupMessageHandlers() async {
+  Future<void> _setupMessageHandlers(int run) async {
     try {
+      // A start-up that was let go of, or that failed, may have left its own.
+      unawaited(_onMessageSubscription?.cancel());
+      unawaited(_onMessageOpenedAppSubscription?.cancel());
       _onMessageSubscription = FirebaseMessaging.onMessage.listen((
         RemoteMessage message,
       ) {
@@ -281,6 +296,7 @@ class FCMService extends BaseService {
           });
 
       final initialMessage = await _messaging.getInitialMessage();
+      if (run != _startRun) return;
       if (initialMessage != null) {
         AppLogger.info(
           '🔔 App launched from notification: ${initialMessage.messageId}',
@@ -434,6 +450,8 @@ class FCMService extends BaseService {
   Future<void> onDispose() async {
     if (_isDisposed) return;
     _isDisposed = true;
+    _startRun++;
+    _starting = null;
     try {
       AppLogger.info('🔔 Disposing FCM service...');
 
