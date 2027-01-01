@@ -262,11 +262,12 @@ class RecipeFormViewModel extends BaseViewModel
           // review (BUT-2158).
           final version = parsed.metadata.parserVersion;
           if (version == ImportCorrectionSnapshot.reviewParserVersion) {
-            _showImportReview(initialRecipe, parsed);
+            _showUnreadLines(initialRecipe, parsed);
           } else if (version !=
               ImportCorrectionSnapshot.snapshotParserVersion) {
             _state.setOriginalParsedRecipe(parsed);
           }
+          _showStruckLines(initialRecipe, parsed);
           // After the review, which matches the lines as they were read.
           _state.applyImportFractions();
           AppLogger.debug(
@@ -291,22 +292,11 @@ class RecipeFormViewModel extends BaseViewModel
   }
 
   /// Cuts each editor line the reader could not read down to [_readablePart],
-  /// never guessed text, and marks it unread. The snapshot's rows are the
-  /// non-empty lines of [recipe], in order; a snapshot that no longer matches
-  /// them is not shown, so a mismatch can never empty the wrong line.
-  void _showImportReview(Recipe recipe, ParsedRecipe parsed) {
-    final rows = parsed.ingredients.value;
-    if (rows == null || rows.isEmpty) return;
-    final lines = recipe.ingredients;
-    final lineIndices = [
-      for (var i = 0; i < lines.length; i++)
-        if (lines[i].trim().isNotEmpty) i,
-    ];
-    if (lineIndices.length != rows.length) return;
-    for (var row = 0; row < rows.length; row++) {
-      if (rows[row].originalLine != lines[lineIndices[row]]) return;
-    }
-    for (var row = 0; row < rows.length; row++) {
+  /// never guessed text, and marks it unread.
+  void _showUnreadLines(Recipe recipe, ParsedRecipe parsed) {
+    final rows = parsed.ingredients.value ?? const [];
+    final lineIndices = _lineIndicesOf(recipe, parsed);
+    for (var row = 0; row < lineIndices.length; row++) {
       if (rows[row].confidence == ParseConfidence.failed) {
         _state.ingredientsManager.updateAt(
           lineIndices[row],
@@ -315,6 +305,32 @@ class RecipeFormViewModel extends BaseViewModel
         _state.ingredientSectionState.markLineUnread(lineIndices[row]);
       }
     }
+  }
+
+  /// Marks the lines that look crossed out on the photo. Their text stays: the
+  /// user removes the line if it should not be there (BUT-2602).
+  void _showStruckLines(Recipe recipe, ParsedRecipe parsed) {
+    if (parsed.struckRows.isEmpty) return;
+    _lineIndicesOf(recipe, parsed)
+        .where(parsed.struckRows.contains)
+        .forEach(_state.ingredientSectionState.markLineStruck);
+  }
+
+  /// The line in [recipe] each of the snapshot's rows came from: its non-empty
+  /// lines, in order. Empty when the snapshot no longer matches them, so a
+  /// mismatch can never empty or mark the wrong line.
+  static List<int> _lineIndicesOf(Recipe recipe, ParsedRecipe parsed) {
+    final rows = parsed.ingredients.value ?? const [];
+    final lines = recipe.ingredients;
+    final lineIndices = [
+      for (var i = 0; i < lines.length; i++)
+        if (lines[i].trim().isNotEmpty) i,
+    ];
+    if (lineIndices.length != rows.length) return const [];
+    for (var row = 0; row < rows.length; row++) {
+      if (rows[row].originalLine != lines[lineIndices[row]]) return const [];
+    }
+    return lineIndices;
   }
 
   // Where the image reader marked only part of a line as unread, the rest was

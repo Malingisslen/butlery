@@ -12183,6 +12183,7 @@
   "cookingNoStepsShopping": "Till inköpslistan",
   "unreadIngredientEmpty": "Kunde inte läsas, fyll i",
   "unreadIngredientPartial": "Bara en del kunde läsas, fyll i resten",
+  "struckIngredientNote": "Ser överstruken ut. Ta bort raden om den inte ska med.",
   "unreadSaveTitle": "{count, plural, =1{En rad saknas} other{{count} rader saknas}}",
   "@unreadSaveTitle": {
     "placeholders": {
@@ -17750,6 +17751,20 @@
     }
   },
   "importPreviewUnreadHeading": "Kunde inte tolkas",
+  "importPreviewReviewHeading": "Titta igenom först",
+  "importPreviewStruckLines": "{count, plural, =1{1 rad ser överstruken ut. Tryck för att granska receptet.} other{{count} rader ser överstrukna ut. Tryck för att granska receptet.}}",
+  "@importPreviewStruckLines": {
+    "description": "BUT-2602: in the multi-recipe picker, a recipe with lines that look crossed out on the photo. It is not saved with the batch; a tap opens it in the editor.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "importPreviewLeftTitle": "{count, plural, =1{1 recept sparas inte} other{{count} recept sparas inte}}",
+  "@importPreviewLeftTitle": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftMessage": "{count, plural, =1{Det måste granskas först. Gå tillbaka och tryck på det, annars försvinner det.} other{De måste granskas först. Gå tillbaka och tryck på dem, annars försvinner de.}}",
+  "@importPreviewLeftMessage": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review", "placeholders": {"count": {"type": "int"}}},
+  "importPreviewLeftConfirm": "Spara de andra",
+  "@importPreviewLeftConfirm": {"description": "BUT-2602: asked before saving a multi-recipe list with recipes still needing review"},
   "importPreviewReadyHeading": "Klara att spara",
   "importPhotoCameraButton": "Fota nu",
   "importPhotoLibraryButton": "Ur bildbiblioteket",

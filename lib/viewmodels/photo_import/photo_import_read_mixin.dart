@@ -17,12 +17,16 @@ import 'package:butlery/services/import/missed_recipe_check.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/import/multi_recipe_splitter.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
+import 'package:butlery/services/import/struck_rows.dart';
 import 'package:butlery/services/import/layout/line_reflow.dart';
 import 'package:butlery/services/import/layout/page_reflow.dart';
 import 'package:butlery/services/ocr_extraction_service.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
+import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/core/providers/application_provider.dart'
+    show ServiceLocator;
 
 part 'photo_ai_pages.dart';
 
@@ -92,6 +96,7 @@ mixin PhotoImportReadMixin
           bytes: page.bytes,
           text: ocrResult.text,
           layout: ocrResult.layout,
+          struckLines: ocrResult.struckLines,
           isRead: true,
         );
         lastConfidence = ocrResult.confidence;
@@ -427,6 +432,9 @@ mixin PhotoImportReadMixin
       final recipes = result.successfulRecipes
           .map(PhotoImportStrategy.labelledAsPhoto)
           .toList();
+      StruckRows.note(recipes, [
+        for (final p in photoPages) (text: p.text, struckLines: p.struckLines),
+      ], cache: ServiceLocator.tryGet<ParsedRecipeCache>());
       forgetAiFoundRecipes();
       parsedRecipeList
         ..clear()
