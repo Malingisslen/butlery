@@ -1,6 +1,7 @@
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/import/post_text/plain_refusal.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/run_on_headings.dart';
 import 'package:butlery/services/import/post_text/run_together_signs.dart';
@@ -13,7 +14,18 @@ import 'package:butlery/services/tagging/merged_row.dart';
 /// heading or talk. A food is then gone without a trace and its allergen reads
 /// as free, so the parser is told what the list held.
 class RunOnListedRows {
+  RunOnListedRows({this.keepsRefused = false});
+
+  /// Whether a food that a sentence over the list refuses is a row all the
+  /// same: for a caller that cannot keep the sentence in the recipe.
+  final bool keepsRefused;
+
   final rows = <String>[];
+
+  /// The sentences right over a list that refuse a food, "Den här kakan är utan
+  /// jordnötter." They give no row, so the recipe has to keep them: a food it
+  /// names nowhere reads as free.
+  final refused = <String>[];
 
   /// The title and the talk over the list, where they share its line and no
   /// heading in the text says where the list begins.
@@ -47,6 +59,10 @@ class RunOnListedRows {
         _over.add(glued);
       }
     }
+    String besides(int at) => [
+      for (var i = 0; i < broken.length; i++)
+        if (i != at) broken[i],
+    ].join(' ');
     var guessed = false;
     for (var i = 0; i < broken.length; i++) {
       final piece = broken[i].trim();
@@ -62,11 +78,13 @@ class RunOnListedRows {
       } else if (i < list) {
         if (isFirst) _over.add(piece);
         // Over a heading the writer put there stands the title.
-        final row = headed || !isMarked && i != nearest
-            ? null
-            : isMarked
-            ? piece
-            : _overRow(piece);
+        if (headed || !isMarked && i != nearest) continue;
+        final said = keepsRefused
+            ? (rest: piece, refused: const <String>[])
+            : PlainRefusal.outOf(piece, beside: besides(i));
+        refused.addAll(said.refused);
+        if (said.rest.isEmpty) continue;
+        final row = isMarked ? said.rest : _overRow(said.rest);
         if (row != null) rows.add(row);
       } else if (piece.endsWith(':') && !RunOnHeadings.mayBeList(piece)) {
         if (_foodBeforeColon(piece) case final food?) rows.add(food);
@@ -79,6 +97,11 @@ class RunOnListedRows {
         _inMethod = talk != piece;
       } else if (_opensOnVerb(piece)) {
         _inMethod = _stepNumber.hasMatch(piece);
+      } else if (i == 0 &&
+          !keepsRefused &&
+          PlainRefusal.matches(piece) &&
+          PlainRefusal.outOf(piece, beside: besides(i)).refused.isNotEmpty) {
+        refused.add(piece);
       } else {
         rows.add(piece);
       }

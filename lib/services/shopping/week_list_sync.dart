@@ -64,6 +64,9 @@ class WeekListSync {
             fresh: fresh,
             origin: origin,
             neededParts: merge.neededParts,
+            asked: merge.asked,
+            rowPerDish: !merge.options.mergeDuplicates,
+            inPantry: merge.isInPantry,
           )
         : WeekListReconciler.reconcileWeeks(
             listRows: listRows,
@@ -72,6 +75,9 @@ class WeekListSync {
             sent: sent,
             listWeek: listWeek,
             neededParts: merge.neededParts,
+            asked: merge.asked,
+            rowPerDish: !merge.options.mergeDuplicates,
+            inPantry: merge.isInPantry,
           );
   }
 
@@ -85,7 +91,8 @@ class WeekListSync {
     const equality = DeepCollectionEquality();
     if (equality.equals(before.boughtParts, now.boughtParts) &&
         equality.equals(before.openParts, now.openParts) &&
-        equality.equals(before.settled, now.settled)) {
+        equality.equals(before.settled, now.settled) &&
+        equality.equals(before.ticked, now.ticked)) {
       return _merge;
     }
     return MenuShoppingMergePlanner.preview(

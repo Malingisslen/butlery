@@ -5,11 +5,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 
 /// What the calendar says about one day's lunchbox (BUT-2486).
@@ -38,11 +40,33 @@ class WeeklyAllergenMarks {
     required void Function() onChanged,
     required bool Function() scopeOn,
     String Function(WeeklyMenuPlan plan)? tripKeyFor,
+    OwnProfileReader? profile,
   }) : _resolve = resolve,
        _recipeFor = recipeFor,
        _onChanged = onChanged,
        _scopeOn = scopeOn,
-       _tripKeyFor = tripKeyFor;
+       _tripKeyFor = tripKeyFor,
+       _profile = profile ?? ServiceLocator.tryGet<OwnProfileReader>() {
+    _ownRead = _isOwnRead;
+    if (!_ownRead) _profile?.addListener(_onProfile);
+  }
+
+  /// A week judged before the user's own allergens were loaded is judged
+  /// again when they are: until then no dish of it is known to be fine.
+  final OwnProfileReader? _profile;
+  bool _ownRead = false;
+
+  bool get _isOwnRead => _profile?.currentUserProfile?.settingsMerged ?? false;
+
+  void _onProfile() {
+    if (_disposed || _ownRead || !_isOwnRead) return;
+    _ownRead = true;
+    _profile?.removeListener(_onProfile);
+    final isDone = _resolvedKey != null && (_scope?.isComplete ?? false);
+    if (isDone || (_pendingKey ?? _scopeKey) == null) return;
+    invalidate();
+    _onChanged();
+  }
 
   final Future<MealAllergenScope> Function(WeeklyMenuPlan plan) _resolve;
   final Recipe? Function(String recipeId) _recipeFor;
@@ -63,14 +87,37 @@ class WeeklyAllergenMarks {
   int _loads = 0;
   Set<String> _unsafe = const {};
   Set<String> _unchecked = const {};
+  ({Set<String> unsafe, Set<String> unchecked}) _household = _noMarks;
+
+  /// The last read of the scope failed, so no dish is known to be fine.
+  bool _failed = false;
+
+  static const ({Set<String> unsafe, Set<String> unchecked}) _noMarks = (
+    unsafe: {},
+    unchecked: {},
+  );
   Set<BoxSlot> _unsafeBoxes = const {};
   Set<BoxSlot> _unjudgedBoxes = const {};
   bool _disposed = false;
 
   bool isUnsafe(String entryId) => _unsafe.contains(entryId);
 
-  /// Kept out of the meal only because an allergen could not be checked.
+  /// An allergen of the dish, or the dish itself, could not be checked.
   bool isUnchecked(String entryId) => _unchecked.contains(entryId);
+
+  /// Whether what the household avoids has been asked for and answered,
+  /// "could not be read" included, for the week last given to [refresh].
+  bool get isAnswered => _failed || _resolvedKey != null;
+
+  /// What the household's own allergens say of a dish, without what a
+  /// party's guests need: [LunchboxVerdict.unsafe], [LunchboxVerdict.unjudged],
+  /// or null when there is nothing to say.
+  LunchboxVerdict? householdMark(String entryId) =>
+      _household.unsafe.contains(entryId)
+      ? LunchboxVerdict.unsafe
+      : _household.unchecked.contains(entryId)
+      ? LunchboxVerdict.unjudged
+      : null;
 
   /// The verdict on [day]'s lunchbox, or null when the day has none.
   LunchboxVerdict? lunchboxVerdict(WeeklyMenuPlan? plan, DayOfWeek day) =>
@@ -117,6 +164,7 @@ class WeeklyAllergenMarks {
     if (plan == null) {
       _unsafe = const {};
       _unchecked = const {};
+      _household = _noMarks;
       _unsafeBoxes = const {};
       _unjudgedBoxes = const {};
       return;
@@ -137,12 +185,22 @@ class WeeklyAllergenMarks {
       }
       unawaited(_load(plan, key, ++_loads));
     }
+    final home = _scope?.householdVerdicts(plan, _recipeFor) ?? _noMarks;
+    _household = _failed
+        ? (
+            unsafe: home.unsafe,
+            unchecked: {
+              for (final e in plan.entries) e.id,
+            }.difference(home.unsafe),
+          )
+        : home;
     // What a party's guests need is known without the household's scope.
-    final entries =
-        _scope?.entryVerdicts(plan, _recipeFor) ??
-        PartyNeedsVerdict.marks(plan, _recipeFor);
-    _unsafe = entries.unsafe;
-    _unchecked = entries.unchecked;
+    final guests = PartyNeedsVerdict.marks(plan, _recipeFor);
+    _unsafe = {..._household.unsafe, ...guests.unsafe};
+    _unchecked = {
+      ..._household.unchecked,
+      ...guests.unchecked,
+    }.difference(_unsafe);
     final scope = _scope;
     if (scope != null && _resolvedKey == key) {
       final verdicts = scope.lunchboxVerdicts(plan, _recipeFor);
@@ -165,17 +223,23 @@ class WeeklyAllergenMarks {
       if (_disposed || load != _loads) return;
       _pendingKey = null;
       _scopeKey = key;
+      _failed = true;
+      _onChanged();
       return;
     }
     if (_disposed || load != _loads) return;
     _scope = scope;
+    _failed = false;
     _scopeKey = key;
     _resolvedKey = key;
     _pendingKey = null;
     _onChanged();
   }
 
-  void dispose() => _disposed = true;
+  void dispose() {
+    _disposed = true;
+    _profile?.removeListener(_onProfile);
+  }
 
   /// The week, who is away at each meal, each lunchbox, whether the
   /// per-meal choice is on, the trips laid over the week and whether a dish

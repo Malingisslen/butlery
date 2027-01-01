@@ -37,12 +37,15 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/views/cooking_mode/cooking_guest_needs.dart';
 import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
+import 'package:butlery/widgets/cooking/inline_timer_text.dart';
+import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 import 'package:butlery/widgets/menu/party/guest_needs_notice.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
@@ -573,6 +576,55 @@ void main() {
           },
         );
       }
+    }
+
+    for (final (name, notices) in [
+      ('with both notices', true),
+      ('bare', false),
+    ]) {
+      testWidgets('lying on a phone, the step text and the microphone, $name', (
+        tester,
+      ) async {
+        final dish = nutDish.copyWith(
+          instructions: const [
+            'Rosta valnötterna i en torr panna tills de doftar.',
+            'Häll i grädden.',
+          ],
+        );
+        await pump(
+          tester,
+          dish,
+          guestNeeds: notices ? const GuestNeeds({'nötter', 'sesam'}) : null,
+          householdAllergens: notices
+              ? UserAllergenPreferences.none.copyWith(
+                  trackedAllergens: const {'nötter', 'mjölk'},
+                )
+              : null,
+          size: const Size(800, 360),
+        );
+
+        final step = find.descendant(
+          of: find.byType(CookingStepCard),
+          matching: find.byType(InlineTimerText),
+        );
+        final text = tester.getRect(step);
+        final mic = tester.getRect(find.byType(VoiceAssistButton));
+        final card = tester.getRect(find.byType(CookingStepCard));
+        final area = tester.getRect(
+          find
+              .ancestor(
+                of: find.byType(CookingStepCard),
+                matching: find.byType(SingleChildScrollView),
+              )
+              .first,
+        );
+        if (notices) {
+          expect(text.right, lessThanOrEqualTo(mic.left));
+        } else {
+          // The card keeps the panel's width where there is room.
+          expect(card.right, area.right - AppDimensions.space16);
+        }
+      });
     }
   });
 }

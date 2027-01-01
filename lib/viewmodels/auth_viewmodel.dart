@@ -86,6 +86,12 @@ class AuthViewModel extends ChangeNotifier
   /// Local validation error message for form validation feedback
   String? _validationError;
 
+  bool _errorFromProvider = false;
+
+  /// Whether the latest attempt went to Google or Apple, so the view can put
+  /// its error by the buttons that were pressed.
+  bool get errorFromProvider => _errorFromProvider;
+
   /// Loading state inherited from AuthService indicating active authentication operations.
   /// Delegates to AuthService loading state since the service manages the actual
   /// authentication operations. AsyncOperationMixin's loading state is not used
@@ -132,7 +138,9 @@ class AuthViewModel extends ChangeNotifier
   Future<ProviderSignInOutcome> signInWithProvider(SignInProvider provider) {
     final running = _providerInFlight;
     if (running != null) return running;
-    _validationError = null;
+    // An older error must not move over to these buttons while this runs.
+    clearError();
+    _errorFromProvider = true;
     final future = _authService.signInWithProvider(provider).whenComplete(() {
       _providerInFlight = null;
     });
@@ -216,6 +224,7 @@ class AuthViewModel extends ChangeNotifier
     required String email,
     required String password,
   }) async {
+    _errorFromProvider = false;
     // Validate input before processing
     if (!_validateEmail(email)) {
       return false;
@@ -289,6 +298,7 @@ class AuthViewModel extends ChangeNotifier
     required String password,
     required String displayName,
   }) async {
+    _errorFromProvider = false;
     // Validate all input fields before processing
     if (!_validateEmail(email)) {
       return false;
@@ -352,6 +362,7 @@ class AuthViewModel extends ChangeNotifier
   /// }
   /// ```
   Future<bool> sendPasswordReset(String email) async {
+    _errorFromProvider = false;
     if (!_validateEmail(email)) {
       return false;
     }
@@ -442,6 +453,7 @@ class AuthViewModel extends ChangeNotifier
     if (isDisposed) return;
 
     _validationError = null;
+    _errorFromProvider = false;
     super.clearError(); // Clear mixin error from StateNotifierMixin
     _authService.clearError();
     notifyListeners();

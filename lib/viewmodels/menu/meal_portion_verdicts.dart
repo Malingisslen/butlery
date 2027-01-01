@@ -25,6 +25,7 @@ extension _PortionVerdicts on MealAllergenScope {
     Recipe written,
     DishPortions cooked, {
     Set<String> wish = const {},
+    bool marking = false,
   }) {
     var worst = _Judged.safe;
     void add(_Judged one) {
@@ -40,8 +41,8 @@ extension _PortionVerdicts on MealAllergenScope {
       ),
       diets: household.trackedDietary.difference(everyone.trackedDietary),
     );
-    // Otherwise never more than an ordinary dish is held to: the swap must not
-    // make the app warn about what it lets through beside it.
+    // Otherwise never more than an ordinary dish is held to: [marking] as
+    // [householdVerdicts] marks one, and else as the household lets through.
     final told = portions!.avoidedWithout({
       if (isScoped) ...plan.allergenAwayIdsFor(entry.day, entry.meal),
       ...cooked.eaterIds,
@@ -56,7 +57,8 @@ extension _PortionVerdicts on MealAllergenScope {
         ...late.diets,
       },
       includeUnknownInMenu:
-          told.includeUnknownInMenu || household.includeUnknownInMenu,
+          !marking &&
+          (told.includeUnknownInMenu || household.includeUnknownInMenu),
     );
     final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
       written,

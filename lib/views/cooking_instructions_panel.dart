@@ -1,5 +1,9 @@
 part of 'cooking_mode_view.dart';
 
+/// Below this height, under an allergy notice, the microphone reaches up to the
+/// step text.
+const double _microphoneReachesText = VoiceAssistButton.edge * 3.5;
+
 /// Right panel with step navigation and active step highlighting.
 class _InstructionsPanel extends StatefulWidget {
   final CookingModeViewModel vm;
@@ -138,50 +142,64 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
               child: SwapNotes(stepSwaps.unplaced, color: cs.onPrimary),
             ),
           Expanded(
-            child: SingleChildScrollView(
-              // Room at the end, so the last line can be scrolled clear of
-              // the microphone that lies over this area.
-              padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
-                top: _lowForText(context) ? AppDimensions.space4 : null,
-                bottom: VoiceAssistButton.edge + AppDimensions.space16,
-              ),
-              child: RecipeStepTimerBuilder(
-                service: timerService,
-                timerId: 'step-$index',
-                builder: (context, chip) => CookingStepCard(
-                  swaps: index < stepSwaps.bySteps.length
-                      ? stepSwaps.bySteps[index]
-                      : const [],
-                  stepIndex: index,
-                  totalSteps: vm.totalSteps,
-                  instruction: vm.instructions[index],
-                  section: vm.stepSection(index),
-                  nextInstruction: vm.hasNextStep
-                      ? vm.instructions[index + 1]
+            child: LayoutBuilder(
+              builder: (context, area) => SingleChildScrollView(
+                // Room at the end, so the last line can be scrolled clear of
+                // the microphone that lies over this area.
+                padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
+                  top: _lowForText(context) ? AppDimensions.space4 : null,
+                  bottom: VoiceAssistButton.edge + AppDimensions.space16,
+                  // In a short area the end room is not enough: the microphone
+                  // lies over the step's first lines before any scrolling.
+                  // Upright, the step header has no width to give.
+                  right:
+                      (vm.guestVerdict != null ||
+                              vm.householdVerdict != null) &&
+                          area.maxHeight < _microphoneReachesText &&
+                          MediaQuery.orientationOf(context) ==
+                              Orientation.landscape
+                      ? VoiceAssistButton.edge + AppDimensions.space16
                       : null,
-                  quantityMarks: vm.stepQuantities[index],
-                  fontScale: vm.fontScale,
-                  tightTop: _lowForText(context),
-                  timerChip: chip,
-                  // The chip carries the clock when the step has a phrase.
-                  countdown:
-                      parseSwedishDurationMatch(vm.instructions[index]) == null
-                      ? StepCountdownLine(
-                          service: timerService,
-                          timerId: 'step-$index',
-                        )
-                      : null,
-                  onTimerTap: (match) => _onStepTimerTap(
-                    context,
-                    index,
-                    vm.instructions[index],
-                    match,
-                  ),
-                  onLongPress: () => _openStepTimer(
-                    context,
-                    index,
-                    vm.instructions[index],
-                    autoStart: false,
+                ),
+                child: RecipeStepTimerBuilder(
+                  service: timerService,
+                  timerId: 'step-$index',
+                  builder: (context, chip) => CookingStepCard(
+                    swaps: index < stepSwaps.bySteps.length
+                        ? stepSwaps.bySteps[index]
+                        : const [],
+                    stepIndex: index,
+                    totalSteps: vm.totalSteps,
+                    instruction: vm.instructions[index],
+                    section: vm.stepSection(index),
+                    nextInstruction: vm.hasNextStep
+                        ? vm.instructions[index + 1]
+                        : null,
+                    quantityMarks: vm.stepQuantities[index],
+                    fontScale: vm.fontScale,
+                    tightTop: _lowForText(context),
+                    timerChip: chip,
+                    // The chip carries the clock when the step has a phrase.
+                    countdown:
+                        parseSwedishDurationMatch(vm.instructions[index]) ==
+                            null
+                        ? StepCountdownLine(
+                            service: timerService,
+                            timerId: 'step-$index',
+                          )
+                        : null,
+                    onTimerTap: (match) => _onStepTimerTap(
+                      context,
+                      index,
+                      vm.instructions[index],
+                      match,
+                    ),
+                    onLongPress: () => _openStepTimer(
+                      context,
+                      index,
+                      vm.instructions[index],
+                      autoStart: false,
+                    ),
                   ),
                 ),
               ),

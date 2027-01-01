@@ -24,7 +24,6 @@ import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
 class OnboardingView extends StatelessWidget {
@@ -399,15 +398,28 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     );
   }
 
-  Future<bool> _confirmUnderAgeYear(BuildContext context, int year) {
+  /// True only when the year is confirmed, which deletes the account. Closing
+  /// the dialog any other way means changing the year.
+  Future<bool> _confirmUnderAgeYear(BuildContext context, int year) async {
     final l10n = context.l10n;
-    return ConfirmationDialogs.showConfirmationDialog(
-      context,
-      title: l10n.onboardingAgeGateConfirmYearTitle(year),
-      message: l10n.onboardingAgeGateConfirmYearBody(year),
-      confirmText: l10n.onboardingAgeGateConfirmYearContinue(year),
-      cancelText: l10n.onboardingAgeGateChangeYear,
+    final confirmed = await showButleryDialog<bool>(
+      context: context,
+      builder: (dialogContext) => ButleryDialog(
+        title: l10n.onboardingAgeGateConfirmYearTitle(year),
+        message: l10n.onboardingAgeGateConfirmYearBody(year),
+        actions: [
+          ButleryTextButton(
+            label: l10n.onboardingAgeGateConfirmYearContinue(year),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+          ButleryDialogPrimary(
+            label: l10n.onboardingAgeGateChangeYear,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+        ],
+      ),
     );
+    return confirmed ?? false;
   }
 
   Future<void> _skipOnboarding(

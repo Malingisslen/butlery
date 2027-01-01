@@ -117,9 +117,9 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       lastWeekAction = previousAction;
       return WeekPassEnd.notPlaced;
     }
-    // A failed generation leaves the earlier suggestion on screen, which in a
-    // wish for two weeks can be the other week's.
-    if (request.pass != null && menuVm.hasError) {
+    // BUT-2741: a failed generation keeps the earlier suggestion in the view
+    // model, so hasMenu alone would put that one in the week.
+    if (menuVm.hasError) {
       lastWeekAction = previousAction;
       // Lista is where the error is drawn.
       if (!request.quiet) await setViewMode(VeckomenyViewMode.lista);
@@ -175,7 +175,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       showUnmatchedNotice(unmatchedNotice);
     }
 
-    final produced = menuVm.hasMenu && !menuVm.hasError;
+    final produced = menuVm.hasMenu;
     if (produced && onPlaced == null) {
       markRevealing();
     }

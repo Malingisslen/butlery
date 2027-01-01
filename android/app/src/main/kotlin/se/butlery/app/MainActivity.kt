@@ -28,26 +28,26 @@ class MainActivity : FlutterActivity() {
     private val channelName = "se.butlery.app/incoming_share"
     private var channel: MethodChannel? = null
 
-    /** Cold-start paths captured before the Dart channel was ready. */
-    private var pendingInitialPaths: List<String>? = null
-
-    /** Cold-start shared text captured before the Dart channel was ready. */
-    private var pendingInitialText: String? = null
+    // BUT-2602: a share waits here until Dart takes it. A share pushed to Dart
+    // as an argument is lost when Dart is not listening yet, which is the case
+    // when Android restores a killed app and delivers the share to onNewIntent.
+    private val pendingPaths = mutableListOf<String>()
+    private var pendingText: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
-                // Cold-start: Dart pulls the launch intent's images once on
-                // init. Captured in onCreate; consume so a re-query is empty.
+                // Dart asks on init and again on every "onShareWaiting".
+                // Handing a share over removes it, so it is delivered once.
                 "getInitialMedia" -> {
-                    result.success(pendingInitialPaths ?: emptyList<String>())
-                    pendingInitialPaths = null
+                    result.success(pendingPaths.toList())
+                    pendingPaths.clear()
                 }
                 "getInitialText" -> {
-                    result.success(pendingInitialText)
-                    pendingInitialText = null
+                    result.success(pendingText)
+                    pendingText = null
                 }
                 else -> result.notImplemented()
             }
@@ -56,7 +56,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // SINGLE cold-start capture. extractImagePaths copies the shared
+        // SINGLE capture of the launch intent. extractImagePaths copies the shared
         // image(s) into cacheDir (OS-managed, reclaimed under storage
         // pressure), so it must run exactly once per launch intent — running
         // it again in configureFlutterEngine would double-copy every photo.
@@ -68,22 +68,27 @@ class MainActivity : FlutterActivity() {
         ) {
             return
         }
-        pendingInitialPaths = extractImagePaths(intent)
-        pendingInitialText = extractSharedText(intent)
+        queueShare(intent)
     }
 
-    // Warm-start: app already running when the user shares. Push straight to Dart.
+    // A share to an existing activity: the app is running, or Android is
+    // restoring it after the process was killed.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (queueShare(intent)) {
+            channel?.invokeMethod("onShareWaiting", null)
+        }
+    }
+
+    /** Queues what [intent] shares; false when it shares nothing. */
+    private fun queueShare(intent: Intent?): Boolean {
         val paths = extractImagePaths(intent)
-        if (paths.isNotEmpty()) {
-            channel?.invokeMethod("onMedia", paths)
-        }
         val text = extractSharedText(intent)
-        if (text != null) {
-            channel?.invokeMethod("onText", text)
-        }
+        pendingPaths.addAll(paths)
+        // A newer text replaces one still waiting, as on the Dart side.
+        if (text != null) pendingText = text
+        return paths.isNotEmpty() || text != null
     }
 
     /** The text of a text SEND intent, or null when this isn't one. */

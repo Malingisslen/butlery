@@ -219,4 +219,40 @@ void main() {
       });
     },
   );
+
+  testWidgets(
+    'the filled button changes the year, the text button confirms, and back '
+    'means change the year',
+    (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 6, 1)), () async {
+        await pumpWizard(tester);
+
+        await tester.enterText(find.byKey(_field), '2015');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(_next));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.widgetWithText(FilledButton, _sv.onboardingAgeGateChangeYear),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(
+            TextButton,
+            _sv.onboardingAgeGateConfirmYearContinue(2015),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OnboardingAgeGateBlockedView), findsNothing);
+        expect(vmOf(tester).currentPage, 0);
+        expect(vmOf(tester).selectedBirthYear, isNull);
+        verifyNever(() => age.verifyAge(any()));
+        verifyNever(() => auth.deleteCurrentAuthUser());
+      });
+    },
+  );
 }

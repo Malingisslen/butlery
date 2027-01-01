@@ -612,4 +612,25 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getRect(find.text('Spara')).bottom, lessThan(700));
   });
+
+  testWidgets('tags stand first, then meal type, then allergens and diets, '
+      'and the meal chips start where the card text does', (tester) async {
+    await open(
+      tester,
+      _recipe(allergens: const {'mjölk': TriState.contains}),
+      (_) {},
+    );
+
+    double top(Finder what) => tester.getTopLeft(what).dy;
+    final tag = find.byKey(const ValueKey('tag-editor-tag-kyckling'));
+    final chip = find.byKey(
+      ValueKey('tag-editor-meal-type-${MealTypes.all.first}'),
+    );
+    expect(top(tag), lessThan(top(chip)));
+    expect(top(chip), lessThan(top(row(allergen, 'mjölk'))));
+    expect(
+      tester.getTopLeft(chip).dx,
+      tester.getTopLeft(inRow(allergen, 'mjölk', find.text('Mjölk'))).dx,
+    );
+  });
 }

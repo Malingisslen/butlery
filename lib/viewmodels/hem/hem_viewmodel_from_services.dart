@@ -12,6 +12,7 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
@@ -34,6 +35,8 @@ HemViewModel hemViewModelFromServices() {
   return HemViewModel(
     readWeek: weeks.readWeek,
     weekSaved: weeks.savedOrWritten,
+    allergenScope: MealAllergenScope.resolveFromLocator,
+    allergenScopeOn: MealAllergenScope.isOnFromLocator,
     recipeById: recipeById,
     pantry: HemPantryRead.fromServices().items,
     isOnline: () => offline?.isOnline ?? true,

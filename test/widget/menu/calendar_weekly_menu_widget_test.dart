@@ -28,7 +28,11 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -1702,6 +1706,90 @@ void main() {
 
         expect(find.byType(BottomSheet), findsOneWidget);
         expect(find.text('Fika'), findsOneWidget);
+      });
+
+      testWidgets('the övrigt sheet warns for the dish and the box the week '
+          'marks, and the box opens its own actions (BUT-2761)', (
+        tester,
+      ) async {
+        Recipe dish(String id, String title, TriState gluten) {
+          final base = RecipeFactory.build(id: id, title: title);
+          return Recipe(
+            core: base.core.copyWith(
+              tagResult: TagResult(
+                tags: const {},
+                allergenStatus: {'gluten': gluten},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+                generatorVersion: kTagGeneratorVersion,
+              ),
+            ),
+            type: base.type,
+          );
+        }
+
+        final recipes = {
+          'bun': dish('bun', 'Bulle', TriState.contains),
+          'stew': dish('stew', 'Gryta', TriState.unknown),
+        };
+        when(() => recipeService.getRecipeById(any())).thenAnswer(
+          (call) => recipes[call.positionalArguments.single],
+        );
+        final plan =
+            _plan(
+              weekStart: IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13)),
+              entries: [
+                _entry(
+                  day: DayOfWeek.mon,
+                  slot: MealSlot.ovrigt,
+                  id: 'o1',
+                  recipeId: 'bun',
+                  title: 'Bulle',
+                ),
+              ],
+            ).copyWith(
+              lunchboxes: {
+                (day: DayOfWeek.mon, slot: MealSlot.ovrigt): const Lunchbox(
+                  source: LunchboxSource.prepDay,
+                  recipeId: 'stew',
+                ),
+              },
+            );
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+        );
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipeService,
+          shoppingListGenerator: _MockMenuShoppingListGenerator(),
+          allergenScope: (_) async => MealAllergenScope(
+            household: const UserAllergenPreferences(
+              trackedAllergens: {'gluten'},
+              trackedDietary: {},
+            ),
+          ),
+        );
+        addTearDown(vm.dispose);
+        await tester.pumpWidget(
+          _host(vm: vm, child: const CalendarWeeklyMenuWidget()),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Bulle').first);
+        await tester.pumpAndSettle();
+
+        final sheet = find.byType(BottomSheet);
+        Finder inSheet(String text) =>
+            find.descendant(of: sheet, matching: find.text(text));
+        expect(
+          inSheet('Innehåller något som någon hemma undviker'),
+          findsOneWidget,
+        );
+        expect(inSheet('Ej bedömd för allergier'), findsOneWidget);
+
+        await tester.tap(inSheet('Matlåda: Gryta'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ändra lådan'), findsOneWidget);
       });
 
       testWidgets('a dish chosen in the övrigt sheet offers the dish actions, '

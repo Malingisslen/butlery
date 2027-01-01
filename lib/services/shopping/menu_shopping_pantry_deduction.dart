@@ -12,6 +12,8 @@ import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/whole_piece_amount.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
+part 'menu_shopping_pantry_stock.dart';
+
 /// How the pantry marked a row.
 enum MenuShoppingPantryMark {
   none,
@@ -180,10 +182,15 @@ class MenuShoppingPantryDeduction {
   /// what the app is unsure of is bought in full. The week and the recipe
   /// button both count this way. A row named in [ranOut] is bought in full,
   /// and its pantry rows are given in [MenuShoppingPantryPass.usedUp].
+  ///
+  /// What one row takes is gone for the next one (BUT-2735): with "Slå samman
+  /// dubbletter" off two dishes have a row each of the same food. The rows at
+  /// the indices in [first] are served before the others.
   static MenuShoppingPantryPass run(
     List<AggregatedShoppingItem> rows,
     List<PantryItem> pantry, {
     Set<String> ranOut = const {},
+    Set<int> first = const {},
   }) {
     final keyed = _keyed(pantry);
 
@@ -206,7 +213,13 @@ class MenuShoppingPantryDeduction {
       staple: staple,
       atHome: atHome,
     ));
-    for (final row in rows) {
+    final left = <String, double>{};
+    final order = [
+      ...first,
+      for (var i = 0; i < rows.length; i++)
+        if (!first.contains(i)) i,
+    ];
+    for (final row in [for (final i in order) rows[i]]) {
       final matches = _matching(row.name, row.ingredientId, keyed);
       if (matches.isEmpty) {
         pass(row, lineOf(row, row.amount), matches);
@@ -227,8 +240,15 @@ class MenuShoppingPantryDeduction {
         pass(row, lineOf(row, row.amount), matches);
         continue;
       }
+      final stock = _stillThere(matches, left);
+      if (stock.isEmpty) {
+        pass(row, lineOf(row, row.amount), matches);
+        continue;
+      }
       atHome++;
-      switch (_deduct(row, matches)) {
+      final deduction = _deduct(row, stock);
+      _take(row, stock, deduction, left);
+      switch (deduction) {
         case _Covered(:final taken):
           pass(row, null, matches, taken: taken);
           covered.add((name: row.name, staple: false));
@@ -244,10 +264,15 @@ class MenuShoppingPantryDeduction {
           );
       }
     }
+    // Back in the order the rows came in.
+    final inOrder = List.of(passed);
+    for (final (n, i) in order.indexed) {
+      inOrder[i] = passed[n];
+    }
     return MenuShoppingPantryPass(
-      rows: List.unmodifiable(passed),
+      rows: List.unmodifiable(inOrder),
       coveredBy: coveredBy,
-      lines: List.unmodifiable([for (final row in passed) ?row.line]),
+      lines: List.unmodifiable([for (final row in inOrder) ?row.line]),
       covered: List.unmodifiable(covered),
       usedUp: List.unmodifiable(usedUp.values),
       lessened: List.unmodifiable(lessened),

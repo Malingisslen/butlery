@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -14,6 +15,8 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 
@@ -39,6 +42,26 @@ Recipe _nutDish() {
     ),
     type: base.type,
   );
+}
+
+class _Profile extends ChangeNotifier implements OwnProfileReader {
+  @override
+  UserProfile? currentUserProfile;
+
+  void loaded() {
+    currentUserProfile = UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 't@example.com',
+      joinedAt: DateTime(2026),
+      lastActiveAt: DateTime(2026),
+      settingsMerged: true,
+    );
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -228,6 +251,81 @@ void main() {
     marks.invalidate();
     marks.refresh(week);
     expect(reads, hasLength(2));
+  });
+
+  test('a week judged before the own allergens were loaded is judged again '
+      'once they are, and only once', () async {
+    final profile = _Profile();
+    var asked = 0;
+    late final WeeklyAllergenMarks early;
+    early = WeeklyAllergenMarks(
+      resolve: (_) async {
+        asked++;
+        return MealAllergenScope(
+          household: UserAllergenPreferences.none,
+          isComplete: profile.currentUserProfile != null,
+        );
+      },
+      recipeFor: (_) => dish,
+      onChanged: () => early.refresh(week),
+      scopeOn: () => false,
+      profile: profile,
+    );
+    addTearDown(early.dispose);
+    early.refresh(week);
+    await pumpEventQueue();
+    expect(early.isUnchecked(entry.id), isTrue);
+
+    profile.loaded();
+    await pumpEventQueue();
+    expect(early.isUnchecked(entry.id), isFalse);
+
+    profile.loaded();
+    await pumpEventQueue();
+    expect(asked, 2);
+  });
+
+  test(
+    'a failed first read leaves every dish unchecked, and says so',
+    () async {
+      marks.refresh(week);
+      expect(marks.isAnswered, isFalse);
+      expect(marks.isUnchecked(entry.id), isFalse);
+
+      reads.single.completeError(StateError('offline'));
+      await pumpEventQueue();
+      expect(changes, 1);
+      marks.refresh(week);
+
+      expect(marks.isAnswered, isTrue);
+      expect(marks.isUnchecked(entry.id), isTrue);
+      expect(marks.householdMark(entry.id), LunchboxVerdict.unjudged);
+    },
+  );
+
+  test('a failed re-read keeps a known warning and no known "fine"', () async {
+    final away = kidAway;
+    marks.refresh(away);
+    reads.single.complete(kidAwayScope());
+    await pumpEventQueue();
+    marks.refresh(away);
+    expect(marks.householdMark(entry.id), isNull);
+
+    marks.invalidate();
+    marks.refresh(away);
+    reads.last.completeError(StateError('offline'));
+    await pumpEventQueue();
+    marks.refresh(away);
+
+    // Judged for the whole household meanwhile, which avoids nuts.
+    expect(marks.householdMark(entry.id), LunchboxVerdict.unsafe);
+
+    marks.invalidate();
+    marks.refresh(away);
+    reads.last.complete(kidAwayScope());
+    await pumpEventQueue();
+    marks.refresh(away);
+    expect(marks.householdMark(entry.id), isNull);
   });
 
   test('a read out when the marks are invalidated is dropped even when no '

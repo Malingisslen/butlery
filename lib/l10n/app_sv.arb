@@ -5739,6 +5739,10 @@
   "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
   "onboardingImportLinkHeld": "Receptet öppnas när introduktionen är klar.",
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
+  "onboardingImportOtherLink": "Prova en annan länk",
+  "@onboardingImportOtherLink": {
+    "description": "Button under a link import that could not be read in the introduction: clears the link so another can be tried."
+  },
   "onboardingImportSkipNote": "{kind, select, one{Du kan hoppa över det här steget. Vi har ett startrecept som du kan prova.} two{Du kan hoppa över det här steget. Vi har två startrecept som du kan prova.} three{Du kan hoppa över det här steget. Vi har tre startrecept som du kan prova.} four{Du kan hoppa över det här steget. Vi har fyra startrecept som du kan prova.} five{Du kan hoppa över det här steget. Vi har fem startrecept som du kan prova.} six{Du kan hoppa över det här steget. Vi har sex startrecept som du kan prova.} seven{Du kan hoppa över det här steget. Vi har sju startrecept som du kan prova.} eight{Du kan hoppa över det här steget. Vi har åtta startrecept som du kan prova.} nine{Du kan hoppa över det här steget. Vi har nio startrecept som du kan prova.} ten{Du kan hoppa över det här steget. Vi har tio startrecept som du kan prova.} other{Du kan hoppa över det här steget. Vi har {count} startrecept som du kan prova.}}",
   "@onboardingImportSkipNote": {
     "placeholders": {

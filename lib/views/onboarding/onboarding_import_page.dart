@@ -110,7 +110,7 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
         children: [
           Expanded(child: outcome),
           ButleryTextButton(
-            label: l10n.commonBack,
+            label: l10n.onboardingImportOtherLink,
             onPressed: () => _clear(viewModel),
           ),
         ],
