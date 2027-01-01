@@ -1,6 +1,8 @@
 // BUT-920: how the auth wrapper treats a guest (anonymous) account — no
 // e-mail gate, a waiting screen while the guest start runs, and one quiet
 // retry of an unfinished upgrade per account.
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User, UserMetadata;
 import 'package:flutter/material.dart';
@@ -29,6 +31,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/account/pending_deletion_viewmodel.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/profile/profile_viewmodel.dart';
+import 'package:butlery/widgets/common/brand/start_splash.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
 import 'package:butlery/widgets/guest/guest_erasure.dart';
 
@@ -111,7 +114,9 @@ class _FakeUsers extends Fake with ChangeNotifier implements UserService {
   String? get error => null;
 
   @override
-  Future<void> retryLoadProfile() async {}
+  Future<void> retryLoadProfile() async => onRetry?.call();
+
+  Future<void> Function()? onRetry;
 
   @override
   Future<void> dispose() async => super.dispose();
@@ -196,15 +201,19 @@ class _Module implements DIModule {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-UserProfile _profile({String uid = 'uid-guest', int? birthYear = 1990}) =>
-    UserProfile(
-      uid: uid,
-      displayName: 'Anna',
-      email: '',
-      joinedAt: DateTime(2026, 6, 1),
-      lastActiveAt: DateTime(2026, 6, 1),
-      birthYear: birthYear,
-    );
+UserProfile _profile({
+  String uid = 'uid-guest',
+  int? birthYear = 1990,
+  bool settingsMerged = true,
+}) => UserProfile(
+  uid: uid,
+  displayName: 'Anna',
+  email: '',
+  joinedAt: DateTime(2026, 6, 1),
+  lastActiveAt: DateTime(2026, 6, 1),
+  birthYear: birthYear,
+  settingsMerged: settingsMerged,
+);
 
 void main() {
   late _FakeUsers users;
@@ -609,6 +618,62 @@ void main() {
       users.loaded(_profile(uid: 'uid-b', birthYear: 1970));
       await tester.pump();
       verify(() => age.retryUnfinishedGuestUpgrade(birthYear: 1970)).called(1);
+    });
+  });
+
+  group('unread settings (BUT-2817)', () {
+    testWidgets('give an error to retry, never the introduction', (
+      tester,
+    ) async {
+      final builder = AuthWrapper.mainMenuBuilder;
+      AuthWrapper.mainMenuBuilder = (_) => const Scaffold(body: Text('hem'));
+      addTearDown(() => AuthWrapper.mainMenuBuilder = builder);
+      addTearDown(RecipeLinkReadiness.reset);
+      await setUpWrapper(anonymous: false, noAddress: true);
+      users.profile = _profile(settingsMerged: false);
+      final read = Completer<void>();
+      users.onRetry = () async {
+        await read.future;
+        users.loaded(_profile().copyWith(hasCompletedOnboarding: true));
+      };
+
+      await pumpHost(tester);
+      expect(
+        find.byKey(const ValueKey('onboarding_uid-guest')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Försök igen'));
+      await tester.pump();
+      expect(find.byType(StartSplash), findsOneWidget);
+
+      read.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('hem'), findsOneWidget);
+    });
+
+    testWidgets('a retry that still reads no settings gives the error again, '
+        'not an endless start screen', (tester) async {
+      await setUpWrapper(anonymous: false, noAddress: true);
+      users.profile = _profile(settingsMerged: false);
+      var retries = 0;
+      users.onRetry = () async {
+        retries++;
+        users.loaded(_profile(settingsMerged: false));
+      };
+
+      await pumpHost(tester);
+      await tester.tap(find.text(_sv.commonRetry));
+      await tester.pump();
+
+      expect(retries, 1);
+      expect(find.byType(StartSplash), findsNothing);
+      expect(find.text(_sv.commonRetry), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding_uid-guest')),
+        findsNothing,
+      );
     });
   });
 

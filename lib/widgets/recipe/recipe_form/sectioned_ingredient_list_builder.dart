@@ -186,6 +186,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
       lineIndex,
       headings,
       unread: (row as LineRow).unread,
+      struck: row.struck,
       mergesWithNext:
           index + 1 < rows.length &&
           rows[index + 1] is LineRow &&
@@ -312,6 +313,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     int lineIndex,
     List<({String id, String label})> headings, {
     required bool unread,
+    required bool struck,
     required bool mergesWithNext,
   }) {
     // Defensive: never index past the supplied controllers.
@@ -366,9 +368,8 @@ class SectionedIngredientListBuilder extends StatelessWidget {
 
     // One stable structure for marked and unmarked rows: the field keeps its
     // state (focus, cursor) when the mark clears on the first keystroke.
-    final cs = Theme.of(context).colorScheme;
-    final warningColor = context.modeColors.warning;
-    final noteText = lineControllers[lineIndex].text.trim().isEmpty
+    final blank = lineControllers[lineIndex].text.trim().isEmpty;
+    final unreadNote = blank
         ? context.l10n.unreadIngredientEmpty
         : context.l10n.unreadIngredientPartial;
     final onMerge = onMergeWithNext;
@@ -378,10 +379,10 @@ class SectionedIngredientListBuilder extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            border: unread
+            border: unread || struck
                 ? BorderDirectional(
                     start: BorderSide(
-                      color: warningColor,
+                      color: context.modeColors.warning,
                       width: AppDimensions.borderWidthMarker,
                     ),
                   )
@@ -395,29 +396,40 @@ class SectionedIngredientListBuilder extends StatelessWidget {
                 )
               : fieldRow,
         ),
-        if (unread)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppDimensions.space8,
-              top: AppDimensions.space4,
-              bottom: AppDimensions.space4,
-            ),
-            // Merged so a screen reader reads the note as one phrase.
-            child: Semantics(
-              container: true,
-              child: InlineWarning(
-                key: ValueKey('ing_unread_note_$lineIndex'),
-                icon: ButleryIcons.triangleAlert,
-                color: warningColor,
-                textColor: AppModeColors.textWarning(cs.brightness),
-                text: noteText,
-              ),
-            ),
+        // A blank field's own hint already says it could not be read.
+        if (unread && !(struck && blank))
+          _buildNote(context, 'ing_unread_note_$lineIndex', unreadNote),
+        if (struck)
+          _buildNote(
+            context,
+            'ing_struck_note_$lineIndex',
+            context.l10n.struckIngredientNote,
           ),
         ?noteUnderLine?.call(lineIndex),
         if (onMerge != null && mergesWithNext)
           StepMergeLink(index: lineIndex, onMerge: onMerge),
       ],
+    );
+  }
+
+  Widget _buildNote(BuildContext context, String key, String text) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: AppDimensions.space8,
+        top: AppDimensions.space4,
+        bottom: AppDimensions.space4,
+      ),
+      // Merged so a screen reader reads the note as one phrase.
+      child: Semantics(
+        container: true,
+        child: InlineWarning(
+          key: ValueKey(key),
+          icon: ButleryIcons.triangleAlert,
+          color: context.modeColors.warning,
+          textColor: AppModeColors.textWarning(Theme.of(context).brightness),
+          text: text,
+        ),
+      ),
     );
   }
 

@@ -218,3 +218,7 @@
 - A stored "this device holds everything" mark is graded by who EMPTIES the store under it:
   list every caller that clears the rows (sign-out, account deletion, discard, purge) and ask
   whether a download still running can write the mark back afterwards, on a session that goes on.
+- A document only ever MERGE-written on a device is cached with the written keys alone, and
+  offline it reads as whole. A missing key on a safety field (allergens) means "none chosen" only
+  when `isFromCache` is false or a key that only a whole copy carries is there. Grade the marker
+  key against every client writer of the document: one that merges the marker alone defeats it.

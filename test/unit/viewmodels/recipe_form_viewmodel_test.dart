@@ -1737,6 +1737,58 @@ void main() {
         });
       });
 
+      group('a row crossed out on the photo (BUT-2602)', () {
+        List<int> struckLines(RecipeFormViewModel vm) {
+          final lines = vm.state.ingredientSectionState.rows
+              .whereType<LineRow>()
+              .toList();
+          return [
+            for (var i = 0; i < lines.length; i++)
+              if (lines[i].struck) i,
+          ];
+        }
+
+        RecipeFormViewModel openStruck(Recipe recipe, Recipe readAs) {
+          ImportCorrectionSnapshot.capture(
+            readAs,
+            source: ImportSource.photo,
+            cache: cache,
+          );
+          cache.store(
+            recipe.id,
+            cache.retrieve(recipe.id)!.copyWith(struckRows: {1}),
+          );
+          return RecipeFormViewModel(
+            recipeService: mockRecipeService,
+            initialRecipe: recipe,
+            isTemplate: true,
+          );
+        }
+
+        test('keeps its text, is marked, and does not count as unread', () {
+          final recipe = imported(const ['2 ägg', '1,5 dl mjölk', '1 dl ris']);
+          final vm = openStruck(recipe, recipe);
+          addTearDown(vm.dispose);
+
+          expect(vm.ingredients.take(3), ['2 ägg', '1 ½ dl mjölk', '1 dl ris']);
+          expect(struckLines(vm), [1]);
+          expect(vm.unreadIngredientLinesLeft, 0);
+
+          vm.updateIngredient(1, '2 dl mjölk');
+          expect(struckLines(vm), isEmpty);
+        });
+
+        test('is not marked when the recipe is no longer the one read', () {
+          final vm = openStruck(
+            imported(const ['2 ägg', '1 dl grädde']),
+            imported(const ['2 ägg', '1 dl mjölk']),
+          );
+          addTearDown(vm.dispose);
+
+          expect(struckLines(vm), isEmpty);
+        });
+      });
+
       group('TR::FLOW::03::granska::fält-med-låg-säkerhet', () {
         test('a low row from a text import is left as read, not marked', () {
           final vm = openTemplate(

@@ -1282,7 +1282,7 @@ class RecipeFormState extends ChangeNotifier {
     manager: _ingredientsManager,
     addLine: addIngredientLine,
     max: maxIngredients,
-    onWritten: _ingredientSectionState.clearLineUnread,
+    onWritten: _ingredientSectionState.clearLineMarks,
   );
 
   SpokenLines appendSpokenInstructions(
