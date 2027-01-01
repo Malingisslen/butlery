@@ -70,7 +70,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-49 | Avbokas vid utloggning och kontobyte | plan B.1, underlag 2536 | BYGGT | `lib/app/local_reminder_bootstrap.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-50 | Webben: inga påminnelser, inställningen dold | plan B.1, underlag 2536 | BYGGT | Bevisat 2026-12-21 (slutgranskning, kod och tester lästa, inga körda): local_reminder_service.dart:65 (kIsWeb ger false); test reminder_settings_section_test.dart:95, local_reminder_service_test.dart:472 (fejkar isSupported). | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-51 | Verifiering: test för schema, tidszon Stockholm, avbokning, utloggning | plan Verifiering | BYGGT | Bevisat 2026-12-21 (slutgranskning, kod och tester lästa, inga körda): Schema reminder_schedule_test.dart:28; Stockholm local_reminder_service_test.dart:35,108,531; avbokning :223,257,405; utloggning local_reminder_bootstrap_test.dart:160,173,284. | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-52 | Provat på Malins telefon | plan Verifiering | EJ BEVISAT | Kan inte kontrolleras här | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-52 | Provat på Malins telefon | plan Verifiering | DELVIS | Provat på Malins Pixel 9a med 0.12.0 den 2027-01-01 (BUT-2602): "Börja laga" syns, och kvällens middag gick att flytta, lägga på nästa vecka och ångra. Saknas: en riktig tina-notis (BUT-2544) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## D. Tina-påminnelse (del 3, BUT-2544 b)
 
