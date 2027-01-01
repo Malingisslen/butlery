@@ -57,6 +57,11 @@ class ParsedRecipe {
   /// Recipe description, if found.
   final String? description;
 
+  /// Indices of the recipe's ingredient lines that look crossed out on the
+  /// photo they were read from (BUT-2602). For the form to show only, so it is
+  /// left out of [toJson] and [toRecipeData].
+  final Set<int> struckRows;
+
   const ParsedRecipe({
     required this.title,
     required this.portions,
@@ -74,6 +79,7 @@ class ParsedRecipe {
     required this.metadata,
     this.imageUrl,
     this.description,
+    this.struckRows = const {},
   });
 
   /// Creates an empty recipe with failed fields.
@@ -169,6 +175,7 @@ class ParsedRecipe {
     ParseMetadata? metadata,
     String? imageUrl,
     String? description,
+    Set<int>? struckRows,
   }) => ParsedRecipe(
     title: title ?? this.title,
     portions: portions ?? this.portions,
@@ -188,6 +195,7 @@ class ParsedRecipe {
     metadata: metadata ?? this.metadata,
     imageUrl: imageUrl ?? this.imageUrl,
     description: description ?? this.description,
+    struckRows: struckRows ?? this.struckRows,
   );
 
   /// Converts to a simple Map for storage or conversion to Recipe model.

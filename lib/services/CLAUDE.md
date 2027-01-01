@@ -221,6 +221,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   how big its type is; same dependency-free discipline as the page model beside it)
 - `lib/services/ocr/edge_crop.dart` (pure function — drops the sliver of the neighbouring
   page a phone photo catches at the frame's edge; same category as `glyph_metrics.dart`)
+- `lib/services/ocr/struck_ingredient.dart` and `lib/services/import/struck_rows.dart` (pure
+  functions — which photographed lines look crossed out, and which imported rows they became;
+  no async, no Firebase)
 - `lib/services/voice/voice_capture_service.dart` (device I/O: mic capture + on-device whisper.cpp FFI inference — no Firebase user data; same category as the two ONNX services)
 - `lib/services/voice/tts_service.dart` (3rd-party OS TTS wrapper — Android `TextToSpeech`/iOS `AVSpeechSynthesizer` passthrough, no Firebase ops; same category as the ONNX services)
 - `lib/services/nutrition/nutrition_review_service.dart` (admin-only reader of the nutrition review file over HTTP and one admin document, once per tab visit; no state, no lifecycle)
