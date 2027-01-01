@@ -376,6 +376,148 @@ void main() {
     ]);
   });
 
+  group('a food the text says it is without (BUT-2742)', () {
+    // Long enough to read as free of what no row and no sentence names.
+    const rows = [
+      '2 dl vatten',
+      '3 dl potatismjöl',
+      '1 dl socker',
+      '1 potatis',
+    ];
+    const foods = {
+      'jordnötter': 'jordnötter',
+      'trädnötter': 'mandel',
+      'mjölk': 'mjölk',
+      'ägg': 'ägg',
+      'skaldjur': 'räkor',
+      'fisk': 'lax',
+      'gluten': 'vetemjöl',
+      'soja': 'sojasås',
+      'sesam': 'sesamfrön',
+      'senap': 'senap',
+      'selleri': 'selleri',
+    };
+    const talk = 'Kaka. Mums. Härligt till fikat. Alla gillar den. ';
+    const signs = [' ', '  ', ' • ', ' 🔸 ', '\t'];
+
+    test('the rows without the sentence are FREE', () async {
+      final recipe = await import('$talk${rows.join(' ')}');
+      for (final allergen in foods.keys) {
+        expect(await verdict(recipe, allergen), TriState.free);
+      }
+    });
+
+    for (final said in [
+      'Den här kakan är utan X.',
+      'Kakan är fri från X.',
+      'Den är helt fri från X.',
+      'Den innehåller inte X.',
+      'Den innehåller inga X!',
+      'Saknar X.',
+      'Kaka utan några X.',
+      'Kaka utan hackade X.',
+      'Kaka helt utan citron, lök eller X.',
+      'This cake is without X.',
+    ]) {
+      test('"$said" is no row, and UNKNOWN', () async {
+        for (final MapEntry(key: allergen, value: food) in foods.entries) {
+          final sentence = said.replaceAll('X', food);
+          for (final sign in signs) {
+            for (final before in ['', talk]) {
+              final recipe = await import(
+                '$before$sentence$sign${rows.join(sign)}',
+              );
+              final reason = '"$before$sentence", "$sign"';
+              expect(recipe.ingredients, rows, reason: reason);
+              expect(
+                await verdict(recipe, allergen),
+                TriState.unknown,
+                reason: reason,
+              );
+            }
+          }
+        }
+      });
+    }
+
+    for (final said in [
+      'Går inte att göra utan jordnötter.',
+      'Aldrig utan jordnötter!',
+      'Jag gör den aldrig utan jordnötter. Så god.',
+      'Inte utan jordnötter!',
+      'Tråkig utan jordnötter.',
+      'Resten är utan jordnötter.',
+      'Kakan är utan mandel med jordnötter.',
+      // Under a dish's name only "eller" ends the refused foods.
+      'Kaka utan mandel och jordnötter.',
+      'Glöm inte jordnötter.',
+      'Varför inte jordnötter?',
+    ]) {
+      test('"$said" is CONTAINS', () async {
+        final recipe = await import('$talk$said ${rows.join(' ')}');
+        expect(await verdict(recipe, 'jordnötter'), TriState.contains);
+      });
+    }
+
+    // A comma with no "eller" after it may go on as the list itself.
+    test('"utan mandel, jordnötter" stays a row', () async {
+      final recipe = await import(
+        '${talk}Kakan är utan mandel, jordnötter. ${rows.join(' ')}',
+      );
+      expect(recipe.ingredients, ['mandel, jordnötter.', ...rows]);
+    });
+
+    // Malin 2026-12-22, FO-22: no row. The recipe keeps the sentence.
+    for (final said in [
+      'Den innehåller jordnötter. Så god.',
+      'Kan innehålla spår av jordnötter. Så god.',
+      'Utan jordnötter blir den tråkig. Så god.',
+      'Kaka utan jordnötter? Det går inte.',
+    ]) {
+      test('"$said" late in the talk is no row and never FREE', () async {
+        final recipe = await import('$talk$said ${rows.join(' ')}');
+        expect(recipe.ingredients, rows);
+        expect(await verdict(recipe, 'jordnötter'), TriState.unknown);
+      });
+    }
+
+    test('is a row when another sentence puts it in', () async {
+      for (final sign in signs) {
+        for (final end in ['', ' Gör så här: Vispa ihop allt.']) {
+          final recipe = await import(
+            'Kaka\nDen är fri från senap. Toppa med senap!$sign'
+            '${rows.join(sign)}$end',
+          );
+          expect(
+            await verdict(recipe, 'senap'),
+            TriState.contains,
+            reason: '"$sign", "$end": ${recipe.ingredients}',
+          );
+        }
+      }
+    });
+
+    test('on a bulleted line under the title', () async {
+      final recipe = await import(
+        'Kaka\nDen är utan jordnötter. • ${rows.join(' • ')}',
+      );
+      expect(recipe.ingredients, rows);
+      expect(await verdict(recipe, 'jordnötter'), TriState.unknown);
+    });
+
+    test('is a row where the recipe may not keep the sentence', () async {
+      final recipe = (await TextImportStrategy().import(
+        '${talk}Den är utan jordnötter. ${rows.join(' ')}',
+        options: {
+          TextImportStrategy.postTextOption: true,
+          TextImportStrategy.unstoredTextOption: true,
+        },
+      )).recipe!;
+      expect(recipe.description, isEmpty);
+      expect(await verdict(recipe, 'jordnötter'), isNot(TriState.free));
+    });
+  });
+
   test('"ägg" is not in "äggplanta"', () {
     expect(FoodsOverList.missingFrom(['Ägg.'], ['1 äggplanta']), ['Ägg']);
   });

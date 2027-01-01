@@ -1,5 +1,6 @@
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/post_text/dish_name_allergens.dart';
+import 'package:butlery/services/import/post_text/plain_refusal.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
 import 'package:butlery/services/import/post_text/run_together_signs.dart';
@@ -32,7 +33,9 @@ abstract final class FoodsOverList {
     };
     for (final said in sentences) {
       // Malin 2026-12-22: only the recipe's own rows count (BUT-2609).
-      if (_statesContents.hasMatch(said)) continue;
+      if (_statesContents.hasMatch(said) || PlainRefusal.matches(said)) {
+        continue;
+      }
       final foods = _foodsIn(
         said
             .replaceAll(_without, ' ')
@@ -62,6 +65,18 @@ abstract final class FoodsOverList {
     }
     return rows;
   }
+
+  /// The sentences of [over] whose food gives no row, since they refuse it or
+  /// state what the dish holds. The recipe has to keep them: a food it names
+  /// nowhere reads as free.
+  static List<String> saidOnlyIn(List<String> over) => [
+    for (final o in over)
+      for (final said in o.split(RunOnListedRows.sentenceEnd))
+        if (_statesContents.hasMatch(said) ||
+            _without.hasMatch(said) ||
+            PlainRefusal.matches(said))
+          said.trim(),
+  ];
 
   /// "Mörk sirap" is in "1 dl sirap". "Peanut butter" is not in "butter".
   static bool _isNamed(String food, Set<String> named) {
@@ -137,7 +152,7 @@ abstract final class FoodsOverList {
   /// "utan mjölk eller ägg", "mjölk- och äggfri". In "inte på mjöl utan mandel"
   /// the almond is there.
   static final _without = RunTogetherSigns.signOf(
-    r'(?<!(?<!\p{L})(?:inte|ej|icke)(?!\p{L})[^.!?]*)(?<!\p{L})'
+    r'(?<!(?<!\p{L})(?:inte|ej|icke|aldrig|never)(?!\p{L})[^.!?]*)(?<!\p{L})'
     r'(?:utan|without|fri(?:a|tt)? från|free (?:of|from))\s+\p{L}+'
     r'(?:\s(?:eller|or)\s\p{L}+)*|'
     '(?<!\\p{L})$_free(?!\\p{L})',

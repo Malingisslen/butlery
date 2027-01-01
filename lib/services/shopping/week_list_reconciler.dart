@@ -67,8 +67,19 @@ abstract final class WeekListReconciler {
     required List<UnifiedShoppingItem> fresh,
     required ShoppingRowOrigin origin,
     Map<String, Set<int>> neededParts = const {},
+    Map<String, List<ShoppingItemOrigin>> asked = const {},
+    bool rowPerDish = false,
+    bool Function(UnifiedShoppingItem row)? inPantry,
   }) {
-    (listRows, fresh) = _remainingRows(listRows, fresh, origin, neededParts);
+    (listRows, fresh) = _remainingRows(
+      listRows,
+      fresh,
+      origin,
+      neededParts,
+      asked: asked,
+      rowPerDish: rowPerDish,
+      inPantry: inPantry,
+    );
     final own = <String, List<UnifiedShoppingItem>>{};
     // Rows written before rows carried their origin, from either source.
     final legacy = <String, List<UnifiedShoppingItem>>{};
@@ -84,10 +95,11 @@ abstract final class WeekListReconciler {
 
     final add = <UnifiedShoppingItem>[];
     final update = <UnifiedShoppingItem>[];
+    final sameSlot = _takeSameSlot(fresh, own, neededParts);
     for (final next in fresh) {
       final key = _matchKey(_key(next), neededParts);
       final needed = neededParts[_nameOf(key)];
-      final row = _takeFor(next, own[key], needed);
+      final row = sameSlot[next.id] ?? _takeFor(next, own[key], needed);
       if (row != null) {
         if (isUntouched(row) && !row.bought && _differs(row, next)) {
           update.add(_overwrite(row, next));
@@ -135,12 +147,18 @@ abstract final class WeekListReconciler {
     required SentWeeks sent,
     required String? listWeek,
     Map<String, Set<int>> neededParts = const {},
+    Map<String, List<ShoppingItemOrigin>> asked = const {},
+    bool rowPerDish = false,
+    bool Function(UnifiedShoppingItem row)? inPantry,
   }) {
     (listRows, fresh) = _remainingRows(
       listRows,
       fresh,
       origin,
       neededParts,
+      asked: asked,
+      rowPerDish: rowPerDish,
+      inPantry: inPantry,
       together: true,
       listWeek: listWeek,
     );
@@ -172,6 +190,12 @@ abstract final class WeekListReconciler {
     int purchase(UnifiedShoppingItem row) =>
         purchaseOf(row, listWeek, together: true);
     bool isFree(UnifiedShoppingItem row) => isUntouched(row) && !row.bought;
+    match(
+      (next, row) =>
+          _hasSlots(row, next) &&
+          (!neededParts.containsKey(foodOf(next)) ||
+              purchase(row) == purchase(next)),
+    );
     match((next, row) {
       if (neededParts.containsKey(foodOf(next))) {
         return purchase(row) == purchase(next);
@@ -200,41 +224,6 @@ abstract final class WeekListReconciler {
         for (final rows in byFood.values) ...rows.where(isFree),
       ]),
     );
-  }
-
-  /// As [_duplicateRank], and a row in another kind of unit last: with "Slå
-  /// samman dubbletter" off one dish can have two rows of the food.
-  static int _weekRank(UnifiedShoppingItem row, UnifiedShoppingItem next) {
-    String unitOf(UnifiedShoppingItem item) {
-      final key = _writtenKey(item);
-      return _matchKey(key, {_nameOf(key): const {}});
-    }
-
-    final settled = row.bought || !isUntouched(row);
-    return _duplicateRank(row, next) * 4 +
-        (unitOf(row) == unitOf(next) ? 0 : 2) +
-        (settled ? 0 : 1);
-  }
-
-  /// Takes the row that answers for [next] out of [rows]. [needed] is null
-  /// for food that keeps, whose rows answer in the order they stand.
-  static UnifiedShoppingItem? _takeFor(
-    UnifiedShoppingItem next,
-    List<UnifiedShoppingItem>? rows,
-    Set<int>? needed,
-  ) {
-    if (rows == null || rows.isEmpty) return null;
-    if (needed == null) return rows.removeAt(0);
-    final part = _partOf(next);
-    final samePart = rows.where((row) => _partOf(row) == part);
-    final row = samePart.isNotEmpty
-        ? _first(samePart, (row) => _duplicateRank(row, next))
-        : _first(
-            rows.where((row) => !needed.contains(_partOf(row))),
-            (row) => isUntouched(row) && !row.bought ? 0 : 1,
-          );
-    if (row != null) rows.remove(row);
-    return row;
   }
 
   static UnifiedShoppingItem? _first(

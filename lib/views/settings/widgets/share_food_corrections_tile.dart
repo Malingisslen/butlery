@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/guest/guest_status.dart';
@@ -10,7 +9,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 
 /// Settings toggle (BUT-2483): send corrections of what a food is, without
-/// the account's name. Shown only while collection is enabled.
+/// the account's name. On from the start; saved at once.
 ///
 /// Brings its own section, so a hidden tile leaves no empty card. Hidden for a
 /// guest and for a minor, since nothing is sent for them.
@@ -63,11 +62,7 @@ class _ShareFoodCorrectionsTileState extends State<ShareFoodCorrectionsTile> {
   Widget build(BuildContext context) {
     final profile = _profile?.currentUserProfile;
     final auth = _authService;
-    if (ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-              FeatureFlags.enableFoodCorrections,
-            ) !=
-            true ||
-        profile == null ||
+    if (profile == null ||
         profile.isMinor ||
         !profile.isAccountAdult ||
         auth == null ||

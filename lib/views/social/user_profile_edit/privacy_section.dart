@@ -2,8 +2,6 @@
 // the parent under the 634-line baseline.
 
 import 'package:flutter/material.dart';
-import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/viewmodels/user_profile_viewmodel.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -145,14 +143,7 @@ class _ActivityTypeToggles extends StatelessWidget {
         ActivityEventType.startedCooking,
         context.l10n.privacyActivityTypeStartedCooking,
       ),
-      if (ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-            FeatureFlags.enablePublishedFeed,
-          ) ==
-          true)
-        (
-          ActivityEventType.published,
-          context.l10n.privacyActivityTypePublished,
-        ),
+      (ActivityEventType.published, context.l10n.privacyActivityTypePublished),
     ];
 
     return ButleryListSection(

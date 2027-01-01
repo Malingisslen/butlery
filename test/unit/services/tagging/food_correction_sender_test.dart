@@ -83,7 +83,6 @@ void main() {
   late Object? serverAnswer;
   late UserProfile? profile;
   late bool guest;
-  late bool enabled;
   late bool online;
 
   /// What the tagger says of each line on its own; a line not here is null.
@@ -101,7 +100,6 @@ void main() {
     guest = false;
     online = true;
     lineResults = {};
-    enabled = true;
     judge = (recipe) async => lineResults[recipe.core.ingredients.single];
     when(() => functions.httpsCallable(any())).thenReturn(callable);
     when(
@@ -115,7 +113,6 @@ void main() {
       profile: () => profile,
       isGuest: () => guest,
       isOnline: () => online,
-      isEnabled: () => enabled,
       judge: (recipe) => judge(recipe),
     );
   });
@@ -137,17 +134,6 @@ void main() {
 
   Future<void> correctGluten() =>
       correct(oneGlutenRow(), _allergen('gluten', TriState.free));
-
-  test('the closed channel makes no call and keeps no sent marker', () async {
-    enabled = false;
-    await sender.ingredientSaid('zhoug', 'koriander');
-    await correctGluten();
-    verifyNever(() => functions.httpsCallable(any()));
-    expect(sent, isEmpty);
-    enabled = true;
-    await sender.ingredientSaid('zhoug', 'koriander');
-    expect(sent, hasLength(1));
-  });
 
   group('what is sent', () {
     test('an ingredient answer', () async {
