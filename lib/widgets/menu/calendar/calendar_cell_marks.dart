@@ -84,8 +84,7 @@ class CalendarCellMarks {
       ].where((shown) => shown).length >
       1;
 
-  /// Room the corner takes from the first line of the name. The dot overlays
-  /// the line instead: it does not push the name aside. The swap mark has a
+  /// Room the corner takes from the first line of the name. The swap mark has a
   /// line of its own under the name, where no word of the name can reach it,
   /// so the name keeps its type size in a narrow column.
   /// The widths are approximations of each mark's painted width, not derived
