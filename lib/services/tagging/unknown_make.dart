@@ -1,6 +1,7 @@
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
 import 'package:butlery/services/tagging/dried_fruit.dart';
+import 'package:butlery/services/tagging/uncommon_make.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 
 /// What a food can hold that its registry row does not say, because every
@@ -288,6 +289,7 @@ abstract final class UnknownMake {
         'mustard',
       },
       if (_readySeasoning.contains(id)) ..._flourMilkSoy,
+      ...?uncommonMakersAdd[id],
       ...?someMakersAdd[id]?.difference(
         row.hasProperty(kPackageCheckedProperty)
             ? kPackageCheckIngredients[id] ?? const {}

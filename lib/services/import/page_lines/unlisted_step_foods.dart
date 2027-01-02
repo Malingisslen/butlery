@@ -23,7 +23,10 @@ abstract final class UnlistedStepFoods {
   }
 
   static final _groups = [
-    for (final MapEntry(key: food, value: names) in _names.entries)
+    for (final MapEntry(key: food, value: names) in _names.entries.followedBy([
+      for (final (names, foods) in _mixed)
+        for (final food in foods) MapEntry(food, names),
+    ]))
       (
         food: food,
         names: RegExp(
@@ -57,16 +60,153 @@ abstract final class UnlistedStepFoods {
         'monterey jack|custard|'
         'b[eé]chamel(?:sås)?',
     'ägg': 'lemon curd|äggstanning|meringue nest|tartare? sauce|eggnog|custard',
-    'mandel': 'krokant|frangipane|nötströssel|nötflingor|nötsmulor',
+    'mandel':
+        'krokant|croquant|nut brittle|frangipane?|nötströssel|nötflingor|nötsmulor',
     'jordnötter': 'satésås|sataysås|groundnut oil|groundnut|monkey nut',
     'tofu':
-        'natto|[kc]ecap manis|ketjap manis|textured vegetable protein|'
+        'natt[oō]|inari|[kc]ecap manis|ketjap manis|textured vegetable protein|'
         'bean curd|tvp',
     'sesamfrön': "za['’]?atar|gomasio|gomashio",
     'russin':
         'raisin|sultana|prune|(?:soft )?dried (?:$_driedFruit)|'
         'torka(?:d|de) (?:$_driedFruit)',
     'vitvin': r'(?<!\d )port',
-    'balsamvinäger': 'balsamic',
+    'balsamvinäger': 'balsamic|balsamico ?glaze',
   };
+
+  /// Mixed foods that are bought ready-made, each with a food for every
+  /// allergen it usually has (BUT-2839).
+  ///
+  /// Left out is what cooks often make of the rows and that need not have an
+  /// allergen ("chermoula", "toum", "mole", "chimichurri"): a step names it as
+  /// what they become.
+  static const _mixed = <(String, List<String>)>[
+    (
+      'doubanjiang|toban djan|douban|chil+i bean paste|broad bean paste',
+      ['vetemjöl', 'tofu', 'sesamfrön'],
+    ),
+    (
+      'söt bönsås|gul bönsås|svart bönsås|sweet bean sauce|yellow bean sauce|'
+          'tianmianjiang|chunjang|douchi',
+      ['vetemjöl', 'tofu', 'sesamfrön'],
+    ),
+    (
+      'xo[ -]sås|xo[ -]sauce',
+      ['räkor', 'blåmusslor', 'tofu', 'torsk', 'vetemjöl'],
+    ),
+    ('mentsuyu|tsuyu', ['vetemjöl', 'tofu', 'torsk']),
+    (
+      'tonkatsu ?sås|tonkatsu sauce|okonomiyaki ?sås|okonomiyaki sauce|'
+          'yakisoba ?sås|yakisoba sauce|unagi ?sås|unagi sauce|eel sauce|kabayaki sauce|katsu sauce',
+      ['vetemjöl', 'tofu', 'torsk', 'blåmusslor', 'sesamfrön'],
+    ),
+    (
+      'bulgogi ?sås|bulgogi sauce|bulgogi ?marinade?|yakiniku ?sås|'
+          'yakiniku sauce',
+      ['vetemjöl', 'tofu', 'sesamfrön', 'torsk'],
+    ),
+    (
+      'soya|kecap asin|char siu(?: ?sås| sauce)?|black bean sauce|'
+          'ferment(?:ed|erade) (?:black beans?|svarta bönor)|'
+          'svarta bönor fermenterade',
+      ['vetemjöl', 'tofu'],
+    ),
+    ('bagoong|terasi|trassi|belacan', ['räkor', 'torsk']),
+    ('muhammara', ['valnötter', 'vetemjöl']),
+    (
+      'amba|ambasås|amba sauce|panch ph?or[ao]n|pickled mango sauce|panch puran',
+      ['senap'],
+    ),
+    (
+      'sambar ?pulver|sambar ?krydda|sambar powder|sambhar masala|sambar masala',
+      ['senap', 'selleri'],
+    ),
+    ('asafo?etida|hing', ['vetemjöl']),
+    (
+      'tikka masala[ -]?paste?a?|tandoori[ -]?paste?a?|korma[ -]?paste?a?|'
+          'vindaloo[ -]?paste?a?|madras[ -]?paste?a?|indisk kryddpasta|indian spice paste',
+      ['senap', 'mjölk', 'selleri', 'vetemjöl', 'mandel'],
+    ),
+    (
+      'tom ?yum[ -]?paste?a?|laksa[ -]?paste?a?|nam prik pao|'
+          'thai chili paste|roasted chili paste|thailändsk chilipasta|rendang[ -]?paste?a?|'
+          'pana?eng curry ?paste?a?|panang curry ?paste?a?',
+      ['räkor', 'torsk', 'tofu', 'vetemjöl', 'jordnötter'],
+    ),
+    (
+      '(?:green|red|yellow|massaman|thai) curry paste',
+      ['räkor'],
+    ),
+    ('nam jim(?: jaew)?', ['torsk', 'tofu']),
+    (
+      'satay sauce|sate sauce|peanut sauce|jordnötssås|satésås|sataysås',
+      ['jordnötter', 'tofu', 'vetemjöl'],
+    ),
+    (
+      'chil+i crisp|crispy chil+i oil|krispig chiliolja|lao gan ma',
+      ['tofu', 'jordnötter', 'sesamfrön', 'vetemjöl'],
+    ),
+    ('salsa macha', ['jordnötter', 'sesamfrön', 'mandel']),
+    ('branston pickle|ploughman[’\']?s pickle', ['vetemjöl', 'senap']),
+    ('marmite|vegemite|bovril', ['vetemjöl', 'selleri']),
+    ('vegeta(?: ?krydda)?|aromat|sellerisalt|celery salt', ['selleri']),
+    ('old bay(?:-krydda| seasoning)?|creole seasoning', ['selleri', 'senap']),
+    (
+      'shichimi(?: togarashi)?|togarashi|tarator|baba ganoush|'
+          'bagelkrydda|everything bagel seasoning|everything seasoning|sesamsalt|'
+          'sesame salt',
+      ['sesamfrön'],
+    ),
+    (
+      'ranch|ranch ?dressing(?:en)?|ranch ?krydda|ranch seasoning|ranchsås',
+      ['mjölk', 'ägg'],
+    ),
+    ('blue cheese dressing|ädelostdressing', ['mjölk', 'ägg']),
+    (
+      'thousand island(?:[ -]dressing)?|rhode island(?:[ -]?(?:dressing|sås))?',
+      ['ägg', 'senap'],
+    ),
+    (
+      'comeback sauce|gribiche(?:sås)?|dijonnaise|dijonmajonn?äs',
+      ['ägg', 'senap'],
+    ),
+    ('ravigote(?:sås)?|honungssenap|honey mustard|mostarda', ['senap']),
+    ('mornay(?:sås)?|velout[eé](?:sås| sauce)?', ['mjölk', 'vetemjöl']),
+    ('espagnole', ['vetemjöl']),
+    (
+      'beurre blanc|kajmak|kaymak|kefalotyri|kefalograviera|graviera|manouri',
+      ['mjölk'],
+    ),
+    ('bagna c[aà][uo]da', ['torsk', 'mjölk']),
+    (
+      'romesco(?:sås)?|nocino|orgeat(?:sirap)?|mandelsirap|falernum|nougat',
+      ['mandel'],
+    ),
+    (
+      'soba|matz[ao]h?|speculoos|surdegsgrund|tteokbokki|salmorejo|piadina|khobz|khubz|kata[iy]?fi|kadayif|brick pastry|'
+          'feuille de brick|brickdeg|phyllo|matzo meal|matzomjöl|tangzhong|fregola|'
+          'somen(?:nudlar)?|saltine|oyster cracker|ritz ?kex|ritz cracker|'
+          'malt ?vinäger|malt vinegar|ch?ing?kiang ?vin[aä]ger|'
+          'chinkiang vinegar|zhenjiang vinegar|chinese black vinegar',
+      ['vetemjöl'],
+    ),
+    (
+      'hondashi|ansjovispasta|sardellpasta|colatura|garum|kamaboko|narutomaki',
+      ['torsk'],
+    ),
+    ('taram[ao](?:salata)?', ['torsk', 'vetemjöl']),
+    (
+      'malted milk(?: powder)?|maltmjölkspulver|ovaltine|ovomaltine|'
+          'vol[ -]au[ -]vents?|tarhana|feuilletine|royaltine',
+      ['vetemjöl', 'mjölk'],
+    ),
+    ('amaretti(?:kex|kakor)?', ['mandel', 'ägg']),
+    ('sp[aä]tzle|spaetzle|knöpfle|knoepfle', ['vetemjöl', 'ägg']),
+    ('okara|yuba|tofu skin|aburaage|kinako|soy pulp', ['tofu']),
+    ('lupini?(?: beans?|bönor)?', ['lupin']),
+    ('daim(?:kross)?|dubbeldaim|gianduja', ['mjölk', 'mandel', 'tofu']),
+    ('(?:nougat|krokant|daim|dumle)glass', ['mjölk', 'mandel']),
+    ('dumle(?:kol(?:a|or))?', ['mjölk', 'tofu', 'vetemjöl']),
+    ('skagenröra', ['räkor', 'ägg']),
+  ];
 }

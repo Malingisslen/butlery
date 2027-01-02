@@ -126,11 +126,40 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "a changed live row count stops on its own",
+    name: "a new row stops until --allow-large gives a reason",
     fn: () => {
-      const d = evaluateCiGuards(report({ added: ["new"] }), csvRows(LIVE + 1), firestore(), noLift);
-      assertEqual(codes(d).join(), "row-count-changed", "added row");
+      const added = report({ added: [`i${LIVE}`] });
+      const d = evaluateCiGuards(added, csvRows(LIVE + 1), firestore(), noLift);
+      assertEqual(codes(d).join(), "added-rows", "added row");
       assertEqual(d.ok, false, "stops");
+      const lift = { allowLargeReason: "81 uncommon foods", allowAllergenRemovalReason: null };
+      assertEqual(evaluateCiGuards(added, csvRows(LIVE + 1), firestore(), lift).ok, true, "lifted");
+    },
+  },
+  {
+    name: "a row count the new rows do not explain stops, and nothing lifts it",
+    fn: () => {
+      const lift = { allowLargeReason: "why", allowAllergenRemovalReason: "why" };
+      for (const [name, r, rows] of [
+        ["no new row", report({}), csvRows(LIVE + 1)],
+        ["fewer rows", report({}), csvRows(LIVE - 1)],
+        ["one new, two more", report({ added: [`i${LIVE}`] }), csvRows(LIVE + 2)],
+        ["one new, none more", report({ added: [`i${LIVE}`] }), csvRows(LIVE + 1).slice(1)],
+      ] as const) {
+        const d = evaluateCiGuards(r, rows, firestore(), lift);
+        assertEqual(codes(d, true).join(), "row-count-changed", name);
+        assertEqual(d.ok, false, name);
+      }
+    },
+  },
+  {
+    name: "a new row with status deleted does not hide a revived one",
+    fn: () => {
+      const rows = csvRows(LIVE + 2).map((r, i) => (i === LIVE ? { ...r, status: "deleted" } : r));
+      const d = evaluateCiGuards(report({ added: [`i${LIVE}`] }), rows, firestore(), {
+        allowLargeReason: "why", allowAllergenRemovalReason: null,
+      });
+      assertEqual(codes(d, true).join(), "row-count-changed", "stops");
     },
   },
   {
@@ -148,7 +177,7 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "--allow-large lifts only the two caps",
+    name: "--allow-large lifts only the two caps and new rows",
     fn: () => {
       const lift = { allowLargeReason: "bulk price refresh", allowAllergenRemovalReason: null };
       const big = report({ updated: propEdits(60) });
@@ -159,7 +188,8 @@ const cases: UnitCase[] = [
       assertEqual(codes(d, true).includes("too-many-rows"), false, "cap lifted beside it");
       const allergen = report({ allergenPropertyRemovals: [{ id: "i1", removedProperties: ["soy"] }], updated: [entry("i1", ["soy"], [])] });
       assertEqual(evaluateCiGuards(allergen, csvRows(), firestore(), lift).ok, false, "allergen still stops");
-      assertEqual(evaluateCiGuards(report({ added: ["n"] }), csvRows(LIVE + 1), firestore(), lift).ok, false, "row count still stops");
+      const newWithDelete = report({ added: [`i${LIVE}`], removed: [{ id: "i99", learnedAliasesSv: [] }] });
+      assertEqual(codes(evaluateCiGuards(newWithDelete, csvRows(LIVE + 1), firestore(), lift), true).includes("soft-delete"), true, "a delete beside a new row still stops");
     },
   },
   {
@@ -169,6 +199,7 @@ const cases: UnitCase[] = [
       const allergen = report({ allergenPropertyRemovals: [{ id: "i1", removedProperties: ["soy"] }], updated: [entry("i1", ["soy"], [])] });
       assertEqual(evaluateCiGuards(allergen, csvRows(), firestore(), lift).ok, true, "allergen lifted");
       assertEqual(evaluateCiGuards(report({ updated: textEdits(51) }), csvRows(), firestore(), lift).ok, false, "cap not lifted");
+      assertEqual(evaluateCiGuards(report({ added: [`i${LIVE}`] }), csvRows(LIVE + 1), firestore(), lift).ok, false, "new row not lifted");
       assertEqual(evaluateCiGuards(report({ removed: [{ id: "i99", learnedAliasesSv: [] }] }), csvRows(99), firestore(), lift).ok, false, "delete not lifted");
     },
   },
