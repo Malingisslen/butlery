@@ -164,7 +164,7 @@ A recipe photo is read on the device first, by ML Kit (`lib/services/ocr_extract
 behind the `enableOnDeviceOcr` flag). On-device ML Kit is not a processor: it runs locally and
 sends nothing.
 
-When `enable_document_scanner` is on, the camera in photo import is Google's
+`enable_document_scanner` is on by default (2027-01-02): the camera in photo import is Google's
 ML Kit Document Scanner, which Google Play services downloads as a module and runs on the
 device; the scanned page comes back to the app as a file and is read the same way. It adds
 no collected or shared data type, so the answers in this form are unchanged (2026-11-11).

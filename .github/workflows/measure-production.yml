@@ -183,7 +183,7 @@ jobs:
           set -o pipefail
           node scripts/measure-erased-accounts.js --project "$FIREBASE_PROJECT_ID" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: "BUT-2484: import tiers per week and the on-device OCR flag"
+      - name: "BUT-2484: import tiers per week and the flags Remote Config sets"
         working-directory: functions
         run: |
           set -o pipefail

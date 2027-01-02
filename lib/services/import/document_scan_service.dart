@@ -15,10 +15,13 @@ import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
+typedef ScannedFiles = ({List<String> paths, int discarded});
+
 /// Thin seam over the platform scanner so tests need no camera.
 abstract class DocumentScanner {
-  /// File paths of the scanned pages, or null when the user cancelled.
-  Future<List<String>?> scan({required int maxPages});
+  /// File paths of the scanned pages and how many the scanner threw away above
+  /// [maxPages], or null when the user cancelled.
+  Future<ScannedFiles?> scan({required int maxPages});
 
   /// Removes the scanner's cached page files; best-effort.
   Future<void> cleanUp();
@@ -33,7 +36,7 @@ class CunningDocumentScannerAdapter implements DocumentScanner {
   const CunningDocumentScannerAdapter();
 
   @override
-  Future<List<String>?> scan({required int maxPages}) async {
+  Future<ScannedFiles?> scan({required int maxPages}) async {
     try {
       final result = await CunningDocumentScanner.scanDocuments(
         noOfPages: maxPages,
@@ -44,7 +47,9 @@ class CunningDocumentScannerAdapter implements DocumentScanner {
           jpgCompressionQuality: 0.85,
         ),
       );
-      return result == null ? null : List.of(result.images);
+      return result == null
+          ? null
+          : (paths: List.of(result.images), discarded: result.discardedPages);
     } on CunningDocumentScannerException catch (e) {
       if (e.code == 'permission_denied') {
         throw const DocumentScanPermissionDenied();
@@ -65,7 +70,7 @@ class DocumentScanPages extends DocumentScanResult {
   const DocumentScanPages(this.pages, {required this.overCap});
   final List<Uint8List> pages;
 
-  /// The scanner returned more pages than there were free slots.
+  /// More pages were scanned than there were free slots.
   final bool overCap;
 }
 
@@ -98,11 +103,16 @@ class DocumentScanService {
        _reader = reader ?? ((path) => File(path).readAsBytes());
 
   /// Reads the flag live so a Remote Config change applies without a restart.
-  factory DocumentScanService.withFlags(FeatureFlagService? flags) =>
-      DocumentScanService(
-        isEnabled: () =>
-            flags?.isEnabled(FeatureFlags.enableDocumentScanner) ?? false,
-      );
+  factory DocumentScanService.withFlags(
+    FeatureFlagService? flags, {
+    @visibleForTesting DocumentScanner? scanner,
+    @visibleForTesting bool? platformSupported,
+  }) => DocumentScanService(
+    scanner: scanner,
+    platformSupported: platformSupported,
+    isEnabled: () =>
+        flags?.isEnabled(FeatureFlags.enableDocumentScanner) ?? false,
+  );
 
   /// Same long edge as the gallery/camera picker, so both routes hand the
   /// readers equally sized pages.
@@ -120,19 +130,24 @@ class DocumentScanService {
 
   bool get isAvailable => _platformSupported && _isEnabled();
 
-  /// Scans up to [maxPages] pages. iOS ignores the limit and returns every
-  /// page the user took, so the cap is enforced here as well.
+  /// Scans up to [maxPages] pages.
   Future<DocumentScanResult> scanPages({required int maxPages}) async {
     if (!isAvailable || maxPages <= 0) return const DocumentScanUnavailable();
     try {
-      final paths = await _scanner.scan(maxPages: maxPages);
-      if (paths == null || paths.isEmpty) return const DocumentScanCancelled();
+      final scanned = await _scanner.scan(maxPages: maxPages);
+      if (scanned == null || scanned.paths.isEmpty) {
+        return const DocumentScanCancelled();
+      }
+      final paths = scanned.paths;
       final kept = paths.take(maxPages).toList();
       final pages = <Uint8List>[];
       for (final path in kept) {
         pages.add(await _resizer(await _reader(path)));
       }
-      return DocumentScanPages(pages, overCap: paths.length > maxPages);
+      return DocumentScanPages(
+        pages,
+        overCap: scanned.discarded > 0 || paths.length > maxPages,
+      );
     } on DocumentScanPermissionDenied {
       return const DocumentScanDenied();
     } catch (e) {
