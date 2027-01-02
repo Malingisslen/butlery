@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_event.dart';
 import 'package:butlery/services/import/import_links.dart';
@@ -201,6 +202,39 @@ void main() {
       );
       expect(ai.inputs, [paste, paste]);
     });
+
+    test(
+      'a text with no list stays marked when the AI reads it (BUT-2842)',
+      () async {
+        Future<Recipe> read(String text) async =>
+            (await manager(
+                  TextImportStrategy(),
+                ).autoParseMulti(text, aiWhenFewIngredients: true))
+                .successfulRecipes
+                .single;
+
+        for (final text in [
+          'Gryta\n\nKoka 500 g potatis och 2 morötter i 20 minuter.',
+          'Gryta\n\nKoka potatis och morötter mjuka. Rör ner vitlök.',
+          'Mormors gryta med potatis och morötter',
+        ]) {
+          aiReads(const ['500 g potatis', '2 morötter', 'vitlök']);
+          final steps = await read(text);
+          expect(steps.title, 'ai', reason: text);
+          expect(steps.core.embeddedParts, const [
+            EmbeddedPart.unreadFood,
+          ], reason: text);
+        }
+
+        aiReads(const ['500 g potatis', '2 morötter', 'vitlök']);
+        final list = await read(
+          'Gryta\n\nIngredienser\n500 g potatis\n2 morötter\n\n'
+          'Gör så här\nKoka allt i 20 minuter.',
+        );
+        expect(list.title, 'ai');
+        expect(list.core.embeddedParts, isNull);
+      },
+    );
 
     test('the rules\' recipe stands, with the cost on the event, when the AI '
         'left out a food the rules found', () async {

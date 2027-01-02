@@ -601,7 +601,7 @@ class MenuService extends BaseService {
       // never slip past a week-wide allergen or diet demand unless a trusted
       // manual FREE override exists. _allTrustedFree handles both tagged and
       // untagged recipes uniformly and honours MissingPartGuard.
-      if (r.hasMissingParts) return false;
+      if (r.lacksPart) return false;
       if (!_allTrustedFree(
         r,
         p.globalAllergenAvoid,

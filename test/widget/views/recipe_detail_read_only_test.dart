@@ -26,6 +26,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/models/shared_recipe.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
@@ -53,6 +54,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/tagging/tag_editor_sheet.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
@@ -471,6 +473,21 @@ void main() {
 
   // P4-U05: the media hero and the view's one
   // saffron action
+  testWidgets('a recipe a food may be missing from leads to Hantera taggar '
+      '(BUT-2842)', (tester) async {
+    final sv = AppLocalizationsSv();
+    ownedRecipe.core.embeddedParts = const [EmbeddedPart.unreadFood];
+    await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
+    expect(find.text(sv.unreadFoodViewBand), findsOneWidget);
+
+    final action = find.byKey(const ValueKey('missing_part_view_action'));
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(TagEditorSheet), findsOneWidget);
+  });
+
   group('RecipeDetailView — media hero and action bar (P4-U05)', () {
     List<String> heroLabels(WidgetTester tester, Brightness b) => tester
         .widgetList<FilledButton>(find.byType(FilledButton))

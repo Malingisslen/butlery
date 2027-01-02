@@ -82,6 +82,18 @@ void main() {
     });
   });
 
+  group('MissingPartGuard.capOwn', () {
+    test("a person's FREE falls only when a whole part is gone", () {
+      for (final (parts, shown) in [
+        ([EmbeddedPart.unreadFood], TriState.free),
+        ([_missing], TriState.unknown),
+        ([EmbeddedPart.unreadFood, _missing], TriState.unknown),
+      ]) {
+        expect(MissingPartGuard.capOwn(_recipe(parts), TriState.free), shown);
+      }
+    });
+  });
+
   group('MissingPartGuard.capResult', () {
     test('every FREE allergen and diet becomes UNKNOWN, the rest is kept', () {
       final capped = MissingPartGuard.capResult(_recipe([_missing]), _result());
