@@ -366,6 +366,68 @@ void main() {
     expect(find.byKey(SyncQueueView.syncNowKey), findsNothing);
   });
 
+  testWidgets('changes waiting in Firestore are said, never "Allt är sparat", '
+      'until they are sent (BUT-2854)', (tester) async {
+    source.unsent = null;
+    await pump(tester, AppTheme.lightTheme);
+    // Not answered yet: nothing is claimed either way.
+    expect(find.byKey(SyncQueueView.emptyKey), findsNothing);
+    expect(find.byKey(SyncQueueView.unsentKey), findsNothing);
+
+    source.setUnsent(UnsentWrites.pending);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(SyncQueueView.unsentKey), findsOneWidget);
+    expect(find.text(_sv.syncQueueUnsentTitle), findsOneWidget);
+    expect(find.text(_sv.syncQueueUnsentBody), findsOneWidget);
+    expect(find.byKey(SyncQueueView.emptyKey), findsNothing);
+    expect(find.byKey(SyncQueueView.countKey), findsNothing);
+
+    source.setUnsent(UnsentWrites.settled);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(SyncQueueView.emptyKey), findsOneWidget);
+    expect(find.byKey(SyncQueueView.unsentKey), findsNothing);
+  });
+
+  testWidgets('nothing is claimed before the app queue has been read, even '
+      'with Firestore settled (BUT-2854)', (tester) async {
+    source.queueSilent = true;
+    await pump(tester, AppTheme.lightTheme);
+    expect(find.byKey(SyncQueueView.emptyKey), findsNothing);
+
+    source.set(const []);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(SyncQueueView.emptyKey), findsOneWidget);
+  });
+
+  testWidgets('Firestore settled does not hide a change in the app queue', (
+    tester,
+  ) async {
+    source.set([_change('q1')]);
+    await pump(tester, AppTheme.lightTheme);
+    expect(find.byType(SyncQueueRow), findsOneWidget);
+    expect(find.byKey(SyncQueueView.emptyKey), findsNothing);
+  });
+
+  testWidgets('unsent writes that cannot be read are an error, not "Allt är '
+      'sparat"', (tester) async {
+    await pump(tester, AppTheme.lightTheme);
+    expect(find.byKey(SyncQueueView.emptyKey), findsOneWidget);
+
+    source.failUnsent(Exception('boom'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(SyncQueueView.emptyKey), findsNothing);
+    expect(find.text(_sv.syncQueueLoadFailed), findsOneWidget);
+
+    await tester.tap(find.text(_sv.commonRetry));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(SyncQueueView.emptyKey), findsOneWidget);
+  });
+
   testWidgets('the list follows the queue live', (tester) async {
     await pump(tester, AppTheme.lightTheme);
     expect(find.byKey(SyncQueueView.emptyKey), findsOneWidget);

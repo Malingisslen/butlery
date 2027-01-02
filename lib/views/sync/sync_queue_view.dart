@@ -43,6 +43,7 @@ class SyncQueueView extends StatefulWidget {
 
   static const Key syncNowKey = ValueKey<String>('sync-queue-sync-now');
   static const Key emptyKey = ValueKey<String>('sync-queue-empty');
+  static const Key unsentKey = ValueKey<String>('sync-queue-unsent');
   static const Key countKey = ValueKey<String>('sync-queue-count');
 
   @override
@@ -52,7 +53,15 @@ class SyncQueueView extends StatefulWidget {
 class _SyncQueueViewState extends State<SyncQueueView> {
   late final SyncQueueSource _source = SyncQueueSource.resolve();
   StreamSubscription<QueueSnapshot>? _subscription;
-  QueueSnapshot _queue = QueueSnapshot.empty;
+  StreamSubscription<UnsentWrites>? _unsentSubscription;
+
+  /// Null until the queue has been read once.
+  QueueSnapshot? _read;
+  QueueSnapshot get _queue => _read ?? QueueSnapshot.empty;
+
+  /// What Firestore's own queue holds (BUT-2854).
+  UnsentWrites _unsent = UnsentWrites.unknown;
+  bool _unsentFailed = false;
   bool _syncing = false;
 
   /// The queue could not be read, so an empty list is not "nothing queued".
@@ -81,7 +90,7 @@ class _SyncQueueViewState extends State<SyncQueueView> {
       (queue) {
         if (!mounted) return;
         setState(() {
-          _queue = queue;
+          _read = queue;
           _loadFailed = false;
         });
         _updateCountdown();
@@ -91,11 +100,26 @@ class _SyncQueueViewState extends State<SyncQueueView> {
         if (mounted) setState(() => _loadFailed = true);
       },
     );
+    unawaited(_unsentSubscription?.cancel());
+    _unsentSubscription = _source.watchUnsentWrites().listen(
+      (state) {
+        if (!mounted) return;
+        setState(() {
+          _unsent = state;
+          _unsentFailed = false;
+        });
+      },
+      onError: (Object e) {
+        AppLogger.warning('SyncQueueView: unsent writes not read: $e');
+        if (mounted) setState(() => _unsentFailed = true);
+      },
+    );
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _unsentSubscription?.cancel();
     _countdown?.cancel();
     super.dispose();
   }
@@ -286,6 +310,33 @@ class _SyncQueueViewState extends State<SyncQueueView> {
     );
   }
 
+  /// What stands in place of an empty list. "Allt är sparat" takes an answer
+  /// from both queues; until then nothing is claimed.
+  Widget _emptyBody(BuildContext context) {
+    final l10n = context.l10n;
+    if (_loadFailed || _unsentFailed) {
+      return StateWidget.error(
+        message: l10n.syncQueueLoadFailed,
+        actionLabel: l10n.commonRetry,
+        onAction: _listen,
+      );
+    }
+    return switch (_read == null ? UnsentWrites.unknown : _unsent) {
+      UnsentWrites.unknown => const SizedBox.shrink(),
+      UnsentWrites.pending => StateWidget.empty(
+        key: SyncQueueView.unsentKey,
+        variant: EmptyStateVariant.nothingQueued,
+        icon: ButleryIcons.refreshCw,
+        title: l10n.syncQueueUnsentTitle,
+        subtitle: l10n.syncQueueUnsentBody,
+      ),
+      UnsentWrites.settled => StateWidget.empty(
+        key: SyncQueueView.emptyKey,
+        variant: EmptyStateVariant.nothingQueued,
+      ),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -314,17 +365,8 @@ class _SyncQueueViewState extends State<SyncQueueView> {
         // The offline line as a status: here it has nowhere to lead.
         StatusIndicators.offlineIndicator(),
         Expanded(
-          child: queue.isEmpty && _loadFailed
-              ? StateWidget.error(
-                  message: l10n.syncQueueLoadFailed,
-                  actionLabel: l10n.commonRetry,
-                  onAction: _listen,
-                )
-              : queue.isEmpty
-              ? StateWidget.empty(
-                  key: SyncQueueView.emptyKey,
-                  variant: EmptyStateVariant.nothingQueued,
-                )
+          child: queue.isEmpty
+              ? _emptyBody(context)
               : ListView(
                   padding: EdgeInsetsDirectional.fromSTEB(
                     side,

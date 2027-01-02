@@ -155,11 +155,20 @@ class PresenceOverview extends StatelessWidget {
                 const SizedBox(width: AppDimensions.presenceNameColumnWidth),
                 for (final day in DayOfWeek.values)
                   Expanded(
-                    child: Text(
-                      day.displayLabel,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.overline.copyWith(
-                        color: cs.onSurfaceVariant,
+                    child: FractionallySizedBox(
+                      // Keeps two scaled-down names apart.
+                      widthFactor: 0.9,
+                      // Scaled down to its column rather than broken in two
+                      // ("må" / "n").
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          day.displayLabel,
+                          maxLines: 1,
+                          style: AppTextStyles.overline.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ),
                   ),

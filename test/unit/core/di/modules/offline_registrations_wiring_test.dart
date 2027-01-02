@@ -5,6 +5,7 @@
 /// different service finds nothing, or the wrong object.
 library;
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,7 @@ import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/modules/content_module.dart';
+import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/repositories/interfaces/cook_snap_repository.dart';
@@ -47,6 +49,10 @@ class _Tagging extends Mock implements TaggingService {}
 class _Realtime extends Mock implements RealtimeSyncService {}
 
 class _IngredientRepo extends Mock implements IngredientRepository {}
+
+class _Firestore extends Mock implements FirebaseFirestore {}
+
+class _FirestoreRepo extends Mock implements FirestoreRepository {}
 
 class _StorageRepo extends Mock implements StorageRepository {}
 
@@ -136,6 +142,23 @@ void main() {
     expect(source.offlineService(), same(offline));
     expect(source.authRepository(), same(auth));
     expect(source.messaging(), same(messaging));
+  });
+
+  test('"Väntar på synk" asks the signed-in container\'s Firestore whether '
+      'writes are left', () async {
+    final firestore = _Firestore();
+    when(firestore.waitForPendingWrites).thenAnswer((_) async {});
+    final repository = _FirestoreRepo();
+    when(() => repository.firestore).thenReturn(firestore);
+    when(() => auth.currentUserId).thenReturn('u1');
+    userScope.registerSingleton<FirestoreRepository>(repository);
+    await offlineService();
+
+    await expectLater(
+      SyncQueueSource.appSource.watchUnsentWrites(),
+      emitsInOrder([UnsentWrites.unknown, UnsentWrites.settled]),
+    );
+    verify(firestore.waitForPendingWrites).called(1);
   });
 
   test('the sync queue source copies photos with the signed-in container\'s '

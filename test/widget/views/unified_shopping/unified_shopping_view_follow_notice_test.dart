@@ -134,6 +134,18 @@ void main() {
     expect(_undo, findsNothing);
   });
 
+  testWidgets('the shopping tab says "Ingen anslutning" when the phone is '
+      'offline, also while the slower internet check still says online '
+      '(BUT-2854)', (tester) async {
+    environment = await _mount(tester, online: true);
+    expect(find.text('Ingen anslutning'), findsNothing);
+
+    environment.offline.setOnline(false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ingen anslutning'), findsOneWidget);
+  });
+
   // The TabBarView unbuilds the shopping page behind Skafferiet, so this holds
   // the user-visible result; it does not isolate the view's null listId.
   testWidgets('moving to Skafferiet drops the line', (tester) async {
