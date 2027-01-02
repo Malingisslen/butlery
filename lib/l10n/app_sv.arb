@@ -20717,6 +20717,10 @@
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
   },
+  "unreadFoodViewBand": "Vi kan ha missat en ingrediens, så du behöver kontrollera allergierna själv.",
+  "@unreadFoodViewBand": {
+    "description": "Band in the recipe view when the import may have left a food unread, for example in a pasted recipe with no ingredient list."
+  },
   "relatedFromImportBand": "{name} nämns som tillbehör. Vill du lägga {recipe} under Liknande recept?",
   "@relatedFromImportBand": {
     "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",

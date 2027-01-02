@@ -27,7 +27,8 @@ import 'package:butlery/services/tagging/missing_part_guard.dart';
 ///   reader's household gives the same answers today ([HouseholdAnswers]). It
 ///   never changes a CONTAINS (BUT-2483).
 /// * While a baked-in part is missing, neither the tagger's FREE nor a manual
-///   FREE is shown; both read UNKNOWN ([MissingPartGuard]).
+///   FREE is shown; both read UNKNOWN ([MissingPartGuard]). Where the import
+///   only may have left a food unread, a manual FREE is shown (BUT-2842).
 class AllergenVerdict {
   /// What every consumer should act on.
   final TriState effective;
@@ -142,7 +143,9 @@ class AllergenVerdict {
       TriState.unknown => trusted == TriState.contains ? null : override,
     };
     return AllergenVerdict(
-      effective: MissingPartGuard.cap(recipe, applied ?? trusted),
+      effective: applied == null
+          ? trusted
+          : MissingPartGuard.capOwn(recipe, applied),
       auto: auto,
       trusted: trusted,
       overridden: applied != null,

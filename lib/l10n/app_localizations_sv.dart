@@ -24737,6 +24737,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get missingPartViewAction => 'Lägg in nu';
 
   @override
+  String get unreadFoodViewBand =>
+      'Vi kan ha missat en ingrediens, så du behöver kontrollera allergierna själv.';
+
+  @override
   String relatedFromImportBand(String name, String recipe) {
     return '$name nämns som tillbehör. Vill du lägga $recipe under Liknande recept?';
   }
