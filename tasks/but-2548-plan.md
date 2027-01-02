@@ -167,3 +167,85 @@ Rörs inte: numrerade veckor ("vecka 27 och 28"), som läses som i dag och är e
 Inget syns i appen än. När läsningen slås på förstår appen fler sätt att be om två veckor, till exempel "14 middagar",
 "dubbla veckor" och "nästa vecka och den därpå". Störst risk är att den fyller två veckor när du menade en. Därför
 läser den en vecka när den är osäker. Innan den slås på görs ett nytt prov med meningar den aldrig har sett.
+
+---
+
+# BUT-2548 steg C: fler än 7 middagar eller luncher fyller två veckor
+
+Källa: Malin 2027-01-01, "Jag tycker vi lika gärna kan bygga det. Fungerar det också då om man ber om fler än 7
+middagar/luncher utan att specificera 2 veckor?" Beteendet nedan är det Malin fått berättat för sig av koordinatorn.
+**`readsWeeks` slås inte på här.** Av ger samma läsning som i dag. Överlämningen `tasks/handover/two-week-*` låg helt i
+main sedan PR 2199 och är borttagen. Intressentroutern på filerna: tier single (Product Manager, Security Architect),
+inga högriskträffar.
+
+## Ändringar
+
+1. **Antalet avgör.** Ny ren funktion `lib/services/menu/parser/counted_weeks.dart`, efter den vanliga läsningen: fler än 7
+   middagar eller fler än 7 luncher (siffror, ord, summor), räknat per måltid, ger två veckor. Talet måste både vara det
+   tolken räknat och stå vid något som går att räkna som rätter, så "12 d vitamin" och "barn 10 och 12 år" räknas inte.
+   Nämner önskan en vecka, en tid som är kortare, det som varit, frysen, en fest eller "att välja på" blir det en vecka.
+   Ersätter regeln om precis 14, 21 eller 28 middagar i `two_week_reader.dart`.
+2. **Antalen är summor.** `ParsedMenuRequest.countsAreTotals`: i "10 middagar och 5 luncher" gäller luncherna hela perioden. "5 middagar i
+   två veckor" gäller fortfarande varje vecka. Även nya rätter och tillagningar delas.
+3. **Inget försvinner.** `menu_week_pass.dart` lägger det som inte får plats på den sista veckan som fylls, `two_week_run.dart`
+   räknar lediga luncher och hoppar över en vecka som inte får något, `usual_week.dart` skär inte bort något ur en summa, och
+   brickan från vecka 1 följer med till vecka 2. Fler än 14 säger "Jag kan fylla två veckor åt gången."
+4. **Ord.** "ingen kiwi, jag är väldigt allergisk", "… för jag är allergisk" och "… pga allergi" knyts till maten före som
+   "jag är allergisk" redan gör (V-300). Maten är utesluten före och efter; bara den onödiga frågan försvinner.
+
+5. **Felklasser ur det första blindprovet** (koordinatorn 2027-01-02). `plain_dish_counts.dart` skriver om varje sätt att
+   räkna till "10 middagar" innan tolken läser, så veckan får lika många rätter som önskan räknar: "middagar: 15", "säg 12",
+   "tolv middagsförslag", "elva middar", "10 matlådor till lunch", listor av rätter och "nej förresten 10". Engelska veckor
+   och dagar läses i `english_weeks.dart`. "v 3 och 4 med fisk" är nu två veckor, liksom "en plan som räcker 2 veckor"; mat
+   som räcker eller håller är det inte. Bara tal och måltidsord flyttas, och en lista med ett
+   nej eller en allergi lämnas som den står.
+6. **Felklasser ur det andra blindprovet** (koordinatorn 2027-01-02). `week_spellings.dart` stavar om veckorna innan de
+   läses ("två vecka", "tjugoen dagar", "inte bara en vecka utan två"). Också "v 7, 8 och 9", "jul- och nyårsveckan",
+   "fram till lönen om två veckor", "12 luncher att frysa in", "9 matlådor till jobbet, lunch alltså", "4 st fisk 5 st vego"
+   och "sexton måltider, alla middag" läses. Hur länge mat håller är inga veckor att fylla, en summa i kronor är inga rätter,
+   och "planera bara denna" gäller före två veckor som nämns i övrigt.
+
+## Prov
+
+- [x] `counted_weeks_test`, `two_week_reader_test`, `two_week_wish_facit_test`, `trailing_allergy_test`
+- [x] `parsed_request_for_pass_test`, `two_week_run_test`, `usual_week_test`
+- [x] `veckomeny_two_weeks_flow_test`: 17 middagar, 14 placerade, 3 i brickan, och användaren får veta det
+- [x] `flutter analyze` på ändrade filer, `node tools/check_loften.mjs`
+- [ ] Nytt blindprov av någon som inte sett reglerna, golv 95 %, innan läsningen slås på (V-275)
+
+## För Malin
+
+Inget syns i appen förrän läsningen slås på. Då fyller "10 middagar" två veckor, fem i varje, utan att du skriver två
+veckor. "10 middagar och 5 luncher" ger fem luncher totalt. Ber du om 17 middagar fylls två veckor, tre rätter ligger
+kvar i brickan och appen säger att den kan fylla två veckor åt gången. Skriver du "10 middagar den här veckan" blir det en
+vecka. Störst risk är att appen läser ett tal fel och fyller två veckor när du menade en; Ångra tar tillbaka båda.
+
+---
+
+# BUT-2747: tre kantfall när två veckor hör ihop
+
+Lästa i koden, sedan återskapade med prov som var röda före rättningen. Parsern rörs inte och `readsWeeks` slås inte på.
+Intressentroutern på filerna: tier single (Product Manager), inga högriskträffar.
+
+## Ändringar
+
+1. **Ångra som nekas sent.** `two_week_rewind.dart`: paret avslutas när Ångra trycks och kommer tillbaka om ingen av veckorna
+   gick att lägga tillbaka, också när det visar sig efter väntan på två sekunder. Lades en vecka tillbaka är det slut som förut.
+   Ett par som fyllts sedan dess rörs inte. Stängs appen innan nekandet kommer är paret borta, som förut.
+2. **En annan vald lista.** `MenuShoppingMergeReceipt.onChosenList`, satt i `menu_shopping_list_writer.dart`: paret står kvar,
+   eftersom raderna där inte bär någon vecka. Förval, inte Malins beslut. Alternativet, att märka raderna med veckor, skulle
+   låta följningen ändra en lista hon valt själv (V-245).
+3. **"Behåll min" om en tömd vecka.** `weekly_menu_plan_week_pair.dart`: felet fanns bara när en annan vecka visades. Paret
+   avslutas nu i båda fallen och kommer tillbaka om den sparningen också nekas.
+
+## Prov
+
+- [x] `two_week_rewind_test`, `weekly_menu_plan_week_pair_test`, `menu_shopping_list_generator_target_test`
+- [x] `flutter analyze` på ändrade filer, `node tools/check_loften.mjs`
+- [x] Löftesraderna V-286 och V-288, och genomgång av raderna från V-258 som var DELVIS
+
+## För Malin
+
+Inget syns i appen förrän två veckor slås på. Då gäller: går Ångra inte igenom hör veckorna fortfarande ihop, skickar du
+varorna till en annan lista än veckans gäller nästa tryck på "Till inköpslistan" fortfarande båda, och har du tömt en vecka
+och valt "Behåll min" går den andra veckan ensam.

@@ -112,6 +112,7 @@ class TwoWeekRun {
     required this.stateOf,
     required this.scopeOf,
     required this.keepScreen,
+    required this.keepTray,
     this.savePatience = const Duration(seconds: 10),
   });
 
@@ -127,6 +128,10 @@ class TwoWeekRun {
 
   /// Remembers the suggestion on screen; the answer puts it back.
   final void Function() Function() keepScreen;
+
+  /// Remembers the dishes the week on screen had no room for; the answer adds
+  /// them to the next week's, which would otherwise take their place.
+  final void Function() Function() keepTray;
 
   /// How long a published week may wait for its save before the run goes on
   /// without it: with no connection the server never answers.
@@ -159,9 +164,9 @@ class TwoWeekRun {
     final secondState = secondPlan == null
         ? WeekFillState.unknown
         : stateOf(secondPlan);
-    final firstFull = firstState == WeekFillState.full;
-    final secondFull = secondState == WeekFillState.full;
-    if (firstFull && secondFull) {
+    final firstIsFull = firstState == WeekFillState.full;
+    final secondIsFull = secondState == WeekFillState.full;
+    if (firstIsFull && secondIsFull) {
       await _show(startWeek, from: first);
       return const TwoWeekOutcome(
         TwoWeekEnd.bothFull,
@@ -171,7 +176,17 @@ class TwoWeekRun {
     }
 
     final firstScope = scopeOf(_actionFor(firstState), firstPlan);
-    final shares = passes ?? _sharesOf(firstScope, secondPlan, secondState);
+    final secondScope = secondPlan == null
+        ? null
+        : scopeOf(_actionFor(secondState), secondPlan);
+    final shares =
+        passes ?? _sharesOf(firstScope, firstPlan, secondScope, secondPlan);
+    // A week without room for any of the dishes it shares gets none of them.
+    final firstFull =
+        firstIsFull || _isLeftOut(wish, shares.first, firstState, firstScope);
+    final secondFull =
+        secondIsFull ||
+        _isLeftOut(wish, shares.second, secondState, secondScope);
     final pair = TwoWeekPair(text: typed.trim(), first: first, passes: shares);
     final guestDays = _guestDaysKept(
       wish,
@@ -197,6 +212,7 @@ class TwoWeekRun {
       pass: pass,
       repeatRecipeIds: {for (final dish in beside) dish.recipeId},
       quiet: quiet,
+      keepsTray: wish.sharesDishes,
       isCancelled: () => _cancelled,
       onPlaced: onPlaced,
     );
@@ -243,6 +259,7 @@ class TwoWeekRun {
     }
 
     final putScreenBack = keepScreen();
+    final addTray = firstFilled == null ? null : keepTray();
     final secondFilled = await _filled(
       (onPlaced) => request(
         week: second,
@@ -256,6 +273,7 @@ class TwoWeekRun {
       ),
     );
     putScreenBack();
+    addTray?.call();
     await _show(startWeek, from: second);
     if (firstFilled != null || secondFilled.placement != null) {
       return placed(secondFilled);
@@ -277,19 +295,46 @@ class TwoWeekRun {
 
   ({MenuWeekPass first, MenuWeekPass second}) _sharesOf(
     MenuWeekScope firstScope,
+    WeeklyMenuPlan firstPlan,
+    MenuWeekScope? secondScope,
     WeeklyMenuPlan? secondPlan,
-    WeekFillState secondState,
   ) {
-    final openInSecond = secondPlan == null
-        ? DateTime.daysPerWeek
-        : scopeOf(_actionFor(secondState), secondPlan).dinnerDays.length;
     MenuWeekPass pass({required bool isFirst}) => MenuWeekPass(
       isFirst: isFirst,
       firstWeekFrom: firstScope.fromWeekday,
       openInFirst: firstScope.dinnerDays.length,
-      openInSecond: openInSecond,
+      openInSecond: secondScope?.dinnerDays.length ?? DateTime.daysPerWeek,
+      lunchesInFirst: _openLunches(firstScope, firstPlan),
+      lunchesInSecond: secondScope == null || secondPlan == null
+          ? DateTime.daysPerWeek
+          : _openLunches(secondScope, secondPlan),
     );
     return (first: pass(isFirst: true), second: pass(isFirst: false));
+  }
+
+  static int _openLunches(MenuWeekScope scope, WeeklyMenuPlan plan) =>
+      scope.dinnerDays.isEmpty
+      ? 0
+      : DayOfWeek.values
+            .where(
+              (day) =>
+                  day.isoWeekday >= scope.fromWeekday &&
+                  !plan.isOccupied(day, MealSlot.lunch),
+            )
+            .length;
+
+  /// Whether [wish] leaves nothing for the week of [pass], which would else be
+  /// filled as if nothing had been counted. A week with only lunchboxes open
+  /// is asked for no dishes anyway.
+  static bool _isLeftOut(
+    ParsedMenuRequest wish,
+    MenuWeekPass pass,
+    WeekFillState state,
+    MenuWeekScope? scope,
+  ) {
+    if (!wish.sharesDishes || scope == null) return false;
+    if (scope.dinnerDays.isEmpty && state != WeekFillState.empty) return false;
+    return wish.forPass(pass).isEmpty;
   }
 
   static Set<DayOfWeek> _guestDaysKept(

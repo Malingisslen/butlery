@@ -5,6 +5,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
@@ -46,21 +47,34 @@ class TwoWeekRewind {
   /// A week counted as restored was refused after [savePatience].
   final void Function(WeekRewind rewind, WeekRewindEnd end)? onLateRefusal;
 
+  final Map<WeekRewind, WeekRewindEnd> _ends = Map.identity();
+  FilledWeekPair? _pair;
+
   /// What became of each of [rewinds], in their order.
-  Future<List<WeekRewindEnd>> undo() async {
-    final ends = await Future.wait([
+  Future<List<WeekRewindEnd>> undo() {
+    _pair = rewinds.isEmpty
+        ? null
+        : _planVm.forgetWeekPair(rewinds.first.before);
+    return Future.wait([
       for (final rewind in rewinds)
-        _planVm.plan?.id == rewind.before.id && !_planVm.isDisposed
-            ? _onScreen(rewind)
-            : _offScreen(rewind),
+        (_planVm.plan?.id == rewind.before.id && !_planVm.isDisposed
+                ? _onScreen(rewind)
+                : _offScreen(rewind))
+            .then((end) => _noted(rewind, end)),
     ]);
-    // One week back is enough: the two are no longer one wish.
-    for (final (i, end) in ends.indexed) {
-      if (end == WeekRewindEnd.restored) {
-        _planVm.forgetWeekPair(rewinds[i].before);
-      }
+  }
+
+  /// One week back is enough to end the pair: the two are no longer one wish.
+  /// With none back, also when that is known only after [savePatience], they
+  /// still are.
+  WeekRewindEnd _noted(WeekRewind rewind, WeekRewindEnd end) {
+    _ends[rewind] = end;
+    if (_ends.length == rewinds.length &&
+        !_ends.containsValue(WeekRewindEnd.restored)) {
+      _planVm.keepWeekPair(_pair);
+      _pair = null;
     }
-    return ends;
+    return end;
   }
 
   Future<WeekRewindEnd> _onScreen(WeekRewind rewind) async =>
@@ -116,6 +130,7 @@ class TwoWeekRewind {
       if (end == WeekRewindEnd.restored) {
         await _wishes?.undo(rewind.before.weekStartDate);
       } else if (!waiting) {
+        _noted(rewind, end);
         onLateRefusal?.call(rewind, end);
       }
       return end;

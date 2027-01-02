@@ -46,6 +46,7 @@ void main() {
   late Map<DateTime, WeeklyMenuPlan> plans;
   late DateTime shown;
   late List<String> log;
+  late List<String> tray;
   late List<WeekPassRequest> requests;
   late Set<DateTime> unreadable;
 
@@ -56,6 +57,7 @@ void main() {
     plans = {_first: _plan(_first), _second: _plan(_second)};
     shown = _first;
     log = [];
+    tray = [];
     requests = [];
     unreadable = {};
     instead = null;
@@ -115,6 +117,10 @@ void main() {
     keepScreen: () {
       log.add('keep');
       return () => log.add('put back');
+    },
+    keepTray: () {
+      tray.add('kept on ${shown.day}');
+      return () => tray.add('added to on ${shown.day}');
     },
   );
 
@@ -181,6 +187,28 @@ void main() {
     expect(outcome.first, isNull);
     expect(outcome.second, isNotNull);
     expect(shown, _first, reason: 'back where it began');
+  });
+
+  test('a week with no room for any of the luncher asked for is passed by, '
+      'and the other is asked for them all', () async {
+    plans[_first] = _plan(_first, dinners: 1).copyWith(
+      entries: [
+        for (final e in _plan(_first, dinners: 7).entries)
+          e.copyWith(slot: MealSlot.lunch),
+      ],
+    );
+    await fill(newRun(), text: '8 luncher');
+
+    expect([for (final r in requests) r.week], [_second]);
+    final wish = _wish('8 luncher').forPass(requests.single.pass);
+    expect(wish.countOf('lunch'), 8);
+    expect(requests.single.keepsTray, isTrue);
+  });
+
+  test('the tray of the first week is added to after the second', () async {
+    await fill(newRun(), text: '17 middagar');
+
+    expect(tray, ['kept on 28', 'added to on 4']);
   });
 
   test('nothing open in either week makes no pass', () async {

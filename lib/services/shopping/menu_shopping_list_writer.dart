@@ -345,6 +345,7 @@ class MenuShoppingListWriter {
       previousMenuItemIds: list.menuItemIds,
       createdList: false,
       concurrentChange: result.concurrentChange,
+      onChosenList: true,
     );
   }
 

@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
+import 'package:butlery/services/menu/parser/counted_weeks.dart';
 import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
 import 'package:butlery/services/menu/parser/eaters_reader.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
@@ -20,6 +21,7 @@ import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/plain_dish_counts.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/parser/trailing_allergy.dart';
@@ -49,7 +51,8 @@ class MenuConstraintParser {
   /// [readsLeftovers] reads what the wish says about leftovers as middag; off,
   /// the words are left where they stand. [readsParties] reads "bjudning på
   /// lördag för 10" as a party that evening (BUT-2546). [readsWeeks] reads
-  /// "två veckor" as weeks to fill rather than two dishes (BUT-2548).
+  /// "två veckor" as weeks to fill rather than two dishes, and more middagar or
+  /// luncher than a week holds as a wish for two (BUT-2548).
   static ParsedMenuRequest parse(
     String prompt,
     Lexicon lexicon, {
@@ -76,9 +79,13 @@ class MenuConstraintParser {
     bool readsParties,
     bool hasAgreedDiet,
   ) {
-    final (:text, :weeks, :asked, :said) = readWeeks(prompt, lexicon);
+    final (:text, :weeks, :asked, :said, :isSettled) = readWeeks(
+      prompt,
+      lexicon,
+    );
+    final plain = withPlainDishCounts(text, lexicon);
     final wish = _readWish(
-      text,
+      withPlusAsAnd(plain, lexicon),
       lexicon,
       readsLeftovers,
       readsParties,
@@ -86,7 +93,10 @@ class MenuConstraintParser {
       weeks: weeks,
       typed: prompt,
     );
-    if (said == null) return wish.copyWith(rawPrompt: prompt);
+    if (said == null) {
+      final asTyped = wish.copyWith(rawPrompt: prompt);
+      return isSettled ? asTyped : withCountedWeeks(asTyped, plain, lexicon);
+    }
     final trace = wish.trace;
     return wish.copyWith(
       rawPrompt: prompt,

@@ -57,6 +57,11 @@ class ParsedMenuRequest {
   /// it named when that was more.
   final int weeks;
   final int? weeksAsked;
+
+  /// The wish fills two weeks because of how many dishes it counts ("10
+  /// middagar och 5 luncher"), so each count is for both weeks together. In a
+  /// wish that names its weeks a count of up to seven is for each of them.
+  final bool countsAreTotals;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -77,6 +82,7 @@ class ParsedMenuRequest {
     this.leftovers = LeftoverWish.none,
     this.weeks = 1,
     this.weeksAsked,
+    this.countsAreTotals = false,
     required this.trace,
     required this.rawPrompt,
   });
@@ -92,6 +98,9 @@ class ParsedMenuRequest {
     bool? fillsWeek,
     int? weeks,
     int? weeksAsked,
+    bool? countsAreTotals,
+    NoveltyWish? novelty,
+    LeftoverWish? leftovers,
     ExtractionTrace? trace,
     String? rawPrompt,
   }) => ParsedMenuRequest(
@@ -106,11 +115,12 @@ class ParsedMenuRequest {
     dinnerDays: dinnerDays ?? this.dinnerDays,
     weekMaxTimeMinutes: weekMaxTimeMinutes,
     fillsWeek: fillsWeek ?? this.fillsWeek,
-    novelty: novelty,
+    novelty: novelty ?? this.novelty,
     cheapWeek: cheapWeek,
-    leftovers: leftovers,
+    leftovers: leftovers ?? this.leftovers,
     weeks: weeks ?? this.weeks,
     weeksAsked: weeksAsked ?? this.weeksAsked,
+    countsAreTotals: countsAreTotals ?? this.countsAreTotals,
     trace: trace ?? this.trace,
     rawPrompt: rawPrompt ?? this.rawPrompt,
   );
@@ -129,6 +139,20 @@ class ParsedMenuRequest {
       ],
     );
   }
+
+  /// How many dishes the wish counts at [mealType], day pins left out.
+  int countOf(String mealType) => [
+    for (final slot in slotRequests)
+      if (slot.mealType == mealType) slot.totalCount,
+  ].fold(0, (a, b) => a + b);
+
+  /// Whether the wish counts more dishes of a meal than one week holds, so its
+  /// two weeks share them and what neither has room for goes to the tray.
+  bool get sharesDishes =>
+      weeks > 1 &&
+      (countsAreTotals ||
+          countOf('middag') > DateTime.daysPerWeek ||
+          countOf('lunch') > DateTime.daysPerWeek);
 
   /// Whether a middag may go on ISO weekday [weekday] this week.
   bool allowsDinnerOn(int weekday) => dinnerDays?.contains(weekday) ?? true;

@@ -62,6 +62,16 @@ void main() {
       expect(_middagar(applied), 10);
     });
 
+    test('a count two weeks share is not cut to one week’s days', () {
+      final applied = UsualWeek.apply(
+        MenuConstraintParser.parse('14 middagar', _lex, readsWeeks: true),
+        _weekdays,
+        todayWeekday: 1,
+      );
+      expect(applied.dinnerDays, _weekdays);
+      expect(_middagar(applied), 14);
+    });
+
     test('the count is cut to the middag days left this week', () {
       final onMonday = UsualWeek.apply(
         _parse('7 middagar'),

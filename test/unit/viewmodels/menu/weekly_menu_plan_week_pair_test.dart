@@ -16,6 +16,7 @@ import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -369,6 +370,33 @@ void main() {
     expect(pairs.read()?.first, _first);
   });
 
+  run('a send to another list keeps the pair: nothing there says which weeks '
+      'belong together', () async {
+    when(
+      () => shopping.apply(any(), targetListId: any(named: 'targetListId')),
+    ).thenAnswer(
+      (_) async => const MenuShoppingMergeReceipt(
+        listId: 'coop',
+        listName: 'Coop',
+        addedItemIds: ['a'],
+        removedItems: [],
+        previousMenuItemIds: null,
+        createdList: false,
+        onChosenList: true,
+      ),
+    );
+    await fill();
+    await vm.applyShoppingMerge(
+      mergeOf((await vm.shoppingSource())!),
+      targetListId: 'coop',
+    );
+    expect(pairs.read()?.first, _first);
+    expect(vm.pairedWeek, _second);
+
+    await vm.shoppingSource();
+    expect(asked.last, [_first, _second]);
+  });
+
   run('"Rensa veckan" on either week ends the pair', () async {
     for (final week in [_first, _second]) {
       await fill(week);
@@ -410,6 +438,51 @@ void main() {
     expect(await vm.clearWeek(), isFalse);
     expect(vm.plan!.entries, hasLength(2), reason: 'premise');
     expect(pairs.read()?.first, _first);
+  });
+
+  group('"Behåll min" after a clear another device got ahead of', () {
+    late WeekConflict conflict;
+
+    Future<void> clearRefused() async {
+      when(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).thenAnswer(
+        (_) async => throw WeekPlanConflictException(
+          _week(_first, dishes: 1).copyWith(updatedAt: _now),
+        ),
+      );
+      await fill();
+      final told = vm.weekConflicts.first;
+      expect(await vm.clearWeek(), isFalse);
+      conflict = await told;
+      expect(vm.plan!.entries, hasLength(1), reason: 'premise: theirs shown');
+      expect(pairs.read()?.first, _first, reason: 'premise');
+    }
+
+    void answerSaves(Future<void> Function() answer) => when(
+      () => service.saveRevision(any(), previous: any(named: 'previous')),
+    ).thenAnswer((_) => answer());
+
+    for (final (name, shown) in [
+      ('with that week on screen', _first),
+      ('with the other week on screen', _second),
+    ]) {
+      run('ends the pair $name', () async {
+        await clearRefused();
+        answerSaves(() async {});
+        await vm.loadWeek(shown);
+        expect(await vm.keepMine(conflict), isTrue);
+        expect(pairs.read(), isNull);
+      });
+
+      run('keeps it $name when that save is refused too', () async {
+        await clearRefused();
+        answerSaves(() async => throw StateError('denied'));
+        await vm.loadWeek(shown);
+        await expectLater(vm.keepMine(conflict), throwsStateError);
+        expect(pairs.read()?.first, _first);
+      });
+    }
   });
 
   run('a refused Ångra for "Rensa veckan" leaves the pair ended, and the '

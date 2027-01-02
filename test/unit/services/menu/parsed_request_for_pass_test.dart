@@ -24,12 +24,16 @@ void main() {
     int from = 1,
     int openInFirst = 7,
     int openInSecond = 7,
+    int lunchesInFirst = 7,
+    int lunchesInSecond = 7,
   }) {
     MenuWeekPass pass({required bool isFirst}) => MenuWeekPass(
       isFirst: isFirst,
       firstWeekFrom: from,
       openInFirst: openInFirst,
       openInSecond: openInSecond,
+      lunchesInFirst: lunchesInFirst,
+      lunchesInSecond: lunchesInSecond,
     );
     final parsed = wish(text);
     expect(parsed.weeks, 2, reason: text);
@@ -74,16 +78,66 @@ void main() {
       expect((count(c), count(d)), (6, 4));
     });
 
-    test('more than both weeks have room for loses no dish', () {
-      final (a, b) = split('20 middagar på två veckor', openInFirst: 3);
-      expect(count(a) + count(b), 20);
+    test('what neither has room for is in the week filled last, whose tray '
+        'stands', () {
+      for (final wish in ['20 middagar på två veckor', '20 middagar']) {
+        final (a, b) = split(wish, openInFirst: 3);
+        expect((count(a), count(b)), (3, 17), reason: wish);
+      }
     });
 
-    test('and fills the week that has room when the other has none', () {
-      final (a, b) = split('10 middagar på två veckor', openInFirst: 0);
-      expect((count(a), count(b)), (3, 7));
-      final (c, d) = split('10 middagar på två veckor', openInSecond: 0);
-      expect((count(c), count(d)), (7, 3));
+    test('a week with no room gets none, and the other all', () {
+      for (final wish in ['10 middagar på två veckor', '10 middagar']) {
+        final (a, b) = split(wish, openInFirst: 0);
+        expect((count(a), count(b)), (0, 10), reason: wish);
+        final (c, d) = split(wish, openInSecond: 0);
+        expect((count(c), count(d)), (10, 0), reason: wish);
+      }
+    });
+
+    test('without weeks named every count is for both together', () {
+      final (a, b) = split('10 middagar, 5 luncher och 3 frukostar');
+      expect((count(a), count(b)), (5, 5));
+      expect((count(a, meal: 'lunch'), count(b, meal: 'lunch')), (3, 2));
+      expect((count(a, meal: 'frukost'), count(b, meal: 'frukost')), (2, 1));
+      final (c, d) = split('7 middagar och 9 luncher');
+      expect((count(c), count(d)), (4, 3));
+      expect((count(c, meal: 'lunch'), count(d, meal: 'lunch')), (5, 4));
+    });
+
+    test('and with weeks named a count of up to seven is for each', () {
+      final (a, b) = split('5 middagar och 2 luncher i två veckor');
+      expect((count(a), count(b)), (5, 5));
+      expect((count(a, meal: 'lunch'), count(b, meal: 'lunch')), (2, 2));
+    });
+
+    test('luncher go where there is room for them', () {
+      final (a, b) = split('8 middagar och 9 luncher', lunchesInFirst: 3);
+      expect((count(a, meal: 'lunch'), count(b, meal: 'lunch')), (3, 6));
+      final (c, d) = split('8 middagar och 1 lunch', lunchesInFirst: 0);
+      expect((count(c, meal: 'lunch'), count(d, meal: 'lunch')), (0, 1));
+    });
+
+    test('a sum of kinds is shared out kind by kind', () {
+      final (a, b) = split('5 vegetariska middagar och 5 med fisk');
+      expect((count(a), count(b)), (5, 5));
+      expect(vegetarian(a) + vegetarian(b), 5);
+    });
+
+    test('new dishes and cooking times in a total are shared too', () {
+      ParsedMenuRequest part(ParsedMenuRequest whole, {required bool first}) =>
+          whole.forPass(MenuWeekPass(isFirst: first, firstWeekFrom: 1));
+      final wish = MenuConstraintParser.parse(
+        '10 middagar varav 3 nya, laga 6 gånger',
+        lexicon,
+        readsWeeks: true,
+        readsLeftovers: true,
+      );
+      expect(wish.weeks, 2);
+      final (a, b) = (part(wish, first: true), part(wish, first: false));
+      expect((wish.novelty.minFresh, wish.leftovers.cookTimes), (3, 6));
+      expect(a.novelty.minFresh + b.novelty.minFresh, 3);
+      expect((a.leftovers.cookTimes, b.leftovers.cookTimes), (3, 3));
     });
 
     test('the dishes counted inside the total are shared out too', () {
@@ -180,7 +234,7 @@ void main() {
 
   test('a wish for one week, or with no pass, is left as it is', () {
     const pass = MenuWeekPass(isFirst: false, firstWeekFrom: 1);
-    final one = wish('10 middagar, vi blir 8 på lördag');
+    final one = wish('5 middagar, vi blir 8 på lördag');
     expect(identical(one.forPass(pass), one), isTrue);
     final two = wish('10 middagar på två veckor');
     expect(identical(two.forPass(null), two), isTrue);
