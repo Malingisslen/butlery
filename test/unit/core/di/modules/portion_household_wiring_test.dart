@@ -30,6 +30,9 @@ import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
@@ -236,6 +239,8 @@ void main() {
       final shopping = _Shopping();
       when(() => shopping.lists).thenReturn(const []);
       when(() => shopping.personalLists).thenReturn(const []);
+      when(() => shopping.isInitialized).thenReturn(true);
+      when(() => shopping.householdListAnswered).thenReturn(true);
       use<UnifiedShoppingService>(shopping);
       final plans = _Plans();
       final week = _week();
@@ -249,6 +254,39 @@ void main() {
 
       expect(asked, [same(week)]);
       expect(result, isNull);
+    });
+
+    // BUT-2548.
+    test('the two-week switch reaches the wish reader and the list '
+        'marks', () async {
+      await useAppLocator();
+      var on = false;
+      final flags = _Flags();
+      when(() => flags.isEnabled(any())).thenAnswer(
+        (i) =>
+            on &&
+            i.positionalArguments.single == FeatureFlags.enableTwoWeekMenu,
+      );
+      TestServiceLocator.registerMock<FeatureFlagService>(flags);
+      final shopping = _Shopping();
+      var opened = false;
+      when(() => shopping.isInitialized).thenAnswer((_) => opened);
+      when(shopping.initialize).thenAnswer((_) async => opened = true);
+      when(
+        () => shopping.waitForHouseholdList(
+          MenuShoppingListGenerator.householdListTimeout,
+        ),
+      ).thenAnswer((_) async => true);
+      use<UnifiedShoppingService>(shopping);
+      use<LexiconProvider>(const CodeLexiconProvider());
+      final menus = container<MenuService>();
+      final lists = container<MenuShoppingListGenerator>();
+
+      expect(menus.readsWeeks, isFalse);
+      expect(await lists.loadListsForWeekMarks(), isFalse);
+      on = true;
+      expect(menus.readsWeeks, isTrue);
+      expect(await lists.loadListsForWeekMarks(), isTrue);
     });
 
     test('for "Hur gick veckan", which then takes nothing', () async {

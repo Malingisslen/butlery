@@ -21,6 +21,7 @@ class MenuShoppingLinks {
     required this.analytics,
     this.householdSize,
     this.portionHousehold,
+    this.twoWeekMenu,
   });
 
   final WeeklyMenuPlanService Function() menuPlans;
@@ -40,4 +41,7 @@ class MenuShoppingLinks {
   /// null when that could not be read.
   final Future<PortionHousehold?> Function(WeeklyMenuPlan week)?
   portionHousehold;
+
+  /// Whether two weeks can be filled together (BUT-2548).
+  final bool Function()? twoWeekMenu;
 }

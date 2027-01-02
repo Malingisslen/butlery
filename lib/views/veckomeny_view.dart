@@ -428,6 +428,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     return VeckomenyFooterRow(
       cart: cart,
       weekState: state,
+      fillRestLabel: fillRestLabel,
       // The same path as the opened box's button, so text left in the field
       // is read as a change first here too (V-136).
       onMainAction: () => unawaited(runWishAction(state)),

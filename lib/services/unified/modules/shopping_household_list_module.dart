@@ -39,6 +39,23 @@ class ShoppingHouseholdListModule {
 
   StreamSubscription<UnifiedShoppingList?>? _sub;
   UnifiedShoppingList? _current;
+  var _answer = Completer<void>();
+
+  /// Whether the feed has said which household list there is, or that there
+  /// is none.
+  bool get answered => _feed == null || _answer.isCompleted;
+
+  /// [answered], waiting at most [timeout] for it.
+  Future<bool> waitForAnswer(Duration timeout) async {
+    if (_feed == null) return true;
+    // A read that failed sends nothing and nothing else retries it, so every
+    // wait without an answer reads again.
+    if (!answered) start();
+    final answer = _answer;
+    await answer.future.timeout(timeout, onTimeout: () {});
+    // A stop() meanwhile replaced the completer: that answer is for nobody.
+    return identical(answer, _answer) && answer.isCompleted;
+  }
 
   void start() {
     unawaited(_sub?.cancel());
@@ -50,6 +67,7 @@ class ShoppingHouseholdListModule {
     final left = list == null && _current != null;
     _current = list;
     reinsert();
+    if (!_answer.isCompleted) _answer.complete();
     if (left) {
       unawaited(_openAnotherListIfOpen(UnifiedShoppingList.householdListId));
     }
@@ -93,6 +111,9 @@ class ShoppingHouseholdListModule {
     unawaited(_sub?.cancel());
     _sub = null;
     _current = null;
+    final answer = _answer;
+    _answer = Completer<void>();
+    if (!answer.isCompleted) answer.complete();
     _feed?.stop();
     _lists.removeWhere((l) => l.isHousehold);
   }

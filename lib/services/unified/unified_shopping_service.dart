@@ -413,6 +413,16 @@ class UnifiedShoppingService
 
   Future<void>? _opening;
 
+  /// See [ShoppingHouseholdListModule.answered].
+  bool get householdListAnswered => _household.answered;
+
+  /// The household's list comes after [initialize] has returned. False when
+  /// the lists are not open or it has not answered within [timeout].
+  Future<bool> waitForHouseholdList(Duration timeout) async {
+    await _opening;
+    return isInitialized && await _household.waitForAnswer(timeout);
+  }
+
   Future<void> initialize() {
     final active = _opening;
     if (active != null) return active;

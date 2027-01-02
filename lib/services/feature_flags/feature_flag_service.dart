@@ -292,6 +292,11 @@ class FeatureFlagService {
     // week is judged whatever this says.
     'enable_party_dinner': false,
 
+    // BUT-2548: a wish that fills two weeks. Off until its words and its views
+    // have been approved. Weeks already sent together are read whatever this
+    // says.
+    'enable_two_week_menu': false,
+
     // BUT-2539: several usual weeks ("Barnvecka", "Egen vecka") that take
     // turns. Off until the suggestion and the views use them and the privacy
     // policy names them.
@@ -573,6 +578,7 @@ abstract final class FeatureFlags {
   static const enablePortionSwaps = 'enable_portion_swaps';
   static const enablePartyDinner = 'enable_party_dinner';
   static const enableUsualWeeks = 'enable_usual_weeks';
+  static const enableTwoWeekMenu = 'enable_two_week_menu';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
   static const enableGuestEntry = 'enable_guest_entry';

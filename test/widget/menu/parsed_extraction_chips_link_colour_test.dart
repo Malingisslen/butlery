@@ -27,6 +27,48 @@ void main() {
     rawPrompt: 'something fancy',
   );
 
+  // The reader's own label is 'inget X' for every gender and number.
+  testWidgets('a refused food reads "utan" on its chip', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: ParsedExtractionChips(
+            parsed: ParsedMenuRequest(
+              slotRequests: [],
+              globalAllergenAvoid: {},
+              globalDietaryRequire: {},
+              dayPins: [],
+              trace: ExtractionTrace(
+                understood: [
+                  TraceEntry(
+                    label: 'inget nötter',
+                    category: TraceCategory.allergen,
+                  ),
+                  TraceEntry(
+                    label: 'inget nytt',
+                    category: TraceCategory.novelty,
+                  ),
+                ],
+              ),
+              rawPrompt: 'utan nötter',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('utan nötter'), findsOneWidget);
+    expect(find.text('inget nytt'), findsOneWidget);
+  });
+
   for (final (mode, theme, expected) in [
     ('light', AppTheme.lightTheme, AppColors.textLink),
     ('dark', AppTheme.darkTheme, AppColorsDark.textLink),
