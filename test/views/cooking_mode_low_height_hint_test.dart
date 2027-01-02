@@ -314,13 +314,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final microphone = tester.getRect(find.byType(VoiceAssistButton));
-    final card = tester.getRect(find.byType(CookingStepCard));
     final time = find.descendant(
       of: find.byType(CookingStepCard),
       matching: find.text('15:00'),
     );
     expect(find.byType(SwipeHintBanner), findsOneWidget);
-    expect(card.right, lessThanOrEqualTo(microphone.left));
     expect(tester.getRect(time).overlaps(microphone), isFalse);
     timers.resetTimer('step-0');
     await tester.pump();

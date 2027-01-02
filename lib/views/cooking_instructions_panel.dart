@@ -148,15 +148,6 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
                   top: _lowForText(context) ? AppDimensions.space4 : null,
                   bottom: VoiceAssistButton.edge + AppDimensions.space16,
-                  // In a short area the end room is not enough: the microphone
-                  // lies over the step's first lines before any scrolling.
-                  // Upright, the step header has no width to give.
-                  right:
-                      area.maxHeight < _microphoneReachesText &&
-                          MediaQuery.orientationOf(context) ==
-                              Orientation.landscape
-                      ? VoiceAssistButton.edge + AppDimensions.space16
-                      : null,
                 ),
                 child: RecipeStepTimerBuilder(
                   service: timerService,
@@ -175,6 +166,16 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                     quantityMarks: vm.stepQuantities[index],
                     fontScale: vm.fontScale,
                     tightTop: _lowForText(context),
+                    // In a short area the room at the end is not enough: the
+                    // microphone lies over the step's first lines before any
+                    // scrolling. Upright, the step header has no width to
+                    // give.
+                    endRoom:
+                        area.maxHeight < _microphoneReachesText &&
+                            MediaQuery.orientationOf(context) ==
+                                Orientation.landscape
+                        ? VoiceAssistButton.edge
+                        : 0,
                     timerChip: chip,
                     // The chip carries the clock when the step has a phrase.
                     countdown:
