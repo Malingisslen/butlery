@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -454,5 +455,27 @@ void main() {
     );
     expect(inAbout(find.text('Ja, det stämmer')), findsNothing);
     expect(headTags(tester), isEmpty);
+  });
+
+  testWidgets('a recipe a food may be missing from: the own ok counts, and the '
+      'sheet says what the app found (BUT-2842)', (tester) async {
+    readRecipesAs(kViewerId);
+    final own = aboutRecipe(
+      tagResult: tagsOf({'gluten': TriState.contains, 'mjölk': TriState.free}),
+      overrides: const TagOverrides(
+        allergenOverrides: {'gluten': TriState.free},
+      ),
+    ).correctedBy();
+    own.core.embeddedParts = const [EmbeddedPart.unreadFood];
+    await pumpAbout(tester, own);
+    expect(headTags(tester), isNot(contains('Gluten')));
+
+    await openAbout(tester);
+    expect(
+      inAbout(
+        find.text('Ändrat av dig. Appen: innehåller'),
+      ),
+      findsOneWidget,
+    );
   });
 }

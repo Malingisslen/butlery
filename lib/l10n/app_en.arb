@@ -20704,6 +20704,10 @@
   "@missingPartViewAction": {
     "description": "Action of the recipe-view band."
   },
+  "unreadFoodViewBand": "We may have missed an ingredient, so you need to check the allergens yourself.",
+  "@unreadFoodViewBand": {
+    "description": "Band in the recipe view when the import may have left a food unread, for example in a pasted recipe with no ingredient list."
+  },
   "relatedFromImportBand": "{name} is mentioned as a side. Add {recipe} under Similar recipes?",
   "@relatedFromImportBand": {
     "description": "Band in the recipe editor after an import: a side the import named matches one own recipe.",

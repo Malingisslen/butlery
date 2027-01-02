@@ -8,6 +8,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
@@ -2381,6 +2382,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         ]);
     }
     if (isRescued) keptRows = inOrder();
+    final listLines = _listLines(lines, ingredients);
     // Against every row read: a line that is no row of the list still lists
     // food beside its amount (BUT-2754). It can only add.
     if (breaksLines &&
@@ -2389,6 +2391,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           ingredients,
           stepLines,
           titleKey,
+          hasList: listLines.isNotEmpty,
           hasRows: keptRows.isNotEmpty,
         )) {
       keptRows = inOrder();
@@ -2547,6 +2550,15 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         createdAt: clock.now(),
         updatedAt: clock.now(),
         createdBy: '',
+        // Read out of the steps alone, a food no list knows can be missed,
+        // and the recipe would read as free from what it holds (BUT-2842).
+        embeddedParts:
+            cleanedIngredients.isEmpty && cleanedInstructions.isEmpty ||
+                listLines.any(
+                  (l) => IngredientRowJudge.judge(l) != RowVerdict.step,
+                )
+            ? null
+            : const [EmbeddedPart.unreadFood],
       ),
       type: RecipeType.personal,
     );
@@ -2557,6 +2569,21 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
   }
 
+  static bool _isStepLine(String line) =>
+      RecipeSectionDetector.instructionScore(line.trim()) >= 2;
+
+  /// The lines that gave rows and do not read as steps.
+  static List<String> _listLines(
+    List<String> lines,
+    List<_IngredientRow> ingredients,
+  ) => [
+    for (final r in ingredients)
+      if (r.listed &&
+          !_isStepLine(lines[r.line]) &&
+          !IngredientRowJudge.opensOnVerb(lines[r.line]))
+        lines[r.line],
+  ];
+
   /// Adds to [ingredients] what [FoodsBesideAmount] finds in the [lines] that
   /// are no row, and says whether it found any.
   bool _takeFoodsBesideAmounts(
@@ -2564,23 +2591,19 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     List<_IngredientRow> ingredients,
     Set<String> stepLines,
     String titleKey, {
+    required bool hasList,
     required bool hasRows,
   }) {
     final listedAt = {
       for (final r in ingredients)
         if (r.listed) r.line,
     };
-    bool isStep(int at) =>
-        RecipeSectionDetector.instructionScore(lines[at].trim()) >= 2;
-    final hasList = listedAt.any(
-      (at) => !isStep(at) && !IngredientRowJudge.opensOnVerb(lines[at]),
-    );
     var isFound = false;
     for (var at = 0; at < lines.length; at++) {
       final line = lines[at].trim();
       // Food in the recipe's name is no row (Malin 2026-12-27, BUT-2742).
       if (_titleKey(line) == titleKey ||
-          hasList && (listedAt.contains(at) || isStep(at))) {
+          hasList && (listedAt.contains(at) || _isStepLine(line))) {
         continue;
       }
       final besideList = listedAt.contains(at - 1) || listedAt.contains(at + 1);

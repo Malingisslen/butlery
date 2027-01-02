@@ -278,6 +278,10 @@ class RecipeCore with JsonSerializableMixin {
   bool get hasMissingParts =>
       embeddedParts?.any((p) => p.withholdsFree) ?? false;
 
+  /// Only the first half of [hasMissingParts]: a whole part is known to be
+  /// gone, so not even a person's own "free from" may count.
+  bool get lacksPart => embeddedParts?.any((p) => p.isMissing) ?? false;
+
   /// The baked-in part whose rows sit under section [heading], if any.
   EmbeddedPart? embeddedPartFor(String heading) {
     final key = heading.trim().toLowerCase();
@@ -1833,6 +1837,7 @@ class Recipe {
   TagResult? get tagResult => core.tagResult;
   TagOverrides? get tagOverrides => core.tagOverrides;
   bool get hasMissingParts => core.hasMissingParts;
+  bool get lacksPart => core.lacksPart;
   HeirloomMetadata? get heirloom => core.heirloom;
   bool get hasHeirloom => core.heirloom != null;
 

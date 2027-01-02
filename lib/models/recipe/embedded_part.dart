@@ -11,8 +11,8 @@ enum EmbeddedPartStatus {
   missing,
 
   /// No part of the dish at all: the import may have left a food on the page
-  /// unread (BUT-2609). Holds back "fri från" exactly as [missing] does, with
-  /// nothing for the user to add. The server's copies and older apps read it
+  /// unread (BUT-2609). Holds back the app's "fri från" as [missing] does, but
+  /// not the person's own answer. The server's copies and older apps read it
   /// as [missing], which is just as safe.
   unread,
 }

@@ -313,6 +313,18 @@ void main() {
     expect(draft.removedWarnings, ['gluten']);
   });
 
+  test('where a food may be unread the own choice shows, the app stays '
+      'unsure', () {
+    final recipe = _recipe(allergens: {'gluten': TriState.free});
+    recipe.core.embeddedParts = const [EmbeddedPart.unreadFood];
+    final draft = _draft(recipe);
+    expect(draft.status(_allergen, 'gluten'), TriState.unknown);
+    draft.choose(_allergen, 'gluten', StatusChoice.free);
+    expect(draft.status(_allergen, 'gluten'), TriState.free);
+    draft.choose(_allergen, 'gluten', StatusChoice.app);
+    expect(draft.status(_allergen, 'gluten'), TriState.unknown);
+  });
+
   group('tags', () {
     test('an app tag taken away is remembered and can be put back', () {
       final draft = _draft(_recipe(tags: {'kyckling', 'medel'}))

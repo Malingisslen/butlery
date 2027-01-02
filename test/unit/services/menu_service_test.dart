@@ -564,6 +564,23 @@ void main() {
         },
       );
 
+      test('where a food may be unread only an own FREE passes', () async {
+        const unread = [EmbeddedPart.unreadFood];
+        final ids = await pick(weekWide(avoid: const {'gluten'}), [
+          dish('unread', tagResult: freeTag(), parts: unread),
+          dish(
+            'unread-own-free',
+            tagResult: freeTag(),
+            overrides: const TagOverrides(
+              allergenOverrides: {'gluten': TriState.free},
+            ),
+            parts: unread,
+          ),
+        ]);
+
+        expect(ids, {'unread-own-free'});
+      });
+
       test('a week-wide diet demand drops it the same way', () async {
         final ids = await pick(weekWide(require: const {'vegetarisk'}), [
           dish('tagged-free-missing', tagResult: freeTag(), parts: missing),

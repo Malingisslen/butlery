@@ -37680,6 +37680,12 @@ abstract class AppLocalizations {
   /// **'Lägg in nu'**
   String get missingPartViewAction;
 
+  /// Band in the recipe view when the import may have left a food unread, for example in a pasted recipe with no ingredient list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi kan ha missat en ingrediens, så du behöver kontrollera allergierna själv.'**
+  String get unreadFoodViewBand;
+
   /// Band in the recipe editor after an import: a side the import named matches one own recipe.
   ///
   /// In sv, this message translates to:

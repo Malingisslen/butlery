@@ -109,7 +109,8 @@ class TagOverrideDraft {
     final verdict = _verdict(kind, key);
     final picked = _choices(kind)[key];
     if (picked == null) return verdict.effective;
-    return MissingPartGuard.cap(recipe, picked.override ?? verdict.trusted);
+    final own = picked.override;
+    return own == null ? verdict.trusted : MissingPartGuard.capOwn(recipe, own);
   }
 
   /// What the app says by itself.

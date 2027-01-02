@@ -10,7 +10,8 @@ import 'package:butlery/models/tagging/tri_state.dart';
 ///
 /// The guard only ever turns FREE into UNKNOWN. CONTAINS stands, from the
 /// tagger or from a person, and a person's FREE does not win while the part
-/// is missing. It is applied where results are written
+/// is missing. It does win where the import only may have left a food unread
+/// (BUT-2842): the person can see the whole recipe. It is applied where results are written
 /// (`TaggingService`) and where they are read (`AllergenVerdict`,
 /// `TagEditingService`, `RecipeSearchMatcher`), because several paths copy a
 /// stored `tagResult` without re-tagging.
@@ -21,6 +22,10 @@ class MissingPartGuard {
       status == TriState.free && recipe.hasMissingParts
       ? TriState.unknown
       : status;
+
+  /// [cap] for a status the person has chosen.
+  static TriState capOwn(Recipe recipe, TriState status) =>
+      status == TriState.free && recipe.lacksPart ? TriState.unknown : status;
 
   /// [result] with every FREE status UNKNOWN when [recipe] has a missing
   /// part; otherwise [result] itself.
