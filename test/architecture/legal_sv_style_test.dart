@@ -773,4 +773,28 @@ void main() {
       contains('You report a recipe behind an open link with "Report"'),
     );
   });
+
+  test('the policy says how long an image check result is kept', () {
+    final scans = File(
+      'functions/src/storage/safe-search.ts',
+    ).readAsStringSync();
+    expect(
+      scans,
+      contains('SAFE_SEARCH_TTL_MS = 180 * 24 * 60 * 60 * 1000'),
+    );
+    expect(
+      File('assets/legal/privacy_policy_sv.md').readAsStringSync(),
+      contains(
+        '| Resultat av bildkontrollen (utan bild och användar-id) | '
+        'Cirka 180 dagar |',
+      ),
+    );
+    expect(
+      File('assets/legal/privacy_policy_en.md').readAsStringSync(),
+      contains(
+        '| Result of the image check (without the image or your user id) | '
+        'About 180 days |',
+      ),
+    );
+  });
 }
