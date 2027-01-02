@@ -55,6 +55,35 @@ double singleLineWidth(BuildContext context, String text, TextStyle style) {
   return width;
 }
 
+/// The width of the first line [text] is broken into when a [Text] is given
+/// [maxWidth]. [style] is the style with the ambient one already under it.
+double firstLineWidth(
+  BuildContext context,
+  String text,
+  TextStyle style, {
+  required double maxWidth,
+  TextScaler? scaler,
+  int? maxLines,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: MediaQuery.boldTextOf(context)
+          ? style.merge(const TextStyle(fontWeight: FontWeight.bold))
+          : style,
+    ),
+    textScaler: scaler ?? MediaQuery.textScalerOf(context),
+    textDirection: Directionality.of(context),
+    locale: Localizations.maybeLocaleOf(context),
+    maxLines: maxLines,
+    ellipsis: maxLines == null ? null : '\u2026',
+  )..layout(maxWidth: maxWidth);
+  final lines = painter.computeLineMetrics();
+  final width = lines.isEmpty ? 0.0 : lines.first.width;
+  painter.dispose();
+  return width;
+}
+
 /// The text scale at which the widest word of [text] fits [available], or
 /// null when it already fits at the scale in force. The result can be below
 /// 1, when even the unscaled word is too wide.
