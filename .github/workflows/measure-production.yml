@@ -1,5 +1,5 @@
 # BUT-2278, BUT-2260, BUT-2031, BUT-1814, BUT-2332, BUT-2109, BUT-1441,
-# BUT-2110, BUT-1224, BUT-1655, BUT-2574, BUT-2661, BUT-2605, BUT-2484 and BUT-2764: read-only measurements against production.
+# BUT-2110, BUT-1224, BUT-1655, BUT-2574, BUT-2661, BUT-2605, BUT-2484, BUT-2764 and BUT-2811: read-only measurements against production.
 #
 # Writes nothing to Firestore or anywhere else in the project. Prints counts
 # only, never a uid or a log line's text, because the onUserDeleted error line
@@ -73,11 +73,19 @@ jobs:
           set -o pipefail
           node scripts/measure-launch-risks.js --project "$FIREBASE_PROJECT_ID" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: "BUT-2109, BUT-1441 and BUT-2110: leftover rows, feedback time zones, conversation sizes"
+      - name: "BUT-2109, BUT-1441, BUT-2110 and BUT-2811: leftover rows, feedback time zones, conversation sizes, image-check results"
         working-directory: functions
         run: |
           set -o pipefail
           node scripts/measure-data-sizes.js --project "$FIREBASE_PROJECT_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: "BUT-2811: automatic deletion of image-check results is switched on"
+        run: |
+          set -o pipefail
+          ttl=$(gcloud firestore fields ttls list --project "$FIREBASE_PROJECT_ID" \
+            --collection-group=safe_search_scans \
+            --format='value(name,ttlConfig.state)')
+          echo "safe_search_scans_ttl=${ttl:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: "BUT-2574: moderation auth types, decision records, dish names in shared menus"
         working-directory: functions
