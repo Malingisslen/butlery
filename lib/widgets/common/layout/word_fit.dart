@@ -66,12 +66,7 @@ double firstLineWidth(
   int? maxLines,
 }) {
   final painter = TextPainter(
-    text: TextSpan(
-      text: text,
-      style: MediaQuery.boldTextOf(context)
-          ? style.merge(const TextStyle(fontWeight: FontWeight.bold))
-          : style,
-    ),
+    text: TextSpan(text: text, style: style),
     textScaler: scaler ?? MediaQuery.textScalerOf(context),
     textDirection: Directionality.of(context),
     locale: Localizations.maybeLocaleOf(context),
