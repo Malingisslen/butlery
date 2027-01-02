@@ -596,7 +596,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Stream<HouseholdMerge> get householdMerges => _conflicts.householdMerges;
   Stream<HouseholdWeekChange> get householdChanges =>
       _conflicts.householdChanges;
-  Future<bool> keepMine(WeekConflict conflict) => _conflicts.keepMine(conflict);
+  Future<bool> keepMine(WeekConflict conflict) => _keepMine(conflict);
 
   /// P5-U23/U24: the overflow tray, "ett arbetsförråd, inte en notis"
   /// Its recipes, the meal type each was

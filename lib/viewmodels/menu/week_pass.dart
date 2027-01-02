@@ -18,6 +18,7 @@ class WeekPassRequest {
     this.pass,
     this.repeatRecipeIds = const {},
     this.quiet = false,
+    this.keepsTray = false,
     this.notice,
     this.isCancelled,
     this.onPlaced,
@@ -41,6 +42,10 @@ class WeekPassRequest {
 
   /// A failure says nothing and offers no retry: the caller tells of it.
   final bool quiet;
+
+  /// Dishes without a place stay in the tray also when a week is only filled
+  /// in: the wish counted them ("17 middagar").
+  final bool keepsTray;
 
   /// Said behind the receipt, when the pass gives its own.
   final String? notice;

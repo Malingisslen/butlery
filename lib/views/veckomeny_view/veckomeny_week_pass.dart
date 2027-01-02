@@ -199,6 +199,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
           wish: typed.trim(),
           pantryFoundNothing: pantryFoundNothing,
           notice: request.notice,
+          keepsTray: request.keepsTray,
           onPlaced: onPlaced,
         ),
       );
@@ -226,6 +227,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
     String? wish,
     bool pantryFoundNothing = false,
     String? notice,
+    bool keepsTray = false,
     bool Function(WeekPlacement placement)? onPlaced,
   }) {
     final menuVm = context.read<MenuViewModel>();
@@ -264,7 +266,9 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
           ),
         );
         if (taken) {
-          if (action == WeekAction.fillRest) calendarVm.discardOverflow();
+          if (action == WeekAction.fillRest && !keepsTray) {
+            calendarVm.discardOverflow();
+          }
           return;
         }
       }

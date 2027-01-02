@@ -39,11 +39,32 @@ const _otherSubject =
     r'(?:(?:vi|han|hon|hen|de|dom|man|en|nån|någon|barnen|barnet|we|he|she|they|someone|somebody|'
     r"(?:min|mitt|mina|vår|vårt|våra|my|our)\s+[a-zåäö]+|[a-zåäö]+)\s+(?:är|blir|is|are)|we['’]?re)";
 
+/// "Väldigt allergisk", "jätteallergisk": how allergic, never whether.
+const _degree =
+    r'(?:(?:väldigt|mycket|jätte|super|svårt|starkt|gravt|kraftigt|extremt|också|även|ju|nämligen|'
+    r'very|severely|really|highly|also)\s+)*';
+const _degreePrefix = r'(?:jätte|super|mega)?';
+
+const _bareAllergyClause =
+    '(?:(?:(?<self>$_selfSubject)|(?<other>$_otherSubject)|(?:är|blir|is|are))\\s+)?'
+    '$_degree(?<word>$_degreePrefix$_allergyAdjective)'
+    '(?:\\s+(?:mot|för|to)\\s+(?<obj>$_pronounObject))?';
+
+/// "Pga allergi", "allergi": a reason for the food before it.
+const _bareAllergyNoun =
+    r'(?<noun>allergi|överkänslighet|intolerans|allergy|intolerance)';
+
 final _bareAllergyClauseRe = RegExp(
-  '^\\s*(?:$_connector\\s+)?'
-  '(?:(?<self>$_selfSubject)|(?<other>$_otherSubject)|(?:är|blir|is|are))?'
-  '\\s*(?<word>$_allergyAdjective)'
-  '(?:\\s+(?:mot|för|to)\\s+(?<obj>$_pronounObject))?\\s*\$',
+  '^\\s*(?:(?:$_connector|för)\\s+)?$_bareAllergyClause\\s*\$|'
+  '^\\s*(?:(?:$_connector|due\\s+to|because\\s+of)\\s+(?:(?:en|an)\\s+)?)?$_bareAllergyNoun\\s*\$',
+  caseSensitive: false,
+);
+
+/// Where "ingen kiwi för jag är allergisk" goes over to its reason.
+final _reasonStartsRe = RegExp(
+  '\\s+(?=(?:$_connector|för|due\\s+to|because\\s+of)\\s+'
+  '[^,;.!?\\n()–—]*(?:$_allergyAdjective|allergi|överkänslighet|intolerans|allergy|intolerance)'
+  '\\s*(?:\$|[,;.!?\\n()–—]))',
   caseSensitive: false,
 );
 
@@ -55,9 +76,9 @@ bool startsAllergyClause(String text, int cursor) =>
     _startsAllergyRe.hasMatch(text.substring(cursor));
 
 final _startsAllergyRe = RegExp(
-  '^(?:$_connector\\s+)?'
+  '^(?:(?:$_connector|för|due\\s+to|because\\s+of)\\s+)?'
   '(?:(?:$_selfSubject|$_otherSubject|(?:är|blir|is|are))\\s+)?'
-  '(?:$_allergyAdjective|allergi|intolerans|celiaki|allergy)$_r',
+  '$_degree(?:$_degreePrefix$_allergyAdjective|allergi|intolerans|celiaki|allergy)$_r',
   caseSensitive: false,
 );
 
@@ -341,7 +362,8 @@ typedef _BareClause = ({bool isSelf, String word, String? obj, String raw});
 
 List<String> _clausesOf(String prompt) => [
   for (final part in prompt.split(RegExp(r'[,;.!?\n()–—]+')))
-    if (part.trim().isNotEmpty) part.trim().toLowerCase(),
+    for (final clause in part.split(_reasonStartsRe))
+      if (clause.trim().isNotEmpty) clause.trim().toLowerCase(),
 ];
 
 const _nonFoodFirstWords = {
@@ -361,7 +383,7 @@ _BareClause? _matchBareClause(String clause, Map<String, String> foldedNouns) {
   }
   return (
     isSelf: m.namedGroup('self') != null,
-    word: m.namedGroup('word')!,
+    word: (m.namedGroup('word') ?? m.namedGroup('noun'))!,
     obj: m.namedGroup('obj'),
     raw: clause,
   );
@@ -381,7 +403,20 @@ const _nonFoodBetween = {
   'jag', 'vi', 'är', 'blir', 'min', 'mitt', 'mina', 'vår', 'vårt', 'våra',
   'my', 'our', 'gäst', 'son', 'dotter', 'barn', 'man', 'fru', 'sambo',
   'kompis', 'vän', 'guest', 'då', 'eftersom', 'pga', 'because', 'since',
-  'för', 'att', 'i', 'am', 'is', 'are',
+  'för', 'att', 'i', 'am', 'is', 'are', 'på', 'grund', 'av', 'väldigt',
+  'mycket', 'svårt', 'starkt', 'gravt', 'kraftigt', 'extremt', 'också', 'även',
+  'ju', 'nämligen', 'very', 'severely', 'really', 'highly', 'also',
+};
+
+const _reasonWords = {
+  'för',
+  'att',
+  'då',
+  'eftersom',
+  'pga',
+  'på',
+  'grund',
+  'av',
 };
 
 bool _containsFood(
@@ -391,7 +426,11 @@ bool _containsFood(
 ) {
   for (final token in WishText.tokens(text)) {
     final folded = WishText.fold(token);
-    if (folded.length < 2 || _nonFoodBetween.contains(folded)) continue;
+    if (folded.length < 2 ||
+        _nonFoodBetween.contains(token) ||
+        _nonFoodBetween.contains(folded)) {
+      continue;
+    }
     if (lexicon.of(LexiconCategory.allergenNounStems).containsKey(token) ||
         lexicon.of(LexiconCategory.formatStems).containsKey(token) ||
         PlainWish.isFood(folded, foldedNouns)) {
@@ -408,11 +447,14 @@ bool _dropClauseEntries({
   required List<String> notUnderstood,
 }) {
   final clauseTokens = WishText.tokens(clause).toSet();
-  bool belongsToClause(String text) {
+  bool belongsToClause(String text, {bool ofReason = false}) {
     final clean = text.replaceAll(RegExp(r'[()\[\]]'), '').trim().toLowerCase();
     if (clean.isEmpty) return false;
     final tokens = WishText.tokens(clean);
     if (tokens.isEmpty) return false;
+    if (ofReason && tokens.every(_reasonWords.contains)) {
+      return tokens.every(clauseTokens.contains);
+    }
     if (!tokens.contains(bare.word) &&
         !(bare.obj != null && tokens.contains(bare.obj))) {
       return false;
@@ -422,6 +464,6 @@ bool _dropClauseEntries({
 
   final beforeDoubts = doubts.length;
   doubts.removeWhere((d) => belongsToClause(d.phrase));
-  notUnderstood.removeWhere(belongsToClause);
+  notUnderstood.removeWhere((said) => belongsToClause(said, ofReason: true));
   return doubts.length < beforeDoubts;
 }

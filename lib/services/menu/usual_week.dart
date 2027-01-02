@@ -26,7 +26,8 @@ abstract final class UsualWeek {
       dinnerDays: Set.unmodifiable(days),
       slotRequests: [
         for (final slot in parsed.slotRequests)
-          if (menuMealKey(slot.mealType) != 'middag')
+          // What two weeks share is theirs to place: the rest goes to the tray.
+          if (menuMealKey(slot.mealType) != 'middag' || parsed.sharesDishes)
             slot
           else
             ?_capped(slot, left),

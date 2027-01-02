@@ -27,6 +27,44 @@ final _ownRefusal = RegExp(
   '(?:utan$wordEnd|[a-zåäö]+-?(?:fri|fritt|fria)$wordEnd)',
 );
 
+final _wordEndsHere = RegExp(r'[\p{L}\p{N}]$', unicode: true);
+final _wordStartsHere = RegExp(r'^[\p{L}\p{N}]', unicode: true);
+
+extension WordRewriting on String {
+  /// As [replaceAllMapped], and two words the match stood between never become
+  /// one: "10 middagar utan", not "10 middagarutan", whatever spaces or signs
+  /// [pattern] takes.
+  String replaceWords(RegExp pattern, String Function(RegExpMatch) by) {
+    final out = StringBuffer();
+    var last = '';
+    void write(String piece, {required bool wasApart}) {
+      if (piece.isEmpty) return;
+      if (wasApart &&
+          _wordEndsHere.hasMatch(last) &&
+          _wordStartsHere.hasMatch(piece)) {
+        out.write(' ');
+      }
+      out.write(piece);
+      last = piece;
+    }
+
+    var from = 0;
+    var isApart = false;
+    for (final m in pattern.allMatches(this)) {
+      final said = m.group(0)!;
+      write(substring(from, m.start), wasApart: isApart);
+      if (m.start > from) isApart = false;
+      isApart = isApart || !_wordStartsHere.hasMatch(said);
+      final put = by(m);
+      write(put, wasApart: isApart);
+      isApart = !_wordEndsHere.hasMatch(said) || put.isEmpty && isApart;
+      from = m.end;
+    }
+    write(substring(from), wasApart: isApart);
+    return out.toString();
+  }
+}
+
 const _nos = {
   'inte', 'ej', 'icke', 'aldrig', 'ingen', 'inget', 'inga', 'utan', 'nej', //
   'varken', 'slipp', 'slippa', 'slipper', 'skippa', 'undvik', 'undviker',

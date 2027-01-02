@@ -5,15 +5,24 @@
 library;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/services/menu/parser/english_weeks.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/phrase_taking.dart';
 import 'package:butlery/services/menu/parser/week_mention_judge.dart';
-import 'package:butlery/utils/text/one_slip.dart';
+import 'package:butlery/services/menu/parser/week_spellings.dart';
 
 /// [weeks] is 1 or 2, the most the app fills at a time, and [asked] the number
 /// when more was asked for. [text] is the wish without the words, or as it was
-/// typed when it names no number of weeks; [said] is those words.
-typedef WeeksWish = ({String text, int weeks, int? asked, String? said});
+/// typed when it names no number of weeks; [said] is those words. [isSettled]
+/// when the wish says how many weeks it is for, or that it is not for more than
+/// one, so the number of its dishes decides nothing.
+typedef WeeksWish = ({
+  String text,
+  int weeks,
+  int? asked,
+  String? said,
+  bool isSettled,
+});
 
 /// Reads [prompt] before anything else does, while its full stops still tell
 /// one sentence from the next.
@@ -27,7 +36,7 @@ class _WeeksReader {
   _WeeksReader(String prompt, this._lexicon)
     : _prompt = prompt,
       _numbers = WishNumbers.of(_lexicon) {
-    _text = _spelled(prompt.toLowerCase());
+    _text = withWeeksSpelled(prompt.toLowerCase());
   }
 
   final String _prompt;
@@ -46,45 +55,39 @@ class _WeeksReader {
 
   WeeksWish read() {
     final mentions = _mentions();
-    if (mentions.isEmpty) return _asTyped;
+    final isOnlyThis = saysOnlyThisWeek(_text);
+    if (mentions.isEmpty) return _asTyped(isSettled: isOnlyThis);
     for (final m in mentions) {
       judgeWeekMention(_text, m);
     }
-    final chosen = chosenWeeks(_text, mentions);
+    final chosen = isOnlyThis ? null : chosenWeeks(_text, mentions);
     final weeks = chosen?.weeks ?? 1;
     final text = _without(mentions, isTwo: weeks > 1);
-    if (text == null && weeks == 1) return _asTyped;
+    final isSettled =
+        isOnlyThis ||
+        chosen != null ||
+        mentions.any((m) => m.isRefused && m.weeks > 1);
+    if (text == null && weeks == 1) return _asTyped(isSettled: isSettled);
     return (
       text: text == null ? _prompt : tidyWish(text),
       weeks: weeks > 1 ? 2 : 1,
       asked: weeks > 2 ? weeks : null,
       said: weeks > 1 ? chosen!.match.group(0)!.trim() : null,
+      isSettled: isSettled,
     );
   }
 
-  WeeksWish get _asTyped => (text: _prompt, weeks: 1, asked: null, said: null);
+  WeeksWish _asTyped({bool isSettled = false}) => (
+    text: _prompt,
+    weeks: 1,
+    asked: null,
+    said: null,
+    isSettled: isSettled,
+  );
 
   // --- Finding the words ---
 
-  static const _weekSlips = ['veckor', 'veckorna'];
   static final _word = RegExp('[a-zåäö]+');
-  static final _splitTwo = RegExp('${_s}tv\\s+å\\s*(?=veck)');
-  static final _shortBeforeWeeks = RegExp(
-    '$_s([a-zåäö]{2,4})(?=\\s+veckor(?:na|s)?$_e)',
-  );
-
-  /// [text] with "vekcor" as "veckor" and "tvp veckor" as "två veckor".
-  static String _spelled(String text) => text
-      .replaceAllMapped(_word, (m) {
-        final word = m.group(0)!;
-        if (word.length < 5) return word;
-        return _weekSlips.where((w) => isOneSlip(word, w)).firstOrNull ?? word;
-      })
-      .replaceAll(_splitTwo, 'två ')
-      .replaceAllMapped(
-        _shortBeforeWeeks,
-        (m) => isOneSlip(m.group(1)!, 'två') ? 'två' : m.group(0)!,
-      );
 
   // Only words known whole are taken out: what else is joined to a week may be
   // a diet or an allergy ("tvåveckors-nötfritt", "vegoveckan").
@@ -116,8 +119,14 @@ class _WeeksReader {
   /// goes, so what the number may count ("rätterna", "vuxna") is not one.
   static const _kind =
       '(?!(?:[a-zåäö]*(?:arna|erna|orna)|vuxna)\\s)[a-zåäö]+[ae]';
+
+  /// A plan lasts the weeks it is for, as food does not.
+  static const _plan =
+      '(?:[a-zåäö]*(?:meny(?:n|er)?|plan(?:en)?|matsedel(?:n)?|schema(?:t)?|planering(?:en)?)|matlista(?:n)?)';
   static const _lead =
       '(?:(?:det\\s+(?:är|blir)|alltså|dvs)\\s+)?'
+      '(?:(?<=(?:$_plan|[a-zåäö]*(?:middagar|luncher|rätter|recept)|(?<!$_s(?:har|finns|köpt|handlat)\\s+)mat)\\s+)som\\s+(?:ska\\s+|kan\\s+)?räck(?:er|a)\\s+|'
+      '(?<=$_plan\\s+)som\\s+(?:ska\\s+|kan\\s+)?(?:håll(?:er|a)|varar?|gäller?)\\s+)?'
       '(?:(?:för|till|i|på|under|av|över)\\s+)?(?:(?:de|dom|den)\\s+)?'
       '(?:(?:kommande|närmaste|närmsta|nästa|följande)\\s+)?';
   static const _tail =
@@ -131,8 +140,13 @@ class _WeeksReader {
   );
 
   /// "Två veckor", "2v", "tvåveckorsmeny", "14 dagar".
-  late final _counted = _countedAfter(
-    '(?:inte\\s+(?:bara\\s+)?(?:en|1)\\s+vecka\\s+utan\\s+)?$_lead',
+  late final _counted = _countedAfter('(?:$ratherThanOneWeek)?$_lead');
+
+  /// "Fram till löning om två veckor" and "om två veckor kommer gäster, fixa mat
+  /// fram till dess" are weeks to fill, where "om två veckor" alone is a day.
+  late final _untilThen = _countedAfter(
+    '(?:(?<=$_s(?:(?:fram|ända)\\s+till|tills)\\s[^.,;:!?\\n]*)om|'
+    'om(?=\\s[^\\n]*$_s(?:(?:fram|ända)\\s+till|tills)\\s+(?:dess|då)$_end))\\s+',
   );
 
   /// "En eller två veckor" and "2-3 veckor" count as the last number.
@@ -143,21 +157,28 @@ class _WeeksReader {
   static const _next =
       '(?:nästa|nästnästa|kommande|nästkommande|följande)(?:\\s+vecka)?$_end';
   static const _calendarWeek =
-      '(?:jul|jullovs|nyårs|mellandags|påsk|påsklovs|sportlovs|höstlovs|lovs?|'
-      'midsommar|semester|arbets|skol)veckan';
+      '(?:jul|jullovs|nyårs|trettonhelgs|mellandags|påsk|påsklovs|sportlovs|höstlovs|lovs?|'
+      'midsommar|semester|arbets|skol)veck(?:an|orna)';
 
   static const _weekAfter =
-      '(?:(?:veckan|den)\\s+(?:direkt\\s+)?(?:efter|därpå|därefter)'
+      '(?:(?:veckan|den)\\s+(?:direkt\\s+)?(?:efter|före|innan|därpå|därefter)'
       '(?:\\s+(?:de[tn]|nästa))?|den\\s+(?:efter|på)följande(?:\\s+veckan)?)$_end';
 
-  /// "Den här och nästa vecka", "nästa vecka och den därpå".
+  static const _holiday =
+      '(?:jul(?:en|helgen)?|nyår(?:et|shelgen)?|påsk(?:en|helgen)?|midsommar(?:en|helgen)?|'
+      '(?:jul|påsk|sport|höst|sommar)?lov(?:et)?|mellandagarna|semester(?:n)?)';
+
+  /// "Den här och nästa vecka", "nästa vecka och den därpå", "jul- och
+  /// nyårsveckan".
   static final _pair = RegExp(
     '$_start$_lead(?:(?:både\\s+)?(?:hela\\s+|resten\\s+av\\s+)?'
     '(?:(?:den\\s+här|denna)(?:\\s+veckan?)?|nästa(?:\\s+vecka)?|'
     '(?:den\\s+)?(?:veckan|$_calendarWeek))'
-    '\\s+(?:och|o|samt|plus|\\+|&)\\s+(?:(?:även|också|hela|sen|sedan)\\s+)*'
+    '(?:\\s+ut)?\\s+(?:och|o|samt|plus|\\+|&)\\s+(?:(?:även|också|hela|sen|sedan)\\s+)*'
     '(?:$_next|$_calendarWeek$_end|$_weekAfter)'
-    '|(?:båda|bägge)\\s+veckorna$_end)$_tail',
+    '|$_holiday-?\\s+(?:och|o|samt|plus|\\+|&)\\s+'
+    '(?:nästa\\s+vecka$_end|$_calendarWeek$_end|$_weekAfter)'
+    '|(?:båda|bägge)\\s+veckorna$_end)(?:\\s*,?\\s*(?:båda|bägge)\\s+(?:två|veckorna)$_end)?$_tail',
   );
 
   static const _menuNoun =
@@ -177,7 +198,7 @@ class _WeeksReader {
   static final _doubled = RegExp(
     '$_start$_lead(?:dubbla\\s+(?:veckor|vecko(?:menyer|scheman|matsedlar))|'
     '(?:en\\s+)?dubbel(?:\\s*vecka|veckor|\\s*vecko(?:meny|matsedel|schema|plan))|'
-    'en\\s+halv\\s+månad|(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka)$_end$_tail',
+    'en\\s+halv\\s+månads?|halva\\s+(?:månaden|januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)|(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka)$_end$_tail',
   );
 
   /// "Veckomeny x2", "2 x veckomeny". Two only: a higher number is as likely
@@ -190,21 +211,6 @@ class _WeeksReader {
     '(?=\\s*(?:\$|[.,;!?:)\\n]|(?:tack|pls|plz|please|snälla|framåt|framöver|med|'
     'utan|för|till|och|men|inga|inget|ingen)$_end|[a-zåäö]*(?:fri|fritt|skt)$_end))'
     '|(?:2|två)\\s*(?:x|×|\\*|gånger|ggr)\\s*vecko(?:meny|matsedel|schema|plan)$_end)',
-  );
-
-  static const _englishMenu =
-      '(?:menus?|meals?|meal\\s?plan|plan|food|dinners?|meny|matsedel)$_end';
-  static const _weeksEnglish =
-      '(?:(?:for|för|a|the|next|coming)\\s+)*'
-      "(?:(?:[1-4]|one|two|three|four)[\\s-]*weeks?|fortnight)(?:['’]s?)?$_end";
-
-  /// "A two week menu", "meals for the next two weeks": only beside a word for
-  /// a menu, or alone. What stands between them ("nut free") is not matched, so
-  /// it stays in the wish.
-  static final _english = RegExp(
-    '$_start$_weeksEnglish(?:\\s+(?:menu|meal\\s?plan)$_end|(?=\\s+(?:[a-z-]+\\s+){0,4}$_englishMenu)|'
-    '(?<=$_englishMenu\\s+$_weeksEnglish)|(?<=^\\s*$_weeksEnglish)'
-    '(?=\\s*(?:please|pls|plz|thanks|tack)?[\\s.!?]*\$))',
   );
 
   /// "Orkar inte planera varje vecka, ta två i ett svep". A bare count after
@@ -224,21 +230,9 @@ class _WeeksReader {
     '(?=\\s*(?:\$|[.,;!?\\n]))',
   );
 
-  /// "14 middagar": as many as two weeks have evenings. They are dishes too, so
-  /// they stay in the wish. "14 måltider" and "14 luncher och middagar" may be
-  /// one week's, and "vecka 14 middagar" is.
-  late final _dinners = RegExp(
-    '$_start(?<!(?:$_s(?:vecka|veckorna|v)\\.?|[-–/+]|$_s(?:till|eller|och))\\s*)'
-    '(?<n>$_number)\\s*(?:(?:st|stycken|[a-zåäö]+[ae])\\s+){0,2}'
-    '(?:middagar|middagsrätter|middagsmål|kvällar)$_end'
-    '(?!\\s*(?:och|eller|/|&|\\+)\\s*(?:lunch|frukost))'
-    '(?!\\s*(?:/|(?:per|i|varje|om|på|under)$_e)\\s*(?:(?:en|1|samma|hela?)\\s+)?'
-    '(?:vecka|veckan|månad|månaden|år|året|dag|dagen|helg|helgen|gång|[a-zåäö]+dag)$_end)',
-  );
-
   static const _and = '\\s*(?:och|o|samt|till|and|,|&|\\+|-|–)\\s*';
   static const _andNotComma = '\\s*(?:och|o|samt|till|and|&|\\+|-|–)\\s*';
-  static const _weekSaid = '(?:vecka|weeks?|v)\\.?\\s*';
+  static const _weekSaid = '(?:vecka|weeks?|wks?|v)\\.?\\s*';
   static const _countsNothing =
       '(?!\\s*(?:(?!(?:med|utan|och|with|without|and)\\s)[a-zåäö]+\\s+)?[a-zåäö]*'
       '(?:middag|lunch|rätt|frukost|vux|barn|pers|portion|gäst|dinner|meal|serving|guest|adult|kid)|'
@@ -247,12 +241,12 @@ class _WeeksReader {
   /// "Vecka 2 och 3", "v 2 och v 3", "v. 2-4", "week 40 and 41".
   late final _numbered = RegExp(
     '$_start(?<!$_s(?:$_number|per|varje|varannan|denna|nästa|här|every|each|next|this)\\s*)'
-    '(?:(?:för|till|i|på|under|av|över|for|in)\\s+)?(?:veckorna|veckor|vecka|weeks?|v)\\.?\\s*'
+    '(?:(?:för|till|i|på|under|av|över|for|in)\\s+)?(?:veckorna|veckor|vecka|weeks?|wks?|v)\\.?\\s*'
     '(?<from>\\d{1,2})(?<rest>'
     '[-–]\\d{1,2}$_end$_countsNothing'
     '|(?:$_and(?:$_weekSaid)?\\d{1,2}$_end)+$numberedRunEnds'
     '|(?:$_and$_weekSaid\\d{1,2}$_end)+'
-    '|(?:$_andNotComma\\d{1,2}$_end)+$_countsNothing)$_tail',
+    '|(?:\\s*,\\s*\\d{1,2}$_end)*(?:$_andNotComma\\d{1,2}$_end)+$_countsNothing)$_tail',
   );
 
   static final _month = RegExp(
@@ -278,11 +272,12 @@ class _WeeksReader {
           .where((m) => (m.namedGroup('now') ?? m.namedGroup('later')) == null),
       ..._doubled.allMatches(_text),
       ..._twice.allMatches(_text),
+      ...englishWeekPairs(_text),
     ]) {
       add(WeekMention(m, 2));
     }
     for (final (m, weeks) in [
-      for (final m in _english.allMatches(_text)) (m, weeksInEnglish(m)),
+      ...englishWeeks(_text),
       for (final m in _insteadOfEach.allMatches(_text))
         (
           m,
@@ -296,7 +291,10 @@ class _WeeksReader {
       for (final m in _months.allMatches(_text))
         (m, (_valueOf(m.namedGroup('n')!) ?? 0) * 4),
     ]) {
-      if (weeks != null && weeks > 0) add(WeekMention(m, weeks));
+      if (weeks != null && weeks > 0) {
+        final isEnglish = m.groupNames.isEmpty;
+        add(WeekMention(m, weeks, number: isEnglish ? digitsOf(m) : null));
+      }
     }
     for (final m in [
       // "4 - två veckor" is two weeks and four of something else.
@@ -307,6 +305,7 @@ class _WeeksReader {
                 (_valueOf(m.namedGroup('low')!) ?? 0) <
                 (_valueOf(m.namedGroup('n')!) ?? 0),
           ),
+      ..._untilThen.allMatches(_text),
       ..._counted.allMatches(_text),
     ]) {
       final weeks = _weeksOf(m);
@@ -326,12 +325,6 @@ class _WeeksReader {
       );
     }
     if (found.isNotEmpty) _bare(found).forEach(add);
-    for (final m in _dinners.allMatches(_text)) {
-      final count = _numbers.read(m.namedGroup('n'));
-      if (count == 14 || count == 21 || count == 28) {
-        add(WeekMention(m, count! ~/ 7, isDinners: true));
-      }
-    }
     return found..sort((a, b) => a.start.compareTo(b.start));
   }
 
@@ -348,12 +341,13 @@ class _WeeksReader {
     return value;
   }
 
+  static const _mostBareWeeks = 4;
   static const _smallWords =
       '(?:i\\s+ett\\s+svep|på\\s+en\\s+gång|på\\s+raken|samtidigt|ville|'
       'nej|nä|nja|ja|jo|eller|jag|vi|menar|förresten|inte|ej|gör|ta|tar|kör|det|'
       'räcker|blir|bara|endast|med|på|hellre|helst|istället|i\\s+stället|idag|i\\s+dag|nu|'
       'den|här|gången|tack|just|utan|alltså|dvs|vill|ha|bra|fint|snarare|'
-      'förlåt|vänta|ursäkta|st|stycken|pls|snälla)';
+      'förlåt|vänta|ursäkta|gärna|behövs|behöver|önskas|minst|st|stycken|pls|snälla)';
   late final _bareClause = RegExp(
     '^\\s*(?:$_smallWords\\s+)*(?<n>$_number)(?:\\s+$_smallWords)*\\s*\$',
   );
@@ -372,7 +366,8 @@ class _WeeksReader {
         final clause = _text.substring(from, end);
         final m = _bareClause.firstMatch(clause);
         final value = m == null ? null : _valueOf(m.namedGroup('n')!);
-        if (value != null && value > 0) {
+        // "En veckas middagar, 8 stycken" counts dishes.
+        if (value != null && value > 0 && value <= _mostBareWeeks) {
           final whole = RegExp(
             RegExp.escape(clause.trim()),
           ).allMatches(_text, from).first;
@@ -417,7 +412,7 @@ class _WeeksReader {
     var text = _text;
     var changed = false;
     for (final m in mentions.reversed) {
-      if (m.isDinners || m.weeks == 1 && !isTwo && !m.isBare) continue;
+      if (m.weeks == 1 && !isTwo && !m.isBare) continue;
       final number = m.number;
       final isTaken = m.isBare
           ? _endsSentence(m.end) || !m.saysNot

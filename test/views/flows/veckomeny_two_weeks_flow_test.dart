@@ -26,6 +26,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/recipe_factory.dart';
 import '../../test_support/week_wish_fixtures.dart';
 import 'veckomeny_flow_harness.dart';
 
@@ -136,6 +137,7 @@ void main() {
     int dinners, {
     Map<DayOfWeek, Map<MealSlot, List<String>>> presence = const {},
     WeekParties? parties,
+    int lunches = 0,
   }) {
     final plan = WeeklyMenuPlan(
       id: IsoWeekUtils.weekIdFor(flowUserId, week),
@@ -149,6 +151,14 @@ void main() {
             slot: MealSlot.middag,
             recipeId: 'saved-${week.day}-$i',
             recipeTitle: 'Sparad $i',
+          ),
+        for (var i = 0; i < lunches; i++)
+          WeeklyMenuPlanEntry(
+            id: 'saved-lunch-${week.day}-$i',
+            day: DayOfWeek.values[i],
+            slot: MealSlot.lunch,
+            recipeId: 'saved-lunch-${week.day}-$i',
+            recipeTitle: 'Sparad lunch $i',
           ),
       ],
       presenceBySlot: presence,
@@ -297,6 +307,140 @@ void main() {
       expect(pairedFrom(), _first);
       expect(calendar(tester).currentWeekStart, _first);
     });
+  });
+
+  group('more than seven dinners fill two weeks though none are named:', () {
+    testWidgetsOnMonday('ten are shared out', (tester) async {
+      await setUpWith();
+      await ask(tester, '10 middagar');
+
+      expect(dishesIn(_first), hasLength(5));
+      expect(dishesIn(_second), hasLength(5));
+      expect(
+        find.text('10 rätter på två veckor placerade i kalendern.'),
+        findsOneWidget,
+      );
+      expect(calendar(tester).overflow, isEmpty);
+      expect(pairedFrom(), _first);
+    });
+
+    testWidgetsOnMonday('of seventeen, fourteen are placed, three wait in the '
+        'tray, and the receipt says two weeks is the most', (tester) async {
+      await setUpWith();
+      await ask(tester, '17 middagar');
+
+      final placed = [...dishesIn(_first), ...dishesIn(_second)];
+      final vm = calendar(tester);
+      final waiting = [for (final r in vm.overflow) r.id];
+      expect(placed, hasLength(14));
+      expect(waiting, hasLength(3));
+      expect({...placed, ...waiting}, hasLength(17), reason: 'no dish twice');
+      expect(
+        find.text(
+          'Jag kan fylla två veckor åt gången. '
+          '14 rätter på två veckor placerade i kalendern.',
+        ),
+        findsOneWidget,
+      );
+      expect(vm.currentWeekStart, _first);
+      expect(
+        find.textContaining('Vecka 40 hade inga fler lediga platser'),
+        findsOneWidget,
+        reason: 'the tray shows beside the week the run began with',
+      );
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(dishesIn(_first), isEmpty);
+      expect(dishesIn(_second), isEmpty);
+      expect(vm.overflow, isEmpty);
+    });
+
+    testWidgetsOnMonday('weeks that are filled in keep the rest in the tray', (
+      tester,
+    ) async {
+      await setUpWith();
+      seed(_first, 3);
+      seed(_second, 2);
+      await ask(tester, '12 middagar');
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), hasLength(7));
+      expect(calendar(tester).overflow, hasLength(3));
+    });
+
+    testWidgetsOnMonday('beside a full week the other gets them, and the rest '
+        'waits', (tester) async {
+      await setUpWith();
+      seed(_second, 7);
+      await ask(tester, '9 middagar');
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), everyElement(startsWith('saved-')));
+      expect(calendar(tester).overflow, hasLength(2));
+    });
+
+    testWidgetsOnMonday('a replan of one week gets every dish counted, since '
+        'the other week is not coming', (tester) async {
+      await setUpWith();
+      seed(_first, 7);
+      seed(_second, 7);
+      await ask(tester, '10 middagar');
+      expect(menus.scopes, isEmpty, reason: 'premise: no pair was made');
+
+      await tester.tap(find.text('Börja planera om').last);
+      await tester.pumpAndSettle();
+
+      expect(menus.scopes.single!.pass!.openInSecond, 0);
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_first), everyElement(isNot(startsWith('saved-'))));
+      expect(dishesIn(_second), everyElement(startsWith('saved-')));
+    });
+
+    testWidgetsOnMonday('luncher the first week had no room for are in the '
+        'tray with the second week’s', (tester) async {
+      await setUpWith(
+        library: [
+          for (var i = 1; i <= 20; i++) flowDinner(i),
+          for (var i = 1; i <= 20; i++)
+            RecipeFactory.build(
+              id: 'lunch-$i',
+              title: 'Lunch $i',
+              mealType: 'Lunch',
+              ingredients: const ['1 gul lök'],
+              instructions: const ['Laga.'],
+            ),
+        ],
+      );
+      await ask(tester, '8 middagar och 16 luncher');
+
+      final placed = [...dishesIn(_first), ...dishesIn(_second)];
+      expect(placed, hasLength(8 + 14));
+      expect(calendar(tester).overflow, hasLength(2));
+    });
+  });
+
+  testWidgetsOnMonday('the tray of the first week stays after the second is '
+      'placed', (tester) async {
+    await setUpWith(
+      library: [
+        for (var i = 1; i <= 20; i++) flowDinner(i),
+        for (var i = 1; i <= 20; i++)
+          RecipeFactory.build(
+            id: 'lunch-$i',
+            title: 'Lunch $i',
+            mealType: 'Lunch',
+            ingredients: const ['1 gul lök'],
+            instructions: const ['Laga.'],
+          ),
+      ],
+    );
+    // The second week has no room for a lunch, so the first is asked for all.
+    seed(_second, 0, lunches: 7);
+    await ask(tester, '8 middagar och 16 luncher');
+
+    expect(dishesIn(_second), hasLength(7 + 4), reason: 'premise: both ran');
+    expect(calendar(tester).overflow, hasLength(9));
   });
 
   group('each week has its own', () {

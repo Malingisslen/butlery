@@ -161,6 +161,12 @@ void main() {
         expect(receipt.removedItems, isEmpty);
         expect(receipt.changedItems, isEmpty);
         expect(receipt.updatedList, isFalse, reason: 'the snackbar says added');
+        expect(receipt.onChosenList, isTrue);
+        expect(
+          receipt.withUsedUp(null).onChosenList,
+          isTrue,
+          reason: 'also when "Slut" took something out of the pantry',
+        );
 
         final written = writes.single;
         expect(written.id, 'coop');
@@ -246,6 +252,7 @@ void main() {
       final receipt = await generator.apply(_merge(), targetListId: 'week');
 
       expect(receipt!.listId, 'week');
+      expect(receipt.onChosenList, isFalse);
       expect(writes.single.generatedForWeek, _weekKey);
       expect(
         writes.single.items.map((i) => i.generatedFrom),

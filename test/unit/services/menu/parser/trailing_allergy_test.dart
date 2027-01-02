@@ -42,6 +42,15 @@ void main() {
       'no kiwi, Lisa is allergic',
       'I am allergic to kiwi',
       'ingen kiwi, allergic to it',
+      'ingen kiwi, jag är väldigt allergisk',
+      'ingen kiwi, jag är jätteallergisk',
+      'ingen kiwi, för jag är allergisk',
+      'ingen kiwi för jag är allergisk',
+      'ingen kiwi eftersom min son är allergisk',
+      'ingen kiwi pga allergi',
+      'ingen kiwi, allergi',
+      'ingen kiwi (allergi)',
+      '5 middagar utan kiwi på grund av allergi, tacos på fredag',
     ]) {
       test(wish, () {
         for (final readsWeeks in [false, true]) {
@@ -137,6 +146,12 @@ void main() {
       ('ingen kiwi, pasta på fredag, jag är allergisk', {'kiwi'}, <String>{}),
       ('ingen lök och kiwi, allergisk mot den', {'lök', 'kiwi'}, <String>{}),
       ('allergisk mot den', <String>{}, <String>{}),
+      ('pasta för jag är allergisk', <String>{}, <String>{}),
+      ('ingen kiwi, jag är inte väldigt allergisk', {'kiwi'}, <String>{}),
+      ('ingen kiwi och banan pga allergi', {'kiwi', 'banan'}, <String>{}),
+      ('ingen kiwi, pasta på fredag pga allergi', {'kiwi'}, <String>{}),
+      ('ingen kiwi, son allergi', {'kiwi'}, <String>{}),
+      ('ingen kiwi, ägg allergi', {'kiwi'}, {'ägg'}),
     ]) {
       test(wish, () {
         final parsed = parse(wish);

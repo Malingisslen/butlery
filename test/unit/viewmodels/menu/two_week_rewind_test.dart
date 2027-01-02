@@ -48,6 +48,9 @@ class _Repo extends MemoryPlanRepository {
   /// Held back until the test answers it, as offline.
   Completer<void>? hold;
 
+  /// The id of the one week whose saves are refused.
+  String? refusedWeek;
+
   @override
   Future<void> saveWithMealBoxTakes(
     WeeklyMenuPlan plan,
@@ -61,6 +64,7 @@ class _Repo extends MemoryPlanRepository {
   @override
   Future<void> save(WeeklyMenuPlan plan) async {
     await hold?.future;
+    if (plan.id == refusedWeek) throw StateError('denied');
     await super.save(plan);
   }
 }
@@ -346,6 +350,80 @@ void main() {
       {_first, _second},
     );
     expect(await wishOf(_second), ['två veckor']);
+  });
+
+  group('the pair, when saves are answered after the wait,', () {
+    Future<DateTime?> pair() => at(() async => pairs.read()?.first);
+
+    test('is back once neither week could be put back', () async {
+      repo.hold = Completer<void>();
+      await undo(patience: const Duration(milliseconds: 10));
+      expect(await pair(), isNull, reason: 'both look restored until then');
+
+      repo.saveError = StateError('denied');
+      await at(() async {
+        repo.hold!.complete();
+        await pumpEventQueue();
+      });
+
+      expect(stored(_first).entries, hasLength(3), reason: 'premise');
+      expect(stored(_second).entries, hasLength(3), reason: 'premise');
+      expect(await pair(), _first);
+    });
+
+    test('stays ended when one week was put back', () async {
+      for (final refused in [_first, _second]) {
+        final id = IsoWeekUtils.weekIdFor('u1', refused);
+        repo.refusedWeek = id;
+        repo.hold = Completer<void>();
+        await undo(patience: const Duration(milliseconds: 10));
+        await at(() async {
+          repo.hold!.complete();
+          await pumpEventQueue();
+        });
+        expect(late_, hasLength(1), reason: 'premise');
+        expect(await pair(), isNull, reason: '$refused refused');
+
+        repo.hold = null;
+        repo.refusedWeek = null;
+        late_.clear();
+        await at(() async {
+          rewinds = [suggest(_first), suggest(_second)];
+          vm.adoptPlan(stored(_first));
+          await pairs.write((first: _first, householdId: null));
+        });
+      }
+    });
+
+    test('is back also when the other week had been changed', () async {
+      final edited = stored(_second)
+          .copyWith(
+            entries: [...stored(_second).entries, _dish('own', DayOfWeek.wed)],
+          )
+          .nextRevision();
+      repo.plans[edited.id] = edited;
+      repo.hold = Completer<void>();
+      await undo(patience: const Duration(milliseconds: 10));
+      repo.saveError = StateError('denied');
+      await at(() async {
+        repo.hold!.complete();
+        await pumpEventQueue();
+      });
+      expect(await pair(), _first);
+    });
+
+    test('does not replace one filled since', () async {
+      final later = DateTime(2027, 1, 11);
+      repo.hold = Completer<void>();
+      await undo(patience: const Duration(milliseconds: 10));
+      repo.saveError = StateError('denied');
+      await at(() async {
+        await pairs.write((first: later, householdId: null));
+        repo.hold!.complete();
+        await pumpEventQueue();
+      });
+      expect(await pair(), later);
+    });
   });
 
   test('a save answered late without a refusal takes the wish then', () async {

@@ -38,9 +38,12 @@ class WeekMention {
   /// A number whose weeks are named elsewhere: "nej förresten, en räcker".
   final bool isBare;
 
-  /// Dinners enough for the weeks ("14 middagar"), which name no weeks. A
-  /// number of weeks said elsewhere goes before them.
+  /// A count of dishes ("14 middagar"), which names no weeks: only whether it
+  /// is asked for is judged.
   final bool isDinners;
+
+  /// Whether the weeks are turned down: "inte två veckor".
+  bool isRefused = false;
 
   WeekMentionKind kind = WeekMentionKind.asked;
   bool changesMind = false;
@@ -85,9 +88,29 @@ final _lasts = RegExp(
   'träna[r]?|sjuk[a]?|väntat|väntar|gäller)(?:\\s+[a-zåäö]+){0,2}\\s*\$',
 );
 
+const _storage = '(?:kyl|frys)(?:en|s|skåp(?:et)?|box(?:en)?)?';
+
+/// "Klarar sig", "färskt", "i kylen": how long the food keeps.
+final _keeps = RegExp(
+  '$_s(?:(?:klara[r]?|stå[r]?|hålle[r]?)\\s+sig|färsk[at]?|fräsch[at]?|hållbar[at]?|ätbar[at]?|'
+  '(?:i|på)\\s+$_storage)(?:\\s+(?:i|minst|upp|till|länge|gott)$_e)*\\s*\$',
+);
+final _inStorage = RegExp('^\\s*(?:i|på)\\s+$_storage$_e');
+
+/// "Bröd som är gott två veckor": what is said of a food or a thing is not the
+/// plan, where "middagar som barnen gillar, två veckor" is.
+final _ofSomething = RegExp(
+  '(?<![a-zåäö]*(?:meny|menyn|plan|planen|matsedel|matsedeln|schema|schemat|lista|listan|mat|middagar|luncher|'
+  'rätter|recept|måltider|vecka|veckor)\\s+)$_s(?:som|vilka|vilket)(?:\\s+[a-zåäö]+){1,5}\\s*\$',
+);
+final _forThem = RegExp('^(?:för|till|över|på)$_e');
+
 /// What has been, not what is wanted.
 final _been = RegExp(
-  '$_s(?:åkte|åt|gjorde|fick|körde|planerade|testade|provade|lagade|gick|sist|senast|'
+  '$_s(?:vi|jag|han|hon|de|dom|man|barnen|familjen)\\s+åt$_e|'
+  // "Middag åt fyra" says for whom.
+  '$_s(?:åt)(?!\\s+(?:\\d|en|två|tre|fyra|fem|sex|sju|åtta|oss|mig|hela|alla|min|mina|mitt|vår|våra|vårt|familj|barn))|'
+  '$_s(?:åkte|gjorde|fick|körde|planerade|testade|provade|lagade|gick|sist|senast|'
   'förra|igår|har\\s+(?:[a-zåäö]+\\s+){0,2}[a-zåäö]{2,}(?:it|at|ått|ett|rt|tt)|'
   'hade(?!\\s+(?:velat|önskat|tänkt|behövt|gärna)))$_e',
 );
@@ -112,6 +135,9 @@ final _asksAbout = RegExp(
 final _otherErrand = RegExp(
   '$_s(?:radera|rensa|ta\\s+bort|hittar?|visa|sök|exportera|skriv\\s+ut|dela|flytta|byt|'
   'ändra|kopiera|ångra|funderar|kanske|hur)$_e',
+);
+final _otherErrandOfDishes = RegExp(
+  '$_s(?:radera|rensa|ta\\s+bort|exportera|skriv\\s+ut|dela|flytta|kopiera|ångra|hur)$_e',
 );
 final _notThese = RegExp(
   '$_s(?:inte|ej|aldrig|ingen|inga|inget|slippa|skippa)'
@@ -142,46 +168,71 @@ final _livesSo = RegExp(
   'på\\s+prov)$_e',
 );
 
-/// Dinners already there, for the freezer, to choose among, or recounted from
-/// the past ("14 middagar förra månaden var pasta"). The bar stands where the
-/// dinners do.
-final _notDinnersToPlan = RegExp(
-  '$_s(?:frys|jobba)[a-zåäö]*|$_s(?:har|hade|finns|fått|sparat|bland|av)\\s+(?:redan\\s+)?\\||'
-  '$_s(?:att\\s+välja|välja\\s+(?:på|mellan|bland)|kvar|redan|sparade|planerade)$_e|'
-  '$_s(?:förra|senaste|gångna|föregående|tidigare|hittills|igår|i\\s+går|i\\s+fjol|förut|sedan)$_e|'
-  '$_s(?:var|blev|åts|lagades|gjordes|serverades|kostade|innehöll|gjorde|lagade|gick\\s+åt|'
-  'åt\\s+(?:vi|jag|han|hon|de|dom|man|barnen)|'
-  'har\\s+(?:vi|jag|han|hon|de|dom|man|barnen|varit|ätit|lagat|gjort|blivit)|'
-  'hade\\s+(?:vi|jag|han|hon|de|dom|man|barnen|varit|ätit|lagat|gjort|blivit))$_e',
-);
-
-final _isEnglish = RegExp('$_s(?:weeks?|fortnight)');
-final _englishBefore = RegExp(
-  '$_s(?:in|every|each|after|within|last|past|previous|lasts?|keeps?|not|no|'
-  'never|without|skip|avoid|cancel|delete|remove|instead\\s+of|rather\\s+than)'
+final _isEnglish = RegExp('$_s(?:weeks?|fortnight|days?)');
+final _englishNo = RegExp(
+  '$_s(?:not|no|never|without|skip|avoid|instead\\s+of|rather\\s+than)'
   '(?:\\s+(?:for|the|a|another|making|doing|planning))*\\s*\$|'
   '$_s(?:don[\'’]?t|doesn[\'’]?t|didn[\'’]?t|won[\'’]?t|can[\'’]?t|cannot|'
   'couldn[\'’]?t|shouldn[\'’]?t|wouldn[\'’]?t|do\\s+not|does\\s+not|did\\s+not|'
   'will\\s+not|can\\s+not|never|not|stop|skip|avoid)'
   '(?:\\s+(?:want|need|like|plan|make|do|give|create|generate|fill|build|'
-  'me|us|to|a|the|for|any|another|such|that|this|really|just))*\\s*\$|'
-  '$_s(?:away|gone|been|was|were|had|ate|made)$_e',
+  'me|us|to|a|the|for|any|another|such|that|this|really|just|'
+  'meals?|menus?|food|dinners?))*\\s*\$',
 );
-final _englishAfter = RegExp('^\\s*(?:ago|old|later|from\\s+now)$_e');
+final _englishBefore = RegExp(
+  '$_s(?:in|every|each|after|within|last|past|previous|lasts?|keeps?|cancel|'
+  'delete|remove)(?:\\s+(?:for|the|a|another|making|doing|planning))*\\s*\$|'
+  '$_s(?:away|gone|been|was|were|had|ate|made|leaving|travel(?:ling|ing)?|trip|'
+  'vacation|holiday|visiting|stay(?:s|ing)?|sick|ill|fasting|wait(?:ed|ing)?|'
+  'stored?|frozen|freeze|fridge|freezer|going(?!\\s+to\\s+(?:need|want|have|make|cook|eat)))$_e',
+);
+final _englishAfter = RegExp(
+  '^\\s*(?:ago|old|later|from\\s+now|of\\s+(?:vacation|holiday|travel[a-z]*))$_e',
+);
 final _mindChange = RegExp(
   '$_s(?:bara|räcker|nej|endast|hellre|istället|i\\s+stället|förresten|ändå)$_e',
 );
 
-/// Sets what [m] in [text] is about.
-void judgeWeekMention(String text, WeekMention m) {
+/// "Maten räcker fram till löning om två veckor".
+final _lastsUntil = RegExp('$_s(?:räck|håll)[a-zåäö]*$_e');
+
+/// "Maten ska räcka två veckor" is how much to plan.
+final _mustLast = RegExp(
+  '$_s(?:mat|maten|meny|menyn|planen|matsedeln|middagarna|luncherna|det|den)\\s+(?:ska|skall|måste|behöver|bör)\\s+räcka$_e',
+);
+
+const _planIt =
+    '(?:(?:och|jag|vi|planera|gör|fixa|ta|kör|vill|ska|ha|behöver|ge|mig|oss|en|meny|mat|för|det|'
+    'gäller|blir|räcker|med|nu|just)\\s+)*';
+const _oneWeekHere = '(?:den\\s+här|denna|nästa)';
+final _onlyThisWeek = RegExp(
+  '(?:^|[.,;!?:\\n(]|$_s(?:men|så|och)$_e)\\s*$_planIt'
+  '(?:(?:bara|endast|enbart)\\s+$_planIt$_oneWeekHere(?:\\s+veckan?)?|'
+  '$_oneWeekHere\\s+veckan?\\s+(?:bara|endast))'
+  '(?=\\s*(?:\$|[.,;!?)\\n]|(?:tack|nu|räcker|behöver|behövs|ska|gäller|först|utan|med)$_e))',
+);
+
+/// Whether the wish says outright that it is for a single week, whatever weeks
+/// it names besides: "800 kr på två veckor men planera bara denna".
+bool saysOnlyThisWeek(String text) => _onlyThisWeek.hasMatch(text);
+
+/// What stands before and after [m] in its own part of [text].
+({String left, String right}) clauseAround(String text, WeekMention m) {
   final before = text.substring(0, m.start);
   final breaks = weekClauseBreak.allMatches(before);
-  final left = breaks.isEmpty ? before : before.substring(breaks.last.end);
   final after = text.substring(m.end);
-  final right = after.substring(
-    0,
-    weekClauseBreak.firstMatch(after)?.start ?? after.length,
+  return (
+    left: breaks.isEmpty ? before : before.substring(breaks.last.end),
+    right: after.substring(
+      0,
+      weekClauseBreak.firstMatch(after)?.start ?? after.length,
+    ),
   );
+}
+
+/// Sets what [m] in [text] is about.
+void judgeWeekMention(String text, WeekMention m) {
+  final (:left, :right) = clauseAround(text, m);
   final whole = m.match.group(0)!;
   m.changesMind = m.isBare || _mindChange.hasMatch('$left $right');
   if (m.isBare) {
@@ -197,20 +248,30 @@ void judgeWeekMention(String text, WeekMention m) {
   final lead = names.contains('lead') ? m.match.namedGroup('lead')! : '';
   final adj = names.contains('adj') ? m.match.namedGroup('adj') : null;
   final contrasts = lead.startsWith('inte');
+  m.isRefused =
+      !contrasts && _notThese.hasMatch(left) && !_tooMuch.hasMatch(left) ||
+      _isEnglish.hasMatch(whole) && _englishNo.hasMatch(left);
+  final errand = m.isDinners ? _otherErrandOfDishes : _otherErrand;
   if (m.isTooFew ||
       _passed.hasMatch(adj.orEmpty()) ||
       _whenBefore.hasMatch(left) ||
       _whenAfter.hasMatch(right) ||
-      _lasts.hasMatch(left) ||
+      _lasts.hasMatch(left) && !_mustLast.hasMatch(left) ||
       _been.hasMatch(left) && !_asksFor.hasMatch(left) ||
       _beenAfter.hasMatch(right) ||
       _asksAbout.hasMatch(_sentenceOf(text, m)) ||
-      m.weeks > 1 && _otherErrand.hasMatch(left) ||
+      m.weeks > 1 && errand.hasMatch(left) ||
       _notTheSame.hasMatch(left) ||
-      (!contrasts && _notThese.hasMatch(left) && !_tooMuch.hasMatch(left))) {
+      m.isRefused) {
     m.kind = WeekMentionKind.elsewhere;
-  } else if (m.isDinners && _notDinnersToPlan.hasMatch('$left | $right') ||
-      _awayAfter.hasMatch(right) ||
+  } else if (_awayAfter.hasMatch(right) ||
+      !m.isDinners &&
+          (_keeps.hasMatch(left) ||
+              _inStorage.hasMatch(right) ||
+              _ofSomething.hasMatch(left) && !_forThem.hasMatch(whole)) ||
+      lead.startsWith('om') &&
+          _lastsUntil.hasMatch(left) &&
+          !_mustLast.hasMatch(left) ||
       _isEnglish.hasMatch(whole) &&
           (_englishBefore.hasMatch(left) || _englishAfter.hasMatch(right))) {
     m.kind = WeekMentionKind.elsewhere;
@@ -262,17 +323,16 @@ const numberedRunEnds =
     '(?=\\s*(?:\$|[.,;!?:)\\n]|(?:tack|pls|snälla|please|framåt|framöver)$_endToken|'
     'för\\s+\\d+\\s*(?:pers|vux|barn)))';
 
-final _englishNumbers = 'one 1 two 2 three 3 four 4'.split(' ');
-
-/// Number of weeks named by an English match ("two week menu", "fortnight").
-int weeksInEnglish(RegExpMatch m) {
-  final at = _englishNumbers.indexWhere(m.group(0)!.contains);
-  return at < 0 ? 2 : at ~/ 2 + 1;
-}
-
-final _numberedItem = RegExp(r'(vecka|weeks?|v)?\.?\s*(\d+)');
+final _numberedItem = RegExp(r'(vecka|weeks?|wks?|v)?\.?\s*(\d+)');
 final _rangeSign = RegExp('-|–|till');
-final _commaSign = RegExp(',');
+final _commaLast = RegExp(r',\s*\d+$');
+
+/// "Vecka 3 och 4 med fisk" is two weeks in a row, "vecka 3 och 4 stekt fisk"
+/// may be four dishes.
+final _goesOnAfterWeeks = RegExp(
+  '^\\s*(?:(?:med|utan|för|där|som|i|på|till|ska|behöver|vill|with|without|for)$_e|'
+  '[a-zåäö]+(?:iskt|anskt|fritt|snabbt|billigt)$_e)',
+);
 const _nearWeeks = 8;
 const _minUnambiguousWeek = 15;
 
@@ -285,7 +345,9 @@ int? weeksNumbered(String text, RegExpMatch m) {
   final trailing = text.substring(m.end);
   final atRunEnd = RegExp('^$numberedRunEnds').hasMatch(trailing);
   final isRange = _rangeSign.hasMatch(rest);
-  final hasComma = _commaSign.hasMatch(rest);
+  // "Vecka 7, 8 och 9 utan fisk" is a list of weeks, "vecka 3, 4 med fisk" is
+  // one week and four dishes.
+  final isOpen = _commaLast.hasMatch(rest);
   var span = 1;
   for (final item in items) {
     final week = int.parse(item.group(2)!);
@@ -294,7 +356,11 @@ int? weeksNumbered(String text, RegExpMatch m) {
     if (step > _nearWeeks && item.group(1) == null) return null;
     if (!atRunEnd && !isRange && item.group(1) == null) {
       final overYear = last >= 51 && week == 1;
-      if (hasComma || (week < _minUnambiguousWeek && !overYear)) return null;
+      final isWeek =
+          week >= _minUnambiguousWeek ||
+          overYear ||
+          step == 1 && _goesOnAfterWeeks.hasMatch(trailing);
+      if (isOpen || !isWeek) return null;
     }
     span += step;
     last = week;

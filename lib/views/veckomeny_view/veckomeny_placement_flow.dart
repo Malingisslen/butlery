@@ -143,7 +143,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     // "Börja planera om" is about the week on screen, and a trip has its own
     // days, so each fills one week.
     if (request.action == WeekAction.replan || planVm.onTrip) {
-      return _runOneOfTwoWeeks(request, shown, pair);
+      return _runOneOfTwoWeeks(request, shown, pair, wish);
     }
     final menuVm = context.read<MenuViewModel>();
     final run = _twoWeekRun = _newTwoWeekRun(planVm);
@@ -205,15 +205,18 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           markSuggestionPlaced(placed);
         };
       },
+      keepTray: planVm.keepTray,
     );
   }
 
   /// The week on screen with its part of the wish: as in the run that filled
-  /// [pair], else as the first of two with every guest in it.
+  /// [pair], else as the first of two with every guest in it, and with every
+  /// dish when the wish names no weeks: the other week is not coming.
   Future<void> _runOneOfTwoWeeks(
     WeekPassRequest request,
     DateTime shown,
     TwoWeekPair? pair,
+    ParsedMenuRequest wish,
   ) async {
     final onTrip = context.read<WeeklyMenuPlanViewModel>().onTrip;
     var beside = const <String>{};
@@ -232,7 +235,12 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         answeredDoubts: request.answeredDoubts,
         pass:
             pair?.passOf(shown) ??
-            const MenuWeekPass(isFirst: true, firstWeekFrom: DateTime.monday),
+            MenuWeekPass(
+              isFirst: true,
+              firstWeekFrom: DateTime.monday,
+              openInSecond: wish.countsAreTotals ? 0 : DateTime.daysPerWeek,
+              lunchesInSecond: wish.countsAreTotals ? 0 : DateTime.daysPerWeek,
+            ),
         repeatRecipeIds: beside,
         notice: onTrip ? context.l10n.menuTwoWeeksOnTrip : null,
       ),

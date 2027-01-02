@@ -293,6 +293,7 @@ class MenuShoppingMergeReceipt {
     this.concurrentChange = false,
     this.usedUp,
     this.others = const [],
+    this.onChosenList = false,
   });
 
   final String listId;
@@ -318,6 +319,10 @@ class MenuShoppingMergeReceipt {
   /// now on this one (BUT-2548), put back by Ångra too.
   final List<MenuShoppingMergeReceipt> others;
 
+  /// Whether the rows went to another list than the week's. Nothing there
+  /// names a week, so the weeks are not tied together by it.
+  final bool onChosenList;
+
   MenuShoppingMergeReceipt withUsedUp(PantryCheckoffReceipt? usedUp) =>
       MenuShoppingMergeReceipt(
         listId: listId,
@@ -330,6 +335,7 @@ class MenuShoppingMergeReceipt {
         concurrentChange: concurrentChange,
         usedUp: usedUp,
         others: others,
+        onChosenList: onChosenList,
       );
 
   /// Whether the sync changed or took off rows that were already on the
