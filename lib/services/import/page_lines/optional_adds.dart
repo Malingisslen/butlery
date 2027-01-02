@@ -98,7 +98,7 @@ abstract final class OptionalAdds {
   /// "Toppa gärna med", "strö gärna över", "servera gärna med".
   static final _gladly = _re(
     r'(?<!\p{L})(?:'
-    '(?:$_putsWith|servera)(?:\\s+(?!gärna)\\p{L}+){0,2}?\\s+gärna(?<what>(?:\\s+(?!med(?!\\p{L}))\\p{L}+){0,2}?)\\s+med|'
+    '(?:$_putsWith|servera)(?:\\s+(?!gärna|lika\\s)\\p{L}+){0,2}?\\s+gärna(?<what>(?:\\s+(?!med(?!\\p{L}))\\p{L}+){0,2}?)\\s+med|'
     '(?:$_putsIn)\\s+gärna\\s+$_where|'
     '(?:$_putsIn)\\s+$_where\\s+gärna|'
     r'(?:strö|ringla|smula|tillsätt|addera)\s+gärna)(?=\s)',

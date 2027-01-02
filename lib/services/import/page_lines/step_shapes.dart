@@ -45,10 +45,13 @@ abstract final class StepShapes {
     }
     final (:items, :end) = StepWords.listIn(foods, m.end, isStrict: true);
     final first = items.firstOrNull;
-    if (first == null ||
-        first.isDish ||
-        first.isKnown && where != null && _ontoDish.hasMatch(where)) {
-      return false;
+    if (first == null || first.isDish) return false;
+    // "Blanda i salladen", "häll över grytan": what goes there is the food
+    // before it. "Häll över dressing" pours the dressing.
+    if (where != null && _into.hasMatch(where)) {
+      final what = foods.substring(0, first.end);
+      final isPut = _ontoDish.hasMatch(where) && _isPoured.hasMatch(what);
+      if (first.isKnown || StepWords.endsOnSide(what) && !isPut) return false;
     }
     return end == foods.length || isKnownStep(foods.substring(end));
   }
@@ -130,7 +133,13 @@ abstract final class StepShapes {
               before.length > 1 &&
                   _article.hasMatch(before.first) &&
                   _onto.hasMatch(before[1]));
-      if (!isPlace || !_isDefinite.hasMatch(food) && !_hasThe(before)) {
+      // "Vänd i dressing" is a step, and "variationer på kycklinggryta" none.
+      final isSide =
+          StepWords.endsOnSide(food) &&
+          _opensStep(part) &&
+          !(before.any(_ontoDish.hasMatch) && _isPoured.hasMatch(food));
+      if (!isPlace ||
+          !_isDefinite.hasMatch(food) && !_hasThe(before) && !isSide) {
         return true;
       }
     }
@@ -144,6 +153,7 @@ abstract final class StepShapes {
   static bool isHarmless(String gap, {String title = ''}) {
     if (StepWords.putsOn(gap)) return false;
     final inDishes = gap
+        .replaceAll(_iSay, ' ')
         .replaceAll(_forPeople, ' ')
         .replaceAll(_inBowls, ' ')
         .replaceAll(_onTable, ' ');
@@ -185,7 +195,16 @@ abstract final class StepShapes {
   static const _moreVerbs = {
     'strö', 'riv', 'hyvla', 'bryt', 'garnera', 'dekorera', 'smaksätt', //
     'pudra', 'sprinkle', 'drizzle', 'scatter', 'crumble', 'grate', 'pour',
-    'stir', 'add', 'garnish', 'top', 'serve', 'servera', 'toppa', 'rör',
+    'stir',
+    'mix',
+    'toss',
+    'add',
+    'garnish',
+    'top',
+    'serve',
+    'servera',
+    'toppa',
+    'rör',
     'skär', 'skiva', 'hacka', 'finhacka', 'strimla', 'tärna', 'dela', 'mal',
     'krossa', 'mosa', 'smula', 'slice', 'cut', 'chop', 'dice', 'crush',
   };
@@ -214,6 +233,8 @@ abstract final class StepShapes {
   static final _joins = _re(
     r'^\s*(?:[,/&+(]|(?:och|samt|eller|and|or|plus|med|with)(?!\p{L}))',
   );
+  static final _into = _re(r'^(?:i|in|över|på|ovanpå|over|on)$');
+  static final _isPoured = _re(r'(?:sås|sauce|gravy|dressing)$');
   static final _ontoDish = _re(r'^(?:över|på|ovanpå|over|on)$');
   static final _trailing = _re(r'\s+(?:över|ovanpå|på\s+toppen|on\s+top)\s*$');
 
@@ -295,7 +316,15 @@ abstract final class StepShapes {
     r'(?<!\p{L})(?:i|på|in|on)\s+(?:(?:djupa?|stora?|små|varma?|ett|en|a|deep|'
     r'large|small|warm|individual|uppvärmda?|fina?)\s+)*'
     r'(?:skålar|skål|tallrikar|tallrik|fat|glas|koppar|bowls?|plates?|dishes|'
-    r'platter|cups)(?!\p{L})',
+    r'platter|cups)(?!\p{L})|'
+    r'(?<!\p{L})(?:över|på|over)\s+(?:is|ice)(?!\p{L})|'
+    r'(?<!\p{L})(?:direkt\s+|straight\s+)?(?:från|ur|from)\s+(?:the\s+)?(?:ugnen|oven)(?!\p{L})',
+  );
+
+  /// "I usually serve it with": the Swedish "i" says where.
+  static final _iSay = RegExp(
+    r"(?<!\p{L})I(?=['’]|\s+(?:usually|always|often|also|like|just|can)(?!\p{L})|\s*$)",
+    unicode: true,
   );
   static final _onTable = _re(r'(?<!\p{L})vid\s+bordet(?!\p{L})');
 
@@ -336,12 +365,15 @@ abstract final class StepShapes {
     'perfekta', 'går', 'bra', 'att', 'av', 'till', 'maten', 'ihop',
     'tillsammans', 'hel', 'som', 'passar', 'fint', 'gott', 'tips',
     'serveringstips', 'servering', 'tillbehör', 'förslag', 'lunch', 'middag',
-    'it', 'them', 'this', 'these', 'that', 'the', 'we', 'i', 'you', 'usually',
+    'it', 'them', 'this', 'these', 'that', 'the', 'we', 'you', 'usually',
     'always', 'often', 'can', 'be', 'is', 'are', 'so', 'immediately', 'hot',
     'warm', 'cold', 'at', 'once', 'right', 'away', 'straight', 'best',
     'also', 'delicious', 'lovely', 'great', 'good', 'perfect', 'really',
     'very', 'works', 'well', 'goes', 'tip', 'serving', 'to', 'just',
     'alltså', 'eller', 'and', 'och', 'makes', 'gör', 'blir', 'complete',
     'komplett', 'simply', 'freshly', 'either', 'antingen', 'då', 'sen',
+    'steg', 'step', 'förslagsvis', 'lämpligen', 'omedelbart', 'rykande', 'het',
+    'heta', 'hett', 'nygräddade', 'nygräddat', 'efterrätt', 'dessert',
+    'förrätt', 'starter', 'huvudrätt', 's', 'like', 'both', 'både', 'lika',
   };
 }
