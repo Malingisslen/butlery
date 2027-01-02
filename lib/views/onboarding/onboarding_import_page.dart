@@ -26,6 +26,7 @@ import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/theme/components/input_themes.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -145,7 +146,6 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                 else
                   StyledInput(
                     controller: _urlController,
-                    square: true,
                     hint: l10n.onboardingImportUrlTitle,
                     semanticLabel: l10n.onboardingImportLinkCardTitle,
                     suffixIcon: ButleryTextButton(
@@ -177,7 +177,7 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                       Expanded(
                         child: Text(
                           l10n.onboardingImportFromClipboard,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: InputThemes.helperText.copyWith(
                             color: cs.onSurfaceVariant,
                           ),
                         ),
@@ -212,6 +212,7 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
               padding: const EdgeInsets.all(AppDimensions.space12),
               decoration: BoxDecoration(
                 color: context.modeColors.surfaceTintSuccess,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
               ),
               child: Row(
                 children: [
@@ -452,7 +453,7 @@ class _ImportCard extends StatelessWidget {
               if (description != null)
                 Text(
                   description!,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: InputThemes.helperText.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
                 ),

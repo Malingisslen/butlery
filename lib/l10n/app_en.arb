@@ -63,7 +63,7 @@
   "authForgotPassword": "Forgot password?",
   "authEnterPassword": "Enter your password",
   "authPasswordChoose": "Choose a strong password",
-  "passwordRuleHint": "At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.",
+  "passwordRuleHint": "At least twelve characters, or three words you remember.",
   "passwordRuleMet": "Requirement met",
   "authNewHere": "New here?",
   "authHaveAccount": "Already have an account?",

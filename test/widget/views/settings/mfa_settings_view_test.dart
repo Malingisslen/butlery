@@ -42,6 +42,7 @@ void main() {
     await GetIt.instance.reset();
     mfa = _MockAuthMfaService();
     auth = _MockAuthService();
+    when(() => auth.isAuthenticated).thenReturn(true);
     GetIt.instance.registerSingleton<AuthMfaService>(mfa);
     GetIt.instance.registerSingleton<AuthService>(auth);
     prod.ServiceLocator.initialize(DIContainer());

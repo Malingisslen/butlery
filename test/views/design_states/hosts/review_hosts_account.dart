@@ -111,7 +111,9 @@ final reviewAccountHosts = <String, StateHost>{
         noticeStore: PendingRetentionNoticeStore(),
       );
       TestServiceLocator.registerFactory<PendingDeletionViewModel>(() => vm);
-      TestServiceLocator.registerMock<AuthService>(MockAuthService());
+      TestServiceLocator.registerMock<AuthService>(
+        MockAuthService()..setAuthState(isAuthenticated: true),
+      );
       return PendingDeletionView(
         scheduledFor: DateTime(2026, 10, 17),
         onUndone: () {},
@@ -133,7 +135,9 @@ final reviewAccountHosts = <String, StateHost>{
         ],
       );
       TestServiceLocator.registerMock<AuthMfaService>(mfa);
-      TestServiceLocator.registerMock<AuthService>(MockAuthService());
+      TestServiceLocator.registerMock<AuthService>(
+        MockAuthService()..setAuthState(isAuthenticated: true),
+      );
       return const MfaSettingsView();
     },
   ),

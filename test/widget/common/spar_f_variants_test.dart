@@ -120,24 +120,6 @@ void main() {
   });
 
   group('StyledInput', () {
-    testWidgets('square removes the corner radius from every edge', (
-      tester,
-    ) async {
-      await pump(tester, const StyledInput(hint: 'Länk', square: true));
-      final decoration = tester
-          .widget<InputDecorator>(find.byType(InputDecorator))
-          .decoration;
-      for (final border in [
-        decoration.border,
-        decoration.enabledBorder,
-        decoration.focusedBorder,
-        decoration.errorBorder,
-        decoration.disabledBorder,
-      ]) {
-        expect((border! as dynamic).borderRadius, BorderRadius.zero);
-      }
-    });
-
     testWidgets('a round field keeps its radius', (tester) async {
       await pump(tester, const StyledInput(hint: 'Namn'));
       final decoration = tester

@@ -139,7 +139,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get passwordRuleHint =>
-      'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.';
+      'Tolv eller fler tecken, eller tre ord du minns.';
 
   @override
   String get passwordRuleMet => 'Kravet är uppfyllt';

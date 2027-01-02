@@ -85,7 +85,9 @@ final reviewAHosts = <String, StateHost>{
   ),
   'OnboardingView': StateHost(
     build: (ctx) async {
-      TestServiceLocator.registerMock<AuthService>(MockAuthService());
+      TestServiceLocator.registerMock<AuthService>(
+        MockAuthService()..setAuthState(isAuthenticated: true),
+      );
       TestServiceLocator.registerFactory<OnboardingViewModel>(
         () => OnboardingViewModel(),
       );
@@ -94,7 +96,9 @@ final reviewAHosts = <String, StateHost>{
   ),
   'OnboardingAgeGateBlockedView': StateHost(
     build: (ctx) async {
-      TestServiceLocator.registerMock<AuthService>(MockAuthService());
+      TestServiceLocator.registerMock<AuthService>(
+        MockAuthService()..setAuthState(isAuthenticated: true),
+      );
       return const OnboardingAgeGateBlockedView();
     },
   ),

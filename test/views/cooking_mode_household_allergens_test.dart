@@ -618,12 +618,8 @@ void main() {
               )
               .first,
         );
-        if (notices) {
-          expect(text.right, lessThanOrEqualTo(mic.left));
-        } else {
-          // The card keeps the panel's width where there is room.
-          expect(card.right, area.right - AppDimensions.space16);
-        }
+        expect(text.right, lessThanOrEqualTo(mic.left));
+        expect(card.right, area.right - AppDimensions.space16);
       });
     }
   });

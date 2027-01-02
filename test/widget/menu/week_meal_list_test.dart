@@ -2,6 +2,8 @@
 /// rows, and a move only through a row's handle.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
 import '../../infrastructure/helpers/no_trips.dart';
@@ -597,16 +600,22 @@ void main() {
 
     expect(find.text('Gryta'), findsOneWidget);
     expect(find.text('Lägg till middag'), findsNWidgets(4));
-    expect(
-      find.text('Middag 2'),
-      findsOneWidget,
-      reason: 'a box is not a dish',
-    );
+    expect(find.text('Middag 3'), findsOneWidget);
 
     await tester.tap(find.text('Gryta'));
 
     expect(taps, ['box-fri-middag']);
     expect(find.byType(ReorderableDragStartListener), findsNWidgets(2));
+  });
+
+  testWidgets('the meal button counts a lunch that is a box', (tester) async {
+    entries.removeWhere((e) => e.slot == MealSlot.lunch);
+    when(() => vm.boxAt(DayOfWeek.fri, MealSlot.lunch)).thenReturn(
+      const Lunchbox(source: LunchboxSource.prepDay, recipeId: 'r-box'),
+    );
+    await tester.pumpWidget(host());
+
+    expect(find.text('Lunch 1'), findsOneWidget);
   });
 
   testWidgets('dragging a middag one row down moves it one day, as a middag', (
@@ -689,6 +698,32 @@ void main() {
       ) async {
         box(MealSlot.lunch, verdict, title: 'Gryta');
         await show(tester, 'Lunch');
+
+        expect(find.text('Gryta'), findsOneWidget);
+        expect(find.text(unsafe), line == unsafe ? findsOne : findsNothing);
+        expect(find.text(unjudged), line == unjudged ? findsOne : findsNothing);
+      });
+    }
+
+    // The list stands on middag, so the lunch box is drawn by the sheet alone.
+    for (final (verdict, line) in [
+      (LunchboxVerdict.unsafe, unsafe),
+      (LunchboxVerdict.unjudged, unjudged),
+      (LunchboxVerdict.safe, null),
+    ]) {
+      testWidgets('the sheet of a tapped box, ${verdict.name}', (tester) async {
+        box(MealSlot.lunch, verdict, title: 'Gryta');
+        await tester.pumpWidget(host());
+        unawaited(
+          showBoxActions(
+            tester.element(find.byType(WeekMealList)),
+            vm: vm,
+            day: day,
+            slot: MealSlot.lunch,
+            openEditor: () async {},
+          ),
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('Gryta'), findsOneWidget);
         expect(find.text(unsafe), line == unsafe ? findsOne : findsNothing);

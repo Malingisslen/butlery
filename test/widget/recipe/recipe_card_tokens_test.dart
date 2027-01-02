@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/illustrations/vegetable_illustration.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
@@ -67,6 +68,37 @@ void main() {
     final cs = theme.colorScheme;
 
     group('RecipeCard tokens ($name)', () {
+      for (final style in [RecipeCardStyle.detailed, RecipeCardStyle.grid]) {
+        testWidgets('on Hem the time pill and the initial plate stand out '
+            'from the card (${style.name})', (tester) async {
+          await pump(
+            tester,
+            theme: theme,
+            card: RecipeCard(recipe: _recipe(), style: style, onHome: true),
+          );
+          final pill = decorationAround(tester, find.text('30 min')).color;
+          final plate = tester
+              .widget<ColoredBox>(
+                find.descendant(
+                  of: find.byType(RecipeInitialPlate),
+                  matching: find.byType(ColoredBox),
+                ),
+              )
+              .color;
+          final card = tester
+              .element(find.byType(RecipeCard))
+              .modeColors
+              .surfaceCard;
+
+          expect(pill, isNot(card));
+          expect(plate, isNot(card));
+          if (theme.brightness == Brightness.light) {
+            expect(pill, cs.surfaceContainerHighest);
+            expect(plate, cs.surfaceContainerHighest);
+          }
+        });
+      }
+
       testWidgets('match badge is surface.raised with an outlineVariant line, '
           'surface.base when the card is selected', (tester) async {
         await pump(

@@ -12,6 +12,8 @@
 /// here and recorded next to BEVIS, which is never rewritten.
 library;
 
+import '../../infrastructure/factories/mock_factory.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -169,6 +171,11 @@ class StateEnvironment {
     prod.ServiceLocator.reset();
     await TestServiceLocator.initialize();
     prod.ServiceLocator.initialize(DIContainer());
+    // The pages are behind the sign-in, and their tab bar with it. A host
+    // registers its own auth service over this one.
+    TestServiceLocator.registerMock<AuthService>(
+      MockFactory.createAuthService(isAuthenticated: true),
+    );
     final offline = FakeOfflineService()..setOnline(online);
     TestServiceLocator.registerMock<OfflineService>(offline);
     // The second connectivity source some view models read

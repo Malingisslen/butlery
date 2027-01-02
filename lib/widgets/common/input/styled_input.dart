@@ -61,9 +61,6 @@ class StyledInput extends StatelessWidget {
   /// Off for codes and handles, where a suggestion would rewrite the value.
   final bool autocorrect;
 
-  /// Square corners, as the onboarding screens draw their fields.
-  final bool square;
-
   /// A unit after the text ("min"), and a counter that replaces the length one.
   final String? suffixText, counterText;
 
@@ -106,7 +103,6 @@ class StyledInput extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.autocorrect = true,
     this.onSubmitted,
-    this.square = false,
     this.suffixText,
     this.counterText,
     this.baseTextStyle,
@@ -132,7 +128,6 @@ class StyledInput extends StatelessWidget {
     this.autocorrect = true,
     this.onSubmitted,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -167,7 +162,6 @@ class StyledInput extends StatelessWidget {
     this.enabled = true,
     this.semanticLabel,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -202,7 +196,6 @@ class StyledInput extends StatelessWidget {
     this.focusNode,
     this.semanticLabel,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -239,7 +232,6 @@ class StyledInput extends StatelessWidget {
     this.focusNode,
     this.semanticLabel,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -280,7 +272,6 @@ class StyledInput extends StatelessWidget {
     this.focusNode,
     this.semanticLabel,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -315,7 +306,6 @@ class StyledInput extends StatelessWidget {
     this.focusNode,
     this.semanticLabel,
   }) : initialValue = null,
-       square = false,
        suffixText = null,
        counterText = null,
        baseTextStyle = null,
@@ -360,7 +350,6 @@ class StyledInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final borders = styledInputBorders(
       context,
-      square: square,
       showWarning: showWarning,
     );
 

@@ -122,6 +122,25 @@ void main() {
   Rect viewport(WidgetTester tester) =>
       tester.getRect(find.byType(SingleChildScrollView).first);
 
+  testWidgets('at 200 % both provider buttons show their whole name', (
+    tester,
+  ) async {
+    await pump(tester, textScale: 2);
+    for (final name in ['Fortsätt med Google', 'Fortsätt med Apple']) {
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(name), matching: find.byType(RichText)),
+      );
+      expect(label.didExceedMaxLines, isFalse, reason: name);
+      expect(label.overflow, isNot(TextOverflow.ellipsis), reason: name);
+      // A button of fixed height squeezes the paragraph without an overflow.
+      expect(
+        label.size.height,
+        greaterThanOrEqualTo(label.getMaxIntrinsicHeight(label.size.width)),
+        reason: name,
+      );
+    }
+  });
+
   testWidgets('a form error stands above the submit button, both in view', (
     tester,
   ) async {

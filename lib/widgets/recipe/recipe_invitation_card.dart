@@ -86,7 +86,7 @@ class RecipeInvitationCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(
                           AppDimensions.radiusControl,
                         ),
-                        child: _picture(),
+                        child: _picture(context),
                       ),
                     ),
                   ),
@@ -164,12 +164,13 @@ class RecipeInvitationCard extends StatelessWidget {
     );
   }
 
-  Widget _picture() {
+  Widget _picture(BuildContext context) {
     final url = invitation.recipeImageUrl;
     return url == null || url.isEmpty
         ? RecipeInitialPlate(
             title: invitation.recipeTitle,
             letterSize: _plateSize * 0.5,
+            color: RecipeInitialPlate.onCard(context),
           )
         : SimpleImageWidget(
             imageUrl: url,

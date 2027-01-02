@@ -54,8 +54,10 @@ class ProviderButton extends StatelessWidget {
       SignInProvider.google => const GoogleLogo(),
       SignInProvider.apple => AppleLogo(color: text),
     };
-    return SizedBox(
-      height: AppDimensions.buttonVisualHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.buttonVisualHeight,
+      ),
       child: TextButton(
         key: ValueKey('auth.provider.${provider.analyticsMethod}'),
         onPressed: onPressed,
@@ -76,10 +78,11 @@ class ProviderButton extends StatelessWidget {
             const SizedBox(
               width: AppDimensions.space8 + AppDimensions.space4,
             ),
+            // A label wraps rather than ellipsising, as in the app's own
+            // buttons: the provider's name is what tells the two apart.
             Flexible(
               child: Text(
                 label,
-                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.titleMedium.copyWith(color: text),
               ),
             ),

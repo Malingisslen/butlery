@@ -101,7 +101,7 @@ class _ShelfCard extends StatelessWidget {
                 height: AppDimensions.imageSizeThumbnail,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: cs.surfaceContainerHighest,
+                  color: RecipeInitialPlate.onCard(context),
                   borderRadius: BorderRadius.circular(
                     AppDimensions.radiusCard,
                   ),
@@ -114,6 +114,7 @@ class _ShelfCard extends StatelessWidget {
                       )
                     : RecipeInitialPlate(
                         title: recipe.title,
+                        color: RecipeInitialPlate.onCard(context),
                         letterSize: AppDimensions.imageSizeThumbnail * 0.35,
                       ),
               ),

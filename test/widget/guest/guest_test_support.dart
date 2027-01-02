@@ -32,6 +32,9 @@ class FakeAuthService extends Fake with ChangeNotifier implements AuthService {
   User? get currentUser => _user;
 
   @override
+  bool get isAuthenticated => _user != null;
+
+  @override
   bool isProviderOffered(SignInProvider provider) =>
       offeredProviders.contains(provider);
 

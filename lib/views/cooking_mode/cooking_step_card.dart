@@ -28,6 +28,7 @@ class CookingStepCard extends StatelessWidget {
     this.timerChip,
     this.swaps = const [],
     this.tightTop = false,
+    this.endRoom = 0,
     required this.quantityMarks,
     required this.fontScale,
     required this.onTimerTap,
@@ -54,6 +55,9 @@ class CookingStepCard extends StatelessWidget {
   /// Gives up the room above the step header, for a low window.
   final bool tightTop;
 
+  /// Kept free at the right edge inside the card, where the microphone lies.
+  final double endRoom;
+
   /// The step after this one; null on the last step.
   final String? nextInstruction;
   final List<StepQuantityMark> quantityMarks;
@@ -77,9 +81,10 @@ class CookingStepCard extends StatelessWidget {
     );
 
     return ButleryOutlinedBox(
-      padding: const EdgeInsets.all(
-        AppDimensions.space16,
-      ).copyWith(top: tightTop ? AppDimensions.space4 : null),
+      padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
+        top: tightTop ? AppDimensions.space4 : null,
+        right: AppDimensions.space16 + endRoom,
+      ),
       color: dark ? AppModeColors.surfaceRaisedOnInk() : null,
       borderColor: dark ? AppModeColors.borderOnInk() : null,
       child: Column(

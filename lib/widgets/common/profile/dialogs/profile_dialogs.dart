@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/services/auth/sign_out_guard.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/theme/components/input_themes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -348,7 +349,7 @@ class ProfileDialogs {
           // too narrow on a small phone for the sentence.
           Text(
             l10n.profileDeleteReasonHelp,
-            style: AppTextStyles.bodySmall.copyWith(
+            style: InputThemes.helperText.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
