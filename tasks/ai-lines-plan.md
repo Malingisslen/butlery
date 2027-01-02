@@ -31,7 +31,8 @@ och `plan.md` där. De innehåller sajters text och läggs aldrig in i repot. Va
 6. Reglernas läsning fyller i steg och portioner som AI:n saknar, och varor reglerna hittat utan
    mängd går genom samma kontroll.
 7. Slut på läsningar, avstängt, fel eller nät borta: reglernas läsning, utan meddelande. Saknas samtycke:
-   frågan enligt FO-27, en gång. Ett nej sparas och frågan kommer inte igen; det går att ändra i inställningarna.
+   frågan enligt FO-27, en gång. Ett nej sparas och frågan kommer inte igen; det går att ändra i
+   inställningarna eller med knappen "Läs med AI" (FO-87, BUT-2808).
 8. Högst två betalda anrop per länk. Har radfrågan nått AI:n görs inte dagens extrahering också.
 
 ## Ändringar

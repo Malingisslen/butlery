@@ -21892,6 +21892,29 @@ class AppLocalizationsSv extends AppLocalizations {
       'Appen hittade inget helt recept på egen hand, och dina AI-tolkningar är slut för tillfället. Du kan gå vidare utan AI.';
 
   @override
+  String get importReadWithAi => 'Läs med AI';
+
+  @override
+  String get importAiDidNotRead => 'AI kunde inte läsa ut receptet från sidan.';
+
+  @override
+  String get importAiOwnReading => 'Det här är appens egen läsning.';
+
+  @override
+  String get importAiRecipeKept => 'Receptet är kvar som det var.';
+
+  @override
+  String get importReadWithAiBusy =>
+      'En annan import pågår eller väntar på att du granskar den. Försök igen när den är klar.';
+
+  @override
+  String get importReadWithAiReplacesEdits =>
+      'Du har ändrat i receptet. Om AI kan läsa det byts receptet ut, och då följer dina ändringar inte med.';
+
+  @override
+  String get importReadingWithAi => 'AI läser sidan …';
+
+  @override
   String get photoAiConsentSaveFailed =>
       'Ditt svar kunde inte sparas, så fotot skickades inte. Försök igen.';
 

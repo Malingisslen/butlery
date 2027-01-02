@@ -441,6 +441,46 @@ Grädda i våffeljärn tills gyllene.''';
         );
       },
     );
+
+    test('that AI could have read the page outlives a later strategy too, but '
+        'is not said of that one\'s recipe (BUT-2808)', () async {
+      Future<ImportManagerResult> after(ImportResult Function() last) =>
+          ImportManager.withStrategies(
+            MockPersonalRecipeOperations(),
+            [
+              _Strategy(
+                () => ImportResult.failure(
+                  'nej',
+                  metadata: const {'aiCouldRead': true},
+                ),
+                name: 'URL Import',
+              ),
+              _Strategy(last),
+            ],
+            eventLogger: spy,
+          ).autoImport('https://exempel.se/pasta');
+
+      final failed = await after(
+        () => ImportResult.failure(
+          'nej',
+          errorCode: ImportErrorCode.noRecipeContent,
+        ),
+      );
+      expect(failed.aiCouldRead, isTrue);
+      expect(failed.errorCode, ImportErrorCode.noRecipeContent);
+      expect(failed.aiNotRead, isNull);
+
+      final help = await after(
+        () => ImportResult.assistance(extractedText: 'text'),
+      );
+      expect(help.aiCouldRead, isTrue);
+      expect(help.extractedText, 'text');
+
+      final read = await after(
+        () => ImportResult.success(_recipe('r', ['3 ägg'])),
+      );
+      expect(read.aiCouldRead, isFalse);
+    });
   });
 
   group('one recipe through autoImport, as Smart import does', () {

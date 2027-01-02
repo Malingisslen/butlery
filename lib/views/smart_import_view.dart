@@ -382,7 +382,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
           ),
         ],
         ImportErrors(
-          viewModel: viewModel,
+          job: _job,
           textError: _textViewModel?.error,
           onPaste: () => unawaited(_handlePaste(viewModel)),
         ),

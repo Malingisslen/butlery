@@ -3599,6 +3599,20 @@
           "payload": "Raden ovanför flikarna: Avbryt, eller Granska för ett färdigt recept",
           "transport": "method-call",
           "verified": true
+        },
+        {
+          "from": "v-recipe-form",
+          "to": "vm-background-import",
+          "payload": "”Läs med AI” (ReadWithAiButton, BUT-2808, bara med enable_ai_page_lines): i granskningen av ett recept vars sida AI hade kunnat läsa (aiCouldRead), och i importrutan när sidan inte gav något recept. Ett tryck ställer samtyckesfrågan; först ett ja läser länken igen (readLinkWithAi), och formuläret byts bara om AI läste receptet. Ett sparat nej ändras inte",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "vm-background-import",
+          "to": "svc-consent",
+          "payload": "Ja:et sparas (saveAiYes → grantPurpose(aiProcessing)) innan något hämtas; kunde det inte sparas hämtas inget",
+          "transport": "method-call",
+          "verified": true
         }
       ],
       "area": "import",

@@ -322,8 +322,10 @@ class ImportManager {
       // call's cost rides on whatever result the import ends with.
       var spent = const <String, dynamic>{};
       AiNotRead? unread;
+      var aiCouldRead = false;
       void noteCall(ImportManagerResult result) {
         unread ??= result.aiNotRead;
+        aiCouldRead = aiCouldRead || result.aiCouldRead;
         if (result.metadata?['usedLlm'] != true) return;
         spent = _llmUseOf(result);
         options = {...?options, 'skipLlm': true};
@@ -430,7 +432,10 @@ class ImportManager {
             return result.withLlmUse(spent);
           }
           if (result.needsAssistance) {
-            return result.withLlmUse(spent).withAiNotRead(unread);
+            return result
+                .withLlmUse(spent)
+                .withAiNotRead(unread)
+                .withAiCouldRead(aiCouldRead);
           }
           noteCall(result);
           failure = _keepBetterFailure(failure, result);
@@ -439,7 +444,7 @@ class ImportManager {
 
       return _noRecipeResult(
         failure,
-      ).withLlmUse(spent).withAiNotRead(unread);
+      ).withLlmUse(spent).withAiNotRead(unread).withAiCouldRead(aiCouldRead);
     } catch (e) {
       return ImportManagerResult.failure(
         'Import manager error: $e',

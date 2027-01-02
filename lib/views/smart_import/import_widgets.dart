@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/import/background_import.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/views/smart_import/import_flows.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -18,6 +19,7 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/import/import_progress_widget.dart';
+import 'package:butlery/widgets/import/read_with_ai_button.dart';
 
 /// The one field: a link or a whole recipe text.
 class ImportInputSection extends StatelessWidget {
@@ -211,17 +213,18 @@ class ImportMoreWaysSection extends StatelessWidget {
 class ImportErrors extends StatelessWidget {
   const ImportErrors({
     super.key,
-    required this.viewModel,
+    required this.job,
     required this.textError,
     required this.onPaste,
   });
 
-  final SmartImportViewModel viewModel;
+  final BackgroundImport job;
   final String? textError;
   final VoidCallback onPaste;
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = job.viewModel;
     final linkError = viewModel.phase == ImportPhase.error
         ? viewModel.error
         : null;
@@ -245,6 +248,14 @@ class ImportErrors extends StatelessWidget {
             what: text,
             preserved: context.l10n.importFailurePreservedText,
           ),
+        ],
+        // No recipe came of the page. A dialog that helps the user on lies
+        // over the box first, and this is here when it is closed.
+        if (viewModel.aiCouldRead &&
+            (viewModel.phase == ImportPhase.error ||
+                viewModel.phase == ImportPhase.needsHelp)) ...[
+          const SizedBox(height: AppDimensions.space8),
+          ReadWithAiButton(job: job, link: viewModel.input.trim()),
         ],
       ],
     );

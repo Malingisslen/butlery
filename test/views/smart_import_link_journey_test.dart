@@ -19,6 +19,8 @@ import 'package:butlery/core/providers/application_provider.dart'
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart'
@@ -29,6 +31,7 @@ import 'package:butlery/views/smart_import_view.dart';
 import 'package:butlery/widgets/import/youtube_logo_link.dart';
 
 import '../infrastructure/di/test_service_locator.dart';
+import '../infrastructure/mocks/production_mocks.dart' show MockConsentService;
 
 class _MockImportManager extends Mock implements ImportManager {}
 
@@ -278,6 +281,122 @@ void main() {
     expect(pushed, isEmpty);
     expect(find.text('editor'), findsNothing);
   });
+
+  // BUT-2808: the page gave no recipe, so the help lies over the box first.
+  for (final (tier, then) in [
+    ('PageLines', 'opens the recipe'),
+    (
+      'HtmlTextParse',
+      'with only the app\'s own reading opens that and says so',
+    ),
+    (null, 'that finds none is told'),
+  ]) {
+    testWidgets('"Läs med AI" under the help for a page without a recipe asks, '
+        'and a yes $then', (tester) async {
+      final found = tier != null;
+      final consent = MockConsentService();
+      when(
+        () => consent.grantPurpose(ConsentPurpose.aiProcessing),
+      ).thenAnswer((_) async => true);
+      TestServiceLocator.registerMock<ConsentService>(consent);
+      final recipe = Recipe(
+        core: RecipeCore(
+          id: '',
+          title: 'Pannkakor',
+          description: '',
+          ingredients: const ['3 ägg'],
+          instructions: const ['Stek.'],
+          mealType: 'Middag',
+          sourceUrl: link,
+        ),
+        type: RecipeType.personal,
+      );
+      var fetches = 0;
+      when(
+        () => importManager.autoImport(
+          link,
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer((_) async {
+        fetches++;
+        return fetches > 1 && found
+            ? ImportManagerResult.success(
+                recipe,
+                metadata: {'successfulTier': tier},
+              )
+            : ImportManagerResult.assistance(
+                extractedText: '',
+                sourceUrl: link,
+                metadata: {if (fetches == 1) 'aiCouldRead': true},
+              );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('sv'),
+          home: const SmartImportView(initialText: link),
+          onGenerateRoute: (settings) {
+            pushed.add(settings);
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => const Scaffold(body: Text('editor')),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('test-smart-import-url')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inget recept att läsa'), findsOneWidget);
+      expect(find.text('Vill du att AI läser texten?'), findsNothing);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Inget recept att läsa'), findsNothing);
+
+      final button = find.byKey(const ValueKey('import-read-with-ai'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nej tack'));
+      await tester.pumpAndSettle();
+      expect(fetches, 1);
+      verifyNever(() => consent.grantPurpose(ConsentPurpose.aiProcessing));
+      expect(find.text('Vill du att AI läser texten?'), findsNothing);
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ja, läs texten'));
+      await tester.pumpAndSettle();
+
+      expect(fetches, 2);
+      verify(
+        () => consent.grantPurpose(ConsentPurpose.aiProcessing),
+      ).called(1);
+      expect(find.text('Inget recept att läsa'), findsNothing);
+      if (found) {
+        expect(pushed.single.name, Routes.manualEntry);
+        expect(
+          (pushed.single.arguments! as Map<String, Object?>)['initialRecipe'],
+          same(recipe),
+        );
+        expect(
+          find.textContaining('AI kunde inte läsa ut receptet'),
+          tier == 'PageLines' ? findsNothing : findsOneWidget,
+        );
+      } else {
+        expect(pushed, isEmpty);
+        expect(
+          find.textContaining('AI kunde inte läsa ut receptet'),
+          findsOneWidget,
+        );
+        expect(button, findsNothing);
+      }
+    });
+  }
 
   group('a YouTube link', () {
     const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';

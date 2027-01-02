@@ -381,6 +381,97 @@ void main() {
         vm.dispose();
       });
 
+      group('hasOwnEdits on an import', () {
+        const photo = 'https://cdn.example.com/pasta.jpg';
+        late RecipeFormViewModel vm;
+
+        setUp(() {
+          final read = RecipeBuilder()
+              .withId('imported-1')
+              .withTitle('Pasta')
+              .withDescription('Snabb')
+              .withSourceUrl('https://example.com/pasta')
+              .withImageUrls([photo])
+              .withIngredients(['2 dl mjöl', '1 ägg'])
+              .withInstructions(['Blanda', 'Koka'])
+              .build();
+          vm = RecipeFormViewModel(
+            recipeService: mockRecipeService,
+            initialRecipe: read.copyWith(
+              structuredIngredients: const [
+                RecipeIngredient(raw: '2 dl mjöl', name: 'mjöl'),
+                RecipeIngredient(raw: '1 ägg', name: 'ägg', section: 'Sås'),
+              ],
+              instructionSections: const ['', 'Sås'],
+            ),
+            isTemplate: true,
+            relatedNames: const ['Pressgurka'],
+          );
+        });
+
+        tearDown(() => vm.dispose());
+
+        test('is false as it opens, and for what the form does by itself', () {
+          expect(vm.hasOwnEdits, isFalse);
+
+          vm.state.addIngredientLine();
+          vm.state.addInstructionLine();
+          vm.coordinator.syncImageUrls();
+          vm.setTitle('Pasta');
+          vm.ingredientsManager.getControllers(vm.ingredients);
+          expect(vm.hasOwnEdits, isFalse);
+        });
+
+        final edits = <String, void Function(RecipeFormViewModel)>{
+          'the title': (vm) => vm.setTitle('Min pasta'),
+          'the description': (vm) => vm.setDescription('Mycket god'),
+          'the meal': (vm) => vm.setMealType('Efterrätt'),
+          'the portions': (vm) => vm.setPortions(7),
+          'the yield': (vm) => vm.setYieldText('20 bullar'),
+          'the time': (vm) => vm.setTimeMinutes(95),
+          'the rating': (vm) => vm.setRating(2),
+          'the source': (vm) => vm.setSourceUrl('https://example.com/annan'),
+          'a tag': (vm) => vm.setPersonalTagNames(['vardag']),
+          'an ingredient': (vm) => vm.ingredientsManager.updateAt(0, '3 dl'),
+          'a removed ingredient': (vm) => vm.state.removeIngredientLine(0),
+          'a spoken ingredient': (vm) => vm.appendSpokenIngredients('salt'),
+          'a step': (vm) => vm.instructionsManager.updateAt(1, 'Koka länge'),
+          'the order of the steps': (vm) =>
+              vm.state.reorderInstructionLine(0, 2),
+          'an ingredient heading': (vm) {
+            final sections = vm.state.ingredientSectionState;
+            sections.headingController(sections.headingIds.first).text = 'Deg';
+          },
+          'a new heading with no rows yet': (vm) {
+            final id = vm.state.addInstructionHeading()!;
+            vm.state.instructionSectionState.headingController(id).text =
+                'Topping';
+          },
+          'a removed photo': (vm) => vm.imageManager.setUploadedImageUrls([]),
+          'a photo still uploading': (vm) =>
+              vm.imageManager.addPendingImage(File('egen.jpg')),
+          'a recipe to link': (vm) => vm.relatedFromImport.toggle('own-1'),
+        };
+        for (final MapEntry(key: what, value: edit) in edits.entries) {
+          test('is true after a change to $what', () {
+            edit(vm);
+            expect(vm.hasOwnEdits, isTrue);
+          });
+        }
+
+        test('is false again once the change is taken back', () {
+          vm.setTitle('Min pasta');
+          vm.setSourceUrl('');
+          vm.relatedFromImport.toggle('own-1');
+          expect(vm.hasOwnEdits, isTrue);
+
+          vm.setTitle('Pasta');
+          vm.setSourceUrl('https://example.com/pasta');
+          vm.relatedFromImport.toggle('own-1');
+          expect(vm.hasOwnEdits, isFalse);
+        });
+      });
+
       test('a duplicate does not share the original Storage image', () {
         const own =
             'https://firebasestorage.googleapis.com/v0/b/'
@@ -1623,6 +1714,23 @@ void main() {
             if (lines[i].unread) i,
         ];
       }
+
+      test('what the review empties or rewrites as it opens is not counted as '
+          'the user\'s own edit', () {
+        final vm = openTemplate(
+          RecipeBuilder()
+              .withId('imported-1')
+              .withTitle('Importerat recept')
+              .withIngredients(['1,5 dl mjöl', '2 dl [oläsligt]'])
+              .withInstructions(['Blanda.'])
+              .build(),
+        );
+        addTearDown(vm.dispose);
+        expect(vm.title, isEmpty);
+        expect(vm.ingredients.take(2), ['1 ½ dl mjöl', '2 dl']);
+
+        expect(vm.hasOwnEdits, isFalse);
+      });
 
       group('TR::FLOW::03::foto-ocr::otolkad-text', () {
         test('a line that could not be read is empty in the editor and '
