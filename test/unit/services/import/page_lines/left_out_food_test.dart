@@ -350,7 +350,7 @@ void main() {
 
       expect(
         await food.mentionsLeaveDoubt([
-          'Ris med mandelflarn är gott till.',
+          'Strö över rostade mandelflarn.',
         ], svRows),
         isTrue,
       );
@@ -360,13 +360,13 @@ void main() {
       );
       expect(
         await food.mentionsLeaveDoubt([
-          'Serveras gärna med rostade mandelflarn.',
+          'Toppa med rostade mandelflarn.',
         ], svRows),
         isTrue,
       );
       expect(
         await food.mentionsLeaveDoubt([
-          'Rice with almond flakes goes well with it.',
+          'Scatter almond flakes over it.',
         ], enRows),
         isTrue,
       );
@@ -375,7 +375,7 @@ void main() {
         isTrue,
       );
       expect(
-        await food.mentionsLeaveDoubt(['Serve with peanut sauce.'], enRows),
+        await food.mentionsLeaveDoubt(['Stir in peanut sauce.'], enRows),
         isTrue,
       );
       expect(
@@ -384,7 +384,7 @@ void main() {
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Serve with shrimp pasta.'],
+          ['Serve it on shrimp pasta.'],
           ['200 g shrimp'],
         ),
         isTrue,
@@ -406,26 +406,26 @@ void main() {
 
       expect(
         await food.mentionsLeaveDoubt([
-          'Servera med kokt ris och färsk persilja.',
+          'Rör ner kokt ris och färsk persilja.',
         ], svRows),
         isFalse,
       );
       expect(
         await food.mentionsLeaveDoubt([
-          'Serve with steamed rice and fresh parsley.',
+          'Stir in steamed rice and fresh parsley.',
         ], enRows),
         isFalse,
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Ris med mandelflarn är gott till.'],
+          ['Strö över rostade mandelflarn.'],
           [...svRows, '50 g mandel'],
         ),
         isFalse,
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Rice with almond flakes goes well with it.'],
+          ['Scatter almond flakes over it.'],
           [...enRows, '50 g almonds'],
         ),
         isFalse,
@@ -447,21 +447,21 @@ void main() {
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Serve with almond milk.'],
+          ['Stir in almond milk.'],
           [...enRows, '50 g almonds'],
         ),
         isFalse,
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Serve with peanut butter.'],
+          ['Stir in peanut butter.'],
           [...enRows, '2 tbsp peanuts'],
         ),
         isFalse,
       );
       expect(
         await food.mentionsLeaveDoubt(
-          ['Servera med nötfärs.'],
+          ['Rör ner nötfärs.'],
           ['500 g köttfärs', '1 gul lök'],
         ),
         isFalse,
@@ -472,7 +472,7 @@ void main() {
       final food = LeftOutFood((_) async => null, title: 'Kaka');
       expect(
         await food.mentionsLeaveDoubt(
-          ['Servera med kokt ris.'],
+          ['Rör ner kokt ris.'],
           ['1 dl socker'],
         ),
         isTrue,
@@ -607,7 +607,7 @@ void main() {
         }, title: 'Gryta');
         expect(
           await nonCheeseFood.mentionsLeaveDoubt(
-            ['Servera med ost.'],
+            ['Toppa med ost.'],
             const ['2 dl äppelmost', '500 g kyckling'],
           ),
           isTrue,

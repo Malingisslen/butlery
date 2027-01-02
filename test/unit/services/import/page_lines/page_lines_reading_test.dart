@@ -1025,6 +1025,40 @@ void main() {
     }
   });
 
+  group('a measured food only a step names, which the AI refuses:', () {
+    for (final (step, milk) in const [
+      ('Toppa med 1 dl riven ost om du vill.', TriState.free),
+      ('Toppa gärna med 1 dl riven ost.', TriState.free),
+      ('Toppa med 1 dl riven ost.', TriState.unknown),
+      ('Servera med 1 dl grädde.', TriState.unknown),
+      ('Servera med 1 dl grädde. Strö över.', TriState.unknown),
+      ('Servera med bröd och ost.', TriState.free),
+    ]) {
+      test(step, () async {
+        final outcome = await _read(
+          ['Gryta', '500 g potatis', '1 gul lök', '1 krm salt', step],
+          _Llm(
+            (_) => _recipe(
+              [
+                _rows([1, 2, 3]),
+              ],
+              steps: const [
+                PointedRow([4]),
+              ],
+            ),
+            _verdict(const {}, rest: SkippedKind.other),
+          ),
+        );
+        final recipe = outcome.result!.recipe!;
+        expect(recipe.ingredients, hasLength(3));
+        final tagged = recipe.copyWith(
+          tagResult: await _tagger.readTags(recipe),
+        );
+        expect(AllergenVerdict.forAllergen(tagged, 'mjölk').effective, milk);
+      });
+    }
+  });
+
   test('a food named by several words is one row', () async {
     for (final food in ['Kalles kaviar', 'cream cheese']) {
       final outcome = await _read(
@@ -1073,7 +1107,7 @@ void main() {
           '2 dl grädde',
           '1 krm salt',
           'Koka ihop grytan.',
-          'Ris med mandelflarn är gott till.',
+          'Strö över rostade mandelflarn.',
         ],
         const [1, 2, 3, 4],
         const [5, 6],
@@ -1090,7 +1124,7 @@ void main() {
           '200 ml cream',
           '5 g salt',
           'Simmer until done.',
-          'Rice with almond flakes goes well with it.',
+          'Scatter almond flakes over it.',
         ],
         const [1, 2, 3, 4],
         const [5, 6],
@@ -1122,7 +1156,7 @@ void main() {
         const [1, 2],
         const [3],
         const [0],
-        _byRules(description: 'Serveras gärna med rostade mandelflarn.'),
+        _byRules(description: 'Toppa med rostade mandelflarn.'),
         'nötter',
       ),
       (
@@ -1131,7 +1165,7 @@ void main() {
         const [1, 2],
         const <int>[],
         const [0],
-        _byRules(steps: ['Serve with rice and almond flakes.']),
+        _byRules(steps: ['Scatter almond flakes over the rice.']),
         'nötter',
       ),
     ]) {
@@ -1208,7 +1242,7 @@ void main() {
         'Kycklinggryta',
         '500 g kyckling',
         '2 dl grädde',
-        'Koka ihop grytan. Ris med mandelflarn är gott till.',
+        'Koka ihop grytan. Strö över rostade mandelflarn.',
       ];
       final llm = _Llm(
         (_) => _recipe(
@@ -1247,7 +1281,7 @@ void main() {
             '500 g kyckling',
             '1 gul lök',
             '1 krm salt',
-            'Servera med kokt ris, kokosmjölk och färsk persilja.',
+            'Rör ner kokt ris, kokosmjölk och färsk persilja.',
           ],
           const [1, 2, 3],
           const [4],
@@ -1260,7 +1294,7 @@ void main() {
             '500 g chicken',
             '1 onion',
             '5 g salt',
-            'Serve with steamed rice, coconut milk and fresh parsley.',
+            'Stir in steamed rice, coconut milk and fresh parsley.',
           ],
           const [1, 2, 3],
           const [4],
@@ -1273,7 +1307,7 @@ void main() {
             '500 g kyckling',
             '50 g mandel',
             '1 krm salt',
-            'Ris med mandelflarn är gott till.',
+            'Strö över rostade mandelflarn.',
           ],
           const [1, 2, 3],
           const [4],
@@ -1286,7 +1320,7 @@ void main() {
             '500 g chicken',
             '50 g almonds',
             '5 g salt',
-            'Rice with almond flakes goes well with it.',
+            'Scatter almond flakes over it.',
           ],
           const [1, 2, 3],
           const [4],

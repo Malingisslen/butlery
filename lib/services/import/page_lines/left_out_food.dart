@@ -4,6 +4,8 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/import/page_lines/baked_put_on.dart';
+import 'package:butlery/services/import/page_lines/counted_step_text.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
 import 'package:butlery/services/import/page_lines/served_dishes.dart';
@@ -151,31 +153,37 @@ class LeftOutFood {
     return false;
   }
 
-  /// Whether any text in [texts] (a step, the title, or the description)
-  /// mentions an allergen-bearing food — with or without an amount — that
-  /// [rows] does not safely account for (BUT-2609).
+  /// Whether any text in [texts] (the title, the description and the steps, in
+  /// the recipe's order) mentions an allergen-bearing food — with or without
+  /// an amount — that [rows] does not safely account for (BUT-2609). Serving
+  /// tips and what a step calls optional are not read (`CountedStepText`).
   ///
   /// Uses the tagger first so known non-allergen foods (such as "nötfärs" or
   /// "coconut milk") never cause false doubt, and falls back to
   /// [DishNameAllergens.addsOne] only when the tagger leaves a food word
   /// unknown.
   ///
+  /// [shownTitle] is the recipe's name where the page's own had none.
+  ///
   /// [namesSwappedOut] answers true for a food word that names an ingredient a
   /// swap replaced (BUT-2488), e.g. "falukorven" after swapping out "600 g
   /// falukorv", without lending that swapped-out row's allergens to [rows].
   Future<bool> mentionsLeaveDoubt(
-    Iterable<String> texts,
+    List<String> texts,
     List<String> rows, {
+    String? shownTitle,
     Future<bool> Function(String food)? namesSwappedOut,
   }) async {
-    for (final text in texts) {
+    final counted = CountedStepText.of(texts, title: shownTitle ?? title);
+    for (final text in counted) {
       if (text.trim().isEmpty) continue;
       final said = WordsAsNoFood.removedFrom(text);
       if (await _textLeavesDoubt(said, rows, namesSwappedOut)) {
         return true;
       }
     }
-    return _dishesLeaveDoubt(texts, rows, namesSwappedOut);
+    return BakedPutOn.missingIn(counted, rows) != null ||
+        await _dishesLeaveDoubt(counted, rows, namesSwappedOut);
   }
 
   /// Whether a dish [texts] name beside the recipe's own may have an allergen

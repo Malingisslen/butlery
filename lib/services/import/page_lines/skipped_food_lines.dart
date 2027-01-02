@@ -1,8 +1,10 @@
+import 'package:butlery/services/import/page_lines/counted_step_text.dart';
 import 'package:butlery/services/import/page_lines/left_out_food.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/pointed_recipe.dart';
 import 'package:butlery/services/import/page_lines/skipped_food_search.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/reading_cover.dart';
 import 'package:butlery/services/llm/llm_models.dart';
 
@@ -133,11 +135,13 @@ class SkippedFoodLines {
       }
     }
     final texts = [for (final row in rows) row.text];
-    final mentioned = {
+    // In order and with its repeats: "Strö över." is about the step before it.
+    final mentioned = [
       if (_reading.title.isNotEmpty) _reading.title,
       ..._reading.steps,
-      for (final i in _reading.stepLines) _page[i],
-    };
+      CountedStepText.again,
+      for (final i in _reading.stepLines.toList()..sort()) _page[i],
+    ];
     return (
       rows: rows,
       mayLackFood:
@@ -145,11 +149,23 @@ class SkippedFoodLines {
           doubted.isNotEmpty ||
           await _food.leavesDoubt([
             ..._unasked,
-            for (final row in refused) row.text,
+            for (final row in refused)
+              if (_counts(row)) row.text,
           ], texts) ||
           await _food.phrasesLeaveDoubt(_phrases, texts) ||
           await _food.mentionsLeaveDoubt(mentioned, texts),
     );
+  }
+
+  /// Whether the lines [row] was read from still name its food without their
+  /// serving tips and what they call optional.
+  bool _counts(PageRow row) {
+    final said = [for (final i in row.lines) _page[i]];
+    final counted = [for (final line in said) CountedStepText.without(line)];
+    if (said.join() == counted.join()) return true;
+    final foods = PostFoodWords.foodsIn(row.text);
+    return foods.isEmpty ||
+        foods.any((food) => ReadingCover.foodsMissing(food, counted).isEmpty);
   }
 
   /// How far up a row's own heading is looked for.

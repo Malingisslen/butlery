@@ -10888,3 +10888,22 @@ Extends BUT-1961 (trusting a known absence offline) to two more reads. Default t
   read again; a pantry list already open stays on the own pantry until it is opened again. The
   household's week is not touched by it, and `firestore.rules` refuses a household week saved from a stale empty copy, since it
   names no `baseRevId`.
+### A serving tip and an optional addition hold back no "free from" (BUT-2843, 2027-01-02)
+
+SUPERSEDES, for what is only eaten with a dish, "a dish named beside the recipe's own ("servera med ostpaj") does" hold back free-from (version 2.4.46, BUT-2812): `kTagGeneratorVersion` is 2.4.47; a serving tip in a step or the description ("servera med bröd", "servera med riven ost", "passar till fisk", "serve with rice") and food a step plainly calls optional ("toppa med parmesan om du vill", "toppa gärna med ost", "valfritt", "if you like") hold back no "free from" when no row names the food, so a recipe that says "servera med bröd" may read glutenfritt; food put on the dish, in it or under it ("toppa med", "strö över", "på toppen", "servera i pitabröd", "serve on toast"), a tip with a measured amount ("1 dl grädde") or in the definite form ("osten"), the title, and whatever is unclear hold it back as before; a food in a row always counts (`CountedStepText`; Malin 2027-01-01 "men serveringstips borde inte påverka allergener alls" and card "Räkna det som läggs på", 2027-01-02 card "Nej, valfritt räknas inte")
+
+Why: with the check of other dishes in 2.4.46, "servera med bröd" took every "free from" off a recipe whose own food had no
+gluten. Malin decided that what is only eaten with the dish, and what the step says one may leave out, is not in the recipe.
+What ends up in the food still counts, listed or not.
+
+- **Fail closed.** A tip or an optional food is taken out only when every word from its opener to the end of the sentence is known
+  (`StepShapes`): known foods, words that describe them, and endings or further steps known to leave the food alone. A step
+  before the tip has to name a food of its own or be one that puts nothing on ("låt puttra"). An unknown word, as in "servera överöst med parmesan" or "med bröd och bryt i zhoug", counts. So does a tip when one of the next
+  three sentences points back to it ("strö dem över tillsammans med persilja") or has a step that does not say with what ("Strö
+  över och garnera med persilja.", "Späd vid behov."). "Gärna" about how much ("gärna rikligt med ost") is no option, and
+  only the food an "om du vill" stands by is optional: "nötter och persilja om du vill" keeps the nuts.
+- **The dish check stays for what is put on.** `ServedDishes` reads the text without the tips, so "smula kakor över" and
+  "Kyckling med pizza" hold back as before.
+- **The cost.** Somebody allergic to gluten gets no warning about the bread the recipe suggests beside it, as Malin chose.
+- **Known gap.** An optional food that becomes a row counts as listed: one with an amount on the AI path, and a pasted text
+  without a list. A warning too many.

@@ -44,30 +44,28 @@ const _noFood = [
 const _food = [
   'Stekt mört med dill.',
   'Lägg i mört och potatis.',
-  'Servera med mört kokt i lag.',
+  'Toppa med mört kokt i lag.',
   'Koka långa i lagen.',
   'Lägg i långa, strimlor av purjo och salt.',
   'Skär långa i strimlor.',
   'Stek ren och lök.',
-  'Servera med en bit ren.',
+  'Toppa med en bit ren.',
   'Lägg i mal och lök.',
-  'Servera till en korv.',
-  'Rulla ihop och servera till en korv.',
   'Strö över valnötter.',
   'Forma bollar stora som valnötter och rulla i valnötter.',
   'Tillsätt en valnöt.',
   'Forma valnötsstora bollar av mandelmassa.',
   'Häll på grädde.',
-  'Gräddas i 20 minuter. Servera med vispad grädde.',
-  'Servera med glass.',
+  'Gräddas i 20 minuter. Toppa med vispad grädde.',
+  'Toppa med glass.',
   'Serve in glass jars with cream.',
   'Add the walnuts.',
   'Roll into walnut-sized balls and coat in almonds.',
   'Roll the dough into a sausage roll.',
-  'Serve it with a sausage.',
+  'Top it with a sausage.',
   'Use a dough hook, then add milk.',
-  'Serve with bread.',
-  'Koka tills köttet är mört. Servera med stekt mört.',
+  'Serve on bread.',
+  'Koka tills köttet är mört. Toppa med stekt mört.',
   'Rosta skivorna i brödrosten.',
   'Servera röran i brödformar.',
   'Häll i en smord brödform.',
@@ -123,6 +121,12 @@ void main() {
       WordsAsNoFood.removedFrom('Rulla den till en korv, lägg på korven.'),
       'Rulla den till en  – , lägg på korven.',
     );
+    for (final text in const [
+      'Servera till en korv.',
+      'Rulla ihop och servera till en korv.',
+    ]) {
+      expect(WordsAsNoFood.removedFrom(text), text);
+    }
   });
 
   test('no food the lists know loses a word, alone or in a sentence', () {
