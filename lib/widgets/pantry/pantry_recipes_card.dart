@@ -34,10 +34,10 @@ int cookableCount(List<PantryItem> expiring) => {
     if (item.expiryStatus != PantryExpiryStatus.expired) _nameKey(item),
 }.length;
 
-/// With nothing in [expiring] that is still within its date: recipes with something at home, those missing
-/// the fewest ingredients first. Otherwise the recipes that use something in
-/// [expiring], those using the most of it first, then the fewest missing. Food
-/// past its date is never a reason to cook. Ties keep the cookbook title order.
+/// Recipes that use something in [expiring] first, those using the most of it
+/// first, then the other recipes with something at home. Within each, the fewest
+/// missing ingredients first and ties keep the cookbook title order. Food past
+/// its date is never a reason to cook.
 List<PantryRecipeMatch> matchRecipesToPantry(
   List<Recipe> recipes,
   List<PantryItem> pantry, {
@@ -55,13 +55,12 @@ List<PantryRecipeMatch> matchRecipesToPantry(
       for (final item in used?.call(recipe) ?? const <PantryItem>[])
         _nameKey(item): item,
     }.values.toList();
-    if (used != null && uses.isEmpty) continue;
     final result = RecipePantryCheck.check(
       recipe,
       portions: recipe.portions ?? 1,
       pantry: pantry,
     );
-    if (used == null &&
+    if (uses.isEmpty &&
         result.coveredAtHome.isEmpty &&
         result.lessened.isEmpty) {
       continue;
@@ -89,8 +88,7 @@ class PantryRecipesCard extends StatefulWidget {
 
   final List<PantryRecipeMatch> matches;
 
-  /// How many items the recipes were matched against; zero when nothing is
-  /// about to expire.
+  /// How many foods are about to expire and still within date.
   final int expiringCount;
 
   /// Rows shown before "Visa alla", so the shelves below stay within reach.
@@ -134,9 +132,7 @@ class _PantryRecipesCardState extends State<PantryRecipesCard> {
       return ButleryCardSurface(
         padding: const EdgeInsets.all(AppDimensions.space16),
         child: Text(
-          widget.expiringCount > 0
-              ? l10n.pantryRecipesEmptyExpiring
-              : l10n.pantryRecipesEmpty,
+          l10n.pantryRecipesEmpty,
           style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
         ),
       );

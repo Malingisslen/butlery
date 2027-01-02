@@ -9406,8 +9406,6 @@
   "@shoppingSuggestionBoughtEarlier": {
     "description": "Reason shown beside a suggested item in the add-item sheet."
   },
-  "pantryRecipesEmptyExpiring": "Inga av dina recept använder det som går ut snart.",
-  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
   "pantryRecipeUses": "Använder {items}",
   "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
   "pantryRecipeUsesBoth": "Använder båda varorna",
