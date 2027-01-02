@@ -6,6 +6,11 @@ import 'dart:async';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// The phone storage under SharedPreferences, to stage a read that fails.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
@@ -20,6 +25,20 @@ String? _signedIn;
 
 HouseholdAbsenceStore _store(HouseholdAbsenceKind kind) =>
     HouseholdAbsenceStore(kind, currentUserId: () => _signedIn);
+
+/// Phone storage that holds a "none" and cannot be read.
+class _UnreadableStore extends InMemorySharedPreferencesStore {
+  _UnreadableStore()
+    : super.withData({'flutter.household_none_v1_week_anna': true});
+
+  @override
+  Future<Map<String, Object>> getAll() async => throw StateError('unreadable');
+
+  @override
+  Future<Map<String, Object>> getAllWithParameters(
+    GetAllParameters parameters,
+  ) async => throw StateError('unreadable');
+}
 
 Future<Set<String>> _keys() async =>
     (await SharedPreferences.getInstance()).getKeys();
@@ -73,6 +92,13 @@ void main() {
     });
 
     test('is unknown on a phone that never had an answer', () async {
+      await expectLater(_week(_weekUnknown).householdIdFor('anna'), unknown);
+    });
+
+    test('is unknown when the phone cannot read what it stored', () async {
+      SharedPreferences.resetStatic();
+      SharedPreferencesStorePlatform.instance = _UnreadableStore();
+
       await expectLater(_week(_weekUnknown).householdIdFor('anna'), unknown);
     });
 
