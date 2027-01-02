@@ -17377,6 +17377,16 @@
       }
     }
   },
+  "trayPlaceAnywayTitle": "Place anyway?",
+  "@trayPlaceAnywayTitle": {"description": "BUT-2857: question before a dish from the overflow tray goes to a meal someone eating there cannot eat"},
+  "trayPlaceAnywayConfirm": "Place anyway",
+  "@trayPlaceAnywayConfirm": {"description": "BUT-2857: button that places the tray dish despite the warning"},
+  "trayPlaceContains": "Contains {names} for those eating {meal}.",
+  "@trayPlaceContains": {"description": "BUT-2857: names are foods ('nötter och ägg'), meal is weekday and meal ('tisdag middag'); never names a person", "placeholders": {"names": {"type": "String"}, "meal": {"type": "String"}}},
+  "trayPlaceContainsHome": "Contains {names} that someone at home avoids.",
+  "@trayPlaceContainsHome": {"description": "BUT-2857: as trayPlaceContains, for Övrigt, which follows the whole household", "placeholders": {"names": {"type": "String"}}},
+  "trayPlaceUnchecked": "Not checked for allergies for those eating {meal}.",
+  "@trayPlaceUnchecked": {"description": "BUT-2857: the dish could not be checked; never said as contains. meal as in trayPlaceContains", "placeholders": {"meal": {"type": "String"}}},
   "menuManualAddConfirm": "Add anyway",
   "@menuManualAddConfirm": {
     "description": "Button that adds the recipe to the menu despite the conflict."

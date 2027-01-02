@@ -14,6 +14,109 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
   String? get overflowDisplacedTitle =>
       _overflow.isEmpty ? null : _tray.displacedTitle;
 
+  /// BUT-2857: whether a tray dish is asked about by [trayWarnings] before it
+  /// is placed by hand: the per-meal allergy choice applies.
+  bool get judgesTrayPlacement => _allergenMarks != null && _allergenScopeOn();
+
+  /// The meals where [recipe] would be marked if it went from the tray to
+  /// [day]'s [slot], or took [replacing]'s place: that meal, and the boxes its
+  /// leftovers fill on a party's day (V-292). On any other day a box that
+  /// follows is marked afterwards and not asked about (V-63). The calendar's
+  /// own marks answer, for the week as the placement would leave it, so the
+  /// question and the mark say the same.
+  Future<List<TrayMealWarning>> trayWarnings({
+    required Recipe recipe,
+    required DayOfWeek day,
+    required MealSlot slot,
+    WeeklyMenuPlanEntry? replacing,
+  }) async {
+    final marks = _allergenMarks;
+    if (marks == null) return const [];
+    await marks.settled();
+    final shown = _plan;
+    if (isDisposed || shown == null) return const [];
+    final edited = replacing == null
+        ? _service.addEntry(plan: shown, day: day, slot: slot, recipe: recipe)
+        : _service.replaceEntryRecipe(
+            plan: shown,
+            entryId: replacing.id,
+            recipeId: recipe.id,
+            recipeTitle: recipe.title,
+          );
+    if (identical(edited, shown)) return const [];
+    final next = _trips.overlaid(
+      _choices.apply(
+        LunchboxFollow.apply(
+          before: shown,
+          after: edited,
+          suitsLunchbox: _suitsLunchbox,
+          recipeFor: _recipeService.libraryRecipeById,
+        ).plan,
+        shown,
+      ),
+    )!;
+    final week = _trips.overlaid(shown)!;
+    final preview = marks.preview(week, next);
+    final scope = marks.scopeFor(week);
+
+    TrayMealWarning warning(
+      BoxSlot at, {
+      required bool unsafe,
+      required Set<String> allergens,
+      required List<EntryVariant> variants,
+      bool boxed = false,
+    }) {
+      final found = unsafe
+          ? ManualAddCheck.findingAt(
+              recipe,
+              prefs: UserAllergenPreferences.none.copyWith(
+                trackedAllergens: allergens,
+              ),
+              dislikes: MealDislikes(dislikesByMember: const {}, plan: null),
+              day: at.day,
+              slot: at.slot,
+              guestNeeds: PartyNeedsVerdict.needsAt(next, at.day, at.slot),
+              variants: variants,
+              alreadyCooked: boxed,
+            )
+          : null;
+      return TrayMealWarning(
+        day: at.day,
+        slot: at.slot,
+        unsafe: unsafe,
+        allergens: found?.containsAllergens ?? const [],
+        diets: found?.brokenDiets ?? const [],
+      );
+    }
+
+    final before = {for (final e in shown.entries) e.id: e.recipeId};
+    return [
+      for (final e in next.entries)
+        if (e.recipeId == recipe.id && before[e.id] != recipe.id)
+          if (preview.unsafe.contains(e.id) || preview.unchecked.contains(e.id))
+            warning(
+              (day: e.day, slot: e.meal),
+              unsafe: preview.unsafe.contains(e.id),
+              allergens:
+                  scope?.prefsAt(e.day, e.meal).trackedAllergens ?? const {},
+              variants: e.variants,
+            ),
+      for (final MapEntry(key: at, value: box) in next.lunchboxes.entries)
+        if (next.needsOn(at.day).isNotEmpty &&
+            box.recipeIdIn(next) == recipe.id &&
+            shown.lunchboxes[at]?.recipeIdIn(shown) != recipe.id)
+          if (preview.unsafeBoxes.contains(at) ||
+              preview.unjudgedBoxes.contains(at))
+            warning(
+              at,
+              unsafe: preview.unsafeBoxes.contains(at),
+              allergens: scope?.allergensForBox(at) ?? const {},
+              variants: box.variantsIn(next),
+              boxed: true,
+            ),
+    ];
+  }
+
   /// Brickan C: "Släng" on one tray dish. Class 1, so the caller follows it
   /// with a 7 s Ångra ([undoDropTrayDish]). The recipe stays in Mina recept.
   TrayDishDrop? dropTrayDish(String recipeId) {
@@ -47,8 +150,9 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
   /// Brickan C: "Ersätt en rätt i veckan". [recipe] leaves the tray and
   /// takes [entry]'s place, in one save, and [entry]'s dish goes to the
   /// tray so nothing is lost. It goes there only when it passes the
-  /// household's allergen-safe pool, because a tray chip can be dragged into
-  /// any place without a confirmation (BUT-2345 keeps the restored tray to
+  /// household's allergen-safe pool, because with the per-meal allergy choice
+  /// off a tray chip can be dragged into any place without a confirmation
+  /// (BUT-2345 keeps the restored tray to
   /// the same bar). The caller runs the manual-add allergen confirmation for
   /// [recipe] first. Null when nothing changed or the save was refused, which
   /// puts the tray back.
@@ -231,6 +335,28 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
       (_) => unawaited(_resolvePendingTray()),
     );
   }
+}
+
+/// BUT-2857: a meal where a tray dish would be marked.
+class TrayMealWarning {
+  const TrayMealWarning({
+    required this.day,
+    required this.slot,
+    required this.unsafe,
+    this.allergens = const [],
+    this.diets = const [],
+  });
+
+  final DayOfWeek day;
+  final MealSlot slot;
+
+  /// It holds something someone eating there avoids; otherwise nobody could
+  /// tell.
+  final bool unsafe;
+
+  /// What it holds, when [unsafe]: allergens, and diets of a party's guests.
+  final List<String> allergens;
+  final List<String> diets;
 }
 
 /// Brickan C: one dish "Släng" took out of the tray, held for its Ångra.

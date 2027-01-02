@@ -93,7 +93,9 @@ class PartyWeek {
         userId: any(named: 'userId'),
         weekStart: any(named: 'weekStart'),
       ),
-    ).thenAnswer((_) async => stored);
+    ).thenAnswer(
+      (inv) async => earlier[inv.namedArguments[#weekStart]] ?? stored,
+    );
     when(
       () => repo.fetchFreshWeek(
         userId: any(named: 'userId'),
@@ -143,10 +145,11 @@ class PartyWeek {
       recipeService: recipes,
       shoppingListGenerator: _MockShopping(),
       readDislikes: () async => const {},
-      allergenScope: (_) async => MealAllergenScope(
-        household: partyHousehold,
-      ),
-      allergenScopeOn: () => false,
+      allergenScope: (_) async {
+        await scopeAnswer?.future;
+        return MealAllergenScope(household: household);
+      },
+      allergenScopeOn: () => perMeal,
       safePool: safePool,
     );
     vm = _newViewModel();
@@ -157,6 +160,13 @@ class PartyWeek {
   /// Another screen's view model on the same service, as the DI factory gives
   /// each screen its own. The caller disposes it.
   WeeklyMenuPlanViewModel anotherScreen() => _newViewModel();
+
+  /// Whether allergies per meal are on (BUT-2362).
+  bool perMeal = false;
+
+  /// What the household avoids, and a hold on the read of it.
+  UserAllergenPreferences household = partyHousehold;
+  Completer<void>? scopeAnswer;
 
   WeeklyMenuPlan stored;
   int saves = 0;

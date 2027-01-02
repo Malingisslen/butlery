@@ -33094,6 +33094,36 @@ abstract class AppLocalizations {
   /// **'Allergenerna är inte kontrollerade för {recipe}.'**
   String menuManualAddUnchecked(String recipe);
 
+  /// BUT-2857: question before a dish from the overflow tray goes to a meal someone eating there cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg ändå?'**
+  String get trayPlaceAnywayTitle;
+
+  /// BUT-2857: button that places the tray dish despite the warning
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg ändå'**
+  String get trayPlaceAnywayConfirm;
+
+  /// BUT-2857: names are foods ('nötter och ägg'), meal is weekday and meal ('tisdag middag'); never names a person
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {names} för de som äter {meal}.'**
+  String trayPlaceContains(String names, String meal);
+
+  /// BUT-2857: as trayPlaceContains, for Övrigt, which follows the whole household
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {names} som någon hemma undviker.'**
+  String trayPlaceContainsHome(String names);
+
+  /// BUT-2857: the dish could not be checked; never said as contains. meal as in trayPlaceContains
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej bedömd för allergier för de som äter {meal}.'**
+  String trayPlaceUnchecked(String meal);
+
   /// Button that adds the recipe to the menu despite the conflict.
   ///
   /// In sv, this message translates to:

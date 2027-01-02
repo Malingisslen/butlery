@@ -8,6 +8,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
@@ -144,6 +145,46 @@ void main() {
     expect(dinnerOn(week, _sat), 'nut');
     expect(week.vm.overflow, isEmpty);
     expect(week.vm.plan!.needsOn(_sat), nutFree);
+  });
+
+  testWidgets('with allergies per meal on, one question names each meal the '
+      'guests get the tray dish at, their lunch box included', (tester) async {
+    Future<void> place(PartyWeek week, DayOfWeek day) async {
+      week.perMeal = true;
+      await week.vm.trayForPlacingSelf({
+        'Middag': [nutDish],
+      });
+      await tester.pumpAndSettle();
+      unawaited(
+        showPlaceFromTray(context, vm: week.vm, day: day, slot: _middag),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(TrayPlaceSheet.dishKey('nut')));
+      await tester.pumpAndSettle();
+      expect(find.text('Lägg ändå?'), findsOneWidget);
+    }
+
+    await place(await pump(tester, noMain()), _sat);
+    expect(
+      find.text('Innehåller nötter för de som äter lördag middag.'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Avbryt');
+
+    final week = await pump(
+      tester,
+      noMain().withBox(
+        (day: _sat, slot: _lunch),
+        const Lunchbox(source: LunchboxSource.leftovers, fromDay: _fri),
+      ),
+    );
+    await place(week, _fri);
+    expect(
+      find.text('Innehåller nötter för de som äter lördag lunch.'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Lägg ändå');
+    expect(dinnerOn(week, _fri), 'nut');
   });
 
   testWidgets('a tray dish dragged onto the party is asked about, and Avbryt '
