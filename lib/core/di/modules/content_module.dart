@@ -870,6 +870,7 @@ class ContentModule implements DIModule {
           },
           readsLeftovers: leftoverDinnersEnabled,
           readsParties: partyDinnerEnabled,
+          readsWeeks: twoWeekMenuEnabled,
         ),
       );
 
@@ -965,6 +966,7 @@ class ContentModule implements DIModule {
         () => MenuShoppingListGenerator(
           preferences: container<SharedPreferences>(),
           links: MenuShoppingLinks(
+            twoWeekMenu: twoWeekMenuEnabled,
             menuPlans: () => container<WeeklyMenuPlanService>(),
             recipes: () => container<UnifiedRecipeService>(),
             auth: () => container<auth.AuthRepository>(),

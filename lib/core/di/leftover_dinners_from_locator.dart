@@ -17,6 +17,9 @@ bool leftoverDinnersEnabled() => _isOn(FeatureFlags.enableLeftoverDinners);
 /// Whether a party can be made (BUT-2546).
 bool partyDinnerEnabled() => _isOn(FeatureFlags.enablePartyDinner);
 
+/// Whether a wish may fill two weeks (BUT-2548).
+bool twoWeekMenuEnabled() => _isOn(FeatureFlags.enableTwoWeekMenu);
+
 bool _isOn(String flag) {
   try {
     return ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(flag) ??

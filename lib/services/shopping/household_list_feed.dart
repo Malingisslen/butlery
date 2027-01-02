@@ -44,12 +44,14 @@ class HouseholdListFeed {
   var _generation = 0;
   String? _denied;
   var _showing = false;
+  var _answered = false;
 
   /// The repository behind [listId] while the list is shown, else null.
   FirebaseHouseholdShoppingRepository? repositoryFor(String listId) =>
       listId == UnifiedShoppingList.householdListId ? _repository : null;
 
   /// The household list as it changes, or null when the person has none.
+  /// Nothing is sent while that cannot be told.
   /// One listener at a time: a second call replaces the first.
   Stream<UnifiedShoppingList?> watch() {
     stop();
@@ -88,7 +90,8 @@ class HouseholdListFeed {
     if (householdId == null) {
       // Decided by whether a list was given out, not by the listener: a
       // refused listener is already gone while its list is still shown.
-      if (_showing) _out?.add(null);
+      if (_showing || !_answered) _out?.add(null);
+      _answered = true;
       _showing = false;
       _denied = null;
       return;
@@ -155,6 +158,7 @@ class HouseholdListFeed {
     _scopeSub = null;
     _denied = null;
     _showing = false;
+    _answered = false;
     unawaited(_out?.close());
     _out = null;
   }

@@ -1290,7 +1290,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (!isDisposed) setError(message);
   }
 
+  /// The cart's mark and the paired week are read from the shopping lists.
+  Future<void> _loadListMarks() async {
+    try {
+      final read = await _shoppingListGenerator.loadListsForWeekMarks();
+      if (read && !isDisposed) notifyListeners();
+    } catch (e) {
+      AppLogger.warning('Week list marks not read (${e.runtimeType})');
+    }
+  }
+
   Future<void> _load(DateTime targetWeekStart) async {
+    unawaited(_loadListMarks());
     final load = _fetchWeek(targetWeekStart);
     _weekLoad = load;
     _weekLoadStart = targetWeekStart;

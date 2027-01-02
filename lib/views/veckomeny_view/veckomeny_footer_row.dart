@@ -25,6 +25,7 @@ class VeckomenyFooterRow extends StatelessWidget {
     this.onPlaceAuto,
     this.onPlaceManual,
     this.onWish,
+    this.fillRestLabel,
   });
 
   final Widget cart;
@@ -43,6 +44,9 @@ class VeckomenyFooterRow extends StatelessWidget {
   /// takes the place of the main button, which that account has none of.
   final VoidCallback? onWish;
 
+  /// Replaces "Fyll i resten av veckan" when the wish fills two weeks.
+  final String? fillRestLabel;
+
   @override
   Widget build(BuildContext context) {
     if (unplaced) {
@@ -56,7 +60,7 @@ class VeckomenyFooterRow extends StatelessWidget {
     final l10n = context.l10n;
     final label = switch (weekState) {
       WeekFillState.empty => l10n.menuGenerate,
-      WeekFillState.partial => l10n.menuFillRestButton,
+      WeekFillState.partial => fillRestLabel ?? l10n.menuFillRestButton,
       _ => null,
     };
     return SafeArea(

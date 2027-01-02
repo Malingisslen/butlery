@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/utils/text/one_slip.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -76,7 +77,7 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
     final isChange = promptController.text.trim().isNotEmpty && !_isLastWish;
     final label = switch (state) {
       WeekFillState.empty => l10n.menuGenerate,
-      WeekFillState.partial => l10n.menuFillRestButton,
+      WeekFillState.partial => fillRestLabel,
       WeekFillState.full =>
         !isChange
             ? l10n.menuReplanButton
@@ -92,6 +93,13 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
       onPressed: () => unawaited(runWishAction(state)),
     );
   }
+
+  /// The button over a partly filled week, by how many weeks the field's wish
+  /// fills: a trip is filled one week at a time.
+  String get fillRestLabel =>
+      !context.read<WeeklyMenuPlanViewModel>().onTrip && _readsAsTwoWeeks
+      ? context.l10n.menuFillBothWeeksButton
+      : context.l10n.menuFillRestButton;
 
   bool get _isLastWish {
     final text = promptController.text.trim();

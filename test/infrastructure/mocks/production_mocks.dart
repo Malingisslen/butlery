@@ -3901,6 +3901,12 @@ class MockUnifiedShoppingService extends Mock
   String? get activeListId => _activeListId;
 
   @override
+  bool get householdListAnswered => true;
+
+  @override
+  Future<bool> waitForHouseholdList(Duration timeout) async => true;
+
+  @override
   bool get isInitialized => _isInitialized; // ⭐ ADDED: Missing getter
 
   @override

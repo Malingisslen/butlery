@@ -1427,6 +1427,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get voiceAssistMicRationaleTitle => 'Mikrofon för köksbutlern';
 
   @override
+  String get menuFillBothWeeksButton => 'Fyll i båda veckorna';
+
+  @override
+  String menuChipWithout(String food) {
+    return 'utan $food';
+  }
+
+  @override
   String get menuFillRestButton => 'Fyll i resten av veckan';
 
   @override

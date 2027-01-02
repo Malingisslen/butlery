@@ -279,6 +279,36 @@ void main() {
       expect(find.text('Båda veckorna är redan fyllda.'), findsOneWidget);
     });
 
+    testWidgetsOnMonday('the button over a partly filled week says both '
+        'weeks are filled', (tester) async {
+      await setUpWith();
+      seed(_first, 3);
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      Finder label(String text) =>
+          find.descendant(of: h.generateButton, matching: find.text(text));
+      await tester.enterText(find.byType(TextField).first, 'två veckor');
+      await tester.pumpAndSettle();
+      expect(label('Fyll i båda veckorna'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('veckomeny-wish-cancel')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('test-veckomeny-generate')),
+          matching: find.text('Fyll i båda veckorna'),
+        ),
+        findsOneWidget,
+        reason: 'the footer button, with the box closed',
+      );
+      await tester.tap(find.byType(TextField).first);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, '7 middagar');
+      await tester.pumpAndSettle();
+      expect(label('Fyll i resten av veckan'), findsOneWidget);
+    });
+
     testWidgetsOnMonday('a full first week is left and the second filled, '
         'told by number', (tester) async {
       await setUpWith();

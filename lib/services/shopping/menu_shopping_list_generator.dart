@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -76,12 +77,14 @@ class MenuShoppingListGenerator extends BaseService {
     MenuShoppingLinks links,
     this._optionsMemory,
     SharedPreferences? preferences,
-  ) : _reader = MenuShoppingSourceReader(links, logName: _name),
+  ) : _links = links,
+      _reader = MenuShoppingSourceReader(links, logName: _name),
       _writer = MenuShoppingListWriter(links, _optionsMemory),
       _notices = WeekListFollowNoticeStore(preferences);
 
   static const _name = 'MenuShoppingListGenerator';
 
+  final MenuShoppingLinks _links;
   final MenuShoppingSourceReader _reader;
   final MenuShoppingListWriter _writer;
   final MenuShoppingOptionsMemory _optionsMemory;
@@ -93,6 +96,9 @@ class MenuShoppingListGenerator extends BaseService {
   /// How long a pantry read may take before the merge goes on without it.
   static const Duration pantryReadTimeout =
       MenuShoppingSourceReader.pantryReadTimeout;
+
+  /// How long the household's list is waited for, so nothing hangs offline.
+  static const Duration householdListTimeout = Duration(seconds: 5);
 
   /// Kept for the onboarding sample week: the week's rows replace the week's
   /// recipe rows, with every other switch at its drawn default.
@@ -136,7 +142,8 @@ class MenuShoppingListGenerator extends BaseService {
     bool ownWeek = false,
     MenuWeekOverlay? overlay,
     List<DateTime> alsoWeeks = const [],
-  }) {
+  }) async {
+    if (!(await _openLists()).read) return null;
     final asked = [date, ...alsoWeeks];
     if (!ownWeek) {
       for (final week in _writer.lists.sentWeeks(asked)?.mondays ?? asked) {
@@ -158,6 +165,9 @@ class MenuShoppingListGenerator extends BaseService {
     bool ownWeek = false,
   }) => executeServiceOperation<MenuShoppingSource?>(
     () async {
+      if (!(await _openLists()).read) {
+        throw StateError('Shopping lists not read');
+      }
       Future<MenuShoppingSource> read(DateTime week) => _reader.readWeek(
         week,
         ownWeek: ownWeek,
@@ -235,6 +245,37 @@ class MenuShoppingListGenerator extends BaseService {
         WeekListReconciler.holdsRowsFrom(list, origin, orLegacy: true);
   }
 
+  /// The shopping service knows no list until something has opened it, and
+  /// after a restart that is often the week menu. [read] is false when the
+  /// lists, the household's included, are not there: going on would make a
+  /// second list beside the one that was not seen. [fresh] says this call
+  /// read them.
+  Future<({bool read, bool fresh})> _openLists() async {
+    const unread = (read: false, fresh: false);
+    try {
+      final shopping = _links.shopping();
+      // initialize() flashes the list's loading state, also when already done.
+      if (shopping.isInitialized && shopping.householdListAnswered) {
+        return (read: true, fresh: false);
+      }
+      if (!shopping.isInitialized) await shopping.initialize();
+      // initialize() reports a failure on the service instead of throwing.
+      if (!shopping.isInitialized ||
+          !await shopping.waitForHouseholdList(householdListTimeout)) {
+        return unread;
+      }
+      return (read: true, fresh: true);
+    } catch (e) {
+      AppLogger.warning('Shopping lists not read (${e.runtimeType})');
+      return unread;
+    }
+  }
+
+  /// Reads the lists for what the week menu says from them: the cart's mark and
+  /// [weekSentWith]. Behind the two-week switch. Returns whether they are new.
+  Future<bool> loadListsForWeekMarks() async =>
+      (_links.twoWeekMenu?.call() ?? false) && (await _openLists()).fresh;
+
   /// Whether the week already has its generated list. Read from the lists in
   /// memory, so the cart's mark costs no read.
   bool weekHasList(DateTime week, {bool ownWeek = false}) =>
@@ -286,7 +327,17 @@ class MenuShoppingListGenerator extends BaseService {
     bool activate = true,
     String? targetListId,
   }) => executeServiceOperation<MenuShoppingMergeReceipt?>(
-    () => _writer.apply(merge, activate: activate, targetListId: targetListId),
+    () async {
+      // A live menu's sheet reads no week, so nothing has opened the lists.
+      if (!(await _openLists()).read) {
+        throw StateError('Shopping lists not read');
+      }
+      return _writer.apply(
+        merge,
+        activate: activate,
+        targetListId: targetListId,
+      );
+    },
     operationName: 'applyMerge',
   );
 
@@ -344,6 +395,7 @@ class MenuShoppingListGenerator extends BaseService {
     DateTime week, {
     bool ownWeek = false,
   }) async {
+    if (!(await _openLists()).read) return null;
     final list = _writer.weekList(week, ownWeek: ownWeek);
     if (list == null ||
         !WeekListReconciler.holdsRowsFrom(list, ShoppingRowOrigin.plan)) {

@@ -2246,6 +2246,18 @@ abstract class AppLocalizations {
   /// **'Mikrofon för köksbutlern'**
   String get voiceAssistMicRationaleTitle;
 
+  /// BUT-2548: the main button on a partly filled week when the wish fills two weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fyll i båda veckorna'**
+  String get menuFillBothWeeksButton;
+
+  /// A chip for a food the menu wish refuses.
+  ///
+  /// In sv, this message translates to:
+  /// **'utan {food}'**
+  String menuChipWithout(String food);
+
   /// BUT-2530: bottom-bar main button on a partly filled week; fills only the open meals.
   ///
   /// In sv, this message translates to:

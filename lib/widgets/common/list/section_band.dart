@@ -112,6 +112,9 @@ class SectionBand extends StatelessWidget {
 
     if (onTap == null) return band;
     return Semantics(
+      // Its own node: otherwise it takes the whole section it is listed
+      // with, and a click beside a row folds the group (BUT-2728).
+      container: true,
       label: count == null ? title : '$title, $count',
       button: true,
       header: true,

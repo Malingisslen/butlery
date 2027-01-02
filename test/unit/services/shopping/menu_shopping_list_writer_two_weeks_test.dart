@@ -102,6 +102,7 @@ void main() {
   late _MockPantry pantry;
   late MenuShoppingListGenerator generator;
   late List<UnifiedShoppingList> writes;
+  late bool twoWeeksOn;
 
   /// The dishes of each week, by week key: (day, recipe id).
   late Map<String, List<(DayOfWeek, String)>> menu;
@@ -185,8 +186,10 @@ void main() {
     ).thenAnswer((_) => Stream.value(const <PantryItem>[]));
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
+    twoWeeksOn = true;
     generator = MenuShoppingListGenerator(
       links: MenuShoppingLinks(
+        twoWeekMenu: () => twoWeeksOn,
         menuPlans: () => plans,
         recipes: () => recipes,
         auth: () => authRepo,
@@ -248,6 +251,90 @@ void main() {
               items: [for (final r in list.items) which(r) ? change(r) : r],
             ),
   ]);
+
+  /// As after a restart: the service knows no list until it is opened.
+  void restart() {
+    final kept = shopping.lists;
+    shopping.setShoppingState(isInitialized: false);
+    when(() => shopping.initialize()).thenAnswer((_) async => seed(kept));
+  }
+
+  group('after a restart the lists are read before the week is', () {
+    test('the sheet offers both weeks and their one list', () {
+      return at(_now, () async {
+        await sendBoth();
+        restart();
+
+        final source = await generator.sourceForWeek(_monday53);
+
+        expect(source!.sent!.weeks, [_w53, _w01]);
+        expect(generator.listTargets(_monday53).weekList!.id, 'created');
+      });
+    });
+
+    test('the follow of a save reaches the list', () {
+      return at(_now, () async {
+        await sendBoth();
+        restart();
+        menu[_w01] = [(DayOfWeek.tue, 'pasta')];
+
+        expect(await generator.syncFollowedWeek(_monday01), isNotNull);
+      });
+    });
+
+    // A live menu's sheet reads no week before it writes.
+    test('a write with nothing read first goes to the week\'s list', () {
+      return at(_now, () async {
+        await sendBoth();
+        final merge = await preview();
+        restart();
+
+        final receipt = await generator.apply(merge);
+
+        expect(receipt!.listId, 'created');
+        expect(receipt.createdList, isFalse);
+      });
+    });
+
+    test('lists that cannot be read get no second list', () {
+      return at(_now, () async {
+        await sendBoth();
+        final merge = await preview();
+        restart();
+        when(() => shopping.initialize()).thenAnswer((_) async {});
+        clearInteractions(shopping);
+
+        expect(await generator.apply(merge), isNull);
+
+        verifyNever(
+          () => shopping.createPersonalList(any(), items: any(named: 'items')),
+        );
+        verifyNever(() => shopping.applyPersonalMerge(any(), any()));
+      });
+    });
+
+    test('the week menu\'s marks read the lists once', () {
+      return at(_now, () async {
+        await sendBoth();
+        restart();
+
+        expect(await generator.loadListsForWeekMarks(), isTrue);
+        expect(generator.weekSentWith(_monday53), _monday01);
+        expect(await generator.loadListsForWeekMarks(), isFalse);
+      });
+    });
+
+    test('with the switch off the marks read nothing', () {
+      return at(_now, () async {
+        restart();
+        twoWeeksOn = false;
+
+        expect(await generator.loadListsForWeekMarks(), isFalse);
+
+        verifyNever(() => shopping.initialize());
+      });
+    });
+  });
 
   group('own list', () {
     test('a new list is named after both weeks and marked with the first', () {

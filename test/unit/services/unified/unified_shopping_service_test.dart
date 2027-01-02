@@ -56,6 +56,11 @@ import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/models/category_preferences.dart';
 import 'package:butlery/models/category_preferences_change.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/shopping/menu_shopping_links.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -366,6 +371,10 @@ class _MockFirebaseAuthRepository extends Mock implements AuthRepository {}
 class _MockUserService extends Mock implements UserService {}
 
 class _MockHouseholdListFeed extends Mock implements HouseholdListFeed {}
+
+class _MockPlans extends Mock implements WeeklyMenuPlanService {}
+
+class _MockRecipes extends Mock implements UnifiedRecipeService {}
 
 class _MockHouseholdRepository extends Mock
     implements FirebaseHouseholdShoppingRepository {}
@@ -1720,6 +1729,142 @@ void main() {
       withHousehold.dispose();
       // Some tests never listen, and close() then does not complete.
       unawaited(fromFeed.close());
+    });
+
+    MenuShoppingListGenerator menuGenerator() {
+      // The generator's operation guard asks the locator who is signed in.
+      when(() => mockAuthRepository.currentUserId).thenReturn('u');
+      TestServiceLocator.registerMock<AuthRepository>(mockAuthRepository);
+      final plans = _MockPlans();
+      when(() => plans.readWeek(any())).thenAnswer(
+        (call) async => WeeklyMenuPlanRead(
+          plan: WeeklyMenuPlan.empty(
+            userId: 'u',
+            date: call.positionalArguments.first as DateTime,
+          ),
+          readFailed: false,
+        ),
+      );
+      return MenuShoppingListGenerator(
+        links: MenuShoppingLinks(
+          menuPlans: () => plans,
+          recipes: () => _MockRecipes(),
+          auth: () => mockAuthRepository,
+          pantry: () => throw StateError('no pantry here'),
+          shopping: () => withHousehold,
+          analytics: () => null,
+        ),
+      );
+    }
+
+    // As the real feed: each watch() has its own stream.
+    void householdArrivesLate() => when(() => feed.watch()).thenAnswer((_) {
+      final out = StreamController<UnifiedShoppingList?>();
+      Future<void>.delayed(
+        const Duration(milliseconds: 20),
+        () => out.add(household()),
+      );
+      return out.stream;
+    });
+
+    test('the week menu waits for the household list that arrives after '
+        'initialize has returned', () async {
+      householdArrivesLate();
+      final generator = menuGenerator();
+      final week = DateTime(2026, 12, 28);
+
+      expect(await generator.sourceForWeek(week), isNotNull);
+
+      expect(generator.listTargets(week).newWeekListName, 'Hushållet');
+    });
+
+    test('a household list already being waited for is awaited too', () async {
+      householdArrivesLate();
+      final generator = menuGenerator();
+      final week = DateTime(2026, 12, 28);
+      await withHousehold.initialize();
+
+      expect(await generator.sourceForWeek(week), isNotNull);
+
+      expect(generator.listTargets(week).newWeekListName, 'Hushållet');
+    });
+
+    test('a household list that never answers fails the read instead of '
+        'hanging', () {
+      when(() => feed.watch()).thenAnswer(
+        (_) => StreamController<UnifiedShoppingList?>().stream,
+      );
+      fakeAsync((async) {
+        var answered = false;
+        Object? source = 'unset';
+        menuGenerator().sourceForWeek(DateTime(2026, 12, 28)).then((value) {
+          answered = true;
+          source = value;
+        });
+        async.elapse(const Duration(seconds: 30));
+
+        expect(answered, isTrue);
+        expect(source, isNull);
+      });
+    });
+
+    test('a household list whose first read failed is read again on the next '
+        'call', () async {
+      var reads = 0;
+      when(() => feed.watch()).thenAnswer((_) {
+        final out = StreamController<UnifiedShoppingList?>();
+        // A failed standing read sends nothing on that stream.
+        if (++reads > 1) scheduleMicrotask(() => out.add(household()));
+        return out.stream;
+      });
+      await withHousehold.initialize();
+
+      expect(
+        await withHousehold.waitForHouseholdList(
+          const Duration(milliseconds: 20),
+        ),
+        isTrue,
+      );
+      expect(withHousehold.lists.any((l) => l.isHousehold), isTrue);
+    });
+
+    test('a wait that timed out does not stop a later one', () async {
+      var connected = false;
+      when(() => feed.watch()).thenAnswer((_) {
+        final out = StreamController<UnifiedShoppingList?>();
+        if (connected) scheduleMicrotask(() => out.add(household()));
+        return out.stream;
+      });
+      await withHousehold.initialize();
+      const wait = Duration(milliseconds: 20);
+      expect(await withHousehold.waitForHouseholdList(wait), isFalse);
+
+      connected = true;
+
+      expect(await withHousehold.waitForHouseholdList(wait), isTrue);
+    });
+
+    test('lists that could not be opened are not treated as read', () async {
+      fakeRepo
+        ..openHeaders = true
+        ..deny = true
+        ..seed(
+          UnifiedShoppingList(
+            id: 'own',
+            name: 'Egen',
+            ownerId: 'u',
+            ownerDisplayName: 'U',
+          ),
+        );
+      when(() => feed.watch()).thenAnswer((_) {
+        scheduleMicrotask(() => fromFeed.add(null));
+        return fromFeed.stream;
+      });
+
+      expect(
+        await menuGenerator().sourceForWeek(DateTime(2026, 12, 28)),
+        isNull,
+      );
     });
 
     /// Proves: the household's list sits first among the lists and survives
