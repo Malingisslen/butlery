@@ -10907,3 +10907,11 @@ What ends up in the food still counts, listed or not.
 - **The cost.** Somebody allergic to gluten gets no warning about the bread the recipe suggests beside it, as Malin chose.
 - **Known gap.** An optional food that becomes a row counts as listed: one with an amount on the AI path, and a pasted text
   without a list. A warning too many.
+
+### More ways to say a serving tip are read as one (BUT-2848, 2027-01-02)
+
+Widens "a serving tip in a step or the description … hold back no "free from"" (2.4.47): `kTagGeneratorVersion` is 2.4.48; more whole-sentence shapes are read as tips ("gott att doppa bröd i", "lika bra till musslor som till kyckling", "servera med en sallad på nötter", "rosta bröd att servera till", "till efterrätt passar", "toast some bread to serve alongside"), "soppan" in a tip is the recipe itself whatever its title says, and a sentence that can as well say what goes in the dish or can be swapped in ("smakar bäst med", "passar lika bra med räkor som med kyckling", "works well with peanut butter", "till grytan passar"), and one that makes something ready ("gör en röra av ägg att servera till"), takes out only what is eaten beside any dish (bread, rice, pasta, potatoes, salad); every other word, and a later sentence that puts the food on, counts as before (`ServingTips`, BUT-2848; Malin 2027-01-01 "men serveringstips borde inte påverka allergener alls")
+
+Why: 22 of 57 ordinary tips were still held back in the first version. The shapes stay whole sentences: one unknown word and
+the food counts. Bread in forms the food lists lack ("tunnbrödet", "frallor", "pitta") counts when food is put in it or on it,
+unless a row names bread or has gluten, or the recipe is that bread (`BreadWords`).

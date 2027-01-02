@@ -5,6 +5,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/import/page_lines/baked_put_on.dart';
+import 'package:butlery/services/import/page_lines/bread_words.dart';
 import 'package:butlery/services/import/page_lines/counted_step_text.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
@@ -181,6 +182,11 @@ class LeftOutFood {
       if (await _textLeavesDoubt(said, rows, namesSwappedOut)) {
         return true;
       }
+    }
+    final dish = (shownTitle ?? title).split(_titleGoesOn).first;
+    if (BreadWords.areUnlistedIn(counted, rows, dish: dish) &&
+        await addsKnownAllergen('bröd', rows)) {
+      return true;
     }
     return BakedPutOn.missingIn(counted, rows) != null ||
         await _dishesLeaveDoubt(counted, rows, namesSwappedOut);

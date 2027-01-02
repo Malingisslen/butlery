@@ -144,7 +144,10 @@ typedef ConfigBackedPhases = ({
 /// beside the recipe's own ("servera med ostpaj") does (BUT-2812).
 /// 2.4.47: serving tips ("servera med bröd") and what a step calls optional
 /// ("toppa med ost om du vill") no longer hold back free-from (BUT-2812).
-const String kTagGeneratorVersion = '2.4.47';
+/// 2.4.48: more ways to say a serving tip ("gott att doppa bröd i") no longer
+/// hold back free-from, and bread the lists lack ("i tunnbrödet") does
+/// (BUT-2848).
+const String kTagGeneratorVersion = '2.4.48';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

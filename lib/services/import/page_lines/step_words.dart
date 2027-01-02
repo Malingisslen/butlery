@@ -1,4 +1,5 @@
 import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/services/import/page_lines/bread_words.dart';
 import 'package:butlery/services/import/page_lines/served_dishes.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/reading_cover.dart';
@@ -26,7 +27,7 @@ class StepItem {
   final bool isMeasured;
   final bool endsOnFood;
 
-  /// "Soppan": what a step puts a food on, and no food it puts.
+  /// "Soppan", "sås": what a step puts a food on or in, and no food it puts.
   final bool isDish;
 }
 
@@ -58,7 +59,9 @@ abstract final class StepWords {
   static final _isSeparator = _re(
     r'^(?:[,/&+()]|och|samt|eller|plus|and|or|med|with)$',
   );
-  static final _isQuiet = RegExp(r"^[.'’´`®™-]$");
+  static final _isQuiet = _re(
+    r'''^(?:[.'’´`®™"”“\u200D\uFE0F-]|\p{Extended_Pictographic}|\p{Emoji_Modifier})$''',
+  );
   static final _number = RegExp(r'^[\d½¼¾⅓⅔⅛]');
 
   /// The foods listed in [s] from [from], and where the list ends: at the end
@@ -127,8 +130,12 @@ abstract final class StepWords {
         isDish = isDish || form.isDefinite;
       } else if (_number.hasMatch(word)) {
         continue;
-      } else if (_bread.hasMatch(word)) {
+      } else if (_bread.hasMatch(word) || BreadWords.isBread(word)) {
         inFood.add(i);
+        isKnown = isKnown || BreadWords.isDefinite(word);
+      } else if (_besideDish.hasMatch(word)) {
+        inFood.add(i);
+        isDish = true;
       } else if (i > 0 &&
           _number.hasMatch(words[i - 1]) &&
           _unit.hasMatch(word)) {
@@ -166,11 +173,16 @@ abstract final class StepWords {
     r'för (?:extra|lite|mer) (?:fräschör|färg)|'
     r'for a (?:\p{L}+ )?(?:version|meal|dinner|lunch)|'
     r'till|bredvid|vid sidan(?: om| av)?|on the side|'
+    r'också|även|also|too|till doppning|att (?:doppa|dippa)(?: (?:i|med))?(?: (?:såsen|soppan|grytan|spadet))?|'
+    r'att (?:suga|torka|sopa) upp (?:såsen|soppan|spadet|buljongen)(?: med)?|'
+    r'(?:for (?:dipping|dunking)|to (?:dip|dunk))(?: in(?:to)? (?:it|the (?:sauce|soup|stew)))?|'
+    r'(?:to|for) (?:mop|soak)(?:ping|ing)? up (?:the )?(?:sauce|juices|gravy|broth|soup)|'
     r'om (?:du|ni|man) (?:vill|önskar)|om så önskas|'
     r'if you (?:like|want|wish)|if desired)$',
   );
 
   static bool _isDefinite(String food) =>
+      food != 'chicken' &&
       !KnownIngredients.all.contains(food) &&
       _definite.hasMatch(food) &&
       // "Mangon" is the mango, and "salmon" no food called "salmo".
@@ -191,6 +203,18 @@ abstract final class StepWords {
 
   /// "Crispbread", "flatbread".
   static final _bread = _re(r'^\p{L}+bread$');
+
+  /// What is eaten beside a dish and that no food list has. None of them is a
+  /// step's word for what it does.
+  static final _besideDish = _re(
+    r'^(?:\p{L}*(?:grytor|gryta|stuvning|röra)|sås|sallad|salads?|slaw|coleslaw|'
+    r'stews?|curry|tarts?|nachos|casserole|gravy|sauce|dressing|raita|chips|frites|'
+    r'fries|herrings?)$',
+  );
+
+  /// Whether [text] ends on a dish like "sallad", that food is mixed in.
+  static bool endsOnSide(String text) =>
+      _besideDish.hasMatch(text.trim().split(' ').last.toLowerCase());
   static final _unit = _re('^${RunTogetherSigns.unit}\$');
   static final _spoon = _re(
     r'^(?:mat|te)?sked(?:ar)?$|^(?:deciliter|tablespoons?|teaspoons?|cups?)$',
@@ -212,13 +236,14 @@ abstract final class StepWords {
   /// What has been done to a food before it is served. Any other participle
   /// may say that it is put in: "nedblandade", "ivispad", "strewn".
   static final _isCooked = _re(
-    r'^(?:ny|nyss|lätt|fin|grov|ugns|smör|vitlöks|ång|hel|o|tunn|hård|halv|'
+    r'^(?:ny|nyss|lätt|fin|grov|ugns|smör|vitlöks|ång|hel|o|tunn|hård|halv|rå|'
     r'varm|kall|torr|hem|extra)?(?:'
-    r'(?:rost|grill|hack|visp|bak|strimla?|skiv|tärn|press|mos|kross|salt|tork|'
+    r'(?:rost|grill|hack|visp|bak|smul|strimla?|skiv|tärn|press|mos|kross|salt|tork|'
     r'pickl|friter|pocher|sauter|panera?|skal|lag|mal|frost|kyl|bräser|'
-    r'karamelliser)(?:ad|at|ade)|(?:stek|kok|rök|bräck|bak)ta?|inlag[dt]a?)$|'
+    r'karamelliser)(?:ad|at|ade)|(?:stek|kok|rök|bräck|bak)ta?|riv(?:en|et|na)|'
+    r'inlag[dt]a?)$|'
     r'^(?:\p{L}+-)?(?:toast|roast|grill|bak|boil|steam|chopp|grat|slic|dic|'
-    r'smok|crush|fri|pickl|mash|butter|whipp|poach|sear|cook|dri|salt|unsalt|'
+    r'smok|crush|crumbl|fri|pickl|mash|butter|whipp|poach|sear|cook|dri|salt|unsalt|'
     r'shredd|shav|crack|scrambl|charr|warm|powder|caramelis|caramelz|'
     r'carameliz|candi|blanch|peel|minc|cur|brais)ed$',
   );
@@ -237,7 +262,10 @@ abstract final class StepWords {
     'skivor',
     'bitar',
     'platter',
+    'plate',
     'board',
+    // "A glass of milk": "glass" is ice cream to the food lists.
+    'of',
     't',
     'ex',
     'ice',
@@ -276,7 +304,8 @@ abstract final class StepWords {
     'scoop',
     'scoops',
     'wedge',
-    'vanilla', 'black', 'svart', 'gul', 'gula', 'gult', 'yellow',
+    'glas', 'mugg', 'kvist', 'kvistar', 'fräsch', 'fräscht', 'fräscha', 'både',
+    'both', 'vanilla', 'black', 'svart', 'gul', 'gula', 'gult', 'yellow',
   };
 
   /// Words of food on the dish or in it, wherever they stand.
@@ -287,7 +316,7 @@ abstract final class StepWords {
     r'pensl|marin|glaser|gratin|smaks|krydda|rulla|dränk|drizzl|sprinkl|stir|'
     r'swirl|fill|stuff|mix|layer|coat|toss|dress(?!ing)|spoon|brush|spread|'
     r'scatter|dekor|decorat|garnish|häll|lägg|vänd|vik(?!t)|bred(?!vid)|sprid|'
-    r'pour|fold|dust|finish|avslut|pudra|pynt|riv(?!en|et)|hyvl|smul|crumbl|grate(?!d)|'
+    r'pour|fold|dust|finish|avslut|pudra|pynt|riv(?!en|et)|hyvl|smul(?!ad)|crumbl(?!ed)|grate(?!d)|'
     r'fördela|distribut|tillsätt|tillsatt|gömd|inbak|inlind)\p{L}*|'
     r'add(?:ed)?|som\s+topping)(?!\p{L})',
   );
