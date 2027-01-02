@@ -324,6 +324,31 @@ void main() {
       });
     });
 
+    test('with the switch off the send and the follow open nothing', () {
+      return at(_now, () async {
+        await sendBoth();
+        final kept = shopping.lists;
+        twoWeeksOn = false;
+        // As on main: the lists are whatever is in memory, opened or not.
+        shopping.setShoppingState(isInitialized: false);
+        when(() => shopping.initialize()).thenThrow(StateError('opened'));
+        clearInteractions(shopping);
+
+        final source = await generator.sourceForWeek(_monday53);
+        final receipt = await generator.apply(
+          MenuShoppingListGenerator.preview(
+            source!,
+            const MenuShoppingPantry.read([]),
+            const MenuShoppingMergeOptions(),
+          ),
+        );
+        await generator.syncFollowedWeek(_monday53);
+
+        expect(receipt!.listId, kept.single.id);
+        verifyNever(() => shopping.initialize());
+      });
+    });
+
     test('with the switch off the marks read nothing', () {
       return at(_now, () async {
         restart();

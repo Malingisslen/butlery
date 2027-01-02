@@ -249,8 +249,11 @@ class MenuShoppingListGenerator extends BaseService {
   /// after a restart that is often the week menu. [read] is false when the
   /// lists, the household's included, are not there: going on would make a
   /// second list beside the one that was not seen. [fresh] says this call
-  /// read them.
+  /// read them. With the two-week switch off nothing is opened or waited for.
   Future<({bool read, bool fresh})> _openLists() async {
+    if (!(_links.twoWeekMenu?.call() ?? false)) {
+      return (read: true, fresh: false);
+    }
     const unread = (read: false, fresh: false);
     try {
       final shopping = _links.shopping();
@@ -272,9 +275,8 @@ class MenuShoppingListGenerator extends BaseService {
   }
 
   /// Reads the lists for what the week menu says from them: the cart's mark and
-  /// [weekSentWith]. Behind the two-week switch. Returns whether they are new.
-  Future<bool> loadListsForWeekMarks() async =>
-      (_links.twoWeekMenu?.call() ?? false) && (await _openLists()).fresh;
+  /// [weekSentWith]. Returns whether they are new.
+  Future<bool> loadListsForWeekMarks() async => (await _openLists()).fresh;
 
   /// Whether the week already has its generated list. Read from the lists in
   /// memory, so the cart's mark costs no read.

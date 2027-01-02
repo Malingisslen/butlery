@@ -67,6 +67,10 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/services/shopping/household_list_feed.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
@@ -1731,7 +1735,7 @@ void main() {
       unawaited(fromFeed.close());
     });
 
-    MenuShoppingListGenerator menuGenerator() {
+    MenuShoppingListGenerator menuGenerator({bool twoWeeks = true}) {
       // The generator's operation guard asks the locator who is signed in.
       when(() => mockAuthRepository.currentUserId).thenReturn('u');
       TestServiceLocator.registerMock<AuthRepository>(mockAuthRepository);
@@ -1753,9 +1757,89 @@ void main() {
           pantry: () => throw StateError('no pantry here'),
           shopping: () => withHousehold,
           analytics: () => null,
+          twoWeekMenu: () => twoWeeks,
         ),
       );
     }
+
+    /// The app's own feed and household scope with no network: the standing
+    /// cannot be read, and only a remembered "none" can answer.
+    UnifiedShoppingService offline({
+      HouseholdShareStanding? cached,
+      FirebaseHouseholdShoppingRepository? cachedList,
+    }) {
+      final scope = HouseholdPantryScope(
+        weekEnabled: () => true,
+        listEnabled: () => true,
+        standing: (_) async =>
+            cached ?? (throw const HouseholdShareStandingUnknownException()),
+        absence: HouseholdAbsenceStore(
+          HouseholdAbsenceKind.pantry,
+          currentUserId: () => 'u',
+        ),
+      );
+      final service = UnifiedShoppingService(
+        firestoreRepository: fakeFirestoreRepo,
+        authRepository: mockAuthRepository,
+        shoppingRepository: fakeRepo,
+        permissionService: fakePermissionService,
+        categoryPreferencesRepository: fakePrefsRepo,
+        userService: mockUserService,
+        getFriendsService: () => throw StateError('not used here'),
+        getOfflineService: () => mockOfflineService,
+        getLookupService: () => lookup,
+        generateShortUrl: (url) async => url,
+        householdListFeed: HouseholdListFeed(
+          scope: () => scope,
+          currentUserId: () => 'u',
+          repositoryFor: (_) => cachedList!,
+        ),
+      );
+      addTearDown(service.dispose);
+      return service;
+    }
+
+    test(
+      'offline with a remembered "no household" the lists count as read',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          '${HouseholdAbsenceStore.keyPrefix}pantry_u': true,
+        });
+        final service = offline();
+        await service.initialize();
+
+        expect(
+          await service.waitForHouseholdList(const Duration(seconds: 1)),
+          isTrue,
+        );
+        expect(service.lists.any((l) => l.isHousehold), isFalse);
+      },
+    );
+
+    test(
+      'offline with a cached household its cached list counts as read',
+      () async {
+        final cachedList = _MockHouseholdRepository();
+        when(() => cachedList.householdId).thenReturn('household-1');
+        when(cachedList.watch).thenAnswer((_) => Stream.value(const []));
+        final service = offline(
+          cached: (
+            householdId: 'household-1',
+            shared: true,
+            pantryMerged: false,
+            mealBoxesMerged: false,
+          ),
+          cachedList: cachedList,
+        );
+        await service.initialize();
+
+        expect(
+          await service.waitForHouseholdList(const Duration(seconds: 1)),
+          isTrue,
+        );
+        expect(service.lists.any((l) => l.isHousehold), isTrue);
+      },
+    );
 
     // As the real feed: each watch() has its own stream.
     void householdArrivesLate() => when(() => feed.watch()).thenAnswer((_) {
@@ -1787,6 +1871,22 @@ void main() {
       expect(await generator.sourceForWeek(week), isNotNull);
 
       expect(generator.listTargets(week).newWeekListName, 'Hushållet');
+    });
+
+    test('with the two-week switch off nothing opens or waits for the '
+        'household list', () async {
+      when(() => feed.watch()).thenAnswer(
+        (_) => StreamController<UnifiedShoppingList?>().stream,
+      );
+
+      expect(
+        await menuGenerator(twoWeeks: false).sourceForWeek(
+          DateTime(2026, 12, 28),
+        ),
+        isNotNull,
+      );
+      expect(withHousehold.isInitialized, isFalse);
+      verifyNever(() => feed.watch());
     });
 
     test('a household list that never answers fails the read instead of '
