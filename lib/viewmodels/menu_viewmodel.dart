@@ -4,6 +4,7 @@
 
 // lib/viewmodels/menu_viewmodel.dart
 
+import 'package:butlery/services/menu/parser/trace_entry_label.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:clock/clock.dart';
 import 'dart:async';
@@ -553,7 +554,7 @@ class MenuViewModel extends BaseViewModel {
             if (entry.category != TraceCategory.count &&
                 entry.category != TraceCategory.mealType &&
                 entry.category != TraceCategory.day)
-              entry.label,
+              traceEntryText(entry, AppLocale.current),
         ],
         missed: parsed.trace.notUnderstood,
       );

@@ -440,6 +440,29 @@ void main() {
     expect(pairs.read()?.first, _first);
   });
 
+  test('the lists read after a restart put the paired week on screen', () {
+    return withClock(Clock.fixed(_now), () async {
+      DateTime? sent;
+      final read = Completer<void>();
+      when(() => shopping.weekSentWith(any())).thenAnswer((_) => sent);
+      when(() => shopping.loadListsForWeekMarks()).thenAnswer((_) async {
+        await read.future;
+        sent = _second;
+        return true;
+      });
+      await vm.loadWeek(_first);
+      expect(vm.pairedWeek, isNull);
+      var told = 0;
+      vm.addListener(() => told++);
+
+      read.complete();
+      await pumpEventQueue();
+
+      expect(told, 1);
+      expect(vm.pairedWeek, _second);
+    });
+  });
+
   group('"Behåll min" after a clear another device got ahead of', () {
     late WeekConflict conflict;
 

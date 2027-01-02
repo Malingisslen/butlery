@@ -3,11 +3,13 @@
 // that folds its category.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
@@ -222,8 +224,52 @@ void main() {
     expect(find.textContaining('Vara d'), findsNothing);
   });
 
-  // BUT-2728: on the web a tap on a row's circle was seen to fold the
-  // category. Not reproduced here; this keeps the circle apart from the band.
+  // BUT-2728: with semantics on (web, screen readers) a click on the ring
+  // goes to the semantics node under it, not to the InkWell drawn there.
+  testWidgets('the tick node reaches the ring and the heading node stays a '
+      'heading', (tester) async {
+    final handle = tester.ensureSemantics();
+    final row = _item('a', ShoppingCategory.fruitVeg).copyWith(
+      origins: ShoppingItemOrigins.of(const [
+        ShoppingItemOrigin(recipeId: 'r', recipeName: 'Tacos'),
+      ]),
+    );
+    await _pump(tester, _vm([row]));
+
+    Rect nodeRect(Finder of) {
+      final node = tester.getSemantics(of);
+      var rect = node.rect;
+      for (SemanticsNode? n = node; n != null; n = n.parent) {
+        if (n.transform != null) {
+          rect = MatrixUtils.transformRect(n.transform!, rect);
+        }
+      }
+      // The root transform is the device pixel ratio.
+      final scale = tester.view.devicePixelRatio;
+      return Rect.fromLTRB(
+        rect.left / scale,
+        rect.top / scale,
+        rect.right / scale,
+        rect.bottom / scale,
+      );
+    }
+
+    final ring = tester.getCenter(find.byType(ButleryAnimatedOutlinedBox));
+    final tick = nodeRect(find.bySemanticsLabel(RegExp('^Bocka av')));
+    final heading = nodeRect(find.bySemanticsLabel(RegExp(r', 0 av 1$')));
+
+    expect(tick.contains(ring), isTrue, reason: '$tick misses $ring');
+    expect(
+      heading.bottom,
+      lessThanOrEqualTo(
+        tester.getRect(_header(ShoppingCategory.fruitVeg)).bottom,
+      ),
+      reason: 'the heading node covers the rows under it',
+    );
+    handle.dispose();
+  });
+
+  // A pointer tap, without semantics: the circle stays apart from the band.
   testWidgets('a tap on a row\'s circle, at its edges too, ticks and never '
       'folds', (tester) async {
     final ticked = <String>[];

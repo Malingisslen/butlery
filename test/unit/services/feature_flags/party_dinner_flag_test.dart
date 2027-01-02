@@ -1,5 +1,6 @@
 // Flags that stay off until their views exist and the privacy policy names what
-// they store: a party's guests (BUT-2546) and several usual weeks (BUT-2539).
+// they store: a party's guests (BUT-2546) and several usual weeks (BUT-2539);
+// and the two-week menu (BUT-2548), off until approved.
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,9 +34,11 @@ void main() {
             as Map<String, dynamic>;
     expect(defaults[FeatureFlags.enablePartyDinner], isFalse);
     expect(defaults[FeatureFlags.enableUsualWeeks], isFalse);
+    expect(defaults[FeatureFlags.enableTwoWeekMenu], isFalse);
   });
 
   test('the switch is off when nothing answers for it', () {
     expect(partyDinnerEnabled(), isFalse);
+    expect(twoWeekMenuEnabled(), isFalse);
   });
 }

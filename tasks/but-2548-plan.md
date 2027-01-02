@@ -249,3 +249,19 @@ Intressentroutern på filerna: tier single (Product Manager), inga högriskträf
 Inget syns i appen förrän två veckor slås på. Då gäller: går Ångra inte igenom hör veckorna fortfarande ihop, skickar du
 varorna till en annan lista än veckans gäller nästa tryck på "Till inköpslistan" fortfarande båda, och har du tömt en vecka
 och valt "Behåll min" går den andra veckan ensam.
+
+---
+
+# BUT-2548 rättningar efter prov i körande app (2027-01-02)
+
+1. Listorna läses inte förrän Inköp öppnas: generatorn läser dem före källan och följet; veckomenyn läser dem en gång (bakom flaggan).
+2. Bockens yta har ingen semantiknod och rubrikens nod sväljer sektionen: namnets nod når fram till ringen, `SectionBand` får egen behållare.
+3. Chippet visar "utan X" (bara visningen; etiketten 'inget X' läses av parsern).
+4. "Fyll i båda veckorna" när texten läses som två veckor (vårt förval, inte Malins).
+5. Flagga `enable_two_week_menu`, av, som `enable_party_dinner`.
+
+Prov: ett rött prov per fel före rättningen.
+
+## För Malin
+
+Efter omstart vet veckomenyn att två veckor hör ihop, den runda bocken går att trycka på, och tvåveckorsmenyn ligger bakom en avslagen brytare.

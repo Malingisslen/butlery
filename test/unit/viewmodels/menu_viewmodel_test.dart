@@ -955,6 +955,10 @@ void main() {
                   label: 'Vegetariskt',
                   category: TraceCategory.dietary,
                 ),
+                TraceEntry(
+                  label: 'inget nötter',
+                  category: TraceCategory.allergen,
+                ),
               ],
             ),
             rawPrompt: 'p',
@@ -971,7 +975,7 @@ void main() {
         expect(outcome!.poolSize, 2, reason: 'the two recipes in the library');
         expect(
           outcome.constraints,
-          ['Under 30 min', 'Vegetariskt'],
+          ['Under 30 min', 'Vegetariskt', 'utan nötter'],
           reason: 'what stopped it, without the count',
         );
       });

@@ -1464,6 +1464,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Microphone for the kitchen butler';
 
   @override
+  String get menuFillBothWeeksButton => 'Fill in both weeks';
+
+  @override
+  String menuChipWithout(String food) {
+    return 'no $food';
+  }
+
+  @override
   String get menuFillRestButton => 'Fill in the rest of the week';
 
   @override

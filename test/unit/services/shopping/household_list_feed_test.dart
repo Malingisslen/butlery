@@ -392,7 +392,7 @@ void main() {
     });
 
     test('with the list switched off from the start, repeated scope changes '
-        'emit nothing', () async {
+        'say there is none once', () async {
       when(() => scope.listEnabled).thenReturn(false);
       answerStanding(_standing());
       await start();
@@ -402,7 +402,7 @@ void main() {
       scopeChanges.add(null);
       await pumpEventQueue();
 
-      expect(emitted, isEmpty);
+      expect(emitted, [null]);
     });
   });
 }

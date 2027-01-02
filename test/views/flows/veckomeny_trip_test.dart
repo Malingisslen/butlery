@@ -347,6 +347,30 @@ void main() {
     expect(notice, findsOneWidget);
   });
 
+  testWidgetsOnMonday('on "Min resa" a two-week wish keeps the one-week '
+      'button (BUT-2548)', (tester) async {
+    TestServiceLocator.registerMock<MenuService>(_TwoWeekWish());
+    seedWeek();
+    seedOwnWeek();
+    final own = weeks.own.values.single;
+    weeks.own[own.id] = own.copyWith(
+      entries: [own.entries.singleWhere((e) => e.day == DayOfWeek.tue)],
+    );
+    await tripTueWed();
+    await open(tester);
+    await openMinResa(tester);
+    await tester.enterText(find.byType(TextField).first, 'två veckor');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: h.generateButton,
+        matching: find.text('Fyll i resten av veckan'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   group('"Min resa" draws only the trip\'s days', () {
     testWidgetsOnMonday('in Kalender', (tester) async {
       seedWeek();

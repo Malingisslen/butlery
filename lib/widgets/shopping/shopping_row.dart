@@ -317,40 +317,44 @@ class _ShoppingRowState extends State<ShoppingRow>
             type: MaterialType.transparency,
             child: Stack(
               children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: ShoppingRow.textInset,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        identifier: widget.semanticIdentifier,
-                        label: checkLabel,
-                        button: true,
-                        checked: widget.checked,
-                        enabled: widget.onTap != null,
-                        child: PressFill(
-                          surface: PressSurface.base,
-                          child: InkWell(
-                            key: widget.tapKey,
-                            onTap: widget.onTap,
-                            onLongPress: widget.onLongPress,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                top: _nameTop,
-                                bottom: AppDimensions.space4,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [nameLine, ?noteLine],
-                              ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      identifier: widget.semanticIdentifier,
+                      label: checkLabel,
+                      button: true,
+                      checked: widget.checked,
+                      enabled: widget.onTap != null,
+                      child: PressFill(
+                        surface: PressSurface.base,
+                        child: InkWell(
+                          key: widget.tapKey,
+                          onTap: widget.onTap,
+                          onLongPress: widget.onLongPress,
+                          // The inset is inside the target: where only
+                          // the semantics node takes a click (web, screen
+                          // readers) it has to reach the ring (BUT-2728).
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: ShoppingRow.textInset,
+                              top: _nameTop,
+                              bottom: AppDimensions.space4,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [nameLine, ?noteLine],
                             ),
                           ),
                         ),
                       ),
-                      Semantics(
+                    ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: ShoppingRow.textInset,
+                      ),
+                      child: Semantics(
                         container: true,
                         button: true,
                         label: context.l10n.shoppingShowOrigins,
@@ -378,8 +382,8 @@ class _ShoppingRowState extends State<ShoppingRow>
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 PositionedDirectional(
                   start: 0,
