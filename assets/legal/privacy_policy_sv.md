@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 1 januari 2027
-**Version:** 1.98
+**Senast uppdaterad:** 2 januari 2027
+**Version:** 1.99
 
 ---
 
@@ -430,6 +430,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Räknare för felaktiga återställningsförsök | Tas bort automatiskt efter att låsningen upphört, normalt inom ett dygn | Berättigat intresse (skydd mot intrång) |
 | Moderationsbeslut efter en stängd anmälan (beslut, motivering, regel, tidpunkt och vilken moderator som stängde ärendet, utan det anmälda innehållet och utan uppgift om vem som anmälde eller anmäldes) | 12 månader efter det senaste beslutet. Omprövas ett beslut sparas även det tidigare beslutet i samma post | Berättigat intresse (kunna följa upp och visa hur anmälningar har hanterats; du kan invända, Art. 21) |
 | Bild som stoppats av bildkontrollen | Raderas automatiskt när tiden för att överklaga (6 månader) har gått ut, och när du raderar kontot. Bifalls en överklagan läggs bilden tillbaka | Berättigat intresse (användarnas säkerhet) |
+| Resultat av bildkontrollen (utan bild och användar-id) | Cirka 180 dagar | Berättigat intresse (användarnas säkerhet) |
 | En överklagan (det du skrev, när den kom in och vårt svar) | 12 månader efter beslutet. Raderas tidigare om du raderar ditt konto | Berättigat intresse (hantera överklaganden av moderationsbeslut; du kan invända, Art. 21) |
 | Importloggen (användar-id, sidans adress och hur importen gick) | Raderas automatiskt cirka 30 dagar efter importen, eller när du raderar kontot | Berättigat intresse |
 | Prov från AI:ns receptläsning (text till och från AI:n, utan bilder, namn och andra personuppgifter kan finnas kvar efter automatisk rensning) | Raderas automatiskt efter 30 dagar, även om kontot redan är raderat | Samtycke |
