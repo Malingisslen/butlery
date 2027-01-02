@@ -12,7 +12,7 @@ const _handWritten = <String, int>{
   'lib/app/auth/auth_wrapper.dart': 1,
   'lib/core/base/base_action_handler.dart': 2,
   'lib/core/utils/captured_snackbars.dart': 3,
-  'lib/core/utils/connectivity_check.dart': 6,
+  'lib/core/utils/connectivity_check.dart': 5,
   'lib/core/utils/os_permission_helper.dart': 2,
   'lib/core/utils/retry_helper.dart': 6,
   'lib/core/utils/snackbar_utils.dart': 9,

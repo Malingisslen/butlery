@@ -38,6 +38,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:butlery/core/utils/connectivity_check.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -206,22 +207,12 @@ mixin FirebaseServiceMixin on ErrorHandlingMixin {
     );
   }
 
-  /// Executes Firebase operation with comprehensive DNS resilience and IP fallback.
-  /// This method provides industry-grade network resilience for Firebase operations by
-  /// implementing DNS failover strategies, direct IP connections, and intelligent error
-  /// handling. It's designed to handle production DNS resolution issues like the ones
-  /// affecting firestore.googleapis.com connectivity.
   /// [operation] The Firebase operation to execute with DNS resilience
   /// [operationName] Human-readable name for logging and error reporting
   /// [defaultValue] Value to return if operation fails
-  /// [enableDNSFailover] Enable DNS failover and IP fallback (default: true)
+  /// [enableDNSFailover] Enable the retry (default: true)
   /// [maxDNSRetries] Maximum DNS resolution retry attempts (default: 2)
   /// Returns the operation result or [defaultValue] if operation fails.
-  /// **DNS Resilience Features:**
-  /// - Automatic DNS failover detection
-  /// - Direct IP connection fallback
-  /// - Progressive connection strategies
-  /// - Comprehensive error categorization
   /// Example:
   /// ```dart
   /// final result = await executeFirebaseOperationWithDNSResilience(
@@ -633,42 +624,11 @@ mixin FirebaseServiceMixin on ErrorHandlingMixin {
   Future<bool> _checkEnhancedDNSConnectivity() async {
     try {
       // Use the enhanced DNS resolution check
-      return await _testEnhancedDNSResolution();
+      return await ConnectivityCheck.hasEnhancedDNSResolution();
     } catch (e) {
       AppLogger.debug('Enhanced DNS connectivity check failed: $e');
       return false;
     }
-  }
-
-  /// Tests enhanced DNS resolution using multiple DNS servers.
-  /// This method replicates the enhanced DNS resolution testing from
-  /// ConnectivityCheck to provide consistent DNS health validation
-  /// within the Firebase service context.
-  /// Returns `true` if any DNS server responds successfully
-  Future<bool> _testEnhancedDNSResolution() async {
-    if (kIsWeb) return false;
-
-    const enhancedDnsServers = [
-      'google.com',
-      'cloudflare.com',
-      '1.1.1.1', // Cloudflare DNS
-      '8.8.8.8', // Google DNS
-      '9.9.9.9', // Quad9 DNS
-    ];
-
-    for (final server in enhancedDnsServers) {
-      try {
-        final result = await InternetAddress.lookup(
-          server,
-        ).timeout(const Duration(seconds: 3));
-        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-          return true;
-        }
-      } catch (_) {
-        continue;
-      }
-    }
-    return false;
   }
 
   /// Enable/disable Firebase persistence
@@ -796,8 +756,6 @@ enum BatchOperationType {
 /// - [unknown] Unclassified errors requiring conservative handling
 enum FirebaseErrorType {
   /// DNS resolution failures preventing connection to Firebase endpoints.
-  /// This error type indicates issues resolving Firebase domain names to IP addresses,
-  /// which can be addressed through DNS failover and direct IP connection strategies.
   dnsResolution,
 
   /// Network connectivity issues affecting Firebase communication.
