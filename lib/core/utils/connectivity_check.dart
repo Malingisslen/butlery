@@ -11,7 +11,7 @@
 /// - Provides comprehensive connectivity result categorization for appropriate application responses
 /// **Connectivity Validation Features:**
 /// - **Basic Internet Testing**: Simple DNS lookup validation with Google DNS for rapid connectivity detection
-/// - **Robust Multi-Server Testing**: Multiple DNS server validation with Cloudflare, Google, and direct IP fallbacks
+/// - **Robust Multi-Server Testing**: Name lookups for several independent hosts
 /// - **Firebase Connectivity**: Specialized Firebase database connectivity testing through repository abstraction
 /// - **Comprehensive Results**: Detailed connectivity categorization including none, limited, full, and unknown states
 /// - **Timeout Management**: Configurable timeout handling preventing indefinite waiting in poor network conditions
@@ -19,7 +19,7 @@
 /// **DNS Server Strategy:**
 /// - **Primary**: Google DNS (google.com) for general internet connectivity validation
 /// - **Secondary**: Cloudflare (cloudflare.com) for alternative CDN-based validation
-/// - **Tertiary**: Direct IP addresses (1.1.1.1, 8.8.8.8) for DNS-independent validation
+/// - **Host names only**: an IP literal resolves without a network, so it proves nothing
 /// - **Timeout**: Progressive timeout strategies from 3-5 seconds for optimal performance
 /// **Usage Examples:**
 /// ```dart
@@ -45,7 +45,7 @@
 /// ```
 
 import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/interfaces/connectivity_repository.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -59,6 +59,31 @@ import 'package:butlery/core/providers/application_provider.dart';
 /// with comprehensive error handling and timeout management for reliable connectivity validation across different
 /// network conditions and device environments.
 class ConnectivityCheck {
+  /// The name lookup behind every probe here, replaceable in tests.
+  @visibleForTesting
+  static Future<List<InternetAddress>> Function(String host) lookup =
+      InternetAddress.lookup;
+
+  /// Host names only: `lookup` answers an IP literal without asking the
+  /// network (BUT-2856).
+  static const _probeHosts = [
+    'google.com',
+    'cloudflare.com',
+    'firestore.googleapis.com',
+  ];
+
+  static Future<bool> _anyResolves(List<String> hosts, Duration timeout) async {
+    for (final host in hosts) {
+      try {
+        final result = await lookup(host).timeout(timeout);
+        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) return true;
+      } catch (_) {
+        continue;
+      }
+    }
+    return false;
+  }
+
   /// Performs basic internet connectivity validation using Google DNS with timeout management.
   /// This method provides rapid internet connectivity detection through a single DNS lookup to Google's
   /// reliable DNS servers. It implements a 3-second timeout for responsive validation without hanging
@@ -83,127 +108,24 @@ class ConnectivityCheck {
   /// **Performance:** O(1) - Single DNS lookup with 3-second timeout
   static Future<bool> hasInternetConnection() async {
     if (kIsWeb) return true;
-    try {
-      final result = await InternetAddress.lookup(
-        'google.com',
-      ).timeout(const Duration(seconds: 3));
-      return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
-    } on SocketException catch (_) {
-      return false;
-    } catch (_) {
-      return false;
-    }
+    return _anyResolves(const ['google.com'], const Duration(seconds: 3));
   }
 
-  /// Performs comprehensive connectivity validation using multiple DNS servers with progressive fallback strategies.
-  /// This method implements robust connectivity detection by testing multiple DNS servers including domain names
-  /// and direct IP addresses. It provides reliable connectivity validation even when individual DNS servers
-  /// are unavailable, ensuring accurate connectivity detection across various network conditions.
-  /// Returns `true` if any DNS server responds successfully, `false` if all servers fail
-  /// **Multi-Server Strategy:**
-  /// - **google.com**: Primary DNS target for general internet connectivity
-  /// - **cloudflare.com**: Secondary CDN-based validation for alternative routing
-  /// - **1.1.1.1**: Cloudflare's direct IP for DNS-independent validation
-  /// - **8.8.8.8**: Google's direct IP for redundant DNS-independent validation
-  /// - **9.9.9.9**: Quad9 DNS for additional DNS server diversity
-  /// **Validation Features:**
-  /// - **Progressive Fallback**: Tests servers sequentially until one succeeds
-  /// - **Extended Timeout**: 5-second timeout per server for reliable validation
-  /// - **Mixed Validation**: Combines domain and IP-based validation strategies
-  /// - **Comprehensive Coverage**: Multiple providers ensure broad connectivity detection
-  /// **Usage Examples:**
-  /// ```dart
-  /// // Reliable connectivity check before critical operations
-  /// final isOnline = await ConnectivityCheck.hasRobustInternetConnection();
-  /// if (isOnline) {
-  ///   await performCriticalSync();
-  /// } else {
-  ///   enableOfflineMode();
-  /// }
-  /// ```
-  /// **Performance:** O(n) - Up to 5 DNS lookups with 5-second timeout each
+  /// Whether any of the probe hosts can be looked up, 5 seconds per host.
+  ///
+  /// A cached answer or a captive portal can still read as online, and the
+  /// web build always does.
   static Future<bool> hasRobustInternetConnection() async {
     if (kIsWeb) return true;
-    final dnsServers = [
-      'google.com',
-      'cloudflare.com',
-      '1.1.1.1',
-      '8.8.8.8',
-      '9.9.9.9',
-    ];
-
-    for (final server in dnsServers) {
-      try {
-        final result = await InternetAddress.lookup(
-          server,
-        ).timeout(const Duration(seconds: 5));
-        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-          return true;
-        }
-      } on SocketException catch (_) {
-        continue;
-      } catch (_) {
-        continue;
-      }
-    }
-    return false;
+    return _anyResolves(_probeHosts, const Duration(seconds: 5));
   }
 
-  /// Firebase endpoints with DNS failover support for enhanced connectivity resilience.
-  /// This constant provides primary Firebase endpoints and their direct IP alternatives
-  /// to enable DNS failover when domain resolution fails. The system attempts domain
-  /// resolution first and falls back to direct IP connections if DNS fails.
-  /// **DNS Failover Strategy:**
-  /// - **Primary**: Domain-based endpoints (firestore.googleapis.com)
-  /// - **Fallback**: Direct IP addresses for Firebase services
-  /// - **Validation**: Each endpoint tested with configurable timeout
-  static const _firebaseEndpoints = {
-    'firestore.googleapis.com': ['142.250.191.110', '172.217.16.42'],
-    'firebase.googleapis.com': ['142.250.191.106', '172.217.16.46'],
-  };
-
-  /// Enhanced DNS servers list with additional diversity for maximum resilience.
-  /// Includes multiple DNS providers to ensure connectivity validation works across
-  /// different network conditions and regional restrictions. The diverse provider
-  /// mix ensures reliable connectivity detection globally.
-  static const _enhancedDnsServers = [
-    'google.com',
-    'cloudflare.com',
-    '1.1.1.1', // Cloudflare DNS
-    '8.8.8.8', // Google DNS
-    '9.9.9.9', // Quad9 DNS
-    '208.67.222.222', // OpenDNS
+  static const _firebaseHosts = [
+    'firestore.googleapis.com',
+    'firebase.googleapis.com',
   ];
 
-  /// Validates Firebase database connectivity with DNS failover and IP fallback strategies.
-  /// This enhanced method provides comprehensive Firebase connectivity testing using multiple
-  /// strategies including domain resolution, direct IP connections, and repository-based testing.
-  /// It implements intelligent failover to handle DNS resolution issues that cause production
-  /// connectivity problems.
-  /// Returns `true` if Firebase database connectivity is available through any method
-  /// **Enhanced Validation Strategy:**
-  /// - **Primary**: Repository-based Firebase connectivity testing
-  /// - **DNS Failover**: Direct domain resolution testing with multiple endpoints
-  /// - **IP Fallback**: Direct IP connection testing when DNS fails
-  /// - **Progressive Testing**: Sequential testing with early success return
-  /// **Firebase Validation Features:**
-  /// - **Repository Abstraction**: Uses ConnectivityRepository for testable Firebase connectivity
-  /// - **DNS Resilience**: Direct IP fallback for DNS resolution failures
-  /// - **Service Integration**: Integrates with dependency injection through ServiceLocator
-  /// - **Error Isolation**: Comprehensive error handling with detailed debug logging
-  /// - **Feature Management**: Enables conditional Firebase-dependent feature activation
-  /// **Usage Examples:**
-  /// ```dart
-  /// // Check Firebase availability with DNS failover before database operations
-  /// final firebaseOnline = await ConnectivityCheck.hasFirebaseConnectivity();
-  /// if (firebaseOnline) {
-  ///   await syncRecipesToFirebase();
-  /// } else {
-  ///   // Queue operations for later sync
-  ///   queuePendingOperations();
-  /// }
-  /// ```
-  /// **Architecture:** Uses repository pattern with DNS failover for maximum resilience
+  /// Whether the database answers, with a host name lookup as failover.
   static Future<bool> hasFirebaseConnectivity() async {
     try {
       // First try the repository-based check (standard approach)
@@ -230,71 +152,25 @@ class ConnectivityCheck {
     }
   }
 
-  /// Tests Firebase connectivity using DNS failover and direct IP connections.
-  /// This internal method implements the DNS failover strategy for Firebase connectivity
-  /// testing when standard domain resolution fails. It attempts to connect to Firebase
-  /// endpoints using both domain names and direct IP addresses.
-  /// Returns `true` if any Firebase endpoint responds successfully
-  /// **DNS Failover Process:**
-  /// 1. **Domain Resolution**: Test firestore.googleapis.com domain resolution
-  /// 2. **Direct IP Testing**: Test direct IP addresses if domain resolution fails
-  /// 3. **Multiple Endpoints**: Test multiple Firebase service endpoints
-  /// 4. **Timeout Management**: 3-second timeout per test for responsive validation
+  /// Whether a Firebase host name can be looked up.
   static Future<bool> _testFirebaseWithDNSFailover() async {
     if (kIsWeb) return false;
-    for (final entry in _firebaseEndpoints.entries) {
-      final domain = entry.key;
-      final ipAddresses = entry.value;
-
-      // First try domain resolution
-      try {
-        final result = await InternetAddress.lookup(
-          domain,
-        ).timeout(const Duration(seconds: 3));
-        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-          AppLogger.debug('Firebase domain resolution successful: $domain');
-          return true;
-        }
-      } on SocketException catch (_) {
-        AppLogger.debug(
-          'Domain resolution failed for $domain, trying IP fallback',
-        );
-      } catch (e) {
-        AppLogger.debug('Domain test error for $domain: $e');
-      }
-
-      // If domain fails, try direct IP addresses
-      for (final ip in ipAddresses) {
-        try {
-          final result = await InternetAddress.lookup(
-            ip,
-          ).timeout(const Duration(seconds: 3));
-          if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-            AppLogger.debug('Firebase IP connection successful: $ip');
-            return true;
-          }
-        } on SocketException catch (_) {
-          AppLogger.debug('IP connection failed: $ip');
-          continue;
-        } catch (e) {
-          AppLogger.debug('IP test error for $ip: $e');
-          continue;
-        }
-      }
-    }
-
-    AppLogger.debug('All Firebase connectivity tests failed');
-    return false;
+    final resolved = await _anyResolves(
+      _firebaseHosts,
+      const Duration(seconds: 3),
+    );
+    if (!resolved) AppLogger.debug('No Firebase host name resolved');
+    return resolved;
   }
 
   /// Performs comprehensive connectivity analysis with enhanced DNS resilience and detailed result categorization.
   /// This enhanced method executes complete connectivity validation including internet connectivity with DNS failover,
-  /// Firebase connectivity with IP fallback, and intelligent error handling. It provides detailed connectivity status
-  /// information while being resilient to DNS resolution failures that cause production issues.
+  /// Firebase connectivity, and intelligent error handling. It provides detailed connectivity status
+  /// information.
   /// Returns [ConnectivityResult] with detailed connectivity status categorization
   /// **Enhanced Connectivity Analysis Process:**
   /// 1. **Enhanced Internet Validation**: Tests connectivity using multiple DNS servers with extended diversity
-  /// 2. **Firebase Validation with Failover**: Tests Firebase connectivity with DNS failover and IP fallback
+  /// 2. **Firebase Validation with Failover**: Tests Firebase connectivity with a host name lookup as failover
   /// 3. **Intelligent Result Categorization**: Provides detailed connectivity status with degraded state support
   /// 4. **Comprehensive Error Handling**: Graceful handling of DNS failures and network issues
   /// **Result Categories:**
@@ -350,42 +226,10 @@ class ConnectivityCheck {
     }
   }
 
-  /// Performs enhanced DNS resolution test with multiple server fallback strategies.
-  /// This method provides comprehensive DNS resolution testing using multiple DNS servers
-  /// and providers to ensure connectivity validation works across different network conditions.
-  /// It's designed to handle DNS-specific failures that cause production connectivity issues.
-  /// Returns `true` if any DNS server responds successfully, `false` if all DNS tests fail
-  /// **Enhanced DNS Strategy:**
-  /// - **Multiple Providers**: Google, Cloudflare, Quad9, OpenDNS servers
-  /// - **Mixed Resolution**: Domain names and direct IP addresses
-  /// - **Progressive Testing**: Sequential testing with early success return
-  /// - **Timeout Management**: 3-second timeout per test for responsive validation
-  /// **Usage Examples:**
-  /// ```dart
-  /// // Test DNS resolution health before critical operations
-  /// final dnsHealthy = await ConnectivityCheck.hasEnhancedDNSResolution();
-  /// if (!dnsHealthy) {
-  ///   // Enable direct IP fallback strategies
-  ///   enableIPFallbackMode();
-  /// }
-  /// ```
+  /// Whether any of the probe hosts can be looked up, 3 seconds per host.
   static Future<bool> hasEnhancedDNSResolution() async {
     if (kIsWeb) return false;
-    for (final server in _enhancedDnsServers) {
-      try {
-        final result = await InternetAddress.lookup(
-          server,
-        ).timeout(const Duration(seconds: 3));
-        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-          return true;
-        }
-      } on SocketException catch (_) {
-        continue;
-      } catch (_) {
-        continue;
-      }
-    }
-    return false;
+    return _anyResolves(_probeHosts, const Duration(seconds: 3));
   }
 }
 
@@ -438,9 +282,6 @@ enum ConnectivityResult {
   limited,
 
   /// Partial connectivity with DNS resolution issues but some services reachable.
-  /// This state indicates connectivity problems likely related to DNS resolution failures,
-  /// where some services may work through direct IP connections while domain-based
-  /// services fail. Enables conservative operation with enhanced error handling.
   degraded,
 
   /// Complete connectivity with both internet and Firebase database access.
