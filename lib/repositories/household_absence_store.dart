@@ -9,6 +9,55 @@ import 'package:butlery/core/utils/logger.dart';
 /// share no week; for [pantry] it is no household at all.
 enum HouseholdAbsenceKind { week, pantry }
 
+/// One scope's household answer per person, kept in memory for the session so
+/// it costs one read. A failed answer is never kept. With [absence], a
+/// remembered "none" answers when the device cannot tell ([isUnknown]).
+class KeptHouseholdAnswers<T extends Object> {
+  KeptHouseholdAnswers({
+    required Future<T?> Function(String userId) ask,
+    required bool Function(Object error) isUnknown,
+    HouseholdAbsenceStore? absence,
+  }) : _ask = ask,
+       _isUnknown = isUnknown,
+       _absence = absence;
+
+  final Future<T?> Function(String userId) _ask;
+  final bool Function(Object error) _isUnknown;
+  final HouseholdAbsenceStore? _absence;
+  final Map<String, Future<T?>> _known = {};
+
+  Future<T?> answerFor(String userId) {
+    final known = _known[userId];
+    if (known != null) return known;
+    final absence = _absence;
+    late final Future<T?> pending;
+    pending = absence == null
+        ? _ask(userId)
+        : absence.answer(
+            userId,
+            _ask(userId),
+            isUnknown: _isUnknown,
+            isCurrent: () => identical(_known[userId], pending),
+            dropKept: () => _known.remove(userId),
+          );
+    _known[userId] = pending;
+    pending.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_known[userId], pending)) _known.remove(userId);
+      },
+    );
+    return pending;
+  }
+
+  /// [membershipMayHaveChanged] is false when only the choice between the
+  /// person's households did: someone in none still is.
+  void drop({required bool membershipMayHaveChanged}) {
+    _known.clear();
+    if (membershipMayHaveChanged) unawaited(_absence?.forget());
+  }
+}
+
 /// Remembers on this device that a person's last known answer was "none"
 /// (BUT-2840). Firestore's cache cannot say it: an empty cached query looks
 /// the same for someone in no household and someone whose households were

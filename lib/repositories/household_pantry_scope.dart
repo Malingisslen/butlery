@@ -21,14 +21,15 @@ class HouseholdPantryScope {
     HouseholdAbsenceStore? absence,
   }) : _weekEnabled = weekEnabled,
        _listEnabled = listEnabled,
-       _standing = standing,
-       _absence = absence;
+       _kept = KeptHouseholdAnswers(
+         ask: standing,
+         isUnknown: (e) => e is HouseholdShareStandingUnknownException,
+         absence: absence,
+       );
 
-  final HouseholdAbsenceStore? _absence;
   final bool Function() _weekEnabled;
   final bool Function() _listEnabled;
-  final Future<HouseholdShareStanding?> Function(String userId) _standing;
-  final Map<String, Future<HouseholdShareStanding?>> _known = {};
+  final KeptHouseholdAnswers<HouseholdShareStanding> _kept;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   /// Fires when a kept standing was dropped, so a listener reads again.
@@ -42,27 +43,7 @@ class HouseholdPantryScope {
   /// ([HouseholdAbsenceStore]).
   Future<HouseholdShareStanding?> standingFor(String userId) {
     if (!_weekEnabled()) return Future.value(null);
-    final known = _known[userId];
-    if (known != null) return known;
-    final absence = _absence;
-    late final Future<HouseholdShareStanding?> pending;
-    pending = absence == null
-        ? _standing(userId)
-        : absence.answer(
-            userId,
-            _standing(userId),
-            isUnknown: (e) => e is HouseholdShareStandingUnknownException,
-            isCurrent: () => identical(_known[userId], pending),
-            dropKept: () => _known.remove(userId),
-          );
-    _known[userId] = pending;
-    pending.then<void>(
-      (_) {},
-      onError: (Object _) {
-        if (identical(_known[userId], pending)) _known.remove(userId);
-      },
-    );
-    return pending;
+    return _kept.answerFor(userId);
   }
 
   /// The household whose pantry [userId] uses, or null for their own.
@@ -123,8 +104,7 @@ class HouseholdPantryScope {
   void forget() => _drop(membershipMayHaveChanged: true);
 
   void _drop({required bool membershipMayHaveChanged}) {
-    _known.clear();
+    _kept.drop(membershipMayHaveChanged: membershipMayHaveChanged);
     _drops++;
-    if (membershipMayHaveChanged) unawaited(_absence?.forget());
   }
 }

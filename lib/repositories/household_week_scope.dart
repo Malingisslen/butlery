@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:butlery/repositories/household_absence_store.dart';
 
 /// Which household's week a person plans in, or null for their own week
@@ -14,47 +12,26 @@ class HouseholdWeekScope {
     required Future<String?> Function(String userId) resolve,
     HouseholdAbsenceStore? absence,
   }) : _enabled = enabled,
-       _resolve = resolve,
-       _absence = absence;
+       _kept = KeptHouseholdAnswers(
+         ask: resolve,
+         isUnknown: (e) => e is HouseholdWeekScopeUnknownException,
+         absence: absence,
+       );
 
   final bool Function() _enabled;
-  final Future<String?> Function(String userId) _resolve;
-  final HouseholdAbsenceStore? _absence;
-  final Map<String, Future<String?>> _known = {};
+  final KeptHouseholdAnswers<String> _kept;
 
   /// The household id whose week [userId] plans in, or null. With the
   /// feature flag off, null without a read.
   Future<String?> householdIdFor(String userId) {
     if (!_enabled()) return Future.value(null);
-    final known = _known[userId];
-    if (known != null) return known;
-    final absence = _absence;
-    late final Future<String?> pending;
-    pending = absence == null
-        ? _resolve(userId)
-        : absence.answer(
-            userId,
-            _resolve(userId),
-            isUnknown: (e) => e is HouseholdWeekScopeUnknownException,
-            isCurrent: () => identical(_known[userId], pending),
-            dropKept: () => _known.remove(userId),
-          );
-    _known[userId] = pending;
-    pending.then<void>(
-      (_) {},
-      onError: (Object _) {
-        if (identical(_known[userId], pending)) _known.remove(userId);
-      },
-    );
-    return pending;
+    return _kept.answerFor(userId);
   }
 
   /// [membershipMayHaveChanged] is false when only the choice between the
   /// person's households did: someone in none still is.
-  void invalidate({bool membershipMayHaveChanged = true}) {
-    _known.clear();
-    if (membershipMayHaveChanged) unawaited(_absence?.forget());
-  }
+  void invalidate({bool membershipMayHaveChanged = true}) =>
+      _kept.drop(membershipMayHaveChanged: membershipMayHaveChanged);
 }
 
 /// The household a week belongs to could not be established: the device is
