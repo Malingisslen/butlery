@@ -99,6 +99,15 @@ void main() {
     expect(stored['friendUserIds'], [_owner, 'bob']);
   });
 
+  test('the facade says the groups are unread until they have been '
+      'read (BUT-2858)', () async {
+    expect(friendsService.groupsKnown, isFalse);
+
+    await friendsService.refresh();
+
+    expect(friendsService.groupsKnown, isTrue);
+  });
+
   test('a refusal in the group repository reaches audit_logs', () async {
     final outcome = await friendsService.friendsCategoryRepositoryInternal
         .handOverGroup('not-mine', 'bob');

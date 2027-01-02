@@ -229,6 +229,8 @@ class UnifiedFriendsService
   @override
   List<FriendCategory> get categoriesList => _stateManager.categories;
   @override
+  bool get groupsKnown => _stateManager.groupsKnown;
+  @override
   List<GroupInvitation> get sentInvitations => _stateManager.sentInvitations;
   @override
   List<GroupInvitation> get receivedInvitations =>

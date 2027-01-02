@@ -47,7 +47,10 @@ class _MenuService extends Mock implements MenuService {}
 
 class _WishRepo extends Mock implements HouseholdDishWishRepository {}
 
-class _Household extends Mock implements HouseholdService {}
+class _Household extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _Plans extends Mock implements WeeklyMenuPlanService {
   @override

@@ -7,7 +7,10 @@ import 'package:butlery/viewmodels/family/home_household_viewmodel.dart';
 
 import '../helpers/user_profile_factory.dart';
 
-class MockHouseholdService extends Mock implements HouseholdService {}
+class MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class MockOwnProfileReader extends Mock implements OwnProfileReader {}
 

@@ -54,6 +54,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view.dart';
@@ -285,6 +286,9 @@ class VeckomenyFlowHarness {
   /// use (hushållet del 5b); left out, the view model has none.
   ///
   /// [rules] are the fixed days on the profile; [menu] does not read them.
+  ///
+  /// [mealAllergens] gives the calendar the household's allergies and who is
+  /// away, as production does; the test registers the household.
   Future<void> setUp({
     List<Recipe>? library,
     Future<Map<String, Set<String>>> Function()? readDislikes,
@@ -292,6 +296,7 @@ class VeckomenyFlowHarness {
     WeeklyMenuPlanRepository Function(MemoryPlanRepository own)? weekRepository,
     HouseholdTripService? householdTrips,
     List<RecurringDayRule> rules = const [],
+    bool mealAllergens = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
     weekPairs = TwoWeekPairStore(
@@ -373,6 +378,12 @@ class VeckomenyFlowHarness {
         readDislikes: readDislikes,
         stockLunchFill: stockLunchFill,
         householdTrips: householdTrips,
+        allergenScope: mealAllergens
+            ? MealAllergenScope.resolveFromLocator
+            : null,
+        allergenScopeOn: mealAllergens
+            ? MealAllergenScope.isOnFromLocator
+            : null,
       ),
     );
     // The trip sheet takes the service from the locator; the generated

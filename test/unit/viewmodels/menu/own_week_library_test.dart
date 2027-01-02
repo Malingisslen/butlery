@@ -30,7 +30,10 @@ import '../../../infrastructure/mocks/service_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/invited_recipes.dart';
 
-class _NoHousehold extends Mock implements HouseholdService {}
+class _NoHousehold extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 const _me = 'u1';
 

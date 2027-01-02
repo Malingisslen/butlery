@@ -141,6 +141,36 @@ void main() {
       await TestServiceLocator.reset();
     });
 
+    group('groupsKnown', () {
+      test('is false until the groups are read', () async {
+        when(
+          () => mockCategoryRepository.fetchMemberCategories(testUserId),
+        ).thenAnswer((_) async => <FriendCategory>[]);
+        expect(stateManager.groupsKnown, isFalse);
+
+        await stateManager.initialize();
+        expect(stateManager.groupsKnown, isTrue);
+
+        stateManager.clearAllData();
+        expect(stateManager.groupsKnown, isFalse);
+      });
+
+      test('is false when the read failed, until one succeeds', () async {
+        when(
+          () => mockCategoryRepository.fetchMemberCategories(testUserId),
+        ).thenThrow(StateError('unavailable'));
+        await stateManager.initialize();
+        expect(stateManager.isInitialized, isTrue);
+        expect(stateManager.groupsKnown, isFalse);
+
+        when(
+          () => mockCategoryRepository.fetchMemberCategories(testUserId),
+        ).thenAnswer((_) async => <FriendCategory>[]);
+        await stateManager.refresh();
+        expect(stateManager.groupsKnown, isTrue);
+      });
+    });
+
     tearDownAll(() async {
       await BaseUnitTest.teardownUnit();
     });

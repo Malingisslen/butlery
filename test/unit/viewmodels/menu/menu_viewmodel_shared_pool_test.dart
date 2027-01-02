@@ -72,6 +72,9 @@ class _FakePool extends Fake implements HouseholdRecipePoolService {
 
 class _FakeHousehold extends Fake implements HouseholdService {
   @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+
+  @override
   bool get hasHousehold => true;
 
   @override

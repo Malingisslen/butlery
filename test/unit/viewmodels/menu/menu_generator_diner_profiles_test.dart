@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -31,7 +32,10 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/helpers/own_preferences_stub.dart';
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
 
@@ -316,6 +320,15 @@ void main() {
   test('with a friend-based household and the toggle OFF, diner profiles '
       'are not added', () async {
     when(() => household.hasHousehold).thenReturn(true);
+    when(() => household.getHousehold()).thenReturn(
+      FriendCategory(
+        id: 'group',
+        ownerId: _self,
+        name: 'Hemma',
+        friendUserIds: const [],
+        isHousehold: true,
+      ),
+    );
     householdToggle(on: false);
     familyOf([
       child({'fisk'}),

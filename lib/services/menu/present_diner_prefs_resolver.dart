@@ -282,7 +282,7 @@ class PresentDinerPrefsResolver {
     final UserAllergenPreferences base;
     if (householdService == null) {
       base = UserAllergenPreferences.none;
-    } else if (householdService.hasHousehold) {
+    } else if (await householdService.checkHousehold() != false) {
       base =
           (await householdService.aggregateAllergenPreferences()).preferences;
     } else {
