@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 
 /// What the last 1-2 weekly plans say about which dishes are worn: every
 /// dish in them ([ids], BUT-1318), and those on a day that has passed
@@ -23,7 +24,12 @@ class RecentPlans {
 /// generation then uses the full pool unchanged. Errors are swallowed: a
 /// recent-plan read failure must never block menu generation, but it is
 /// reported in `readFailed` so the screen can say that dishes may repeat.
-Future<RecentPlans> readRecentPlans(WeeklyMenuPlanService? service) async {
+///
+/// With [reads] a week the run already holds is not read again.
+Future<RecentPlans> readRecentPlans(
+  WeeklyMenuPlanService? service, {
+  MenuRunReads? reads,
+}) async {
   if (service == null) return const RecentPlans();
   try {
     final now = clock.now();
@@ -31,10 +37,8 @@ Future<RecentPlans> readRecentPlans(WeeklyMenuPlanService? service) async {
     final lastWeek = thisWeek.subtract(const Duration(days: 7));
     // Read this week + last week only (1-2 plans) — bounded, cheap, and the
     // weeks the user is most likely repeating from.
-    final (current, previous) = await (
-      service.readWeek(thisWeek),
-      service.readWeek(lastWeek),
-    ).wait;
+    final read = reads?.week ?? service.readWeek;
+    final (current, previous) = await (read(thisWeek), read(lastWeek)).wait;
     return RecentPlans(
       ids: {
         for (final e in [...current.plan.entries, ...previous.plan.entries])

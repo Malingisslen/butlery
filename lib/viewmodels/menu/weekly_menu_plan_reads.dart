@@ -1,7 +1,12 @@
 part of 'weekly_menu_plan_viewmodel.dart';
 
 extension _WeekReads on WeeklyMenuPlanViewModel {
-  Future<void> _fetchWeek(DateTime weekStart) async {
+  /// [known] answers in place of the service where the week may be held
+  /// already; never on "Min resa".
+  Future<void> _fetchWeek(
+    DateTime weekStart, {
+    Future<WeeklyMenuPlanRead> Function(DateTime week)? known,
+  }) async {
     _requestedWeekStart = weekStart;
     final own = _tripView.holdsFor(weekStart);
     // First, so a household week's read is answered by its listener.
@@ -27,7 +32,7 @@ extension _WeekReads on WeeklyMenuPlanViewModel {
       try {
         read = own
             ? await _service.readOwnWeek(weekStart)
-            : await _service.readWeek(weekStart);
+            : await (known ?? _service.readWeek)(weekStart);
       } catch (e) {
         // A superseded read that throws must not put its error over the
         // week the user moved on to.

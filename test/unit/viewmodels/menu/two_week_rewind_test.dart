@@ -24,6 +24,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/two_week_rewind.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -330,6 +331,65 @@ void main() {
     expect(vm.plan!.entries, hasLength(3), reason: 'back on screen');
     expect(await at(() async => pairs.read()?.first), _first);
     expect(await wishOf(_first), ['två veckor']);
+  });
+
+  group('while the suggestion’s save of the second week is unanswered', () {
+    Future<List<WeekRewindEnd>> undoDuring(
+      Future<WeekPassEnd> save, {
+      Duration patience = const Duration(seconds: 2),
+    }) => at(
+      TwoWeekRewind(
+        rewinds: rewinds,
+        planVm: vm,
+        service: service,
+        wishes: wishes,
+        unsaved: save,
+        savePatience: patience,
+      ).undo,
+    );
+
+    test('the week is not judged until it lands', () async {
+      final published = stored(_second);
+      repo.plans[published.id] = rewinds.last.before;
+      final save = Completer<WeekPassEnd>();
+      final ends = undoDuring(save.future);
+      await pumpEventQueue();
+      repo.plans[published.id] = published;
+      save.complete(WeekPassEnd.placed);
+
+      expect(await ends, everyElement(WeekRewindEnd.restored));
+      expectBefore(_second);
+    });
+
+    test('a refusal leaves it as before, with nothing to save', () async {
+      repo.plans[rewinds.last.before.id] = rewinds.last.before;
+      final ends = await undoDuring(Future.value(WeekPassEnd.notPlaced));
+
+      expect(ends, everyElement(WeekRewindEnd.restored));
+      expect(stored(_second), same(rewinds.last.before));
+      expect(repo.saves, hasLength(1), reason: 'the first week only');
+    });
+
+    test(
+      'refused because someone else saved it: it is called changed',
+      () async {
+        final theirs = rewinds.last.before.nextRevision();
+        repo.plans[theirs.id] = theirs;
+        final ends = await undoDuring(Future.value(WeekPassEnd.notPlaced));
+
+        expect(ends.last, WeekRewindEnd.changed);
+        expect(stored(_second), same(theirs));
+      },
+    );
+
+    test('no answer at all does not hold Ångra', () async {
+      final ends = await undoDuring(
+        Completer<WeekPassEnd>().future,
+        patience: const Duration(milliseconds: 10),
+      );
+      expect(ends, everyElement(WeekRewindEnd.restored));
+      expectBefore(_second);
+    });
   });
 
   test('a save nobody answers counts as restored, keeps the wish until it '

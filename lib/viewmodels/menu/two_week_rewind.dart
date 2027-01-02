@@ -6,7 +6,9 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/two_week_pair_store.dart';
+import 'package:butlery/viewmodels/menu/two_week_run.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 enum WeekRewindEnd {
@@ -29,6 +31,7 @@ class TwoWeekRewind {
     required WeeklyMenuPlanViewModel planVm,
     required WeeklyMenuPlanService service,
     WeekWishes? wishes,
+    this.unsaved,
     this.onLateRefusal,
     this.savePatience = const Duration(seconds: 2),
   }) : _planVm = planVm,
@@ -39,6 +42,10 @@ class TwoWeekRewind {
   final WeeklyMenuPlanViewModel _planVm;
   final WeeklyMenuPlanService _service;
   final WeekWishes? _wishes;
+
+  /// The suggestion's own save of the last of [rewinds], while it has not been
+  /// answered: that week cannot be told from a changed one until it is.
+  final Future<WeekPassEnd>? unsaved;
 
   /// With no connection a save waits in the queue and is not answered until
   /// it is back; the week counts as restored meanwhile, as it is on screen.
@@ -91,7 +98,21 @@ class TwoWeekRewind {
     return failed ? WeekRewindEnd.failed : WeekRewindEnd.changed;
   }
 
+  /// Whether the suggestion never got into [rewind]'s stored week, which is
+  /// then as Ångra would leave it. Waits at most [savePatience].
+  Future<bool> _neverSaved(WeekRewind rewind) async {
+    final save = unsaved;
+    if (save == null || !identical(rewind, rewinds.last)) return false;
+    final refused = await TwoWeekRun.refused(
+      save,
+    ).timeout(savePatience, onTimeout: () => false);
+    if (!refused) return false;
+    final read = await _service.readWeek(rewind.before.weekStartDate);
+    return !read.readFailed && read.plan.revId == rewind.before.revId;
+  }
+
   Future<WeekRewindEnd> _offScreen(WeekRewind rewind) async {
+    if (await _neverSaved(rewind)) return WeekRewindEnd.restored;
     final read = await _service.readWeek(rewind.before.weekStartDate);
     if (read.readFailed) return WeekRewindEnd.failed;
     return rewind.armedOn(read.plan)
@@ -112,8 +133,11 @@ class TwoWeekRewind {
       );
       return WeekRewindEnd.restored;
     } on WeekPlanConflictException {
-      return WeekRewindEnd.changed;
+      return await _neverSaved(rewind)
+          ? WeekRewindEnd.restored
+          : WeekRewindEnd.changed;
     } catch (e, stack) {
+      if (await _neverSaved(rewind)) return WeekRewindEnd.restored;
       AppLogger.error('Ångra for a week off screen', e, 'TwoWeekRewind', stack);
       return WeekRewindEnd.failed;
     }

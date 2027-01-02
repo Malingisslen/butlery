@@ -8,6 +8,7 @@ extension _ApplyMenu on WeeklyMenuPlanViewModel {
     bool replaceExisting = false,
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
+    void Function(WeekConflict conflict)? onConflictElsewhere,
     ChoiceAdmitted? choiceAdmitted,
     Map<String, SuggestedSwap> dishSwaps = const {},
     DishWishPlacementResult? dishWishes,
@@ -27,6 +28,7 @@ extension _ApplyMenu on WeeklyMenuPlanViewModel {
     }
     if (_applyInFlight) return null;
     _applyInFlight = true;
+    _lastApplyRefused = false;
     // Suggested for an own week, or kept as a draft from one, and now placed on
     // a household's.
     if (_plan?.householdId != null) {
@@ -282,11 +284,18 @@ extension _ApplyMenu on WeeklyMenuPlanViewModel {
           if (!merges && !isDisposed && identical(_plan, next)) {
             restoreApplyState();
           }
-          if (await _conflicts.onConflict(next, e)) return;
+          if (await _conflicts.onConflict(
+            next,
+            e,
+            onElsewhere: onConflictElsewhere,
+          )) {
+            return;
+          }
           // The other week is on screen: tray and badges name dishes not in it.
           if (merges && !isDisposed) restoreApplyState();
           rethrow;
         } catch (_) {
+          _lastApplyRefused = true;
           // Every piece this method set, including the parsed request the
           // header chips read — a refused distribution must not leave them
           // describing a week that was rejected. Only while it is still the

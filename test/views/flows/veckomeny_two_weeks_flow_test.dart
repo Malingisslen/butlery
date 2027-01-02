@@ -15,12 +15,16 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -47,6 +51,7 @@ class _Menus extends MenuService {
 
   final List<MenuWeekScope?> scopes = [];
   final List<MenuScoringContext> contexts = [];
+  final List<Set<String>> recent = [];
   Future<void> Function(int generation)? before;
 
   @override
@@ -60,6 +65,7 @@ class _Menus extends MenuService {
   }) async {
     scopes.add(scope);
     contexts.add(scoringContext);
+    recent.add({...recentlyUsedRecipeIds});
     await before?.call(scopes.length);
     return super.generateMenuFromPrompt(
       input,
@@ -72,23 +78,53 @@ class _Menus extends MenuService {
   }
 }
 
-/// The harness's store with a save that waits for the test, as offline.
+/// The harness's store with a save that waits for the test, as offline, and
+/// [delay] before each read and each save, as over a network.
 class _HeldSaves extends Fake implements WeeklyMenuPlanRepository {
   _HeldSaves(this._own);
 
   final MemoryPlanRepository _own;
   Completer<void>? hold;
+  Duration? delay;
+
+  /// The id of the one week whose saves are refused.
+  String? refused;
+
+  /// The unanswered save, which a read already sees a copy of, as in
+  /// Firestore.
+  WeeklyMenuPlan? _unsent;
+
+  Future<void> _wait() async {
+    if (delay case final d?) await Future<void>.delayed(d);
+  }
 
   @override
   Future<WeeklyMenuPlan?> fetchForWeek({
     required String userId,
     required DateTime weekStart,
-  }) => _own.fetchForWeek(userId: userId, weekStart: weekStart);
+  }) async {
+    await _wait();
+    final stored = await _own.fetchForWeek(
+      userId: userId,
+      weekStart: weekStart,
+    );
+    final unsent = _unsent;
+    return unsent?.id == IsoWeekUtils.weekIdFor(userId, weekStart)
+        ? unsent!.copyWith()
+        : stored;
+  }
 
   @override
   Future<void> save(WeeklyMenuPlan plan) async {
-    await hold?.future;
-    await _own.save(plan);
+    _unsent = plan;
+    try {
+      await _wait();
+      await hold?.future;
+      if (plan.id == refused) throw StateError('denied');
+      await _own.save(plan);
+    } finally {
+      if (identical(_unsent, plan)) _unsent = null;
+    }
   }
 
   @override
@@ -96,6 +132,30 @@ class _HeldSaves extends Fake implements WeeklyMenuPlanRepository {
     WeeklyMenuPlan plan,
     List<MealBoxTake> takes,
   ) => save(plan);
+}
+
+/// Counts pantry reads the way the real service makes them: one of its own
+/// for a match that is handed no items.
+class _Pantry extends Fake implements PantryService {
+  int reads = 0;
+  int matched = 0;
+
+  @override
+  Future<List<PantryItem>> getAll(String userId) async {
+    reads++;
+    return const [];
+  }
+
+  @override
+  Future<List<({Recipe recipe, double matchPercent})>> getMatchingRecipes(
+    String userId,
+    List<Recipe> recipes, {
+    List<PantryItem>? pantryItems,
+  }) async {
+    matched++;
+    if (pantryItems == null) reads++;
+    return const [];
+  }
 }
 
 void main() {
@@ -208,10 +268,8 @@ void main() {
       expect(h.repository.saves, hasLength(2), reason: 'one save per week');
       expect(
         h.repository.fetches - readsBefore,
-        7,
-        reason:
-            'two before each generation, as for one week, and three for '
-            'the second week beside the first, its turn and the way back',
+        2,
+        reason: 'last week and the second week, and neither of them again',
       );
       expect(
         find.text('14 rätter på två veckor placerade i kalendern.'),
@@ -337,6 +395,278 @@ void main() {
       expect(pairedFrom(), _first);
       expect(calendar(tester).currentWeekStart, _first);
     });
+  });
+
+  group('with a second for each read and each save,', () {
+    /// How long after the press the receipt with [text] is there.
+    Future<Duration> waitFor(
+      WidgetTester tester,
+      String wish,
+      String text,
+    ) async {
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      saves.delay = const Duration(seconds: 1);
+      h.repository.fetches = 0;
+      await h.generate(tester, wish);
+      const step = Duration(milliseconds: 100);
+      var waited = Duration.zero;
+      while (find.text(text).evaluate().isEmpty) {
+        if (waited > const Duration(seconds: 20)) fail('no receipt: $text');
+        await tester.pump(step);
+        waited += step;
+      }
+      return waited;
+    }
+
+    testWidgetsOnMonday('one week waits for one', (tester) async {
+      await setUpWith();
+      final waited = await waitFor(
+        tester,
+        '7 middagar',
+        '7 recept placerade i kalendern',
+      );
+      expect(waited, lessThan(const Duration(milliseconds: 1500)));
+      await tester.pump(const Duration(seconds: 2));
+      expect(h.repository.fetches, 2);
+      expect(h.repository.saves, hasLength(1));
+    });
+
+    testWidgetsOnMonday('two weeks wait for at most twice that, and no week '
+        'is read twice', (tester) async {
+      await setUpWith();
+      final waited = await waitFor(
+        tester,
+        _wish,
+        '14 rätter på två veckor placerade i kalendern.',
+      );
+      expect(waited, lessThan(const Duration(milliseconds: 2500)));
+      expect(calendar(tester).currentWeekStart, _first);
+      expect(calendar(tester).plan!.entries, hasLength(7));
+      await tester.pump(const Duration(seconds: 2));
+      expect(h.repository.fetches, 2, reason: 'next week and last week');
+      expect(h.repository.saves, hasLength(2));
+      expect(dishesIn(_second), hasLength(7));
+    });
+
+    testWidgetsOnMonday('Ångra pressed while the second week is being saved '
+        'takes both back', (tester) async {
+      await setUpWith();
+      await waitFor(
+        tester,
+        _wish,
+        '14 rätter på två veckor placerade i kalendern.',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(dishesIn(_second), isEmpty, reason: 'premise: not saved yet');
+      await tester.tap(find.text('Ångra'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), isEmpty);
+      expect(dishesIn(_second), isEmpty);
+      expect(h.repository.saves, hasLength(4), reason: 'two out, two back');
+      expect(find.textContaining('har ändrats'), findsNothing);
+      expect(pairedFrom(), isNull);
+    });
+  });
+
+  group('the second week is refused a second after the receipt:', () {
+    const both = '14 rätter på två veckor placerade i kalendern.';
+    const one = '7 rätter placerade. Nästa vecka gick inte att fylla.';
+
+    Future<void> receipt(WidgetTester tester, String wish, String text) async {
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      saves.delay = const Duration(seconds: 1);
+      await h.generate(tester, wish);
+      for (var i = 0; i < 50 && find.text(text).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(text), findsOneWidget);
+      expect(dishesIn(_first), hasLength(7), reason: 'premise');
+      expect(dishesIn(_second), isEmpty, reason: 'premise: not saved yet');
+    }
+
+    testWidgetsOnMonday('the receipt is put right, the week read again and '
+        'its wish and pair forgotten', (tester) async {
+      await setUpWith();
+      TestServiceLocator.registerMock<WeekWishes>(
+        WeekWishes(
+          currentUserId: () => flowUserId,
+          loadLexicon: () async => CodeLexiconProvider.lexicon,
+        ),
+      );
+      await receipt(tester, _wish, both);
+      // The user is on the second week when the answer comes.
+      final vm = calendar(tester);
+      saves.delay = null;
+      await vm.loadWeek(_second);
+      expect(vm.plan!.entries, hasLength(7), reason: 'premise');
+      h.repository.saveError = StateError('denied');
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.text(one), findsOneWidget);
+      expect(find.text(both), findsNothing);
+      expect(vm.currentWeekStart, _second);
+      expect(vm.plan!.entries, isEmpty);
+      expect(vm.error, isNull);
+      expect(pairedFrom(), isNull);
+      final wishes = const WeekWishStore();
+      expect(await wishes.read(flowUserId, _first), isNotEmpty);
+      expect(await wishes.read(flowUserId, _second), isEmpty);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgetsOnMonday('a save made elsewhere first is no silent overwrite', (
+      tester,
+    ) async {
+      await setUpWith();
+      await receipt(tester, _wish, both);
+      seed(_second, 2);
+      final theirs = stored(_second)!.nextRevision();
+      h.repository.plans[theirs.id] = theirs;
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(stored(_second), same(theirs));
+      expect(find.text(one), findsOneWidget);
+      expect(calendar(tester).plan!.entries, hasLength(7));
+
+      // Behåll min waits behind the receipt and its seven seconds.
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(find.text(one), findsNothing);
+      expect(find.text('Veckan sparades på en annan enhet'), findsOneWidget);
+      await tester.tap(find.text('Behåll min'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(dishesIn(_second), hasLength(7));
+      expect(dishesIn(_second), isNot(contains(startsWith('saved-'))));
+      expect(stored(_second)!.baseRevId, theirs.revId);
+      expect(calendar(tester).currentWeekStart, _first);
+      expect(calendar(tester).plan!.weekStartDate, _first);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgetsOnMonday('a save made elsewhere first is shown to who has gone '
+        'to that week, with Behåll min', (tester) async {
+      await setUpWith();
+      await receipt(tester, _wish, both);
+      final vm = calendar(tester);
+      saves.delay = null;
+      await vm.loadWeek(_second);
+      expect(vm.plan!.entries, hasLength(7), reason: 'premise');
+      seed(_second, 2);
+      final theirs = stored(_second)!.nextRevision();
+      h.repository.plans[theirs.id] = theirs;
+      await tester.pump(const Duration(seconds: 3));
+      expect(vm.plan!.entries, hasLength(2));
+
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Behåll min'));
+      await tester.pumpAndSettle();
+      expect(vm.plan!.entries, hasLength(7));
+      expect(dishesIn(_second), hasLength(7));
+    });
+
+    testWidgetsOnMonday('after Ångra a save made elsewhere first offers no '
+        'way back to the dishes', (tester) async {
+      await setUpWith();
+      await receipt(tester, _wish, both);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Ångra'));
+      seed(_second, 2);
+      final theirs = stored(_second)!.nextRevision();
+      h.repository.plans[theirs.id] = theirs;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(stored(_second), same(theirs));
+      expect(dishesIn(_first), isEmpty);
+      expect(find.text('Behåll min'), findsNothing);
+    });
+
+    testWidgetsOnMonday('alone beside a full first: the receipt and its Ångra '
+        'give way', (tester) async {
+      await setUpWith();
+      seed(_first, 7);
+      const alone = 'Vecka 39 var redan fylld. 7 rätter placerade i vecka 40.';
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      saves.delay = const Duration(seconds: 1);
+      await h.generate(tester, 'två veckor');
+      for (var i = 0; i < 50 && find.text(alone).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(alone), findsOneWidget);
+      expect(dishesIn(_second), isEmpty, reason: 'premise: not saved yet');
+
+      h.repository.saveError = StateError('denied');
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.text('Nästa vecka gick inte att fylla.'), findsOneWidget);
+      expect(find.text(alone), findsNothing);
+      expect(find.text('Ångra'), findsNothing);
+      expect(pairedFrom(), isNull);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgetsOnMonday('its dishes leave the tray', (tester) async {
+      await setUpWith();
+      await receipt(
+        tester,
+        '17 middagar',
+        'Jag kan fylla två veckor åt gången. $both',
+      );
+      expect(calendar(tester).overflow, hasLength(3), reason: 'premise');
+      h.repository.saveError = StateError('denied');
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.text(one), findsOneWidget);
+      expect(calendar(tester).overflow, isEmpty);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgetsOnMonday('after Ångra both are as before, and nothing says '
+        'otherwise', (tester) async {
+      await setUpWith();
+      await receipt(tester, _wish, both);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Ångra'));
+      saves.refused = IsoWeekUtils.weekIdFor(flowUserId, _second);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), isEmpty);
+      expect(dishesIn(_second), isEmpty);
+      expect(calendar(tester).plan!.entries, isEmpty);
+      expect(find.text(one), findsNothing);
+      expect(find.textContaining('har ändrats'), findsNothing);
+      expect(pairedFrom(), isNull);
+    });
+  });
+
+  testWidgetsOnMonday('the dishes of the first week count as used when the '
+      'second is made', (tester) async {
+    await setUpWith();
+    await ask(tester);
+
+    expect(menus.recent, hasLength(2));
+    expect(menus.recent.first, isEmpty);
+    expect(menus.recent.last, dishesIn(_first).toSet());
+  });
+
+  testWidgetsOnMonday('the pantry is read once for both weeks', (tester) async {
+    await setUpWith();
+    final pantry = _Pantry();
+    TestServiceLocator.registerMock<PantryService>(pantry);
+    await ask(tester);
+
+    expect(menus.scopes, hasLength(2), reason: 'premise');
+    expect(pantry.matched, 2, reason: 'premise: each week is weighed');
+    expect(pantry.reads, 1);
   });
 
   group('more than seven dinners fill two weeks though none are named:', () {

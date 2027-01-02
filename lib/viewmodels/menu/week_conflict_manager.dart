@@ -177,13 +177,15 @@ class WeekConflictManager {
   /// week the two are merged and saved; true when that save stands, or when
   /// [sent] was already taken into one, unless [sent] was an Ångra that
   /// save refused. Otherwise the server's week goes on screen while [sent]
-  /// is still shown, and it is reported on [weekConflicts].
+  /// is still shown, and it is reported on [weekConflicts], or to
+  /// [onElsewhere] ([OwnWeekSaves.onConflict]).
   Future<bool> onConflict(
     WeeklyMenuPlan sent,
-    WeekPlanConflictException e,
-  ) async {
+    WeekPlanConflictException e, {
+    void Function(WeekConflict conflict)? onElsewhere,
+  }) async {
     if (sent.householdId == null || _live == null) {
-      return _own.onConflict(sent, e.remote);
+      return _own.onConflict(sent, e.remote, onElsewhere: onElsewhere);
     }
     // Read before the unsent edits are taken in, so one made meanwhile goes
     // along and the listener's copy keeps waiting.

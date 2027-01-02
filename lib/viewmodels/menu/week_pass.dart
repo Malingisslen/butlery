@@ -5,6 +5,7 @@ import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 
@@ -22,6 +23,7 @@ class WeekPassRequest {
     this.notice,
     this.isCancelled,
     this.onPlaced,
+    this.reads,
   });
 
   final WeekAction action;
@@ -55,6 +57,9 @@ class WeekPassRequest {
   /// Told when the dishes are in the week. True takes over the receipt and
   /// what else follows a suggestion; false or null leaves them to the pass.
   final bool Function(WeekPlacement placement)? onPlaced;
+
+  /// What the run this week is part of already holds.
+  final MenuRunReads? reads;
 }
 
 enum WeekPassEnd {

@@ -11,7 +11,9 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
@@ -21,6 +23,14 @@ import 'menu_viewmodel_suggestion_harness.dart';
 
 Recipe _dinner(String id) =>
     RecipeBuilder().withId(id).withTitle(id).withMealType('Middag').build();
+
+class _Weeks extends Fake implements WeeklyMenuPlanService {
+  @override
+  Stream<WeekRevision> get revisions => const Stream.empty();
+
+  @override
+  Stream<String?> get weekWrites => const Stream.empty();
+}
 
 class _ReadingMenus extends SuggestionMenuService {
   bool? reads = true;
@@ -61,6 +71,25 @@ void main() {
   });
 
   tearDown(() => rig.vm.dispose());
+
+  test('a run over two weeks does not wait for the statistics', () async {
+    rig.menuService.next = {
+      'Middag': [_dinner('a')],
+    };
+    rig.analytics.held = Completer<void>();
+    final service = _Weeks();
+    final reads = MenuRunReads(service);
+    addTearDown(reads.dispose);
+
+    final end = await rig.vm
+        .generateMenu('1 middag', scope: suggestionWeek, reads: reads)
+        .timeout(const Duration(seconds: 5));
+    expect(end, MenuGenerationEnd.completed);
+    expect(menuIds(rig.vm.menu), ['a']);
+    rig.analytics.held!.completeError(StateError('offline'));
+    await pumpEventQueue();
+    expect(rig.vm.hasError, isFalse);
+  });
 
   test('the steps are one wait, also between the generations', () async {
     final vm = rig.vm;
