@@ -18,28 +18,11 @@ const _stew = ['500 g potatis', '1 gul lök', '1 krm salt'];
 const _flour = ['3 dl vetemjöl', '1 dl socker', '1 krm salt'];
 
 const _beside = [
-  'Servera med ostpaj.',
-  'Servera med pizza.',
-  'Servera med en bit tårta.',
-  'Servera med nybakade scones.',
-  'Servera med sallad och paj.',
-  'Servera med sallad, bröd och ostpaj',
-  'Servera gärna med kaka.',
-  'Servera med ostkaka och sylt.',
-  'Serveras med muffins.',
-  'Servera med blåbärspaj.',
-  'Servera scones till.',
-  'Ostpaj är gott till.',
-  'Jättegott till pizza!',
-  'Passar bra till smörgåsar.',
-  'Ät den med mackor.',
   'Smula kakor över.',
   'Toppa med smulad kaka.',
   'Köp en färdig paj.',
   'Servera till pizzan.',
   'Gott på mackan.',
-  'Tillbehör: paj och sallad.',
-  'Serveringsförslag: pizza',
   'Bred på scones.',
   'Lägg i en paj.',
   'Blanda ner söndersmulade kakor.',
@@ -47,25 +30,16 @@ const _beside = [
   'Lovely on toast.',
   'Spoon over waffles.',
   'Use as a filling for pies.',
-  'Serve with cheese pie.',
-  'Serve with pizza.',
-  'Serve with warm scones.',
   'Serve with the cake.',
-  'Goes well with pie.',
-  'Great with muffins.',
   'Crumble cookies over the top.',
   'Top with crushed biscuits.',
-  'Scones are good with it.',
   // A count says nothing of whose they are.
-  'Servera med 2 scones.',
   'Servera 2 scones.',
-  'Servera med 2 små pajer.',
   '1 bit paj.',
   'En bit paj och lök.',
   'Ät 2 kakor.',
   'Toppa med 3 smulade kakor.',
   'Smula 4 kakor över.',
-  'Serve with 2 scones.',
   'Serve 2 slices of pie.',
   'A slice of cake and coffee.',
   'Crumble 4 cookies over.',
@@ -73,12 +47,10 @@ const _beside = [
   // What a verb makes ends where the sentence goes on.
   'Gör en sallad och servera paj.',
   'Gör en sallad, bjud på paj.',
-  'Forma till bollar och ät med kaka.',
   'Stek löken och lägg på pizza.',
   'Grädda i 10 minuter och servera scones.',
   'Baka potatisen och servera pajen.',
   'Make a salad and serve pie.',
-  'Roll it up and serve with muffins.',
   'Bake the potatoes and serve the pie.',
   'Fry the onion and add pizza.',
   // Put on or in one that the recipe does not make.
@@ -99,6 +71,13 @@ const _beside = [
   'Fill the pie shells.',
   'Gör 2 mackor.',
   'Servera mackorna genast.',
+  'Kakorna smulas över.',
+  'Varva med kakor i glasen.',
+  'Mixa kakorna till smul och tryck ut i botten.',
+  'Bred på rån.',
+  'Lägg i strutar.',
+  'Servera på våfflor.',
+  'Servera i pajer.',
   // Bought.
   'Grädda en färdig pizza.',
   'Tina tårtan.',
@@ -106,7 +85,6 @@ const _beside = [
   'Grädda pizzan enligt förpackningen.',
   'Bake a frozen pizza.',
   'Räcker till 2 pizzor som du köper.',
-  'En god paj vid sidan om.',
   'Ett par scones till kaffet.',
   'Lägg 2 kakor i botten av varje glas.',
   'Fyll våfflorna med röran.',
@@ -115,19 +93,14 @@ const _beside = [
   'Makes 2 cups, serve over cake.',
   'Put it between two waffles.',
   // Told of like the recipe, by a sentence about what to eat with it.
-  'Ett bra tillbehör är scones.',
-  'Ett bra tillbehör är en paj.',
   'En paj passar bra här.',
   'En paj rundar av middagen.',
-  'En kaka är ett gott tillbehör.',
   'Pajen är ett bra tillbehör.',
   'Servera något gott, som en kaka.',
   'Avsluta med något sött som en kaka.',
   'Bjud gärna på en plåt med kakor.',
   'Ställ fram en plåt med kakor.',
   'Servera kakor på en plåt.',
-  'A great side is pizza.',
-  'A great side is a pizza.',
   'A pie goes well here.',
   'A pizza rounds off the meal.',
   'The pizza is a great side.',
@@ -142,6 +115,44 @@ const _beside = [
   'Baka potatisen bredvid pajen.',
   'Grädda potatis tillsammans med pizza.',
   'Roast and bake onions next to pizza.',
+];
+
+/// What the recipe is eaten with is no food in it (Malin 2027-01-01).
+const _tips = [
+  'En god paj vid sidan om.',
+  'Forma till bollar och ät med kaka.',
+  'Scones are good with it.',
+  'Great with muffins.',
+  'Ät den med mackor.',
+  'A great side is a pizza.',
+  'A great side is pizza.',
+  'En kaka är ett gott tillbehör.',
+  'Ett bra tillbehör är en paj.',
+  'Ett bra tillbehör är scones.',
+  'Goes well with pie.',
+  'Jättegott till pizza!',
+  'Ostpaj är gott till.',
+  'Passar bra till smörgåsar.',
+  'Roll it up and serve with muffins.',
+  'Serve with 2 scones.',
+  'Serve with cheese pie.',
+  'Serve with pizza.',
+  'Serve with warm scones.',
+  'Servera gärna med kaka.',
+  'Servera med 2 scones.',
+  'Servera med 2 små pajer.',
+  'Servera med blåbärspaj.',
+  'Servera med en bit tårta.',
+  'Servera med nybakade scones.',
+  'Servera med ostkaka och sylt.',
+  'Servera med ostpaj.',
+  'Servera med pizza.',
+  'Servera med sallad och paj.',
+  'Servera med sallad, bröd och ostpaj',
+  'Servera scones till.',
+  'Serveras med muffins.',
+  'Serveringsförslag: pizza',
+  'Tillbehör: paj och sallad.',
 ];
 
 const _noDish = [
@@ -216,6 +227,13 @@ void main() {
     }
   });
 
+  test('a dish only eaten with the recipe leaves none', () async {
+    for (final text in _tips) {
+      expect(await doubt([text], _stew), isFalse, reason: text);
+      expect(await doubt([text], _flour), isFalse, reason: text);
+    }
+  });
+
   test('a saved recipe reads free from nothing beside one', () async {
     Future<Set<TriState>> milkAndEgg(String step) async {
       final tags = await tagger.readTags(
@@ -234,8 +252,9 @@ void main() {
     }
 
     expect(await milkAndEgg('Koka tills det är mjukt.'), {TriState.free});
-    expect(await milkAndEgg('Servera med ostpaj.'), {TriState.unknown});
-    expect(await milkAndEgg('Serve with pizza.'), {TriState.unknown});
+    expect(await milkAndEgg('Servera med ostpaj.'), {TriState.free});
+    expect(await milkAndEgg('Smula ostpaj över.'), {TriState.unknown});
+    expect(await milkAndEgg('Spoon it over a pizza.'), {TriState.unknown});
   });
 
   test('a tool, the recipe itself and ordinary words leave none', () async {
@@ -249,6 +268,9 @@ void main() {
       ('Kyckling med ostpaj', _stew, true),
       ('Soppa och scones', _stew, true),
       ('Chicken with pizza', _stew, true),
+      ('Gryta med muffins', _stew, true),
+      ('Glass med cookies', _stew, true),
+      ('Sallad med toast', _stew, true),
       ('Pizza', _stew, false),
       ('Glutenfri pizza', _stew, false),
       ('Morfars paj', _flour, false),
@@ -275,7 +297,7 @@ void main() {
     ]) {
       expect(await doubt(texts, _stew), isFalse, reason: '$texts');
       expect(
-        await doubt([...texts, 'Servera med scones.'], _stew),
+        await doubt([...texts, 'Smula scones över.'], _stew),
         isTrue,
         reason: '$texts',
       );
@@ -316,7 +338,7 @@ void main() {
     );
     expect(
       await doubt(
-        ['Morfars paj', 'Servera med ostpaj.'],
+        ['Morfars paj', 'Smula ostpaj över.'],
         [..._flour, '200 g ost'],
         title: 'Morfars paj',
       ),

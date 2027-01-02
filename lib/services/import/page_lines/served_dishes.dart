@@ -2,8 +2,9 @@ import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/reading_cover.dart';
 
-/// Dishes a recipe names beside its own: "servera med ostpaj", "smula kakor
-/// över", "Kyckling med pizza" (BUT-2812).
+/// Dishes a recipe names beside its own: "smula kakor över", "servera på
+/// mackor", "Kyckling med pizza" (BUT-2812). Read from texts without their
+/// serving tips.
 abstract final class ServedDishes {
   /// The dishes in [texts] that are not in [rows]. [beside] is one eaten with
   /// the recipe called [title], or put in it. Any other is the recipe's own.
@@ -55,6 +56,12 @@ abstract final class ServedDishes {
   /// Whether the registry has [word] itself and can say what is in it.
   static bool isListed(String word) => KnownIngredients.all.contains(word);
 
+  /// Whether [word] names a dish, and one already spoken of ("pajen").
+  static ({bool isDefinite})? formOf(String word) => switch (_Dish.of(word)) {
+    (:final isDefinite, named: _, stem: _) => (isDefinite: isDefinite),
+    null => null,
+  };
+
   static Iterable<_Dish> _dishesIn(
     String text, {
     required bool isTitle,
@@ -104,11 +111,12 @@ abstract final class ServedDishes {
     required bool isDefinite,
     required bool isMadeOfBread,
   }) {
-    if (_boughtBefore.hasMatch(before) || _boughtAfter.hasMatch(after)) {
+    if (_boughtBefore.hasMatch(before) ||
+        _boughtAfter.hasMatch(after) ||
+        _toCrumbs.hasMatch(after)) {
       return _Frame.bought;
     }
-    if (_goesWithIt.hasMatch(after) ||
-        _onPackage.hasMatch(after) ||
+    if (_onPackage.hasMatch(after) ||
         (isDefinite ? _bought : _boughtOrReady).hasMatch(before)) {
       return _Frame.beside;
     }
@@ -255,6 +263,11 @@ abstract final class ServedDishes {
     r'^\s+(?:(?:som|that|which)\s+)?(?:du|ni|man|vi|you|we)\s+'
     r'(?:\p{L}+\s+){0,2}(?:köp\p{L}*|buy|bought)(?!\p{L})',
   );
+
+  /// "Mixa kakorna till smul": the base of another dish.
+  static final _toCrumbs = _re(
+    r'^\s+(?:\p{L}+\s+)?(?:till|to|into)\s+(?:\p{L}+\s+)?(?:smul|crumb)',
+  );
   static final _bought = _re('(?<!\\p{L})(?:$_shop)(?!\\p{L})');
 
   /// "Den färdiga kakan" is the recipe's own, and "färdiga kakor" are not.
@@ -299,13 +312,6 @@ abstract final class ServedDishes {
   /// "Cut it in eighths, like a pizza".
   static final _isLike = _re(
     r'(?<!\p{L})(?:like|som)\s+(?:en|ett|a|an)\s+(?:\p{L}+\s+)?$',
-  );
-
-  /// "Ostpaj är gott till."
-  static final _goesWithIt = _re(
-    r'(?<!\p{L})(?:till|därtill|bredvid|vid\s+sidan(?:\s+om)?|som\s+tillbehör|'
-    r'on\s+the\s+side|alongside|(?:goes|good|great|nice|well)\s+with\s+'
-    r'(?:it|this|these|them))\s*$',
   );
 
   /// "Cake tin" and "pie dish" are no dishes, nor is the batter of one. Cases,

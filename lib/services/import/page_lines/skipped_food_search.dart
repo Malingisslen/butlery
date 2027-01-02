@@ -1,3 +1,4 @@
+import 'package:butlery/services/import/page_lines/counted_step_text.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
 import 'package:butlery/services/import/page_lines/page_words.dart';
@@ -201,7 +202,7 @@ class SkippedFoodSearch {
       }
     }
     _readMeasured(i, line, unitsOnly: true);
-    phrases.addAll(MeasuredFoods.phrasesIn(line));
+    phrases.addAll(MeasuredFoods.phrasesIn(CountedStepText.without(line)));
   }
 
   /// The amount on one line and the food on the next, or the one before.

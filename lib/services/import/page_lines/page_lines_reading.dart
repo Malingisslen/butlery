@@ -215,6 +215,7 @@ class PageLinesReading {
             if (reading.steps.isEmpty) ...instructions,
           ],
           [for (final row in rows) row.name],
+          shownTitle: title,
         );
     final recipe = _recipe(
       reading,

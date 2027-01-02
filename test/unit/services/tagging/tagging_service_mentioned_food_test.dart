@@ -138,7 +138,7 @@ void main() {
           ingredients: const ['500 g kyckling', '2 dl grädde', '1 krm salt'],
           instructions: const [
             'Koka ihop grytan.',
-            'Serveras gärna med rostade mandelflarn.',
+            'Toppa med rostade mandelflarn.',
           ],
         ),
         'nötter',
@@ -150,7 +150,7 @@ void main() {
           ingredients: const ['500 g chicken', '200 ml cream', '5 g salt'],
           instructions: const [
             'Simmer until done.',
-            'Serve with rice and almond flakes.',
+            'Scatter almond flakes over the rice.',
           ],
         ),
         'nötter',
@@ -177,7 +177,7 @@ void main() {
         'Swedish description mentions mandelflarn without an almond row',
         recipe(
           title: 'Kycklinggryta',
-          description: 'Serveras gärna med rostade mandelflarn.',
+          description: 'Toppa med rostade mandelflarn.',
           ingredients: const ['500 g kyckling', '2 dl grädde'],
           instructions: const ['Koka ihop grytan.'],
         ),
@@ -273,7 +273,7 @@ void main() {
         recipe(
           title: 'Sallad',
           ingredients: const ['500 g kyckling', '100 g vegansk fetaost'],
-          instructions: const ['Stek kycklingen.', 'Servera med ost.'],
+          instructions: const ['Stek kycklingen.', 'Toppa med ost.'],
         ),
         'mjölk',
       ),
@@ -310,7 +310,7 @@ void main() {
         final before = recipe(
           title: 'Kycklinggryta',
           ingredients: const ['500 g kyckling', '1 gul lök', '1 krm salt'],
-          instructions: const ['Serveras gärna med rostade mandelflarn.'],
+          instructions: const ['Toppa med rostade mandelflarn.'],
         );
         final beforeTags = await tagger.generateTags(before);
         expect(beforeTags!.allergenStatus['nötter'], TriState.unknown);
@@ -338,7 +338,7 @@ void main() {
         final rec = recipe(
           title: 'Stekt kyckling',
           ingredients: const ['500 g kyckling', '50 g smör eller olja'],
-          instructions: const ['Stek kycklingen.', 'Servera med sesamfrön.'],
+          instructions: const ['Stek kycklingen.', 'Toppa med sesamfrön.'],
         );
         final tags = await tagger.generateTags(rec);
         expect(tags!.allergenStatus['mjölk'], TriState.contains);
