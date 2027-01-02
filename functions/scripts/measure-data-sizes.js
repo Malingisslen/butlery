@@ -5,6 +5,8 @@
  * string without a time zone, the shape written before BUT-1408.
  * BUT-2110: read-only conversation sizes and rows in
  * `conversations/{id}/participants`.
+ * BUT-2811: read-only count of image-check results without an end date, which
+ * the 180-day row in the privacy policy would be wrong for.
  *
  * Prints counts only, never a uid or a document id. Writes nothing.
  *
@@ -98,10 +100,23 @@ async function conversationSizes() {
   console.log(`conversation_participants_rows=${conversationRows}`);
 }
 
+async function imageCheckResults() {
+  const snap = await db
+    .collection("safe_search_scans")
+    .select("expireAt")
+    .get();
+  const withEnd = snap.docs.filter(
+    (d) => d.get("expireAt") instanceof Timestamp,
+  ).length;
+  console.log(`safe_search_scans=${snap.size}`);
+  console.log(`safe_search_scans_without_end_date=${snap.size - withEnd}`);
+}
+
 async function main() {
   await conversationMemberships();
   await feedbackTimezones();
   await conversationSizes();
+  await imageCheckResults();
 }
 
 main().catch((err) => {

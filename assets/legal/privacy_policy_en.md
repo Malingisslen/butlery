@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** January 1, 2027
-**Version:** 1.98
+**Last updated:** January 2, 2027
+**Version:** 1.99
 
 ---
 
@@ -429,6 +429,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Counters of failed recovery attempts | Deleted automatically after the lockout ends, normally within a day | Legitimate interest (protection against intrusion) |
 | Moderation decision after a closed report (decision, reason given, rule, time and which moderator closed the case, without the reported content and without who reported or was reported) | 12 months after the latest decision. If a decision is reviewed, the earlier decision is kept in the same record | Legitimate interest (following up and showing how reports were handled; you can object, Art. 21) |
 | Image stopped by the image check | Deleted automatically once the time to appeal (6 months) has run out, and when you delete your account. If an appeal is granted, the image is put back | Legitimate interest (user safety) |
+| Result of the image check (without the image or your user id) | About 180 days | Legitimate interest (user safety) |
 | An appeal (what you wrote, when it arrived and our answer) | 12 months after the decision. Deleted earlier if you delete your account | Legitimate interest (handling appeals against moderation decisions; you can object, Art. 21) |
 | Import log (user id, the page address and how the import went) | Deleted automatically about 30 days after the import, or when you delete your account | Legitimate interest |
 | Samples from AI recipe reading (text to and from the AI, without images, automatically filtered text may still contain names or other personal data) | Deleted automatically after 30 days, even if the account has already been deleted | Consent |
@@ -564,7 +565,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 27, 2026
+**Last change:** January 2, 2027
 **Version history:** Available upon request
 
 ---
