@@ -265,9 +265,8 @@ class FeatureFlagService {
     // trim's own decision is unchanged by that, which is why its measured
     // figures above still stand.
     //
-    // Measured again 2027-01-02 before a planned switch-on, and left off: it
-    // split some single recipes the text rules keep whole. Figures in BUT-2864.
-    // Reopen it with the phone's own geometry (`--engine=mlkit`).
+    // This is the code default only. Production's Remote Config said "true" when
+    // it was read 2027-01-02. Figures and the decision rule are in BUT-2864.
     'enable_layout_recipe_split': false,
 
     // Native document scanner behind the photo-import camera button (Malin

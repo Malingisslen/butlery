@@ -4,13 +4,14 @@
 
 ## Del 1, skannern (egen PR)
 - [x] `enable_document_scanner` på i kodens förval. Remote Config kan stänga av.
+- [ ] Remote Config i produktion står på "false" (avläst 2027-01-02): ändra till "true" när ändringen är inne och kön är fri.
 - [x] Sidor som skannern själv kastar (iPhone) ger samma besked som övriga sidor över gränsen.
 - [x] Mätkörningen mot produktionen skriver ut alla av/på-värden i Remote Config.
-- [x] Fotouppdelning med layout: mätt, lämnas av (BUT-2864).
+- [x] Fotouppdelning med layout: mätt, förvalet i koden lämnas av. Remote Config stod på "true" i produktion. Telefonmätningen avgör (BUT-2864).
 - [ ] Prov med riktig kamera i nästa appversion (BUT-2863).
 
 ## Del 2, Butlery-betyget (egen PR, efter avläsningen av Remote Config)
-- [ ] Läs av om `enable_pooled_ratings` finns i Remote Config. Servern läser bara det värdet.
+- [x] `enable_pooled_ratings` står på "true" i Remote Config (avläst 2027-01-02). Servern läser bara det värdet.
 - [ ] Servern: ett saknat värde betyder på, "false" stänger av, ett läsfel ger nytt försök som i dag.
 - [ ] Appen: förvalet på.
 - [ ] Receptsidan: betyget får plats i dagens faktarad och betygsark (R-59, R-86), inte i en egen rad ovanför.
