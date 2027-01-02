@@ -240,8 +240,8 @@ class CalendarDishCell extends StatelessWidget {
               (edgeColor == null ? 0 : _kEdgeRoom);
     final shownTitle = extraCount > 0 ? '$title +$extraCount' : title;
     final cornerWidth = marks.drawnWidth(context);
-    // A long word beside a number, or beside a mark and a dot, would be drawn
-    // too small to read, so the corner takes a line of its own over the name.
+    // A long word beside a number or beside several marks would be drawn too
+    // small to read, so the corner takes a line of its own over the name.
     // It also moves when a word of the second line would otherwise be broken
     // between letters.
     final largeText = isLargeText(context);
@@ -258,7 +258,10 @@ class CalendarDishCell extends StatelessWidget {
         !selectionMode &&
         cornerWidth > 0 &&
         fullWidth != null &&
-        ((marks.placementOrder != null || marks.isNew || largeText) &&
+        ((marks.placementOrder != null ||
+                    marks.isNew ||
+                    marks.holdsSeveralMarks ||
+                    largeText) &&
                 widestWord(context, [shownTitle], style) >
                     fullWidth - cornerWidth ||
             meta != null &&

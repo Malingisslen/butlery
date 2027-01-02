@@ -24,7 +24,9 @@ import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
+import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
 import '../infrastructure/helpers/android_14_text_scaler.dart';
@@ -140,6 +142,8 @@ void main() {
     double textScale = 1,
     TextScaler? scaler,
     GuestNeeds? guestNeeds,
+    String firstStep =
+        'Forma biffarna och stek dem gyllene i smör på medelvärme.',
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -151,7 +155,7 @@ void main() {
       title: longTitle,
       ingredients: ['500 g färs'],
       instructions: [
-        'Forma biffarna och stek dem gyllene i smör på medelvärme.',
+        firstStep,
         'Koka upp grädden',
         'Servera',
       ],
@@ -294,6 +298,32 @@ void main() {
     await pumpCooking(tester, const Size(360, 800), textScale: 2);
 
     expect(titleText(tester).maxLines, 2);
+  });
+
+  testWidgets('in landscape the microphone leaves the time in the step clear '
+      'under a running timer', (tester) async {
+    await pumpCooking(
+      tester,
+      const Size(909, 412),
+      textScale: 1.15,
+      firstStep:
+          'Forma biffarna och stek dem gyllene i smör på medelvärme, vänd '
+          'dem och stek i 15 minuter.',
+    );
+    timers.startTimer(id: 'step-0', duration: const Duration(minutes: 15));
+    await tester.pumpAndSettle();
+
+    final microphone = tester.getRect(find.byType(VoiceAssistButton));
+    final card = tester.getRect(find.byType(CookingStepCard));
+    final time = find.descendant(
+      of: find.byType(CookingStepCard),
+      matching: find.text('15:00'),
+    );
+    expect(find.byType(SwipeHintBanner), findsOneWidget);
+    expect(card.right, lessThanOrEqualTo(microphone.left));
+    expect(tester.getRect(time).overlaps(microphone), isFalse);
+    timers.resetTimer('step-0');
+    await tester.pump();
   });
 
   testWidgets('a low window at 200 % with a guest warning keeps a whole step '

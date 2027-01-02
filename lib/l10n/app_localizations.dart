@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRuleHint.
   ///
   /// In sv, this message translates to:
-  /// **'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.'**
+  /// **'Tolv eller fler tecken, eller tre ord du minns.'**
   String get passwordRuleHint;
 
   /// No description provided for @passwordRuleMet.

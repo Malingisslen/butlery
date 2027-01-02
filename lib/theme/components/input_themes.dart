@@ -26,6 +26,11 @@ class InputThemes {
   static Color fieldFill(Brightness brightness) =>
       ModeColors.of(brightness).surfaceCard;
 
+  /// Help and description text, in running-text weight rather than the
+  /// weight of a label (U-35).
+  static TextStyle get helperText =>
+      AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w400);
+
   /// Input decoration theme: white box, soft shadow, no edge (U-16), on pages,
   /// sheets and dialogs alike.
   ///
@@ -84,6 +89,7 @@ class InputThemes {
       ),
       hintStyle: TextStyle(color: cs.onSurfaceVariant),
       labelStyle: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
+      helperStyle: helperText.copyWith(color: cs.onSurfaceVariant),
       // Fields sit on the page and in dialogs, which are surface.raised in
       // dark: the surface-safe danger text reads on both.
       errorStyle: errorTextStyle(cs, onRaised: true),

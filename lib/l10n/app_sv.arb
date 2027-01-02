@@ -63,7 +63,7 @@
   "authForgotPassword": "Glömt lösenord?",
   "authEnterPassword": "Ange ditt lösenord",
   "authPasswordChoose": "Välj ett starkt lösenord",
-  "passwordRuleHint": "Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.",
+  "passwordRuleHint": "Tolv eller fler tecken, eller tre ord du minns.",
   "passwordRuleMet": "Kravet är uppfyllt",
   "authNewHere": "Ny här?",
   "authHaveAccount": "Har du redan ett konto?",

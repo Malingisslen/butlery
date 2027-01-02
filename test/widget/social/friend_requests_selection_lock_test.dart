@@ -24,6 +24,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/friend_request.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/views/social/friend_requests/friend_requests_view.dart';
@@ -90,6 +91,10 @@ void main() {
 
   setUp(() async {
     await TestServiceLocator.initialize();
+    // The page is behind the sign-in, and its tab bar with it.
+    TestServiceLocator.registerMock<AuthService>(
+      MockFactory.createAuthService(isAuthenticated: true),
+    );
 
     mockFriendsService = MockFactory.createUnifiedFriendsService();
     mockManagement = MockFriendsManagementOperations();

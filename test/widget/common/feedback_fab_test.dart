@@ -18,6 +18,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart';
 
 import '../../infrastructure/factories/mock_factory.dart';
@@ -144,6 +145,34 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the button, its press and its focus ring are rounded', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const FeedbackFAB()));
+      await tester.pump();
+
+      final corners = BorderRadius.circular(AppDimensions.radiusButton);
+      T inside<T extends Widget>() => tester.widget<T>(
+        find.descendant(
+          of: find.byType(FeedbackFAB),
+          matching: find.byType(T),
+        ),
+      );
+      expect(inside<InkWell>().borderRadius, corners);
+      expect(inside<ButleryControlFocus>().borderRadius, corners);
+      final shape = tester
+          .widget<Material>(
+            find
+                .ancestor(
+                  of: find.byType(ButleryControlFocus),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .shape;
+      expect((shape! as RoundedRectangleBorder).borderRadius, corners);
     });
 
     testWidgets('positions at right: 16 and bottom: feedbackFabBottomOffset', (

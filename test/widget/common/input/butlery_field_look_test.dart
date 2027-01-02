@@ -22,6 +22,8 @@ void main() {
         BorderRadius.circular(AppDimensions.radiusField),
       );
       expect(error.borderSide.color, theme.colorScheme.error);
+      expect(input.helperStyle!.fontWeight, FontWeight.w400);
+      expect(input.helperStyle!.color, theme.colorScheme.onSurfaceVariant);
       expect(
         WidgetStateProperty.resolveAs<Color?>(input.fillColor, {}),
         ModeColors.of(theme.brightness).surfaceCard,

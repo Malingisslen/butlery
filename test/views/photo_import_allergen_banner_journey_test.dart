@@ -20,6 +20,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
@@ -29,6 +30,7 @@ import 'package:butlery/widgets/common/navigation/butlery_bottom_navigation.dart
 
 import '../infrastructure/di/test_service_locator.dart';
 import '../infrastructure/factories/recipe_factory.dart';
+import '../infrastructure/factories/mock_factory.dart';
 import '../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../test_support/base_unit_test.dart';
 import '../infrastructure/helpers/offline_banner_support.dart';
@@ -96,6 +98,10 @@ void main() {
 
   setUp(() async {
     await TestServiceLocator.initialize();
+    // The page is behind the sign-in, and its tab bar with it.
+    TestServiceLocator.registerMock<AuthService>(
+      MockFactory.createAuthService(isAuthenticated: true),
+    );
     production.ServiceLocator.initialize(DIContainer());
     ensureOfflineService();
   });

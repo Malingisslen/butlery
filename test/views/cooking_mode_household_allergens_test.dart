@@ -609,22 +609,25 @@ void main() {
         );
         final text = tester.getRect(step);
         final mic = tester.getRect(find.byType(VoiceAssistButton));
-        final card = tester.getRect(find.byType(CookingStepCard));
-        final area = tester.getRect(
-          find
-              .ancestor(
-                of: find.byType(CookingStepCard),
-                matching: find.byType(SingleChildScrollView),
-              )
-              .first,
-        );
-        if (notices) {
-          expect(text.right, lessThanOrEqualTo(mic.left));
-        } else {
-          // The card keeps the panel's width where there is room.
-          expect(card.right, area.right - AppDimensions.space16);
-        }
+        expect(text.right, lessThanOrEqualTo(mic.left));
       });
     }
+
+    testWidgets('a tall landscape window keeps the card at the panel width', (
+      tester,
+    ) async {
+      await pump(tester, nutDish, size: const Size(1280, 800));
+
+      final card = tester.getRect(find.byType(CookingStepCard));
+      final area = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(CookingStepCard),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      expect(card.right, area.right - AppDimensions.space16);
+    });
   });
 }

@@ -300,6 +300,9 @@ class JourneyAuthService implements AuthService {
   String? get currentUserId => QueueJourney.uid;
 
   @override
+  bool get isAuthenticated => true;
+
+  @override
   Future<void> signOut() async => signOuts++;
 
   @override

@@ -1,7 +1,6 @@
 part of 'cooking_mode_view.dart';
 
-/// Below this height, under an allergy notice, the microphone reaches up to the
-/// step text.
+/// Below this height the microphone reaches up to the step text.
 const double _microphoneReachesText = VoiceAssistButton.edge * 3.5;
 
 /// Right panel with step navigation and active step highlighting.
@@ -153,9 +152,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                   // lies over the step's first lines before any scrolling.
                   // Upright, the step header has no width to give.
                   right:
-                      (vm.guestVerdict != null ||
-                              vm.householdVerdict != null) &&
-                          area.maxHeight < _microphoneReachesText &&
+                      area.maxHeight < _microphoneReachesText &&
                           MediaQuery.orientationOf(context) ==
                               Orientation.landscape
                       ? VoiceAssistButton.edge + AppDimensions.space16

@@ -89,16 +89,17 @@ class _WeekMealListState extends State<WeekMealList> {
 
   bool get _partyOn => widget.partyEnabled();
 
+  /// What the rows show: the dishes, and the boxes that stand among them.
   int _count(MealSlot slot) {
     final days = _days;
-    return widget.plan.entries
-        .where(
-          (e) =>
-              e.slot == slot &&
-              days.contains(e.day) &&
-              !shownAsCourse(widget.plan, e, on: _partyOn),
-        )
-        .length;
+    final dishes = widget.plan.entries.where(
+      (e) =>
+          e.slot == slot &&
+          days.contains(e.day) &&
+          !shownAsCourse(widget.plan, e, on: _partyOn),
+    );
+    final boxes = days.where((day) => widget.vm.boxAt(day, slot) != null);
+    return dishes.length + boxes.length;
   }
 
   List<WeeklyMenuPlanEntry> _entriesAt(DayOfWeek day) => [

@@ -68,6 +68,22 @@ class CalendarCellMarks {
   /// 1-based order of the automatic placement, or null.
   final int? placementOrder;
 
+  /// Two or more marks in the corner take too much of the name's line to
+  /// leave a long word readable.
+  bool get holdsSeveralMarks =>
+      [
+        placementOrder != null,
+        lunchbox,
+        allergenUnsafe,
+        fixedDayBroken,
+        unjudged,
+        presentCount != null,
+        cookName != null,
+        changeNote != null,
+        isNew,
+      ].where((shown) => shown).length >
+      1;
+
   /// Room the corner takes from the first line of the name. The dot overlays
   /// the line instead: it does not push the name aside. The swap mark has a
   /// line of its own under the name, where no word of the name can reach it,

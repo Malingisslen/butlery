@@ -5,6 +5,8 @@
 /// Made and compared on Linux only (linux_golden_helper.dart).
 library;
 
+import '../../infrastructure/factories/mock_factory.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'dart:async';
 
 import 'package:clock/clock.dart';
@@ -59,7 +61,12 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestServiceLocator.registerMock<AuthService>(
+      MockFactory.createAuthService(isAuthenticated: true),
+    );
+  });
 
   for (final (name, plan) in [
     (

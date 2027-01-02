@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/chips/butlery_removable_chip.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -172,8 +173,8 @@ void main() {
       });
 
       testWidgets(
-        'the shelf placeholder is the title initial on surface.raised '
-        'in text.secondary, with no vegetable',
+        'the shelf placeholder is the title initial in text.secondary on a '
+        'tint that shows on the card, with no vegetable',
         (tester) async {
           await tester.pumpWidget(
             _app(
@@ -194,7 +195,9 @@ void main() {
                   find.descendant(of: plate, matching: find.byType(ColoredBox)),
                 )
                 .color,
-            cs.surfaceContainerHighest,
+            cs.brightness == Brightness.dark
+                ? ModeColors.of(cs.brightness).surfaceTintSuccess
+                : cs.surfaceContainerHighest,
           );
           final letter = tester.widget<Text>(
             find.descendant(of: plate, matching: find.text('P')),

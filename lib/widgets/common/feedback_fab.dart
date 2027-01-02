@@ -84,7 +84,7 @@ class _FeedbackAwareScaffoldMessengerState extends ScaffoldMessengerState {
   }
 }
 
-/// Square "!" button, bottom-right by default and draggable to either side
+/// Rounded "!" button, bottom-right by default and draggable to either side
 /// edge, that opens a feedback form.
 /// Only visible when the user is authenticated, and hidden while a dialog or
 /// sheet is up and in cooking mode; it lifts above a snackbar.
@@ -214,6 +214,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
         }
 
         final cs = Theme.of(context).colorScheme;
+        final corners = BorderRadius.circular(AppDimensions.radiusButton);
         // Positioned high enough to clear both standard Scaffold FABs
         // (bottom: 16, 56px tall) and extended FABs at the same slot (e.g.
         // the shopping "Lägg till vara" button).
@@ -282,18 +283,22 @@ class _FeedbackFABState extends State<FeedbackFAB>
                 child: DecoratedBox(
                   key: _fabKey,
                   decoration: BoxDecoration(
+                    borderRadius: corners,
                     boxShadow: AppShadows.card(context),
                   ),
                   child: Material(
                     color: cs.surface,
                     shape: RoundedRectangleBorder(
+                      borderRadius: corners,
                       side: BorderSide(color: cs.outlineVariant),
                     ),
                     child: ButleryControlFocus(
+                      borderRadius: corners,
                       child: PressFill(
                         surface: PressSurface.base,
                         child: InkWell(
                           onTap: _onTap,
+                          borderRadius: corners,
                           child: SizedBox(
                             width: AppDimensions.minTouchTarget,
                             height: AppDimensions.minTouchTarget,

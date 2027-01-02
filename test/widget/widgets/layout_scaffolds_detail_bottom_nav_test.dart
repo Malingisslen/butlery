@@ -9,10 +9,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
+import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/helpers/base_widget_test.dart';
 
 /// Records the names of routes pushed onto the navigator so the test can assert
@@ -89,6 +94,54 @@ void main() {
   }
 
   group('LayoutScaffolds.detailBottomNav', () {
+    for (final signedIn in [true, false]) {
+      testWidgets('the tab bar is ${signedIn ? 'kept' : 'left out'} when '
+          '${signedIn ? 'signed in' : 'signed out'}', (tester) async {
+        await TestServiceLocator.initialize();
+        TestServiceLocator.registerMock<AuthService>(
+          MockFactory.createAuthService(isAuthenticated: signedIn),
+        );
+        prod.ServiceLocator.initialize(DIContainer());
+        addTearDown(prod.ServiceLocator.reset);
+
+        await pumpDetailNav(tester);
+
+        expect(
+          find.byType(ButleryBottomNavigation),
+          signedIn ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+
+    testWidgets('a signed-out page ends above the system bar', (tester) async {
+      await TestServiceLocator.initialize();
+      TestServiceLocator.registerMock<AuthService>(
+        MockFactory.createAuthService(isAuthenticated: false),
+      );
+      prod.ServiceLocator.initialize(DIContainer());
+      addTearDown(prod.ServiceLocator.reset);
+      tester.view.padding = const FakeViewPadding(bottom: 90);
+      addTearDown(tester.view.reset);
+      const body = Key('body');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: const SizedBox.expand(key: body),
+              bottomNavigationBar: LayoutScaffolds.detailBottomNav(context),
+            ),
+          ),
+        ),
+      );
+
+      final view = tester.view;
+      expect(
+        tester.getRect(find.byKey(body)).bottom,
+        (view.physicalSize.height - 90) / view.devicePixelRatio,
+      );
+    });
+
     testWidgets(
       'renders the shared bottom nav with the four main destinations and '
       'nothing selected',
