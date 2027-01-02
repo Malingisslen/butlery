@@ -373,4 +373,57 @@ void main() {
 
     expect(reads, hasLength(2));
   });
+
+  group('the marks a week not saved yet would get (BUT-2857)', () {
+    final empty = week.copyWith(entries: const []);
+    final emptyKidAway = kidAway.copyWith(entries: const []);
+
+    test('are the marks it gets once it is there', () async {
+      marks.refresh(empty);
+      reads.single.complete(MealAllergenScope(household: _nuts));
+      await pumpEventQueue();
+      marks.refresh(empty);
+
+      expect(marks.preview(empty, week).unsafe, {entry.id});
+      marks.refresh(week);
+      expect(marks.isUnsafe(entry.id), isTrue);
+      expect(reads, hasLength(1), reason: 'neither read anything');
+    });
+
+    test('leave a dish alone where the one who reacts is away', () async {
+      marks.refresh(emptyKidAway);
+      reads.single.complete(kidAwayScope());
+      await pumpEventQueue();
+
+      final preview = marks.preview(emptyKidAway, kidAway);
+      expect(preview.unsafe, isEmpty);
+      expect(preview.unchecked, isEmpty);
+    });
+
+    test('call every dish unchecked until the week is read for, and after a '
+        'failed read', () async {
+      marks.refresh(empty);
+      await marks.settled(limit: Duration.zero);
+      expect(marks.preview(empty, week).unchecked, {entry.id});
+
+      reads.single.completeError(StateError('offline'));
+      await pumpEventQueue();
+      marks.refresh(empty);
+      expect(marks.preview(empty, week).unchecked, {entry.id});
+      expect(reads, hasLength(1));
+    });
+
+    test('wait for a read already out', () async {
+      marks.refresh(empty);
+      var isReady = false;
+      final ready = marks.settled().then((_) => isReady = true);
+      await pumpEventQueue();
+      expect(isReady, isFalse);
+
+      reads.single.complete(MealAllergenScope(household: _nuts));
+      await ready;
+
+      expect(marks.preview(empty, week).unsafe, {entry.id});
+    });
+  });
 }

@@ -96,6 +96,18 @@ extension MealWeekVerdicts on MealAllergenScope {
     return (unsafe: unsafe, unjudged: unjudged.difference(unsafe));
   }
 
+  /// The allergens [safeForBox] judges the box at [at] by.
+  Set<String> allergensForBox(BoxSlot at) {
+    final takers = _byLunchbox[at];
+    final named = takers?.prefs.trackedAllergens ?? const <String>{};
+    if (at.slot != MealSlot.lunch) {
+      return {...prefsAt(at.day, at.slot).trackedAllergens, ...named};
+    }
+    return takers != null && takers.alone
+        ? named
+        : {...household.trackedAllergens, ...named};
+  }
+
   /// Whether everyone [safeForBox] asks about at [at] was read.
   bool _allReadFor(BoxSlot at) => at.slot == MealSlot.lunch
       ? isComplete || (_byLunchbox[at]?.alone ?? false)

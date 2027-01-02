@@ -375,6 +375,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-298 | Integritetspolicyn säger vad en bjudning sparar, vem som ser det, hur länge det finns kvar och vad "Senast ni bjöd" visar. Juristen läser det med resten av appen före lansering, inte före påslag | Malin 2026-12-27, kort "Godkänner du stycket om bjudningar till integritetspolicyn?" ("Ja, använd texten"); juristen: Malin 2026-12-24 | BYGGT | `assets/legal/privacy_policy_sv.md` och `assets/legal/privacy_policy_en.md` version 1.96, avsnitt 5.1; DPIA R16 i `docs/legal/dpia-household-allergen-sharing.md`. Den engelska texten är en översättning som Malin inte har godkänt för sig |
 | V-302 | Listan säger också på en vanlig dag när en matlåda inte passar någon hemma eller inte kunnat bedömas. Under Övrigt visas lådan, och varje rätt efter den första, med sin egen varning, både i listan och i arket som öppnas | BUT-2761; koordinatorns uppdrag 2027-01-01 ("är något osäkert ska receptet visas som osäkert"), inte Malins ord; hur lådan och rätterna visas är valt i bygget | BYGGT | `week_meal_list.dart`, `week_meal_row_meta.dart` (`weekBoxLine`, `WeekOvrigtRest`), `ovrigt_sheet.dart`; test `week_meal_list_test.dart`, `sheets_rows_in_white_card_test.dart` Arket för en låda visar samma varning som raden (`move_picker.dart`, `box_actions.dart`) |
 | V-303 | En rätt eller låda som inte kunnat bedömas för hushållets allergier märks "Ej bedömd för allergier" i veckan, också när menyförslagen får ta med sådana rätter, när receptet inte finns i telefonen och när hushållets allergier inte gick att läsa | BUT-2761; koordinatorns uppdrag 2027-01-01 ("är något osäkert ska receptet visas som osäkert"), inte Malins ord | BYGGT | `meal_allergen_scope.dart` (`householdVerdicts`), `weekly_allergen_marks.dart`; test `meal_allergen_scope_test.dart`, `weekly_allergen_marks_test.dart` |
+| V-305 | Lägger man en rätt från brickan på en måltid där någon som äter inte tål den frågar appen först, "Innehåller nötter för de som äter tisdag middag.", och rätten går att lägga ändå. Gäller när allergier per måltid är påslaget, i en och i två veckor, när man trycker på en plats, drar rätten dit eller ersätter en rätt. Har appen inte kunnat bedöma rätten säger frågan "Ej bedömd för allergier" | Malin 2027-01-02, beslutskort "Ja, fråga först" (BUT-2857); frågan vid "Ej bedömd" är koordinatorns uppdrag, inte Malins ord | BYGGT | `tray_dish_confirm.dart`, `trayWarnings` i `weekly_menu_plan_tray_dishes.dart`, samma kod som märkena (`WeeklyAllergenMarks.preview`); test `veckomeny_two_weeks_allergies_flow_test.dart`, `tray_dish_confirm_test.dart`, `weekly_allergen_marks_test.dart`, `party_week_moves_test.dart`. En matlåda som följer med rätten märks efteråt (V-63) utom på en bjudningsdag (V-292). Andra sätt att lägga eller flytta en rätt för hand är inte ändrade. Inte provat i körande app |
 
 ## Nyheter vid uppdatering
 
@@ -384,9 +385,9 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 295 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
-- BYGGT: 271 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
-- DELVIS: 10 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
+- Antal rader: 296 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
+- BYGGT: 273 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
+- DELVIS: 9 <!-- claim-lint:ok ögonblicksbild 2027-01-02, raden skrivs om när koden ändras -->
 - EJ BYGGT: 5 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
 - SKIPPAD: 9 (V-16, V-17, V-35, V-83, V-95, V-106, V-119, V-123, V-242, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-31, raden skrivs om när koden ändras -->

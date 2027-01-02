@@ -17,7 +17,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
-import 'package:butlery/widgets/menu/party/party_week_actions.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_confirm.dart';
 
 const double _kDragFeedbackWidth = 110;
 
@@ -124,7 +124,7 @@ Widget wrapAsDropTarget({
           toSlot: slot,
         );
       } else if (p is OverflowPayload &&
-          await confirmForGuests(
+          await confirmTrayDish(
             context,
             vm,
             day: day,

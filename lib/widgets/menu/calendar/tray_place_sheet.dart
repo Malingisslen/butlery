@@ -14,7 +14,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
-import 'package:butlery/widgets/menu/party/party_week_actions.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_confirm.dart';
 
 class TrayPlaceSheet extends StatelessWidget {
   const TrayPlaceSheet({
@@ -65,9 +65,8 @@ class TrayPlaceSheet extends StatelessWidget {
 }
 
 /// Opens the sheet for [day]/[slot] and places the dish picked. It goes in
-/// through [WeeklyMenuPlanViewModel.assignFromOverflow], the same write and
-/// the same checks as dragging that chip into the place: the dish passed the
-/// household's allergen-safe pool on its way into the tray.
+/// through [confirmTrayDish] and [WeeklyMenuPlanViewModel.assignFromOverflow],
+/// the same question and the same write as dragging that chip into the place.
 Future<void> showPlaceFromTray(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
@@ -86,7 +85,7 @@ Future<void> showPlaceFromTray(
       !vm.trayDishesFor(slot).any((r) => r.id == picked.id)) {
     return;
   }
-  if (!await confirmForGuests(
+  if (!await confirmTrayDish(
     context,
     vm,
     day: day,

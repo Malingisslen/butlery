@@ -9,8 +9,8 @@ extension PlaceSelfTray on WeeklyMenuPlanViewModel {
   bool get isPlacingSelf => _tray.placing && _overflow.isNotEmpty;
 
   /// Puts [menu]'s dishes in the tray to be placed by hand, in place of the
-  /// tray there was. A tray dish can be dragged into any place without a
-  /// confirmation, so each dish goes through the household's allergen-safe
+  /// tray there was. With the per-meal allergy choice off a tray dish can be
+  /// dragged into any place without a confirmation, so each dish goes through the household's allergen-safe
   /// pool first, the bar a restored tray meets (BUT-2345). A dish the pool
   /// does not hold is left out and counted on [trayDroppedAsUnsafe].
   ///
