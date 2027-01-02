@@ -3,8 +3,10 @@
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +38,8 @@ Future<void> _pump(
   required double textScale,
   String title = _title,
   bool selectionMode = false,
+  String? meta,
+  bool today = false,
 }) => tester.pumpWidget(
   MaterialApp(
     locale: const Locale('sv'),
@@ -53,12 +57,16 @@ Future<void> _pump(
         width: width,
         child: CalendarCellWidth(
           width: width,
-          child: CalendarDishCell(
-            title: title,
-            marks: marks,
-            semanticsLabel: 'Visa',
-            onTap: () {},
-            selectionMode: selectionMode,
+          child: CalendarTodayScope(
+            isToday: today,
+            child: CalendarDishCell(
+              title: title,
+              marks: marks,
+              meta: meta,
+              semanticsLabel: 'Visa',
+              onTap: () {},
+              selectionMode: selectionMode,
+            ),
           ),
         ),
       ),
@@ -66,8 +74,168 @@ Future<void> _pump(
   ),
 );
 
+/// The glyph box of the first line as the name is drawn, in global
+/// coordinates. The Text's own rect is as wide as its widest line.
+Rect _firstLine(WidgetTester tester, String title) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.text(title), matching: find.byType(RichText)),
+  );
+  // A trailing space has a box but no ink.
+  final boxes = [
+    for (var i = 0; i < title.length; i++)
+      if (title[i] != ' ')
+        ...paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: i, extentOffset: i + 1),
+        ),
+  ];
+  final top = boxes.map((b) => b.top).reduce(math.min);
+  final first = boxes
+      .where((b) => b.top < top + 1)
+      .map((b) => b.toRect())
+      .reduce((a, b) => a.expandToInclude(b));
+  return first.shift(paragraph.localToGlobal(Offset.zero));
+}
+
 void main() {
   setUpAll(_loadButlerySans);
+
+  const onlyNew = CalendarCellMarks(isNew: true);
+  final dot = find.byKey(CalendarNewDot.dotKey);
+  final cell = find.byType(CalendarDishCell);
+
+  for (final title in [
+    'Grönsakssoppa',
+    'Korvstroganoff',
+    'Chili con carne',
+    'Ugnspannkaka',
+  ]) {
+    for (final width in [74.0, 88.0, 104.0]) {
+      for (final textScale in [1.0, 1.3, 2.0]) {
+        for (final today in [false, true]) {
+          testWidgets('the new dot clears $title ($width dp, x$textScale, '
+              'today $today)', (tester) async {
+            await _pump(
+              tester,
+              onlyNew,
+              width: width,
+              textScale: textScale,
+              title: title,
+              meta: '2 äter',
+              today: today,
+            );
+
+            final line = _firstLine(tester, title);
+            final mark = tester.getRect(dot);
+            expect(tester.takeException(), isNull);
+            expect(dot, findsOneWidget);
+            expect(
+              line.overlaps(mark),
+              isFalse,
+              reason: 'first line $line, dot $mark',
+            );
+          });
+        }
+      }
+    }
+  }
+
+  // Across widths, so the measured line and the drawn one are compared on
+  // both sides of the point where they meet.
+  testWidgets(
+    'the dot moves exactly when the drawn first line would reach it',
+    (
+      tester,
+    ) async {
+      const title = 'Chili con carne';
+      var corner = 0;
+      var moved = 0;
+      for (var width = 60.0; width <= 130; width += 0.5) {
+        await _pump(
+          tester,
+          onlyNew,
+          width: width,
+          textScale: 1,
+          title: title,
+          meta: '2 äter',
+        );
+        final line = _firstLine(tester, title);
+        // The cell's padding and edge, then the dot, from the right.
+        final dotLeft =
+            tester.getRect(cell).right -
+            AppDimensions.space8 -
+            1 -
+            CalendarNewDot.size;
+        final inCorner = tester.getRect(dot).top < line.center.dy;
+        inCorner ? corner++ : moved++;
+        expect(
+          inCorner,
+          line.right <= dotLeft + 0.1,
+          reason: 'width $width, line $line, dot would start at $dotLeft',
+        );
+      }
+      expect(corner, greaterThan(0));
+      expect(moved, greaterThan(0));
+    },
+  );
+
+  testWidgets('a short first line keeps the dot in the corner', (tester) async {
+    for (final title in ['Soppa', 'Ris med kycklinggryta']) {
+      await _pump(
+        tester,
+        onlyNew,
+        width: 104,
+        textScale: 1,
+        title: title,
+        meta: '2 äter',
+      );
+      expect(
+        tester.getRect(dot).top,
+        lessThan(_firstLine(tester, title).center.dy),
+        reason: title,
+      );
+    }
+  });
+
+  testWidgets('a cell with a second line is no taller for the dot', (
+    tester,
+  ) async {
+    for (final title in ['Grönsakssoppa', 'Korvstroganoff', 'Soppa']) {
+      for (final width in [74.0, 88.0, 104.0]) {
+        Future<double> height(CalendarCellMarks marks) async {
+          await _pump(
+            tester,
+            marks,
+            width: width,
+            textScale: 1,
+            title: title,
+            meta: '2 äter',
+          );
+          return tester.getSize(cell).height;
+        }
+
+        final bare = await height(const CalendarCellMarks());
+        expect(await height(onlyNew), bare, reason: '$title $width');
+      }
+    }
+  });
+
+  testWidgets('with no meta the moved dot has the second row to itself', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      onlyNew,
+      width: 88,
+      textScale: 1,
+      title: 'Grönsakssoppa',
+    );
+    expect(
+      tester.getRect(dot).top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.text('Grönsakssoppa')).bottom,
+      ),
+    );
+  });
 
   testWidgets('a short word keeps the number beside it, a long one under it', (
     tester,
