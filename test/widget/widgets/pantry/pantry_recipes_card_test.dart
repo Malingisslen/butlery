@@ -1,6 +1,5 @@
 // "Visa recept" in the pantry: recipes that use something at home are listed,
-// the ones missing the fewest ingredients first; with something about to
-// expire, only the recipes that use it, and each row says which (V-165).
+// the ones missing the fewest ingredients first (V-165).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,8 +115,8 @@ void main() {
     );
   });
 
-  test('with something expiring only the recipes that use it are listed, the '
-      'most used first', () {
+  test('with something expiring the recipes that use it come first, the most '
+      'used first, then the others with something at home', () {
     final milk = _soon('mjölk');
     final lentils = _soon('linser', days: 1);
     final both = RecipeFactory.build(
@@ -132,13 +131,33 @@ void main() {
     );
 
     final matches = matchRecipesToPantry(
-      [one, both, all],
+      [all, none, some, one, both],
       [milk, lentils, beans, onion],
       expiring: [lentils, milk],
     );
 
-    expect(matches.map((m) => m.recipe.id), ['both', 'one']);
+    // 'none' uses nothing at home and stays out.
+    expect(matches.map((m) => m.recipe.id), ['both', 'one', 'all', 'some']);
+    expect(matches.skip(2).expand((m) => m.uses), isEmpty);
     expect(matches.first.uses.map((i) => i.id), ['linser', 'mjölk']);
+  });
+
+  test('a recipe using what expires comes before one that misses less', () {
+    final milk = _soon('mjölk');
+    final porridge = RecipeFactory.build(
+      id: 'porridge',
+      title: 'Gröt',
+      ingredients: ['1 st mjölk', '2 dl grädde'],
+    );
+
+    final matches = matchRecipesToPantry(
+      [all, porridge],
+      [milk, beans, onion],
+      expiring: [milk],
+    );
+
+    expect(matches.map((m) => m.recipe.id), ['porridge', 'all']);
+    expect(matches.map((m) => m.missing), [1, 0]);
   });
 
   test('food past its date is never a reason to cook', () {
@@ -210,15 +229,6 @@ void main() {
     expect(find.text('Använder alla 3 varorna'), findsOneWidget);
     await show([a, b], 3);
     expect(find.text('Använder mjölk och linser'), findsOneWidget);
-  });
-
-  testWidgets('nothing using what expires says so', (tester) async {
-    await tester.pumpWidget(_card(const [], expiring: 1));
-
-    expect(
-      find.text('Inga av dina recept använder det som går ut snart.'),
-      findsOneWidget,
-    );
   });
 
   testWidgets('a long list stops at ten until Visa alla', (tester) async {

@@ -14064,10 +14064,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingSuggestionBoughtEarlier => 'Bought before';
 
   @override
-  String get pantryRecipesEmptyExpiring =>
-      'None of your recipes use what expires soon.';
-
-  @override
   String pantryRecipeUses(String items) {
     return 'Uses $items';
   }

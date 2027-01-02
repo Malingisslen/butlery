@@ -21656,12 +21656,6 @@ abstract class AppLocalizations {
   /// Recipe rows under "Visa recept" in the pantry.
   ///
   /// In sv, this message translates to:
-  /// **'Inga av dina recept använder det som går ut snart.'**
-  String get pantryRecipesEmptyExpiring;
-
-  /// Recipe rows under "Visa recept" in the pantry.
-  ///
-  /// In sv, this message translates to:
   /// **'Använder {items}'**
   String pantryRecipeUses(String items);
 

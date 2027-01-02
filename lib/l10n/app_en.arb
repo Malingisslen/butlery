@@ -9325,8 +9325,6 @@
   "@shoppingSuggestionBoughtEarlier": {
     "description": "Reason shown beside a suggested item in the add-item sheet."
   },
-  "pantryRecipesEmptyExpiring": "None of your recipes use what expires soon.",
-  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
   "pantryRecipeUses": "Uses {items}",
   "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
   "pantryRecipeUsesBoth": "Uses both items",
