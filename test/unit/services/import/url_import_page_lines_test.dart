@@ -3,23 +3,35 @@
 /// are paid for, and with the flag off nothing changes.
 library;
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/repositories/site_config_repository.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
+import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/import_cancel.dart';
+import 'package:butlery/services/import/import_links.dart';
+import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/import/page_lines/left_out_food.dart';
 import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/llm/llm_models.dart';
+import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/recipe_parser_service.dart';
+import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/recipe_factory.dart';
 import '../parsing/_fake_local_recipe_cache.dart';
 import 'page_lines/registry_allergens.dart';
 
@@ -29,6 +41,9 @@ class _Llm extends Mock implements LlmEnhancementService {
 
   /// Calls to the older AI reading of the whole text.
   int older = 0;
+
+  /// What the older reading answers; without one it fails.
+  ImportResultV2? olderAnswer;
 
   @override
   bool get isSwitchedOff => false;
@@ -44,9 +59,60 @@ class _Llm extends Mock implements LlmEnhancementService {
   }
 
   @override
+  Future<ImportResultV2> extractFromPageText(
+    String pageText,
+    String url, {
+    int currentTier = 3,
+  }) async {
+    older++;
+    return olderAnswer ?? (throw StateError('nere'));
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.isMethod) older++;
     return super.noSuchMethod(invocation);
+  }
+}
+
+class _Recipes extends Mock implements PersonalRecipeOperations {}
+
+class _No extends Fake implements AiReadingNoStore {
+  _No(this.said);
+
+  final bool said;
+
+  @override
+  Future<bool> saidNo() async => said;
+}
+
+class _Limiter extends Fake implements ImportRateLimiter {
+  @override
+  Future<bool> isLlmAvailable() async => true;
+
+  @override
+  Future<RateLimitResult> checkLimit(ImportOperation operation) async =>
+      const RateLimitAllowed(
+        remainingInWindow: 9,
+        limitType: LimitType.perMinute,
+      );
+}
+
+class _Consent extends Fake implements ConsentService {
+  bool given = false;
+
+  @override
+  Future<bool> hasConsent(ConsentPurpose purpose) async => given;
+}
+
+/// The server, which only counts what is sent to it.
+class _Server extends Fake implements FirebaseFunctions {
+  int asked = 0;
+
+  @override
+  HttpsCallable httpsCallable(String name, {HttpsCallableOptions? options}) {
+    asked++;
+    throw StateError('no server in this test');
   }
 }
 
@@ -99,6 +165,9 @@ void main() {
   AiNotRead? whyNoAi;
   var saidNo = false;
 
+  /// A guest whose readings are used up.
+  var usedUp = false;
+
   setUpAll(() async {
     await TestServiceLocator.initialize();
     parser = RecipeParserService(
@@ -118,24 +187,28 @@ void main() {
     llm = _Llm()..answer = _pointing(_rows, _steps);
     whyNoAi = null;
     saidNo = false;
+    usedUp = false;
   });
 
   Future<ImportResult> import(
     String html, {
     bool flag = true,
+    LlmEnhancementService? service,
     Map<String, dynamic> options = const {},
   }) =>
       UrlImportStrategy(
         recipeParser: () => parser,
-        llmEnhancement: () => llm,
+        llmEnhancement: () => service ?? llm,
         pageLines: () => flag
             ? PageLinesReading(
                 llmEnhancement: () => llm,
-                whyNoAi: () async => whyNoAi,
+                whyNoAi: () async => usedUp ? AiNotRead.quotaUsed : whyNoAi,
                 saidNo: () async => saidNo,
                 allergensOf: allergensOf,
               )
             : null,
+        aiReadingNo: () => _No(saidNo),
+        whyNoAi: () async => usedUp ? AiNotRead.quotaUsed : whyNoAi,
       ).import(
         'https://plattar.example/recept',
         options: {
@@ -389,6 +462,151 @@ void main() {
 
       whyNoAi = AiNotRead.consentMissing;
       expect((await import(html)).metadata?['aiCouldRead'], isNull);
+    });
+  });
+
+  group('the older AI reading without consent (BUT-2841)', () {
+    final german =
+        '<html lang="de"><head><title>Reisen</title></head><body>'
+        '<p>${'Wir schreiben über die Reise und das Wetter am Meer. ' * 20}</p>'
+        '</body></html>';
+    final long =
+        '<html><head><title>Resor</title></head><body>'
+        '${'<p>${'Mycket text om en lång resa. ' * 200}</p>' * 9}</body></html>';
+
+    setUp(() {
+      whyNoAi = AiNotRead.consentMissing;
+      llm.olderAnswer = const ImportFailure(
+        message: 'nej',
+        errorCode: ImportErrorCode.parsingFailed,
+        aiNotRead: AiNotRead.consentMissing,
+      );
+    });
+
+    for (final (name, html, flag) in [
+      ('a page in another language', german, true),
+      ('a page too long for the page-line question', long, true),
+      ('any page with the flag off', _noRecipe, false),
+    ]) {
+      test('$name asks until the user has said no, and not after', () async {
+        final first = await import(html, flag: flag);
+        expect(llm.asked, isEmpty);
+        expect(llm.older, 1);
+        expect(AiNotRead.of(first.metadata), AiNotRead.consentMissing);
+
+        saidNo = true;
+        final second = await import(html, flag: flag);
+        expect(second.recipe, isNull);
+        expect(AiNotRead.of(second.metadata), isNull);
+      });
+
+      test('$name is marked for "Läs med AI", also after a no', () async {
+        for (final no in [false, true]) {
+          saidNo = no;
+          final result = await import(html, flag: flag);
+          expect(result.metadata!['aiCouldRead'], isTrue, reason: 'no: $no');
+        }
+      });
+    }
+
+    test('a guest with no readings left is neither asked nor offered the '
+        'button', () async {
+      usedUp = true;
+      for (final no in [false, true]) {
+        saidNo = no;
+        for (final (html, flag) in [
+          (german, true),
+          (_noRecipe, true),
+          (_noRecipe, false),
+        ]) {
+          final result = await import(html, flag: flag);
+          expect(result.metadata!['aiCouldRead'], isNull);
+          expect(
+            AiNotRead.of(result.metadata),
+            no ? isNull : AiNotRead.quotaUsed,
+          );
+        }
+      }
+    });
+
+    test('the import manager hands the saved no and the guest limit '
+        'on', () async {
+      Future<AiNotRead?> asks() async =>
+          (await ImportManager(
+                _Recipes(),
+                links: ImportLinks(
+                  llmEnhancement: () => llm,
+                  aiReadingNo: () => _No(saidNo),
+                  whyNoAi: () async => usedUp ? AiNotRead.quotaUsed : whyNoAi,
+                ),
+              ).autoImport(
+                'https://reisen.example/meer',
+                options: {
+                  ImportStrategy.pageHtmlOption: german,
+                  UrlImportStrategy.plainHttpOnlyOption: true,
+                },
+              ))
+              .aiNotRead;
+
+      expect(await asks(), AiNotRead.consentMissing);
+      usedUp = true;
+      expect(await asks(), AiNotRead.quotaUsed);
+      usedUp = false;
+      saidNo = true;
+      expect(await asks(), isNull);
+    });
+
+    test('nothing is sent without the consent, whatever was said', () async {
+      final consent = _Consent();
+      final server = _Server();
+      final limiter = _Limiter();
+      final real = LlmEnhancementService(
+        llmService: LlmService(
+          rateLimiter: limiter,
+          consentService: consent,
+          functions: server,
+        ),
+        rateLimiter: limiter,
+      );
+      for (final no in [false, true]) {
+        saidNo = no;
+        for (final (html, flag) in [(german, true), (_noRecipe, false)]) {
+          final result = await import(html, flag: flag, service: real);
+          expect(result.recipe, isNull);
+        }
+      }
+      expect(server.asked, 0);
+
+      consent.given = true;
+      whyNoAi = null;
+      await import(german, service: real);
+      expect(server.asked, 1, reason: 'the page does reach the older step');
+    });
+
+    test('a saved no hides no other reason, and a later yes reads the '
+        'page', () async {
+      saidNo = true;
+      llm.olderAnswer = const ImportFailure(
+        message: 'slut',
+        errorCode: ImportErrorCode.parsingFailed,
+        aiNotRead: AiNotRead.quotaUsed,
+      );
+      final used = await import(german);
+      expect(AiNotRead.of(used.metadata), AiNotRead.quotaUsed);
+      expect(used.metadata!['aiCouldRead'], isNull);
+
+      whyNoAi = null;
+      llm.olderAnswer = ImportSuccess(
+        recipe: RecipeFactory.build(title: 'Pfannkuchen'),
+        confidence: 0.8,
+        pipeline: 'website',
+        tier: 4,
+        method: 'llm-extraction',
+      );
+      final read = await import(german);
+      expect(read.recipe!.title, 'Pfannkuchen');
+      expect(read.metadata!['successfulTier'], 'LLM');
+      expect(read.metadata!['aiCouldRead'], isNull);
     });
   });
 

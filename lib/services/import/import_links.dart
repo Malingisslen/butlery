@@ -5,9 +5,11 @@ library;
 
 import 'package:http/http.dart' as http;
 
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
@@ -18,6 +20,7 @@ import 'package:butlery/services/parsing/recipe_parser_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 
 T? _absent<T>() => null;
+Future<AiNotRead?> _nothingMissing() async => null;
 
 class ImportLinks {
   const ImportLinks({
@@ -33,6 +36,8 @@ class ImportLinks {
     this.llmEnhancement = _absent,
     this.ingredientStrategy = _absent,
     this.pageLines = _absent,
+    this.aiReadingNo = _absent,
+    this.whyNoAi = _nothingMissing,
   });
 
   /// Nothing available: every step that needs a service is skipped.
@@ -50,4 +55,8 @@ class ImportLinks {
   final LlmEnhancementService? Function() llmEnhancement;
   final IngredientParsingStrategy? Function() ingredientStrategy;
   final PageLinesReading? Function() pageLines;
+  final AiReadingNoStore? Function() aiReadingNo;
+
+  /// What the user lacks for an AI reading, or null.
+  final Future<AiNotRead?> Function() whyNoAi;
 }

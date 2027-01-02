@@ -8,6 +8,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/import_cancel.dart';
@@ -64,6 +65,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     LlmEnhancementService? Function() llmEnhancement = _noLlm,
     IngredientParsingStrategy? Function() ingredientStrategy = _noIngredients,
     PageLinesReading? Function() pageLines = _noPageLines,
+    AiReadingNoStore? Function() aiReadingNo = _noAiReadingNo,
+    Future<AiNotRead?> Function() whyNoAi = _nothingMissing,
     WebScraper Function()? webScraperFactory,
     // BUT-1078: forward a DNS lookup seam to HttpContentFetcher so the
     // DNS-rebinding gate can be driven end-to-end in tests (e.g. a hostname
@@ -79,19 +82,26 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
        _lookUpParser = recipeParser,
        _lookUpParsedRecipeCache = parsedRecipeCache,
        _lookUpIngredients = ingredientStrategy,
-       _lookUpPageLines = pageLines;
+       _lookUpPageLines = pageLines,
+       _lookUpAiReadingNo = aiReadingNo,
+       _whyNoAi = whyNoAi;
 
   static RecipeParserService? _noParser() => null;
   static ParsedRecipeCache? _noCache() => null;
   static LlmEnhancementService? _noLlm() => null;
   static IngredientParsingStrategy? _noIngredients() => null;
   static PageLinesReading? _noPageLines() => null;
+  static AiReadingNoStore? _noAiReadingNo() => null;
+  static Future<AiNotRead?> _nothingMissing() async => null;
 
   final IngredientParsingStrategy? Function() _lookUpIngredients;
 
   /// Null while `enable_ai_page_lines` is off: then the tiers answer in the
   /// order they always have.
   final PageLinesReading? Function() _lookUpPageLines;
+
+  final AiReadingNoStore? Function() _lookUpAiReadingNo;
+  final Future<AiNotRead?> Function() _whyNoAi;
 
   /// Leaves the import a moment to finish before the screen gives up on it.
   static const _timeForPage = Duration(seconds: 65);
@@ -501,9 +511,6 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // import from here carries its cost.
       ImportResult paid(ImportResult r) =>
           noted(llm.llmUse.isEmpty ? r : r.withMetadata(llm.llmUse));
-      // Only a page that gave no recipe says that AI could not read it.
-      ImportResult unread(ImportResult r) =>
-          paid(r).withMetadata({...?llm.notRead?.asMetadata});
 
       // BUT-1650: no tier beat the held below-threshold enhanced parse (the
       // Tier 6 LLM included) — return it as the floor rather than dropping to
@@ -512,6 +519,20 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (belowThresholdEnhanced != null) {
         return paid(belowThresholdEnhanced);
       }
+
+      // Only a page that gave no recipe says that AI could not read it. A kept
+      // no to AI for links holds here too (BUT-2841): the page is then marked
+      // for "Läs med AI", and the user is not asked again.
+      final consentMissing = llm.notRead == AiNotRead.consentMissing;
+      final keptNo =
+          consentMissing && (await _lookUpAiReadingNo()?.saidNo() ?? false);
+      // A guest with no readings left is not asked for a yes that buys nothing.
+      final usedUp = consentMissing && await _whyNoAi() == AiNotRead.quotaUsed;
+      final notRead = usedUp ? AiNotRead.quotaUsed : llm.notRead;
+      ImportResult unread(ImportResult r) => paid(r).withMetadata({
+        if (!keptNo) ...?notRead?.asMetadata,
+        if (consentMissing && !usedUp) 'aiCouldRead': true,
+      });
 
       // Tier 7: User-assisted import
       if (bestHtml != null && bestHtml.length > 100) {

@@ -637,7 +637,7 @@ class SmartImportViewModel extends BaseViewModel
     if (held == null) return _cancelledResult();
     _withoutAi = null;
     _askedForAi = false;
-    // Only the page-line question reads the no, and only it marks the import.
+    // Only a web page's import reads the no, and only it has these marks.
     if (held.aiNotRead == AiNotRead.consentMissing &&
         (held.metadata?['noRecipeData'] == true || held.aiCouldRead)) {
       await keepAiNo();
