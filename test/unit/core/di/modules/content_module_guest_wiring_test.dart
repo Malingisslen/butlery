@@ -30,6 +30,7 @@ import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
@@ -172,6 +173,50 @@ void main() {
     await userScope<LlmService>().structureRecipe(text: 'Pannkakor');
 
     expect(platform.sent.single as Map, isNot(contains('guestImportId')));
+  });
+
+  group('a link to a page without a recipe, without AI consent (BUT-2841)', () {
+    Future<ImportManagerResult> read() async {
+      final recipes = _Recipes();
+      when(() => recipes.personal).thenReturn(_Personal());
+      await userScope.unregister<UnifiedRecipeService>();
+      userScope.registerSingleton<UnifiedRecipeService>(recipes);
+      consent.ai = false;
+      return userScope<ImportManager>().autoImport(
+        'https://resor.example/meer',
+        options: {
+          ImportStrategy.pageHtmlOption:
+              '<html><head><title>Resor</title></head><body>'
+              '<p>${'Vi skriver om vägen och vädret. ' * 10}</p></body></html>',
+          UrlImportStrategy.plainHttpOnlyOption: true,
+        },
+      );
+    }
+
+    /// The import log is sent too, and holds no text.
+    Iterable<Map> sentText() =>
+        platform.sent.whereType<Map>().where((m) => m.containsKey('text'));
+
+    test('asks a guest with imports left, and offers the button', () async {
+      await signInAs(anonymous: true);
+      final result = await read();
+
+      expect(result.aiNotRead, AiNotRead.consentMissing);
+      expect(result.aiCouldRead, isTrue);
+      expect(sentText(), isEmpty);
+    });
+
+    test('does neither for a guest with none left', () async {
+      await signInAs(anonymous: true);
+      SharedPreferences.setMockInitialValues({
+        'guest_imports_used_uid-1': ['a', 'b', 'c'],
+      });
+      final result = await read();
+
+      expect(result.aiNotRead, AiNotRead.quotaUsed);
+      expect(result.aiCouldRead, isFalse);
+      expect(sentText(), isEmpty);
+    });
   });
 
   group('the AI read of a paste (BUT-2625)', () {
