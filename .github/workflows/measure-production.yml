@@ -82,9 +82,10 @@ jobs:
       - name: "BUT-2811: automatic deletion of image-check results is switched on"
         run: |
           set -o pipefail
-          gcloud firestore fields ttls list --project "$FIREBASE_PROJECT_ID" \
+          ttl=$(gcloud firestore fields ttls list --project "$FIREBASE_PROJECT_ID" \
             --collection-group=safe_search_scans \
-            --format='value(name,ttlConfig.state)' | sed 's/^/ttl: /' | tee -a "$GITHUB_STEP_SUMMARY"
+            --format='value(name,ttlConfig.state)')
+          echo "safe_search_scans_ttl=${ttl:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: "BUT-2574: moderation auth types, decision records, dish names in shared menus"
         working-directory: functions

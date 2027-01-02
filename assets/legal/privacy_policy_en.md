@@ -565,7 +565,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 27, 2026
+**Last change:** January 2, 2027
 **Version history:** Available upon request
 
 ---

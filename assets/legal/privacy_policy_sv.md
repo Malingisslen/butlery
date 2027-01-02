@@ -566,7 +566,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 27 december 2026
+**Senaste ändring:** 2 januari 2027
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---
