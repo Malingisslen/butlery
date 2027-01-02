@@ -58,6 +58,14 @@ void main() {
     });
   }
 
+  test('steps that gave no row are marked too', () async {
+    final recipe = (await TextImportStrategy().import(
+      'Gryta\n\nKoka potatis och morötter mjuka. Rör ner vitlök.',
+    )).recipe!;
+    expect(recipe.ingredients, isEmpty);
+    expect(recipe.core.embeddedParts, const [EmbeddedPart.unreadFood]);
+  });
+
   test('a food the steps put in is still told', () async {
     final recipe = await import(
       'Vardagsgryta\n\nKoka 500 g potatis i 20 minuter. '

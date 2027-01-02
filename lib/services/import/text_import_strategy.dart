@@ -2553,7 +2553,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         // Read out of the steps alone, a food no list knows can be missed,
         // and the recipe would read as free from what it holds (BUT-2842).
         embeddedParts:
-            cleanedIngredients.isEmpty ||
+            cleanedIngredients.isEmpty && cleanedInstructions.isEmpty ||
                 listLines.any(
                   (l) => IngredientRowJudge.judge(l) != RowVerdict.step,
                 )

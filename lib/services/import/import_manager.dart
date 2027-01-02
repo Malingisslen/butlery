@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
@@ -980,7 +981,23 @@ class ImportManager {
 
     final read = await _parseWithStrategy(ai, input, null);
     final answer = read.isSuccess ? read.recipe : null;
-    if (answer != null && ReadingCover.improvesOn(answer, found)) return read;
+    if (answer != null && ReadingCover.improvesOn(answer, found)) {
+      // The rules read no list in the text, so the AI had none to go by
+      // either and can miss a food as they can (BUT-2842).
+      final noList =
+          found == null ||
+          ReadingCover.ingredientsOf(found).isEmpty ||
+          (found.core.embeddedParts ?? const []).any(
+            (p) => p.status == EmbeddedPartStatus.unread,
+          );
+      if (noList) {
+        answer.core.embeddedParts = [
+          ...?answer.core.embeddedParts,
+          EmbeddedPart.unreadFood,
+        ];
+      }
+      return read;
+    }
     final kept = ruled.withAiNotRead(read.aiNotRead);
     return read.metadata?['usedLlm'] == true
         ? kept.withLlmUse(_llmUseOf(read))
