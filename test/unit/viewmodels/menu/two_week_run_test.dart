@@ -120,7 +120,10 @@ void main() {
     },
     keepTray: () {
       tray.add('kept on ${shown.day}');
-      return () => tray.add('added to on ${shown.day}');
+      return ({required adds}) {
+        if (adds) tray.add('added to on ${shown.day}');
+        return () => tray.add('put back');
+      };
     },
   );
 
@@ -384,6 +387,23 @@ void main() {
         async.flushMicrotasks();
         expect(late, WeekPassEnd.notPlaced);
       });
+    });
+
+    test('of the second week is not waited for at all, and its tray goes '
+        'with a refusal', () async {
+      final save = Completer<WeekPassEnd>();
+      instead = (request) async {
+        request.onPlaced!(place(request));
+        return request.week == _second ? save.future : WeekPassEnd.placed;
+      };
+      final outcome = await fill(newRun());
+
+      expect(outcome.bothPlanned, isTrue);
+      expect(shown, _first, reason: 'back where it began');
+      expect(tray, isNot(contains('put back')));
+      save.complete(WeekPassEnd.notPlaced);
+      await pumpEventQueue();
+      expect(tray.last, 'put back');
     });
 
     test('a retry after the run is over keeps its own receipt', () async {

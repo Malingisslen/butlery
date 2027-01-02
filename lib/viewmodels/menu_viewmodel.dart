@@ -46,6 +46,7 @@ import 'package:butlery/services/household_service.dart';
 
 // Focused modules
 import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
@@ -778,13 +779,26 @@ class MenuViewModel extends BaseViewModel {
   ///
   /// [admission] reads what the week it is for can save on a dish
   /// (see [MenuGenerator.generateMenuFromPrompt]).
+  ///
+  /// [reads] is given by a run over two weeks (BUT-2548), which does not wait
+  /// for the statistics either.
   Future<MenuGenerationEnd> generateMenu(
     String prompt, {
     bool pantryFocus = false,
     Set<String> answeredDoubts = const {},
     MenuWeekScope? scope,
     Future<WeekAdmission?> Function()? admission,
+    MenuRunReads? reads,
   }) async {
+    Future<void> log(Future<void> event) async {
+      if (reads == null) return event;
+      unawaited(
+        event.catchError(
+          (Object e) => AppLogger.warning('Menu event lost: ${e.runtimeType}'),
+        ),
+      );
+    }
+
     _leaveLiveMenu();
     // BUT-2362: someone's allergens may have changed since the last read.
     _householdAllergens = null;
@@ -811,8 +825,10 @@ class MenuViewModel extends BaseViewModel {
       _noMatch = null;
       _whyFew = null;
 
-      await _analyticsService.logMenuGenerationStarted(
-        promptLength: prompt.trim().length,
+      await log(
+        _analyticsService.logMenuGenerationStarted(
+          promptLength: prompt.trim().length,
+        ),
       );
       if (!run.isCurrent) return MenuGenerationEnd.cancelled;
 
@@ -825,6 +841,7 @@ class MenuViewModel extends BaseViewModel {
           pantryFocus: pantryFocus,
           scope: scope,
           admission: weekTakes,
+          reads: reads,
         ),
       );
       if (generatedMenu.values.every((dishes) => dishes.isEmpty)) {
@@ -860,16 +877,20 @@ class MenuViewModel extends BaseViewModel {
       _stateManager.clearErrorAfterSuccess();
 
       final generationTime = clock.now().difference(startTime).inMilliseconds;
-      await _analyticsService.logMenuGenerated(
-        recipeCount: totalRecipeCount,
-        method: 'ai_prompt',
+      await log(
+        _analyticsService.logMenuGenerated(
+          recipeCount: totalRecipeCount,
+          method: 'ai_prompt',
+        ),
       );
 
       if (generationTime > 10000) {
-        await _analyticsService.logSlowOperation(
-          operationName: 'menu_generation',
-          durationMs: generationTime,
-          thresholdMs: 10000,
+        await log(
+          _analyticsService.logSlowOperation(
+            operationName: 'menu_generation',
+            durationMs: generationTime,
+            thresholdMs: 10000,
+          ),
         );
       }
       // The awaits above leave the cancel button on screen. A cancel that

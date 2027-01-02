@@ -17,13 +17,13 @@ import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu/two_week_rewind.dart';
 import 'package:butlery/viewmodels/menu/two_week_run.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
-import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/placement_receipt_text.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/two_week_receipt_text.dart';
@@ -122,6 +122,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   /// The wish the last run filled two weeks from (BUT-2548).
   TwoWeekPair? twoWeekPair;
 
+  /// The pair whose Ångra has been pressed: it tells of each week itself.
+  TwoWeekPair? _undone;
+
+  /// A save made elsewhere that refused a run's second week, until it is told.
+  WeekConflict? secondWeekConflict;
   TwoWeekRun? _twoWeekRun;
   Future<void>? _twoWeeksUnderWay;
 
@@ -145,9 +150,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     if (request.action == WeekAction.replan || planVm.onTrip) {
       return _runOneOfTwoWeeks(request, shown, pair, wish);
     }
-    final menuVm = context.read<MenuViewModel>();
-    final run = _twoWeekRun = _newTwoWeekRun(planVm);
-    final filling = menuVm.whilePlanning(
+    final reads = planVm.startRunReads();
+    final run = _twoWeekRun = _newTwoWeekRun(planVm, reads);
+    final filling = context.read<MenuViewModel>().whilePlanning(
       () => run.fill(
         first: pair?.first ?? shown,
         startWeek: shown,
@@ -164,50 +169,52 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       planVm.rememberFilledWeeks(outcome);
       if (mounted) await _tellOfTwoWeeks(outcome, request, wish.weeksAsked);
     } finally {
+      reads.dispose();
       _twoWeekRun = null;
       _twoWeeksUnderWay = null;
     }
   }
 
-  TwoWeekRun _newTwoWeekRun(WeeklyMenuPlanViewModel planVm) {
-    final service = ServiceLocator.get<WeeklyMenuPlanService>();
-    return TwoWeekRun(
-      runPass: (request) async =>
-          mounted ? runPass(request) : WeekPassEnd.notPlaced,
-      loadWeek: (week) async {
-        if (mounted) await planVm.loadWeek(week);
-      },
-      shownWeek: () => planVm.currentWeekStart,
-      shownPlan: () => planVm.plan,
-      readWeek: (week) async {
-        final read = await service.readWeek(week);
-        return read.readFailed ? null : read.plan;
-      },
-      stateOf: (plan) => WeekFillRest.stateOf(
-        plan,
-        now: clock.now(),
-        dinnerDays: usualDinnerDays,
-        lunchboxDays: planVm.fillDaysOf(lunchboxDaysFor(null)),
-      ),
-      scopeOf: (action, plan) => WeekFillRest.scopeFor(
-        action,
-        plan,
-        now: clock.now(),
-        dinnerDays: usualDinnerDays,
-      ),
-      keepScreen: () {
-        final putBack = context.read<MenuViewModel>().keepScreen();
-        final action = lastWeekAction;
-        final placed = suggestionIsPlaced;
-        return () {
-          putBack();
-          lastWeekAction = action;
-          markSuggestionPlaced(placed);
-        };
-      },
-      keepTray: planVm.keepTray,
-    );
-  }
+  TwoWeekRun _newTwoWeekRun(
+    WeeklyMenuPlanViewModel planVm,
+    MenuRunReads reads,
+  ) => TwoWeekRun(
+    reads: reads,
+    runPass: (request) async =>
+        mounted ? runPass(request) : WeekPassEnd.notPlaced,
+    loadWeek: (week) async {
+      if (mounted) await planVm.loadWeekFrom(reads, week);
+    },
+    shownWeek: () => planVm.currentWeekStart,
+    shownPlan: () => planVm.plan,
+    readWeek: (week) async {
+      final read = await reads.week(week);
+      return read.readFailed ? null : read.plan;
+    },
+    stateOf: (plan) => WeekFillRest.stateOf(
+      plan,
+      now: clock.now(),
+      dinnerDays: usualDinnerDays,
+      lunchboxDays: planVm.fillDaysOf(lunchboxDaysFor(null)),
+    ),
+    scopeOf: (action, plan) => WeekFillRest.scopeFor(
+      action,
+      plan,
+      now: clock.now(),
+      dinnerDays: usualDinnerDays,
+    ),
+    keepScreen: () {
+      final putBack = context.read<MenuViewModel>().keepScreen();
+      final action = lastWeekAction;
+      final placed = suggestionIsPlaced;
+      return () {
+        putBack();
+        lastWeekAction = action;
+        markSuggestionPlaced(placed);
+      };
+    },
+    keepTray: planVm.keepTray,
+  );
 
   /// The week on screen with its part of the wish: as in the run that filled
   /// [pair], else as the first of two with every guest in it, and with every
@@ -276,6 +283,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       twoWeeksText(l10n, outcome, now: clock.now(), weeksAsked: weeksAsked),
       pair,
       placements,
+      unsaved: outcome.unsaved,
     );
     // The receipt clears the snackbars, so these queue behind it.
     for (final notice in [
@@ -323,8 +331,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   void _showTwoWeekReceipt(
     String message,
     TwoWeekPair pair,
-    List<WeekPlacement> placements,
-  ) {
+    List<WeekPlacement> placements, {
+    Future<WeekPassEnd>? unsaved,
+  }) {
     final l10n = context.l10n;
     void tell(List<WeekRewind> rewinds, List<WeekRewindEnd> ends) {
       final text = undoneText(l10n, [
@@ -341,11 +350,13 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       planVm: context.read<WeeklyMenuPlanViewModel>(),
       service: ServiceLocator.get<WeeklyMenuPlanService>(),
       wishes: ServiceLocator.tryGet<WeekWishes>(),
+      unsaved: unsaved,
       onLateRefusal: (rewind, end) => tell([rewind], [end]),
     );
     UndoSnackBar.capture(context).show(
       message,
       onUndo: () => unawaited(() async {
+        _undone = pair;
         final ends = await rewind.undo();
         if (identical(twoWeekPair, pair) &&
             ends.contains(WeekRewindEnd.restored)) {
@@ -363,8 +374,18 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     TwoWeekPair pair,
     TwoWeekOutcome outcome,
   ) async {
-    if (await save == WeekPassEnd.placed) return;
-    if (!mounted || !identical(twoWeekPair, pair)) return;
+    if (!await TwoWeekRun.refused(save) || !mounted) return;
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    unawaited(planVm.rereadIfShown(outcome.placements.last.base));
+    final conflict = secondWeekConflict;
+    secondWeekConflict = null;
+    if (identical(_undone, pair)) return;
+    if (identical(twoWeekPair, pair)) _putReceiptRight(pair, outcome);
+    // Last: what puts the receipt right clears the snackbars.
+    if (conflict != null) offerToKeepMine(conflict);
+  }
+
+  void _putReceiptRight(TwoWeekPair pair, TwoWeekOutcome outcome) {
     final l10n = context.l10n;
     final first = outcome.second == null ? null : outcome.first;
     if (first == null) {
@@ -475,15 +496,4 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     markSuggestionPlaced(true);
     await setViewMode(VeckomenyViewMode.kalender);
   }
-
-  /// Asks about each word of the wish that may be an allergy the app did not
-  /// read (Malin 2026-12-04: stanna och fråga), and returns the phrases the
-  /// user answered for. Null means no menu is made.
-  Future<Set<String>?> answerAllergyDoubts(MenuViewModel menuVm) =>
-      runAllergyDoubtLoop(
-        context: context,
-        menuVm: menuVm,
-        controller: promptController,
-        isMounted: () => mounted,
-      );
 }

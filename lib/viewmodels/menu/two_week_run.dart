@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/week_pass.dart';
 
@@ -113,6 +114,7 @@ class TwoWeekRun {
     required this.scopeOf,
     required this.keepScreen,
     required this.keepTray,
+    this.reads,
     this.savePatience = const Duration(seconds: 10),
   });
 
@@ -129,12 +131,18 @@ class TwoWeekRun {
   /// Remembers the suggestion on screen; the answer puts it back.
   final void Function() Function() keepScreen;
 
-  /// Remembers the dishes the week on screen had no room for; the answer adds
-  /// them to the next week's, which would otherwise take their place.
-  final void Function() Function() keepTray;
+  /// Remembers the dishes the week on screen had no room for. The answer with
+  /// `adds` adds them to the next week's, which would otherwise take their
+  /// place, and answers in turn with what undoes that week's tray.
+  final void Function() Function({required bool adds}) Function() keepTray;
 
-  /// How long a published week may wait for its save before the run goes on
-  /// without it: with no connection the server never answers.
+  /// What the run's passes share.
+  final MenuRunReads? reads;
+
+  /// How long the first week may wait for its save before the run ends without
+  /// it: with no connection the server never answers. The second is never
+  /// waited for, as a suggestion for one week is not; a refusal is told of
+  /// through [TwoWeekOutcome.unsaved].
   final Duration savePatience;
 
   bool _cancelled = false;
@@ -215,6 +223,7 @@ class TwoWeekRun {
       keepsTray: wish.sharesDishes,
       isCancelled: () => _cancelled,
       onPlaced: onPlaced,
+      reads: reads,
     );
 
     _Filled? firstFilled;
@@ -228,6 +237,7 @@ class TwoWeekRun {
           quiet: false,
           onPlaced: onPlaced,
         ),
+        awaitsSave: true,
       );
       if (firstFilled.placement == null) {
         if (_cancelled) await _show(startWeek, from: first);
@@ -259,7 +269,7 @@ class TwoWeekRun {
     }
 
     final putScreenBack = keepScreen();
-    final addTray = firstFilled == null ? null : keepTray();
+    final addTray = keepTray();
     final secondFilled = await _filled(
       (onPlaced) => request(
         week: second,
@@ -271,9 +281,13 @@ class TwoWeekRun {
         quiet: true,
         onPlaced: onPlaced,
       ),
+      awaitsSave: false,
     );
     putScreenBack();
-    addTray?.call();
+    final undoTray = addTray(adds: firstFilled != null);
+    if (secondFilled.unsaved case final save?) {
+      unawaited(_ifRefused(save, undoTray));
+    }
     await _show(startWeek, from: second);
     if (firstFilled != null || secondFilled.placement != null) {
       return placed(secondFilled);
@@ -360,9 +374,28 @@ class TwoWeekRun {
     return kept;
   }
 
+  static Future<void> _ifRefused(
+    Future<WeekPassEnd> save,
+    void Function() then,
+  ) async {
+    if (await refused(save)) then();
+  }
+
+  /// Whether the pass [save] belongs to ended without its week being saved.
+  static Future<bool> refused(Future<WeekPassEnd> save) async {
+    try {
+      return await save != WeekPassEnd.placed;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// One week's pass: answered when its save is, or after [savePatience]; not
+  /// [awaitsSave], as soon as the dishes are in the week.
   Future<_Filled> _filled(
-    WeekPassRequest Function(bool Function(WeekPlacement) onPlaced) request,
-  ) {
+    WeekPassRequest Function(bool Function(WeekPlacement) onPlaced) request, {
+    required bool awaitsSave,
+  }) {
     final answer = Completer<_Filled>();
     WeekPlacement? placement;
     Timer? patience;
@@ -372,14 +405,19 @@ class TwoWeekRun {
         // A later "Försök igen" answers for itself.
         if (answer.isCompleted) return false;
         placement = placed;
-        patience = Timer(savePatience, () {
+        void goOn() {
           if (answer.isCompleted) return;
           answer.complete((
             end: WeekPassEnd.placed,
             placement: placed,
             unsaved: pass,
           ));
-        });
+        }
+
+        // Not at once: the pass is still putting the week on screen.
+        awaitsSave
+            ? patience = Timer(savePatience, goOn)
+            : scheduleMicrotask(goOn);
         return true;
       }),
     );

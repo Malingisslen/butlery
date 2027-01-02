@@ -13,6 +13,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_removed_people.dart';
 import 'package:butlery/viewmodels/menu/own_week_saves.dart';
+import 'package:butlery/viewmodels/menu/week_conflict_types.dart';
 
 import '../../../test_support/party_fixtures.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
@@ -315,5 +316,43 @@ void main() {
         );
       },
     );
+  });
+
+  group('a save left for another week on purpose', () {
+    final sent = ownWeek([_soup, _tuesday]).nextRevision();
+    late WeeklyMenuPlan theirs;
+    late List<WeekConflict> told;
+
+    Future<void> refusedWith(WeeklyMenuPlan? shown) async {
+      theirs = screen.theyStore([_wednesday]);
+      told = [];
+      screen.plan = shown;
+      await screen.manager.onConflict(
+        sent,
+        WeekPlanConflictException(theirs),
+        onElsewhere: told.add,
+      );
+      await pumpEventQueue();
+      expect(screen.plan, same(shown));
+      expect(screen.conflicts, isEmpty);
+    }
+
+    test('is told of to its caller, the week on screen untouched', () async {
+      await refusedWith(
+        WeeklyMenuPlan.empty(userId: 'me', date: DateTime(2026, 12, 14)),
+      );
+      expect(told.single.local, same(sent));
+      expect(told.single.remote, same(theirs));
+    });
+
+    test('also when that week has been read again meanwhile', () async {
+      await refusedWith(sent.copyWith());
+      expect(told, hasLength(1));
+    });
+
+    test('but not when a later edit of it reports for itself', () async {
+      await refusedWith(sent.nextRevision());
+      expect(told, isEmpty);
+    });
   });
 }
