@@ -49,6 +49,7 @@ class _HouseholdAllergensSheetState extends State<HouseholdAllergensSheet> {
               'Household roster unavailable (${error.runtimeType})',
             );
           })
+          .then((_) => service.checkHousehold())
           .then((_) {
             if (!mounted) return;
             final ready = service.hasHousehold;

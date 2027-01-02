@@ -141,6 +141,7 @@ void main() {
     userService = _MockUserService();
 
     when(() => friendsService.categories).thenReturn(categoriesOps);
+    when(() => friendsService.groupsKnown).thenReturn(true);
     useHousehold(const ['partner', 'kid']);
     when(() => userService.currentUserProfile).thenReturn(_profile('owner'));
 

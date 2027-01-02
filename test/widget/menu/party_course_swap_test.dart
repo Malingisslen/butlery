@@ -28,7 +28,10 @@ import '../../test_support/week_wish_fixtures.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
-class _MockHousehold extends Mock implements HouseholdService {}
+class _MockHousehold extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 void main() {
   setUpAll(() async {

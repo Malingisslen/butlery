@@ -48,6 +48,10 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
   List<FriendRequest> _incomingRequests = [];
   List<FriendRequest> _outgoingRequests = [];
   List<FriendCategory> _categories = [];
+
+  // Set by a completed read only. The live listeners do not set it: after a
+  // failed read their first answer can be an empty cache.
+  bool _groupsKnown = false;
   List<GroupInvitation> _sentInvitations = [];
   List<GroupInvitation> _receivedInvitations = [];
   final Set<String> _blockedUsers = <String>{};
@@ -69,6 +73,7 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
   List<FriendRequest> get outgoingRequests =>
       List.unmodifiable(_outgoingRequests);
   List<FriendCategory> get categories => List.unmodifiable(_categories);
+  bool get groupsKnown => _groupsKnown;
   List<GroupInvitation> get sentInvitations =>
       List.unmodifiable(_sentInvitations);
   List<GroupInvitation> get receivedInvitations =>
@@ -214,6 +219,7 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
       );
       if (stale()) return;
       _categories = categories;
+      _groupsKnown = true;
       AppLogger.debug(
         'Loaded ${_categories.length} member categories (BUG-018 fix)',
       );
@@ -221,6 +227,7 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
       AppLogger.warning('Failed to load categories: $e');
       if (stale()) return;
       _categories = [];
+      _groupsKnown = false;
     }
   }
 
@@ -281,6 +288,7 @@ class FriendsStateManager extends ChangeNotifier with StreamManagementMixin {
     _blockedUsers.clear();
 
     _friendsLoadFailed = false;
+    _groupsKnown = false;
     _generation++;
     _initializing = null;
     _refreshing = null;

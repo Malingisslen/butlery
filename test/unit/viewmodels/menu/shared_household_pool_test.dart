@@ -92,8 +92,12 @@ class _FakePoolService extends Fake implements HouseholdRecipePoolService {
 }
 
 class _FakeHousehold extends Fake implements HouseholdService {
-  _FakeHousehold({this.inHousehold = true});
+  @override
+  Future<bool?> checkHousehold() async => untold ? null : hasHousehold;
+
+  _FakeHousehold({this.inHousehold = true, this.untold = false});
   final bool inHousehold;
+  final bool untold;
 
   @override
   bool get hasHousehold => inHousehold;
@@ -273,6 +277,17 @@ void main() {
       TestServiceLocator.unregister<HouseholdService>();
       TestServiceLocator.registerSingleton<HouseholdService>(
         _FakeHousehold(inHousehold: false),
+      );
+      final service = _FakePoolService([_dish('anna-1')]);
+      TestServiceLocator.registerSingleton<HouseholdRecipePoolService>(service);
+      await expectOwnUnchanged(service);
+    });
+
+    test('a household that cannot be told apart from none: own pool '
+        'unchanged, service never asked', () async {
+      TestServiceLocator.unregister<HouseholdService>();
+      TestServiceLocator.registerSingleton<HouseholdService>(
+        _FakeHousehold(untold: true),
       );
       final service = _FakePoolService([_dish('anna-1')]);
       TestServiceLocator.registerSingleton<HouseholdRecipePoolService>(service);

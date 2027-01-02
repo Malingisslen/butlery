@@ -36,7 +36,10 @@ import '../../test_support/base_unit_test.dart';
 import '../../test_support/week_wish_fixtures.dart';
 import 'household_week_harness.dart';
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 void main() {
   late MockUserService userService;

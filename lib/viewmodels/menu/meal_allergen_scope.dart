@@ -240,12 +240,16 @@ class MealAllergenScope {
 
   /// Whether the user's per-meal choice applies: it is on, the household
   /// filter it narrows is on, and there is a household. A stored `true`
-  /// without the other two is ignored.
+  /// without the other two is ignored, and so is one while the groups are
+  /// unread: a member seen only in a group would be missing from a meal.
   static bool isOn(OwnProfileReader userService) {
     final profile = userService.currentUserProfile;
     if (!(profile?.useMealAllergenScope ?? false)) return false;
     if (!(profile?.useHouseholdAllergens ?? true)) return false;
-    return ServiceLocator.tryGet<HouseholdService>()?.hasHousehold ?? false;
+    final household = ServiceLocator.tryGet<HouseholdService>();
+    return household != null &&
+        household.hasHousehold &&
+        !household.groupsUnknown;
   }
 
   /// The scope for [plan]. A meal whose people cannot be resolved with

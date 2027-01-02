@@ -22,9 +22,23 @@ import '../infrastructure/di/test_service_locator.dart';
 import '../infrastructure/factories/recipe_factory.dart';
 import '../infrastructure/helpers/widget_test_app.dart';
 
-class _Household extends Mock implements HouseholdService {}
+class _Household extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _Users extends Mock implements UserService {}
+
+/// A joined household with no group marked: known only once it has been read.
+class _JoinedHousehold extends Fake implements HouseholdService {
+  bool _found = false;
+
+  @override
+  bool get hasHousehold => _found;
+
+  @override
+  Future<bool?> checkHousehold() async => _found = true;
+}
 
 void main() {
   setUpAll(() => production.ServiceLocator.initialize(DIContainer()));
@@ -131,6 +145,17 @@ void main() {
 
     testWidgets('with a household they are in the card', (tester) async {
       stub(hasHousehold: true);
+      await open(tester, showHouseholdAllergensSheet);
+
+      expect(inCard(find.byType(HouseholdAllergenFilterTile)), findsOneWidget);
+    });
+
+    testWidgets('a household found after the sheet opened puts them in the '
+        'card (BUT-2858)', (tester) async {
+      final users = _Users();
+      when(() => users.currentUserProfile).thenReturn(null);
+      TestServiceLocator.registerMock<HouseholdService>(_JoinedHousehold());
+      TestServiceLocator.registerMock<UserService>(users);
       await open(tester, showHouseholdAllergensSheet);
 
       expect(inCard(find.byType(HouseholdAllergenFilterTile)), findsOneWidget);

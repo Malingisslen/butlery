@@ -23,7 +23,10 @@ import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 
 class _MockUserService extends Mock implements UserService {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _MockCategoriesOps extends Mock implements FriendsCategoriesOperations {}
 

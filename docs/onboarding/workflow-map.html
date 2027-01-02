@@ -3791,7 +3791,7 @@
         {
           "from": "vm-menu-generator",
           "to": "svc-household",
-          "payload": "Invänta vängrupperna innan hushållet kontrolleras (BUT-2801). aggregateAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
+          "payload": "Invänta vängrupperna innan hushållet kontrolleras (BUT-2801). checkHousehold: en märkt grupp, annars ett hushåll med andra i; kunde grupperna eller hushållen inte läsas räknas de vanliga allergenerna med (BUT-2858). aggregateAllergenPreferences — hushållsunionen är STANDARDVÄGEN, men läses bara när useHouseholdAllergens är true (BUT-1465 opt-out-reglage i Inställningar, live sedan 2026-07-11 — av faller tillbaka till egna preferenser, men utan märkt grupp räknas barnprofilerna ändå); prövas EFTER den närvarostyrda opt-in-vägen ovan om presentMemberIds är tom/null",
           "transport": "method call",
           "verified": true
         },

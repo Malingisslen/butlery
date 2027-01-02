@@ -28,7 +28,10 @@ import '../../infrastructure/di/test_service_locator.dart';
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/helpers/own_preferences_stub.dart';
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
 

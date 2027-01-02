@@ -70,8 +70,49 @@ class HouseholdService extends BaseService {
     }
   }
 
-  /// Whether the current user has a household group.
-  bool get hasHousehold => getHousehold() != null;
+  /// No group is marked, and the groups were never read, so a household could
+  /// be there unseen.
+  bool get groupsUnknown {
+    final friends = _friendsService;
+    return friends is FriendsReader &&
+        !(friends as FriendsReader).groupsKnown &&
+        getHousehold() == null;
+  }
+
+  /// What [checkHousehold] last found of a household with others in it.
+  bool _inHouseholdWithOthers = false;
+
+  /// Whether the current user has a household: a group marked as one, or a
+  /// joined household [checkHousehold] has found.
+  bool get hasHousehold => getHousehold() != null || _inHouseholdWithOthers;
+
+  /// [hasHousehold], asking for the joined households when no group is marked
+  /// (BUT-2858). Erasing a group owner's account can leave a household without
+  /// its group, and a group list that failed to load is empty, while the
+  /// members and what they share are still there. Null when it cannot be told.
+  ///
+  /// Groups whose read failed are read again first, or the common allergens
+  /// would count until the next start.
+  Future<bool?> checkHousehold() async {
+    final friends = _friendsService;
+    if (groupsUnknown && friends is FriendsSession) {
+      await (friends as FriendsSession).refresh().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
+    }
+    if (getHousehold() != null) return true;
+    final active = await ActiveHousehold.resolve(serviceName, _links);
+    if (active.readFailed) return null;
+    final selfId = _links.currentUserId();
+    _inHouseholdWithOthers = [
+      ?active.household,
+      ...active.ownHouseholds,
+    ].any((h) => h.memberUserIds.any((id) => id != selfId));
+    return !_inHouseholdWithOthers && groupsUnknown
+        ? null
+        : _inHouseholdWithOthers;
+  }
 
   /// All member IDs in the household (including owner).
   List<String> getHouseholdMemberIds() => _memberIdsOf(getHousehold());
@@ -278,7 +319,8 @@ class HouseholdService extends BaseService {
     final household = resolved.household;
     // The group linked to the household whose shares are read. When that
     // group is not in this device's category list, the household's own roster
-    // stands in; with no link, the first household-marked group.
+    // stands in; with no link, the household's roster (BUT-2858) and the first
+    // household-marked group.
     final linked = _linkedGroup(household);
     final selfId = _links.currentUserId();
     // A union, never a replacement: the user's own household and their own
@@ -289,6 +331,7 @@ class HouseholdService extends BaseService {
       ...(linked == null && household != null && household.isLinkedToGroup
           ? household.memberUserIds
           : _memberIdsOf(linked ?? getHousehold())),
+      if (linked == null) ...?household?.memberUserIds,
       for (final own in resolved.ownHouseholds) ...own.memberUserIds,
       for (final c in _friendsService.categories.categoriesList)
         if (c.isHousehold && selfId != null && c.ownerId == selfId)
@@ -300,7 +343,10 @@ class HouseholdService extends BaseService {
     // Dedupe before counting: the duplicate would list the same id twice in
     // the unresolved report.
     final aggregate = await _resolveMembers(memberIds.toList(), active);
-    if (!resolved.readFailed || !aggregate.isRosterComplete) return aggregate;
+    // A member of an unread group who never joined the household is on no
+    // roster here, so the joined members alone do not make it complete.
+    final rosterUnknown = resolved.readFailed || groupsUnknown;
+    if (!rosterUnknown || !aggregate.isRosterComplete) return aggregate;
     return HouseholdAllergenAggregate.degraded(
       preferences: widenWithSafetyFloor(aggregate.preferences),
       missingMemberIds: aggregate.missingMemberIds,
