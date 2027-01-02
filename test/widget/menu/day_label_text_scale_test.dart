@@ -2,8 +2,11 @@
 /// the overview of who is home. Real fonts: the test font's letters are wider.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
@@ -13,7 +16,16 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 
-import '../../views/golden_linux/linux_golden_helper.dart' show loadGoldenFonts;
+Future<void> _loadButlerySans() async {
+  final loader = FontLoader('ButlerySans');
+  for (final face in ['Regular', 'Semibold', 'Bold']) {
+    final bytes = File(
+      'assets/fonts/ButlerySans-0.626-$face.ttf',
+    ).readAsBytesSync();
+    loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await loader.load();
+}
 
 Future<void> _pump(
   WidgetTester tester,
@@ -56,7 +68,7 @@ int _lines(WidgetTester tester, String text) {
 }
 
 void main() {
-  setUpAll(loadGoldenFonts);
+  setUpAll(_loadButlerySans);
 
   testWidgets('who is home: every weekday is one line inside its column', (
     tester,
