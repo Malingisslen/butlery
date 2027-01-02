@@ -34,7 +34,7 @@ activation:
 | `Cleanup gave up` (BUT-2753) | CREATED 2026-12-27, routed to channel | `projects/butlery-prod/alertPolicies/12386286316609463625`; test mail received 2026-12-27 09:58 UTC |
 | Firestore read-rate alert | NOT SHIPPED | metric/resource-type schema churn — see "Deferred policies" below |
 | Firebase Auth failure-rate alert | NOT SHIPPED | legacy metric retired — see "Deferred policies" below |
-| Budget alerts (separate flow) | TODO | GCP Console > Billing > Budgets |
+| Budget alerts (separate flow) | LIVE (read 2027-01-02) | `butlery-prod` 50 SEK/month, credits included, alerts at 50 %, 100 % and forecast 100 %; also 150 SEK for the billing account and 50 SEK for staging. No channel or Pub/Sub set, so mail goes to Google's default billing recipients (not seen as a ticked box in the console). No alert mail confirmed received. An alert stops no spend. |
 
 ---
 
