@@ -45,6 +45,8 @@ import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/recent_plan_reader.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
@@ -54,7 +56,6 @@ import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/two_week_run.dart';
-import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/week_trip_view.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
@@ -1255,7 +1256,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  Future<void> loadWeek(DateTime date) async {
+  Future<void> loadWeek(DateTime date) => _loadWeek(date);
+
+  Future<void> _loadWeek(
+    DateTime date, {
+    Future<WeeklyMenuPlanRead> Function(DateTime week)? read,
+  }) async {
     final targetWeekStart = IsoWeekUtils.weekStartOf(date);
     final shown = _plan;
     if (shown != null &&
@@ -1269,7 +1275,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (inFlight != null && _weekLoadStart == targetWeekStart) {
       return inFlight;
     }
-    return _load(targetWeekStart);
+    return _load(targetWeekStart, read: read);
   }
 
   /// For a widget that (re)appears and needs the week read, without moving
@@ -1300,9 +1306,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     }
   }
 
-  Future<void> _load(DateTime targetWeekStart) async {
+  Future<void> _load(
+    DateTime targetWeekStart, {
+    Future<WeeklyMenuPlanRead> Function(DateTime week)? read,
+  }) async {
     unawaited(_loadListMarks());
-    final load = _fetchWeek(targetWeekStart);
+    final load = _fetchWeek(targetWeekStart, known: read);
     _weekLoad = load;
     _weekLoadStart = targetWeekStart;
     try {
@@ -1356,6 +1365,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// unchanged only when it is (BUT-2132: claim only an undo that happened).
   bool get lastApplyLeftWeekUnchanged => _lastApplyLeftWeekUnchanged;
 
+  /// Whether the last [applyGeneratedMenu] was refused, and not because the
+  /// week had changed: the saved week is as it was, whichever is on screen.
+  bool get lastApplyRefused => _lastApplyRefused;
+  bool _lastApplyRefused = false;
+
   /// Apply a generated menu (from `MenuGenerator.generateMenuFromPrompt`)
   /// to the currently visible week. Guarded against concurrent runs so
   /// two rapid taps don't race each other on the same plan.
@@ -1371,6 +1385,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// user nothing at all (BUT-2124). It is the same publish-first contract
   /// BUT-1975 gave the plan itself. A later refusal rolls the week back and
   /// surfaces the error, so a caller must be able to undo what it did here.
+  /// [onConflictElsewhere] is for a caller that goes on to another week before
+  /// the save is answered: a save made elsewhere first is told to it, in place
+  /// of [weekConflicts], and [keepMine] writes the refused week.
   ///
   /// BUT-2483 D2: a dish of [choiceAdmitted] stays only where its choice is
   /// saved ([WeekEntryChoices.keepChosen]). It never goes to the tray, whose
@@ -1390,6 +1407,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     bool replaceExisting = false,
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
+    void Function(WeekConflict conflict)? onConflictElsewhere,
     ChoiceAdmitted? choiceAdmitted,
     Map<String, SuggestedSwap> dishSwaps = const {},
     DishWishPlacementResult? dishWishes,
@@ -1400,6 +1418,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     replaceExisting: replaceExisting,
     lunchboxDays: lunchboxDays,
     onPublished: onPublished,
+    onConflictElsewhere: onConflictElsewhere,
     choiceAdmitted: choiceAdmitted,
     dishSwaps: dishSwaps,
     dishWishes: dishWishes,

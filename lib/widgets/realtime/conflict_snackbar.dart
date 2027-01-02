@@ -56,24 +56,28 @@ abstract final class ConflictSnackBar {
   ///
   /// [onKeepMine] writes the user's version back. It returns false when that
   /// save lost again (the caller then shows a new notice, so this one says
-  /// nothing more), and throws when it failed.
+  /// nothing more), and throws when it failed. With [waitsItsTurn] it comes
+  /// after what is on screen and queued, and its window starts then.
   static ScaffoldFeatureController<SnackBar, SnackBarClosedReason>?
   showWeekSavedElsewhere(
     BuildContext context, {
     required Future<bool> Function() onKeepMine,
+    bool waitsItsTurn = false,
   }) {
     return _show(
       context,
       context.l10n.conflictWeekSavedElsewhere,
       () => _rescue(context, onKeepMine),
+      jumpQueue: !waitsItsTurn,
     );
   }
 
   static ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _show(
     BuildContext context,
     String message,
-    VoidCallback onKeepMine,
-  ) {
+    VoidCallback onKeepMine, {
+    bool jumpQueue = true,
+  }) {
     final persist = MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
 
     // Same queue rule as the undo primitive: this notice goes to the head of
@@ -84,7 +88,7 @@ abstract final class ConflictSnackBar {
       onAction: onKeepMine,
       duration: kConflictNoticeWindow,
       persist: persist,
-      jumpQueue: true,
+      jumpQueue: jumpQueue,
     );
   }
 

@@ -56,15 +56,19 @@ class OwnWeekSaves {
   /// save stands. Otherwise the stored week is shown and reported, also when
   /// [maxAttempts] saves on top were refused, or one was though nothing had
   /// been stored since: trying again would then go on for ever.
+  ///
+  /// With [onElsewhere] it gets the report, also when another week is on
+  /// screen; that one then stays there.
   Future<bool> onConflict(
     WeeklyMenuPlan sent,
     WeeklyMenuPlan remote, {
+    void Function(WeekConflict conflict)? onElsewhere,
     int attempt = 1,
   }) async {
     final onTop = attempt > maxAttempts ? null : onServersWrite(sent, remote);
     _bases.forget(sent);
     if (onTop == null) {
-      _adopt(sent, remote);
+      _adopt(sent, remote, onElsewhere);
       return false;
     }
     if (HouseholdWeekMerge.sameContent(onTop, remote)) {
@@ -81,6 +85,7 @@ class OwnWeekSaves {
       return onConflict(
         merged,
         again.remote,
+        onElsewhere: onElsewhere,
         attempt: sameWeek ? maxAttempts + 1 : attempt + 1,
       );
     } catch (e) {
@@ -133,10 +138,25 @@ class OwnWeekSaves {
   /// user has left the week or a later edit superseded this one, and that
   /// later save reports for itself, so only the last refused save of a run
   /// says anything.
-  void _adopt(WeeklyMenuPlan sent, WeeklyMenuPlan remote) {
-    if (_host.isDisposed() || !identical(_host.shown(), sent)) return;
-    _host.show(remote);
-    _report(WeekConflict(local: sent, remote: remote));
+  ///
+  /// A save with [onElsewhere] was left for another week on purpose, so there
+  /// only a later edit of its own week silences it.
+  void _adopt(
+    WeeklyMenuPlan sent,
+    WeeklyMenuPlan remote,
+    void Function(WeekConflict conflict)? onElsewhere,
+  ) {
+    if (_host.isDisposed()) return;
+    final shown = _host.shown();
+    final isShown = identical(shown, sent);
+    // The same week read again is a copy of either revision.
+    final edited =
+        shown?.id == sent.id &&
+        shown?.revId != sent.revId &&
+        shown?.revId != remote.revId;
+    if (!isShown && (onElsewhere == null || edited)) return;
+    if (isShown) _host.show(remote);
+    (onElsewhere ?? _report)(WeekConflict(local: sent, remote: remote));
   }
 }
 

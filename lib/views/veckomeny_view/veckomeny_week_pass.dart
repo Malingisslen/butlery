@@ -15,9 +15,11 @@ import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_placement_flow.dart';
+import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+import 'package:butlery/widgets/realtime/conflict_snackbar.dart';
 
 /// One suggestion for one week: read the week, generate for its open places,
 /// put the dishes there and say so.
@@ -29,18 +31,25 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       :typed,
       :pantryFocus,
       :answeredDoubts,
-      :onPlaced,
+      :reads,
     ) = request;
+    var handedOver = false;
+    final onPlaced = request.onPlaced == null
+        ? null
+        : (WeekPlacement placement) =>
+              handedOver = request.onPlaced!(placement);
     bool isCancelled() => request.isCancelled?.call() ?? false;
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
 
     // The suggestion goes into the week on screen, so its who's-home weighs
     // the dishes of that week.
-    await calendarVm.loadWeek(
-      request.week ??
-          WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
-    );
+    final week =
+        request.week ??
+        WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now());
+    await (reads == null
+        ? calendarVm.loadWeek(week)
+        : calendarVm.loadWeekFrom(reads, week));
     if (!mounted) return WeekPassEnd.notPlaced;
     // Hushållet del 5b: who is away on a trip weighs the suggestion too, read
     // now rather than when the week opened (Malin, kort A1).
@@ -110,6 +119,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       admission: () => calendarVm.admissionFor(
         WeekFillRest.baseFor(effective, plan, clock.now()),
       ),
+      reads: reads,
     );
     if (!mounted) return WeekPassEnd.notPlaced;
     if (end != MenuGenerationEnd.completed) {
@@ -210,7 +220,9 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
     if (produced &&
         mounted &&
         typed.trim().isNotEmpty &&
-        (onPlaced == null || !placed)) {
+        (onPlaced == null || !placed) &&
+        // A quiet week's caller went on when it took over.
+        !(request.quiet && handedOver)) {
       await afterMenuGenerated(text: promptText, pantryFocus: pantryFocus);
     }
     return placed ? WeekPassEnd.placed : WeekPassEnd.notPlaced;
@@ -368,10 +380,13 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
       dishSwaps: boxesOnly ? const {} : menuVm.dishSwaps,
       dishWishes: boxesOnly ? null : menuVm.lastDishWishes,
+      onConflictElsewhere: quiet ? (c) => secondWeekConflict = c : null,
     );
     if (placed == null &&
         weekWishRecorded &&
-        calendarVm.lastApplyLeftWeekUnchanged) {
+        (calendarVm.lastApplyLeftWeekUnchanged ||
+            // The run has gone back to its first week by then.
+            (quiet && calendarVm.lastApplyRefused))) {
       forgetWeekWish(plan);
     }
     if (placed == null && mounted) {
@@ -398,6 +413,27 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       }
     }
     return placed;
+  }
+
+  /// Asks about each word of the wish that may be an allergy the app did not
+  /// read (Malin 2026-12-04: stanna och fråga), and returns the phrases the
+  /// user answered for. Null means no menu is made.
+  Future<Set<String>?> answerAllergyDoubts(MenuViewModel menuVm) =>
+      runAllergyDoubtLoop(
+        context: context,
+        menuVm: menuVm,
+        controller: promptController,
+        isMounted: () => mounted,
+      );
+
+  /// "Behåll min" for a week that is not on screen, after the receipt there.
+  void offerToKeepMine(WeekConflict conflict) {
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    ConflictSnackBar.showWeekSavedElsewhere(
+      context,
+      onKeepMine: () => planVm.keepMine(conflict),
+      waitsItsTurn: true,
+    );
   }
 
   /// Footer primary action: auto-place, switch to kalender, offer Ångra.

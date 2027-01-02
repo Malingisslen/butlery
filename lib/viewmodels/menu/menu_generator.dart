@@ -1,5 +1,3 @@
-// lib/viewmodels/menu/menu_generator.dart
-
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
@@ -22,6 +20,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_quality_analyzer.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
@@ -36,13 +35,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/swap_pool.dart';
 
 export 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 
-/// Focused module for menu generation
-/// This module handles ONLY menu generation:
-/// - AI-powered menu generation from prompts
-/// - Menu section regeneration
-/// - Generation error handling
-/// - Allergen-safe recipe filtering
-/// ❌ DOES NOT CONTAIN: State management, persistence, social features
+/// Generates and re-rolls a menu from the allergen-safe pool.
 class MenuGenerator extends MenuPoolReader {
   final MenuService _menuService;
 
@@ -157,13 +150,14 @@ class MenuGenerator extends MenuPoolReader {
   ///
   /// [admission] with a [scope] also takes dishes that fit only with a saved
   /// choice ([lastChoiceAdmitted]) or swap ([lastDishSwaps]); otherwise the
-  /// pool and the wish are strict.
+  /// pool and the wish are strict. [reads] is what a run over two weeks holds.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String prompt, {
     bool Function()? isCancelled,
     bool pantryFocus = false,
     MenuWeekScope? scope,
     WeekAdmission? admission,
+    MenuRunReads? reads,
   }) async {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
@@ -187,6 +181,7 @@ class MenuGenerator extends MenuPoolReader {
       scope: scope,
       admission: admission,
       isCancelled: isCancelled,
+      reads: reads,
     );
     _stopIfCancelled(isCancelled);
     final pool = swaps.into(available);
@@ -196,7 +191,7 @@ class MenuGenerator extends MenuPoolReader {
       );
     }
 
-    final recent = await readRecentPlans(_weeklyMenuPlanService);
+    final recent = await readRecentPlans(_weeklyMenuPlanService, reads: reads);
     _stopIfCancelled(isCancelled);
     lastRecencyReadFailed = recent.readFailed;
     final recentIds = recent.ids;
@@ -210,6 +205,7 @@ class MenuGenerator extends MenuPoolReader {
       freshInWeek: DishFamiliarities.countFresh(inWeek),
       alreadyChosen: inWeek,
       swappedIds: swaps.ids,
+      reads: reads,
     );
     _stopIfCancelled(isCancelled);
     lastPantryFocusFoundNothing =
@@ -278,6 +274,7 @@ class MenuGenerator extends MenuPoolReader {
     required MenuWeekScope? scope,
     required WeekAdmission? admission,
     required bool Function()? isCancelled,
+    required MenuRunReads? reads,
   }) async {
     if (scope == null || admission == null || admission.swapRoom <= 0) {
       return SwapPool.empty;
@@ -303,7 +300,10 @@ class MenuGenerator extends MenuPoolReader {
           if (own.contains(r.id)) r,
       ],
       inWeekIds: scope.excludeRecipeIds,
-      pantry: () => HemPantryRead.fromServices().items(),
+      pantry: () {
+        final pantry = HemPantryRead.fromServices().items;
+        return reads?.pantry(pantry) ?? pantry();
+      },
       stopIfCancelled: () => _stopIfCancelled(isCancelled),
     );
   }

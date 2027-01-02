@@ -17,43 +17,78 @@ extension FilledWeekPairs on WeeklyMenuPlanViewModel {
     if (unsaved == null) return;
     final write = pairs.writes;
     unawaited(() async {
-      try {
-        if (await unsaved == WeekPassEnd.placed) return;
-      } catch (_) {
-        // Refused all the same; the flow that made the save reports it.
-      }
+      if (!await TwoWeekRun.refused(unsaved)) return;
       if (pairs.writes == write) pairs.forget(first, householdId: householdId);
     }());
   }
 
-  /// Remembers the tray of the week on screen. The answer adds its dishes to
-  /// the tray there is by then, but not one the week on screen has taken.
-  void Function() keepTray() {
+  /// What a run over two weeks shares. The weeks that say which dishes are
+  /// worn are asked for at once, so the run waits for them beside its second
+  /// week and not after it.
+  MenuRunReads startRunReads() {
+    final reads = MenuRunReads(_service);
+    if (_plan case final shown?) reads.know(shown);
+    unawaited(readRecentPlans(_service, reads: reads));
+    return reads;
+  }
+
+  /// [loadWeek] for a run over two weeks: a week [reads] holds is shown
+  /// without being read again, and the one left is known as it was on screen.
+  /// "Min resa" shows other weeks than the run's, so there it is read.
+  Future<void> loadWeekFrom(MenuRunReads reads, DateTime week) {
+    if (_tripView.onTrip) return loadWeek(week);
+    if (_plan case final shown?) reads.know(shown);
+    return _loadWeek(week, read: reads.week);
+  }
+
+  /// A save of [week] was refused after the screen had left it. Coming back
+  /// before the answer read the week with the refused dishes in it.
+  Future<void> rereadIfShown(WeeklyMenuPlan week) async {
+    final shown = _plan;
+    if (shown != null && shown.id == week.id) await _refreshShown(shown);
+  }
+
+  /// Remembers the tray of the week on screen. The answer, with `adds`, adds
+  /// its dishes to the tray there is by then, but not one the week on screen
+  /// has taken; its own answer puts the remembered tray back, unless the tray
+  /// has changed since.
+  void Function() Function({required bool adds}) keepTray() {
     final before = _tray;
-    return () {
-      if (isDisposed || identical(before, _tray)) return;
-      final here = {
-        for (final r in _tray.recipes) r.id,
-        ..._tray.unresolvedIds,
-        for (final e in _plan?.entries ?? const <WeeklyMenuPlanEntry>[])
-          e.recipeId,
+    return ({required adds}) {
+      if (adds) _addToTray(before);
+      final after = _tray;
+      return () {
+        if (isDisposed || !identical(after, _tray)) return;
+        if (identical(before, after)) return;
+        _setTray(before);
+        notifyListeners();
       };
-      final recipes = [
-        for (final r in before.recipes)
-          if (!here.contains(r.id)) r,
-      ];
-      if (recipes.isEmpty) return;
-      _setTray(
-        _OverflowTray(
-          recipes: List.unmodifiable([...recipes, ..._tray.recipes]),
-          mealTypes: {...before.mealTypes, ..._tray.mealTypes},
-          reason: _tray.reason ?? before.reason,
-          total: _tray.total + recipes.length,
-          unresolvedIds: _tray.unresolvedIds,
-        ),
-      );
-      notifyListeners();
     };
+  }
+
+  void _addToTray(_OverflowTray before) {
+    if (isDisposed || identical(before, _tray)) return;
+    final here = {
+      for (final r in _tray.recipes) r.id,
+      ..._tray.unresolvedIds,
+      for (final e in _plan?.entries ?? const <WeeklyMenuPlanEntry>[])
+        e.recipeId,
+    };
+    final recipes = [
+      for (final r in before.recipes)
+        if (!here.contains(r.id)) r,
+    ];
+    if (recipes.isEmpty) return;
+    _setTray(
+      _OverflowTray(
+        recipes: List.unmodifiable([...recipes, ..._tray.recipes]),
+        mealTypes: {...before.mealTypes, ..._tray.mealTypes},
+        reason: _tray.reason ?? before.reason,
+        total: _tray.total + recipes.length,
+        unresolvedIds: _tray.unresolvedIds,
+      ),
+    );
+    notifyListeners();
   }
 
   /// The week filled together with the one on screen, for the line that leads

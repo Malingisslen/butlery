@@ -789,7 +789,7 @@
       "id": "vm-two-week-run",
       "label": "TwoWeekRun och TwoWeekRewind — ett önskemål över två veckor",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/two_week_run.dart, lib/viewmodels/menu/two_week_rewind.dart, lib/viewmodels/menu/week_pass.dart, lib/views/veckomeny_view/veckomeny_week_pass.dart, lib/widgets/menu/two_week_receipt_text.dart"
+      "path": "lib/viewmodels/menu/two_week_run.dart, lib/viewmodels/menu/two_week_rewind.dart, lib/viewmodels/menu/week_pass.dart, lib/views/veckomeny_view/veckomeny_week_pass.dart, lib/widgets/menu/two_week_receipt_text.dart, lib/viewmodels/menu/menu_run_reads.dart"
     },
     {
       "id": "svc-household-dish-wish",
@@ -4015,14 +4015,14 @@
         {
           "from": "vm-two-week-run",
           "to": "svc-weekly-plan",
-          "payload": "readWeek(andra veckan) före förslaget; är båda veckorna fulla genereras inget",
+          "payload": "readWeek(andra veckan) före förslaget; är båda veckorna fulla genereras inget; veckoläsningarna delas inom en körning",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "vm-two-week-run",
           "to": "vm-menu",
-          "payload": "per vecka med lediga platser: samma runPass som för en vecka, med veckans del av önskemålet (MenuWeekPass) och den andra veckans rätter som upprepningar att undvika; förslaget på skärmen hålls kvar (keepScreen) medan vecka två görs",
+          "payload": "per vecka med lediga platser: samma runPass som för en vecka, med veckans del av önskemålet (MenuWeekPass) och den andra veckans rätter som upprepningar att undvika; förslaget på skärmen hålls kvar (keepScreen) medan vecka två görs; kvittot visas innan vecka två:s sparning har svarat",
           "transport": "method call (runPass)",
           "verified": true
         },

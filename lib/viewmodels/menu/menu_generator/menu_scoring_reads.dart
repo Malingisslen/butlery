@@ -10,6 +10,7 @@ import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/rating/canonical_pool_key.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/menu/menu_run_reads.dart';
 
 /// The optional personalisation reads that feed a generation's scoring
 /// context. Both fail open.
@@ -38,11 +39,12 @@ abstract final class MenuScoringReads {
     int freshInMenu = 0,
     Iterable<Recipe> alreadyChosen = const [],
     Set<String> swappedIds = const {},
+    MenuRunReads? reads,
   }) async {
     // The pantry, pooled and dislike reads are independent I/O — all are
     // started before any is awaited, so generation waits for the slowest,
     // not the sum.
-    final pantryFuture = buildPantryMatch(userService, pool);
+    final pantryFuture = buildPantryMatch(userService, pool, reads: reads);
     final pooledFuture = buildPooledStats(pool);
     final foodsFuture = freshFoods([...pool, ...alreadyChosen]);
     return MenuScoringContext(
@@ -79,14 +81,19 @@ abstract final class MenuScoringReads {
   /// yields an empty map and generation proceeds without the pantry boost.
   static Future<Map<String, double>> buildPantryMatch(
     OwnProfileReader userService,
-    List<Recipe> pool,
-  ) async {
+    List<Recipe> pool, {
+    MenuRunReads? reads,
+  }) async {
     final pantryMatch = <String, double>{};
     final pantryService = ServiceLocator.tryGet<PantryService>();
     final userId = userService.currentUserId;
     if (pantryService != null && userId != null && pool.isNotEmpty) {
       try {
-        final matches = await pantryService.getMatchingRecipes(userId, pool);
+        final matches = await pantryService.getMatchingRecipes(
+          userId,
+          pool,
+          pantryItems: await reads?.pantry(() => pantryService.getAll(userId)),
+        );
         for (final match in matches) {
           pantryMatch[match.recipe.id] = match.matchPercent;
         }

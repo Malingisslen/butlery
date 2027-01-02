@@ -265,3 +265,48 @@ Prov: ett rött prov per fel före rättningen.
 ## För Malin
 
 Efter omstart vet veckomenyn att två veckor hör ihop, den runda bocken går att trycka på, och tvåveckorsmenyn ligger bakom en avslagen brytare.
+
+---
+
+# BUT-2548: kortare väntan för två veckor
+
+Mätt med 1 s fördröjning per läsning och sparning: kvittot kommer efter 1 s för en vecka (2 läsningar, 1 sparning)
+och 7 s för två (7 läsningar, 2 sparningar). Mål: högst ungefär dubbelt. Routern på filerna: tier single (Product
+Manager); den ledande tråden har även tagit med Security Architect.
+
+## Ändringar
+
+1. **`MenuRunReads`** (ny, `lib/viewmodels/menu/menu_run_reads.dart`), lever så länge körningen: veckorna och skafferiet
+   den läst. Följer `WeeklyMenuPlanService.revisions` och `weekWrites`, så en sparad vecka ersätter den lästa och en vecka som
+   skrivits någon annanstans läses om. En misslyckad läsning sparas inte.
+2. **Veckorna.** Vecka 2 och förra veckan läses samtidigt i början. Vecka 2:s tur, vägen tillbaka till vecka 1 och
+   "senast ätet" (`recent_plan_reader.dart`) använder det som redan är läst.
+3. **Kvittot** kommer när vecka 2 ligger i kalendern, som för en vecka. Vecka 1:s sparning väntas fortfarande in, så en
+   nekad vecka 1 stoppar körningen.
+4. **Nekas vecka 2 efteråt** sägs det (`_tellOfLateRefusal`), paret upphör, och brickan och veckans önskan går tillbaka.
+   Hann en annan enhet spara veckan först kommer "Behåll min" efter det rättade kvittot, med den första veckan kvar
+   på skärmen, men inte efter Ångra.
+   Ångra väntar in vecka 2:s sparning, högst två sekunder, innan den läser veckan.
+5. **Skafferiet** läses en gång per körning. Statistiken väntas inte in i en körning över två veckor.
+
+## Villkor från intressenterna
+
+- Product Manager: en vecka fungerar som på main, med flaggan av eller på. Inget sägs vara klart som sedan nekas i tysthet.
+- Security Architect: hushållets allergier, resor och önskans krav läses på nytt för varje vecka, aldrig ur minnet. En vecka
+  sparas på den version den byggdes på, så en ändring från en annan enhet nekas som förut. Det lästa delas aldrig
+  mellan konton eller körningar.
+
+Rörs inte: allergifiltret, `firestore.rules`, `functions/`, sparningens innehåll.
+
+## Prov
+
+- [x] Rött före: `veckomeny_two_weeks_flow_test` räknar läsningar och väntan med 1 s per läsning och sparning
+- [x] `menu_run_reads_test`, `two_week_run_test`, `two_week_rewind_test`, `recent_plan_reader_test`, vymodellens prov
+- [x] `flutter analyze` på ändrade filer, `node tools/check_loften.mjs`
+
+## För Malin
+
+Två veckor ska gå ungefär dubbelt så långsamt som en, inte flera gånger så långsamt. Rätterna väljs på samma sätt och
+allergikollen görs för varje vecka som förut. Kvittot kommer lite tidigare än i dag: när båda veckorna syns i kalendern.
+Går den andra veckan sedan inte att spara byts kvittot mot ett som säger det. Störst risk är just de sekunderna mellan
+kvittot och sparningen, så Ångra och ett nekat svar provas särskilt där.
