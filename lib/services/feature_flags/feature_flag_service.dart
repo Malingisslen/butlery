@@ -264,11 +264,14 @@ class FeatureFlagService {
     // `frame_trim_test.dart` pins the fault and the fix together. The tail
     // trim's own decision is unchanged by that, which is why its measured
     // figures above still stand.
+    //
+    // This is the code default only. Production's Remote Config said "true" when
+    // it was read 2027-01-02. Figures and the decision rule are in BUT-2864.
     'enable_layout_recipe_split': false,
 
-    // Native document scanner behind the photo-import camera button. Off until
-    // tried in TestFlight; the camera falls back to the plain picker either way.
-    'enable_document_scanner': false,
+    // Native document scanner behind the photo-import camera button (Malin
+    // 2027-01-02). The camera falls back to the plain picker when it fails.
+    'enable_document_scanner': true,
 
     // Local "dags att planera nästa vecka" reminder and its one-time offer.
     // On by default; local, no server read. Remote Config can switch it off.

@@ -29,19 +29,21 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 
 class _FakeScanner implements DocumentScanner {
-  _FakeScanner({this.paths, this.error});
+  _FakeScanner({this.paths, this.discarded = 0, this.error});
   List<String>? paths;
+  final int discarded;
   final Object? error;
   int scanCalls = 0;
   int? lastMaxPages;
   int cleanUps = 0;
 
   @override
-  Future<List<String>?> scan({required int maxPages}) async {
+  Future<ScannedFiles?> scan({required int maxPages}) async {
     scanCalls++;
     lastMaxPages = maxPages;
     if (error != null) throw error!;
-    return paths;
+    final found = paths;
+    return found == null ? null : (paths: found, discarded: discarded);
   }
 
   @override
@@ -239,6 +241,18 @@ void main() {
     expect(vm.pageCount, PhotoImportViewModel.maxPages);
     expect(vm.consumeInfoMessage(), isNotNull);
   });
+
+  test(
+    'pages the scanner itself threw away give the over-cap message',
+    () async {
+      makeVm(_FakeScanner(paths: [writeImage(1)], discarded: 2));
+
+      await vm.pickImageFromCamera();
+
+      expect(vm.pageCount, 1);
+      expect(vm.consumeInfoMessage(), isNotNull);
+    },
+  );
 
   test('handwritten mode asks the scanner for one page', () async {
     final scanner = _FakeScanner(paths: [writeImage(1), writeImage(2)]);

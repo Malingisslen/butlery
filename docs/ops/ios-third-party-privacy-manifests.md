@@ -95,7 +95,7 @@ All Firebase pods ship `PrivacyInfo.xcprivacy` since Firebase iOS SDK 10.17
 | flutter_inappwebview | ^6.1.5 | UNVERIFIED_LOCAL — manifest added in 6.1.0 | OK pending CI verification; app-level UserDefaults CA92.1 covers worst case |
 | flutter_onnxruntime | ^1.6.4 | NOT_REQUIRED — on-device inference, no API usage requiring declaration | OK |
 | receive_intent | ^0.2.0 | NOT_REQUIRED — Android-only plugin, no iOS native target | OK |
-| cunning_document_scanner | 3.0.4 (exact) | NOT_REQUIRED — ships no `PrivacyInfo.xcprivacy`; its Swift sources (VisionKit document camera, own cropper) reference none of UserDefaults, file timestamps, system boot time or disk space, and scans stay on the device in `Library/Caches/cunning_document_scanner/`. Checked against the 3.0.4 source archive, not a built `.ipa` | Re-check in the archived `.ipa` (Xcode privacy report) before `enable_document_scanner` is switched on |
+| cunning_document_scanner | ^3.1.0 (locked 3.1.0) | PRESENT — 3.1.0 ships its own `PrivacyInfo.xcprivacy`. Read in the 3.1.0 source archive (2027-01-02), not in a built `.ipa` | Look for it in the archived `.ipa` (Xcode privacy report) of the next build |
 
 ### Pure-Dart packages (no iOS native target)
 
@@ -292,3 +292,5 @@ Re-run this audit when **any** of the following happens:
   conclusion to the April inventory, because it never covered the new ones.
 - 2026-11-11 — added `cunning_document_scanner` 3.0.4 (document scanner in photo import,
   behind `enable_document_scanner`); `image_picker` row matched to `pubspec.yaml`.
+- 2027-01-02 — `cunning_document_scanner` 3.1.0 brings its own privacy manifest;
+  `enable_document_scanner` is on by default.

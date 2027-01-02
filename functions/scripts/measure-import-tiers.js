@@ -1,10 +1,10 @@
 /**
- * Read-only: how imports were read in recent weeks, and whether on-device OCR
- * is switched on in Remote Config. Also the server switches the privacy policy
- * describes.
+ * Read-only: how imports were read in recent weeks, and which feature flags
+ * Remote Config sets. Also the server switches the privacy policy describes.
  *
  * Prints the weekly aggregate documents as stored (counts per channel and
- * tier) and one Remote Config parameter. Writes nothing.
+ * tier) and every on/off parameter in Remote Config. A flag that is not
+ * there at all follows the default in the app's code. Writes nothing.
  *
  * Usage (from functions/):
  *   GOOGLE_APPLICATION_CREDENTIALS=<service-account.json> \
@@ -51,15 +51,28 @@ async function main() {
     for (const group of Object.values(template.parameterGroups ?? {})) {
       Object.assign(all, group.parameters);
     }
-    const flag = all.enable_on_device_ocr;
-    console.log(
-      flag
-        ? `enable_on_device_ocr ${JSON.stringify({
-            defaultValue: flag.defaultValue,
-            conditionalValues: flag.conditionalValues ?? {},
-          })}`
-        : "enable_on_device_ocr is not set in Remote Config"
-    );
+    // Only on/off values are printed: the log is public and any other
+    // parameter may hold text that is not meant for it.
+    const shown = (v) =>
+      v === undefined
+        ? "(none)"
+        : v.useInAppDefault === true
+          ? "app default"
+          : /^(true|false)$/i.test(v.value ?? "")
+            ? v.value.toLowerCase()
+            : v.value === undefined
+              ? "(rollout)"
+              : "(not on/off)";
+    for (const key of Object.keys(all).sort()) {
+      const { defaultValue, conditionalValues = {} } = all[key];
+      const values = [defaultValue, ...Object.values(conditionalValues)];
+      if (values.every((v) => shown(v) === "(not on/off)")) continue;
+      const conditions = Object.entries(conditionalValues).map(
+        ([name, v]) =>
+          `, when "${name.includes("@") ? "(hidden)" : name}": ${shown(v)}`,
+      );
+      console.log(`${key} ${shown(defaultValue)}${conditions.join("")}`);
+    }
   } catch (error) {
     console.log(`Remote Config could not be read: ${error.code ?? "unknown"}`);
   }
