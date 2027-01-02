@@ -123,7 +123,6 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
     required VoidCallback onTooLarge,
     required VoidCallback onBoxesTooLarge,
   }) async {
-    ServiceLocator.tryGet<HouseholdPantryScope>()?.invalidate();
     try {
       await ServiceLocator.tryGet<HouseholdPantryMergeService>()?.merge(userId);
     } on HouseholdPantryTooLargeException {
@@ -164,6 +163,9 @@ class _GroupHouseholdJoinTileState extends State<GroupHouseholdJoinTile> {
       );
       // The week menu asks again which week this person plans in (BUT-2561).
       ServiceLocator.tryGet<HouseholdWeekScope>()?.invalidate();
+      // With the shared list off too: a remembered "no household" must not
+      // outlive the join (BUT-2840).
+      ServiceLocator.tryGet<HouseholdPantryScope>()?.invalidate();
       if (mounted) setState(() => _joined = true);
       final uid = _userId;
       if (sharedPantry && uid != null) {

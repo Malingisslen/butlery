@@ -15,6 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/services/pantry/household_pantry_merge_service.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
@@ -488,6 +489,31 @@ void main() {
       await scope.householdIdFor(_me);
 
       expect(resolved, [_me, _me]);
+    });
+
+    // BUT-2840: a phone that remembered "no household" would keep showing the
+    // person's own pantry offline.
+    testWidgets('the pantry is asked again too, with the shared list off', (
+      tester,
+    ) async {
+      wire();
+      var asked = 0;
+      final pantry = HouseholdPantryScope(
+        weekEnabled: () => true,
+        listEnabled: () => false,
+        standing: (_) async {
+          asked++;
+          return null;
+        },
+      );
+      GetIt.instance.registerSingleton<HouseholdPantryScope>(pantry);
+      await pantry.standingFor(_me);
+      await pump(tester, _group());
+
+      await confirmJoin(tester);
+      await pantry.standingFor(_me);
+
+      expect(asked, 2);
     });
 
     testWidgets('a failed join keeps the scope\'s answer', (tester) async {

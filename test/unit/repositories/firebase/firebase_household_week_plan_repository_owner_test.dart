@@ -175,6 +175,92 @@ void main() {
     });
   });
 
+  // BUT-2840: the server has said the week is empty, then the connection goes.
+  group('an unplanned week offline', () {
+    FirebaseHouseholdWeekPlanRepository offlineRepo({
+      required DocumentSnapshot<Map<String, dynamic>>? cached,
+      String code = 'unavailable',
+    }) {
+      final firestore = _MockFirestore();
+      final households = _MockCollection();
+      final household = _MockDoc();
+      final householdSnap = _MockSnap();
+      final weeks = _MockCollection();
+      final week = _MockDoc();
+      when(
+        () => firestore.collection(FirestoreCollections.households),
+      ).thenReturn(households);
+      when(() => households.doc(_hid)).thenReturn(household);
+      when(() => household.get(any())).thenAnswer((_) async => householdSnap);
+      when(() => householdSnap.exists).thenReturn(true);
+      when(() => householdSnap.data()).thenReturn({
+        'memberUserIds': [_alice, _bob],
+      });
+      when(
+        () => household.collection(FirestoreCollections.householdWeeks),
+      ).thenReturn(weeks);
+      when(() => weeks.doc('2026-W06')).thenReturn(week);
+      when(() => week.get(any())).thenAnswer((call) async {
+        final options = call.positionalArguments.single as GetOptions;
+        if (options.source == Source.cache && cached != null) return cached;
+        throw FirebaseException(plugin: 'cloud_firestore', code: code);
+      });
+      return FirebaseHouseholdWeekPlanRepository(
+        homeHouseholdFor: (_) => null,
+        firestore: firestore,
+        authRepository: _auth(),
+      );
+    }
+
+    DocumentSnapshot<Map<String, dynamic>> knownMissing() {
+      final snap = _MockSnap();
+      final metadata = _MockMetadata();
+      when(() => snap.exists).thenReturn(false);
+      when(() => snap.metadata).thenReturn(metadata);
+      when(() => metadata.isFromCache).thenReturn(true);
+      return snap;
+    }
+
+    final monday = DateTime(2026, 2, 2);
+
+    test('reads as empty when the device knows the server had none', () async {
+      expect(
+        await offlineRepo(
+          cached: knownMissing(),
+        ).fetchForWeek(userId: _hid, weekStart: monday),
+        isNull,
+      );
+    });
+
+    test('a week never fetched still fails, and is not shown as empty', () {
+      expect(
+        offlineRepo(
+          cached: null,
+        ).fetchForWeek(userId: _hid, weekStart: monday),
+        throwsA(isA<FirebaseException>()),
+      );
+    });
+
+    test('a failure that is not a lost connection still fails', () {
+      expect(
+        offlineRepo(
+          cached: knownMissing(),
+          code: 'internal',
+        ).fetchForWeek(userId: _hid, weekStart: monday),
+        throwsA(isA<FirebaseException>()),
+      );
+    });
+
+    test('the fresh read that guest needs are judged by still fails', () {
+      expect(
+        offlineRepo(
+          cached: knownMissing(),
+        ).fetchFreshWeek(userId: _hid, weekStart: monday),
+        throwsA(isA<FirebaseException>()),
+      );
+    });
+  });
+
   group('a save the server refuses', () {
     late DateTime fixedNow;
     late WeeklyMenuPlan base;

@@ -328,13 +328,19 @@ class OwnProfileLoader with ErrorHandlingMixin {
       _port.setTermsPending(false);
 
       // NYTT: Skapa base user document i 'users' collection för friends system
-      await _ensureBaseUserDocument(user.uid);
-      if (switched()) return;
+      final baseDocument = _ensureBaseUserDocument(user.uid);
 
       // BUT-2264: the address is not on the public document; Auth holds it.
       final loaded = (fetched ?? await _repository.fetchProfile(user.uid))
           ?.copyWith(email: user.email.orEmpty());
       if (switched()) return;
+      // A stored profile needs nothing from the base document, and offline its
+      // write is never answered (BUT-2840). A new account's profile is made
+      // after it.
+      if (loaded == null) {
+        await baseDocument;
+        if (switched()) return;
+      }
       _port.profile = loaded;
 
       // NY: Om profil inte finns, skapa en automatiskt

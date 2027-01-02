@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
@@ -300,6 +301,28 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getKeys().where((k) => k.startsWith(OwnTripStore.keyPrefix)),
+        isEmpty,
+      );
+      expect(prefs.containsKey('unrelated_setting'), isTrue);
+    });
+  }
+
+  // Which household someone is in, or that they are in none, goes with them.
+  for (final reason in DeviceCleanupReason.values) {
+    test('a $reason clears every account\'s "no household"', () async {
+      SharedPreferences.setMockInitialValues({
+        ..._everyDraft(),
+        '${HouseholdAbsenceStore.keyPrefix}week_alice': true,
+        '${HouseholdAbsenceStore.keyPrefix}pantry_bob': true,
+      });
+
+      await LocalUserDataRegistry.clearDrafts(userId: 'alice', reason: reason);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where(
+          (k) => k.startsWith(HouseholdAbsenceStore.keyPrefix),
+        ),
         isEmpty,
       );
       expect(prefs.containsKey('unrelated_setting'), isTrue);

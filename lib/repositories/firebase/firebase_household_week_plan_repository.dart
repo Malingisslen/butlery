@@ -5,12 +5,14 @@ import 'package:meta/meta.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
+import 'package:butlery/core/utils/firebase_error_messages.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/household_week_owner_read.dart';
 import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/household_week_attribution.dart';
@@ -21,16 +23,12 @@ import 'package:butlery/repositories/household_week_refusal_triage.dart';
 import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
-import 'package:butlery/repositories/household_week_scope.dart'
-    show HouseholdWeekScopeUnknownException;
 
+export 'package:butlery/repositories/firebase/household_week_owner_read.dart'
+    show HouseholdWeekOwner;
 export 'package:butlery/repositories/household_week_id.dart';
 export 'package:butlery/repositories/household_week_scope.dart'
     show HouseholdWeekScopeUnknownException;
-
-/// The household whose week someone plans in, and whether the group's coming
-/// weeks have been moved into it yet (`startHouseholdWeek`).
-typedef HouseholdWeekOwner = ({String householdId, bool started});
 
 /// `households/{hid}/weeks/{YYYY-Www}`: the week a household with two or more
 /// members plans together (BUT-2561). Every adult member writes it;
@@ -188,7 +186,20 @@ class FirebaseHouseholdWeekPlanRepository
     final weekKey = HouseholdWeekLive.weekKeyOf(weekStart);
     final watched = await live.read(userId, weekKey);
     if (watched.answered) return watched.week;
-    return (await fetchFreshWeek(userId: userId, weekStart: weekStart)).week;
+    try {
+      return (await fetchFreshWeek(userId: userId, weekStart: weekStart)).week;
+    } on FirebaseException catch (e) {
+      if (!isFirebaseOfflineError(e)) rethrow;
+      // A week the server has said is unplanned has no cached document, so the
+      // read above fails though the device knows (BUT-1961 for own weeks). A
+      // week never fetched fails here too.
+      final copy = await fetchFreshWeek(
+        userId: userId,
+        weekStart: weekStart,
+        copyOnly: true,
+      );
+      return copy.week;
+    }
   }
 
   /// Not from [live], which is not told when the connection is lost.
@@ -260,27 +271,13 @@ class FirebaseHouseholdWeekPlanRepository
         operation: 'householdWeekOwnerFor',
       );
     }
-    final snap = await firestore
-        .collection(FirestoreCollections.households)
-        .where('memberUserIds', arrayContains: userId)
-        .limit(50)
-        .get();
-    if (snap.docs.isEmpty) {
-      if (snap.metadata.isFromCache) {
-        throw const HouseholdWeekScopeUnknownException();
-      }
-      return null;
-    }
-    final active = Household.pickActive(
-      [for (final d in snap.docs) Household.fromMap(d.id, d.data())],
+    return readHouseholdWeekOwner(
+      firestore
+          .collection(FirestoreCollections.households)
+          .where('memberUserIds', arrayContains: userId)
+          .limit(50),
       userId,
       homeHouseholdId: _homeHouseholdFor(userId),
-    );
-    if (active == null || !active.isLinkedToGroup) return null;
-    if (active.members.length < 2) return null;
-    return (
-      householdId: active.id,
-      started: active.householdWeekStartedAt != null,
     );
   }
 

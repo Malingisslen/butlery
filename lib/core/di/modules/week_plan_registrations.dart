@@ -13,6 +13,7 @@ import 'package:butlery/repositories/firebase/firebase_household_trip_repository
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_week_review_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_owner_resolver.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
@@ -150,6 +151,10 @@ abstract final class WeekPlanRegistrations {
           }
           return householdId;
         },
+        absence: HouseholdAbsenceStore(
+          HouseholdAbsenceKind.week,
+          currentUserId: () => container<AuthRepository>().currentUserId,
+        ),
       );
     });
     // One router: the week reads and the household week's listener must
