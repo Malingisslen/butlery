@@ -147,7 +147,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.48: more ways to say a serving tip ("gott att doppa bröd i") no longer
 /// hold back free-from, and bread the lists lack ("i tunnbrödet") does
 /// (BUT-2848).
-const String kTagGeneratorVersion = '2.4.48';
+/// 2.4.49: a food that only a step names, misspelled ("mozarellan"), in a form
+/// the food lists lack ("strömmingen") or by a name they lack ("kippers"),
+/// holds back free-from (BUT-2844, BUT-2849).
+const String kTagGeneratorVersion = '2.4.49';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

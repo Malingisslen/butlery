@@ -51,6 +51,8 @@ abstract final class ImportRegistrations {
     ingredientStrategy: () =>
         _ifRegistered<IngredientParsingStrategy>(container),
     pageLines: () => _pageLines(container),
+    aiReadingNo: () => _ifRegistered<AiReadingNoStore>(container),
+    whyNoAi: () => _whyNoAi(container),
   );
 
   /// Null while `enable_ai_page_lines` is off, and then a link is read as it

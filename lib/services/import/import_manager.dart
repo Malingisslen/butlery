@@ -171,6 +171,8 @@ class ImportManager {
         llmEnhancement: _links.llmEnhancement,
         ingredientStrategy: _links.ingredientStrategy,
         pageLines: _links.pageLines,
+        aiReadingNo: _links.aiReadingNo,
+        whyNoAi: _links.whyNoAi,
       ), // 2. Try URL import (web scraping)
       textStrategy, // 3. Try text parsing (fallback for plain text)
       PhotoImportStrategy(

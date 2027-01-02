@@ -10915,3 +10915,19 @@ Widens "a serving tip in a step or the description … hold back no "free from""
 Why: 22 of 57 ordinary tips were still held back in the first version. The shapes stay whole sentences: one unknown word and
 the food counts. Bread in forms the food lists lack ("tunnbrödet", "frallor", "pitta") counts when food is put in it or on it,
 unless a row names bread or has gluten, or the recipe is that bread (`BreadWords`).
+
+### A misspelled or unlisted food in a step holds back "free from" (BUT-2844, BUT-2849, 2027-01-02)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.48" in the entry above: `kTagGeneratorVersion` is 2.4.49; a food no row has holds back "free from" also when a step, the description or the title misspells it ("mozarellan", "shirmp"), writes it in a form the food lists lack ("strömmingen", "haddock") by a name they lack ("kippers", "satésås", "torkade aprikoser") or as a compound they do not take apart ("ostbitarna", "laxröran"; not "nötgryta", which is beef, and not the dish itself, the title up to "med" and its like; "glassen" is no food where that part names ice cream), and an import whose rows the AI read then marks the recipe as possibly lacking a food (`SlippedFood`, `UnlistedStepFoods`); every food the word is nearest to has to be in the rows; a serving tip or an optional addition still does not count; it never says "contains"; words of their own are left out (`ordinaryStepWords`), so a slip that makes another word ("sil", "tunna") is not seen, nor two slips in a short word; in a step "char", "chestnuts" and "pizzadeg" are not read as food; correcting the word in an imported recipe does not take the import's own mark away.
+
+Default taken, not Malin's decision.
+
+Why: a row no list knows already reads as unknown, but a word in a step that no list knew was passed over, so "rör ner
+mozarellan" with no cheese in the list could read as free from milk. The rule asks the tagger about each food the word may be,
+and only ever takes a "free from" away.
+
+- **Why a list of words.** Close to the short food names lie many ordinary words ("heat" and "wheat"). Each word in
+  `ordinaryStepWords` was judged by hand. One missing there costs a warning; one too many hides a food, so likely slips ("råka",
+  "pawns") stay out.
+- **"Pizzadeg".** The dough is made of the flour in the rows, and a bought one is a row of its own.
+- **Unknown foods.** A food that is no slip and in no list ("zhoug") is still passed over in a step (BUT-2839).

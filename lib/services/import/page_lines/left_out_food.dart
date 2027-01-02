@@ -6,10 +6,12 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/import/page_lines/baked_put_on.dart';
 import 'package:butlery/services/import/page_lines/bread_words.dart';
+import 'package:butlery/services/import/page_lines/category_head.dart';
 import 'package:butlery/services/import/page_lines/counted_step_text.dart';
 import 'package:butlery/services/import/page_lines/measured_foods.dart';
 import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
 import 'package:butlery/services/import/page_lines/served_dishes.dart';
+import 'package:butlery/services/import/page_lines/slipped_food.dart';
 import 'package:butlery/services/import/page_lines/words_as_no_food.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
@@ -189,7 +191,53 @@ class LeftOutFood {
       return true;
     }
     return BakedPutOn.missingIn(counted, rows) != null ||
+        await _slipsLeaveDoubt(
+          counted.toList(),
+          texts,
+          rows,
+          dish,
+          shownTitle ?? title,
+          namesSwappedOut,
+        ) ||
         await _dishesLeaveDoubt(counted, rows, namesSwappedOut);
+  }
+
+  /// Whether a word of [counted] that the food lists do not know as it is
+  /// written may be a food with an allergen that [rows] lack. [texts] are the
+  /// same texts before the tips were taken out.
+  Future<bool> _slipsLeaveDoubt(
+    List<String> counted,
+    List<String> texts,
+    List<String> rows,
+    String dish,
+    String shownTitle,
+    Future<bool> Function(String food)? namesSwappedOut,
+  ) async {
+    for (final text in counted) {
+      final said = WordsAsNoFood.removedFrom(text);
+      for (final (:word, :meant) in SlippedFood.namedIn(said, dish: dish)) {
+        final same = [
+          for (final row in rows)
+            if (SlippedFood.isWrittenIn(row, word)) row,
+        ];
+        for (final food in meant) {
+          // The tips are found by the foods in them: "servera med mozarella".
+          if (!SlippedFood.countsAs(food, word, texts, shownTitle)) continue;
+          if (await namesSwappedOut?.call(food) ?? false) continue;
+          // A row with the same slip that is not read as free says enough.
+          if (same.isNotEmpty && !await _readsAsFree(same, food)) continue;
+          if (await _foodWordLeavesDoubt(food, rows)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Whether [rows] read as free from something [food] holds.
+  Future<bool> _readsAsFree(List<String> rows, String food) async {
+    final free = await _where(rows, (s) => s == TriState.free);
+    final held = await _where([food], _notFree);
+    return free == null || held == null || held.any(free.contains);
   }
 
   /// Whether a dish [texts] name beside the recipe's own may have an allergen
@@ -282,7 +330,7 @@ class LeftOutFood {
 
   Future<bool> _foodWordLeavesDoubt(String span, List<String> rows) async {
     if (_isOwnDish(span)) return DishNameAllergens.addsOne(span, rows);
-    if (_isCoveredCategoryHead(span, rows)) return false;
+    if (CategoryHead.isCoveredBy(rows, span)) return false;
     final said = await _reading([span]);
     if (said == null) return true;
     if (await _isNewTo(rows, _containsIn(said))) return true;
@@ -304,54 +352,6 @@ class LeftOutFood {
     caseSensitive: false,
     unicode: true,
   );
-
-  static const _categoryHeads = {'ost', 'buljong', 'korv', 'nötter'};
-
-  static final _substituteRow = RegExp(
-    r'vegansk|vegetabilisk|växtbaserad|\p{L}fri(?:a|tt)?(?!\p{L})|'
-    r'(?:vegan|vego|soja|soy|tofu|quorn|havre|oat|kokos|coconut|'
-    r'mandel|almond|cashew|ris|rice|jord|muskot)',
-    caseSensitive: false,
-    unicode: true,
-  );
-
-  static final _agedCheese = RegExp(
-    r'parmesan|prästost|västerbotten|pecorino',
-    caseSensitive: false,
-    unicode: true,
-  );
-
-  static final _nonCheeseOst = RegExp(
-    r'(?:most|rost|post|kost)$',
-    caseSensitive: false,
-    unicode: true,
-  );
-
-  /// Whether a generic category word in a step ("ost", "buljong", "korven",
-  /// "nötter") refers to a specific compound already listed in [rows]
-  /// ("färskost", "fiskbuljong", "falukorv", "pinjenötter").
-  ///
-  /// Never matches choice rows ("fetaost eller oliver"), aged lactose-free
-  /// cheeses for bare "ost", non-cheese "*most/*rost/*post/*kost" words, or
-  /// plant/peanut/coconut substitutes.
-  static bool _isCoveredCategoryHead(String span, List<String> rows) {
-    final words = PostFoodWords.wordsOf(span);
-    if (words.length != 1) return false;
-    final head = _categoryHeads
-        .where((h) => ReadingCover.isSameWord(words.single, h))
-        .firstOrNull;
-    if (head == null) return false;
-    return rows.any((row) {
-      if (_choice.hasMatch(row) || _substituteRow.hasMatch(row)) return false;
-      if (head == 'ost' && _agedCheese.hasMatch(row)) return false;
-      return PostFoodWords.wordsOf(row).any(
-        (w) =>
-            w.length > head.length &&
-            w.endsWith(head) &&
-            (head != 'ost' || !_nonCheeseOst.hasMatch(w)),
-      );
-    });
-  }
 
   static final _clauseBreak = RegExp(r'[,;.!?():/\[\]–—]+');
 
@@ -375,12 +375,12 @@ class LeftOutFood {
     final found = {
       ...?await _where([
         for (final row in rows)
-          if (!_choice.hasMatch(row)) row,
+          if (!CategoryHead.choice.hasMatch(row)) row,
       ], _contains),
     };
-    for (final row in rows.where(_choice.hasMatch)) {
+    for (final row in rows.where(CategoryHead.choice.hasMatch)) {
       var has = await _where([row], _contains) ?? const <String>{};
-      for (final pick in row.split(_choice)) {
+      for (final pick in row.split(CategoryHead.choice)) {
         final free = await _where([pick], (s) => s == TriState.free);
         has = free == null ? const {} : has.difference(free);
       }
@@ -388,13 +388,6 @@ class LeftOutFood {
     }
     return found;
   }
-
-  static final _choice = RegExp(
-    r'(?<!\p{L})(?:eller|or|alt|alternativt)(?!\p{L})|'
-    r'(?<=\p{L})\s?/\s?(?=\p{L})',
-    caseSensitive: false,
-    unicode: true,
-  );
 
   /// What in [text] has to be judged: the whole of a row, the foods of a
   /// sentence that no row in [rows] has, and nothing of what is no food.
