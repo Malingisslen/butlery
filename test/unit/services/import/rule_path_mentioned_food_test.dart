@@ -83,7 +83,7 @@ void main() {
         ingredients: const ['500 g kyckling', '2 dl grädde', '1 krm salt'],
         instructions: const [
           'Bryn kycklingen och häll i grädde.',
-          'Serveras gärna med rostade mandelflarn.',
+          'Toppa med rostade mandelflarn.',
         ],
       );
 
@@ -175,7 +175,7 @@ Ingredienser:
 
 Gör så här:
 1. Bryn kycklingen med lök.
-2. Serveras gärna med rostade mandelflarn.
+2. Toppa med rostade mandelflarn.
 ''';
       final svRes = await manager.autoImport(svText);
       expect(svRes.isSuccess, isTrue);
@@ -203,7 +203,7 @@ Ingredients:
 
 Instructions:
 1. Brown the chicken and onion.
-2. Serve with peanut sauce.
+2. Stir in peanut sauce.
 ''';
       final enRes = await manager.autoImport(enText);
       expect(enRes.isSuccess, isTrue);
