@@ -59,24 +59,24 @@ abstract final class MenuPoolPrefs {
       userService.currentUserProfile,
     );
     final householdService = ServiceLocator.tryGet<HouseholdService>();
+    var (prefs, source) = (ownPrefs, MenuPrefSource.singleUser);
     if (useHouseholdAllergens && householdService != null) {
       await ensureHouseholdFriendsReady();
+      // Null when it could not be told, which counts as a household: the
+      // aggregate then adds the common allergens.
+      if (await householdService.checkHousehold() != false) {
+        final aggregate = await householdService.aggregateAllergenPreferences();
+        (prefs, source) = (
+          _withOwn(aggregate.preferences, ownPrefs),
+          aggregate.isRosterComplete
+              ? MenuPrefSource.household
+              : MenuPrefSource.householdIncomplete,
+        );
+      }
     }
-    final hasFriendHousehold = householdService?.hasHousehold ?? false;
-    var (prefs, source) = (ownPrefs, MenuPrefSource.singleUser);
-    if (useHouseholdAllergens && hasFriendHousehold) {
-      final aggregate = await householdService!.aggregateAllergenPreferences();
-      (prefs, source) = (
-        aggregate.preferences,
-        aggregate.isRosterComplete
-            ? MenuPrefSource.household
-            : MenuPrefSource.householdIncomplete,
-      );
-    }
-    // Family diner profiles (children) join the union. The household toggle
-    // is only shown with a friend-based household, so without one a stale
-    // `false` must not silently drop a child's allergens.
-    if (useHouseholdAllergens || !hasFriendHousehold) {
+    // Family diner profiles (children) join the union. Without a marked group
+    // a stale `false` must not silently drop a child's allergens.
+    if (useHouseholdAllergens || householdService?.getHousehold() == null) {
       final withDiners = await PresentDinerPrefsResolver(
         householdLinksFromLocator(),
       ).addHouseholdDiners(prefs);
@@ -93,6 +93,18 @@ abstract final class MenuPoolPrefs {
     }
     return (prefs, source);
   }
+
+  /// The household read looks the signed-in user up anew, and when that fails
+  /// it answers without what they declared.
+  static UserAllergenPreferences _withOwn(
+    UserAllergenPreferences household,
+    UserAllergenPreferences own,
+  ) => household.copyWith(
+    trackedAllergens: {...household.trackedAllergens, ...own.trackedAllergens},
+    trackedDietary: {...household.trackedDietary, ...own.trackedDietary},
+    includeUnknownInMenu:
+        household.includeUnknownInMenu && own.includeUnknownInMenu,
+  );
 
   /// Filter recipes using explicit prefs — the ONE allergen/dietary filter
   /// for menu pools (household, present-diner, and single-user paths all

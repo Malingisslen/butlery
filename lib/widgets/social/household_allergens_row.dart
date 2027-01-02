@@ -47,6 +47,7 @@ class _HouseholdAllergensRowState extends State<HouseholdAllergensRow> {
           'Household roster unavailable (${error.runtimeType})',
         );
       });
+      await service.checkHousehold();
       if (mounted) setState(() {});
     }
     await _resolveSharing();

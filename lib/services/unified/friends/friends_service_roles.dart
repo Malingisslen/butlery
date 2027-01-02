@@ -31,6 +31,10 @@ abstract interface class FriendsReader {
   List<FriendRequest> get friendRequests;
   List<FriendCategory> get categoriesList;
 
+  /// Whether [categoriesList] was read. An empty list means "no groups" only
+  /// when it was.
+  bool get groupsKnown;
+
   /// Get category by ID (for ViewModels)
   FriendCategory? getCategoryById(String categoryId);
   Map<String, Set<String>> get friendCategoryRelationships;

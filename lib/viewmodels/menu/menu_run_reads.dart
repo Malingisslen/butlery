@@ -8,9 +8,6 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 /// The weeks and the pantry one run over two weeks has read, so neither week
 /// waits for what the run already holds (BUT-2548). Made for one run and
 /// dropped with it.
-///
-/// Never what an allergy decision reads: the household's allergens, who is
-/// home and the trips are read anew for each week.
 class MenuRunReads {
   MenuRunReads(this._service) {
     _subscriptions = [

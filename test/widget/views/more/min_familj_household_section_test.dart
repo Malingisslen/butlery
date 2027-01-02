@@ -44,7 +44,10 @@ import '../../../views/helpers/view_test_helpers.dart';
 
 class _MockRoster extends Mock implements HouseholdRosterService {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 class _FakeImagePickerService extends Fake implements ImagePickerService {}
 

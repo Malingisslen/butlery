@@ -23,7 +23,21 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockUserService extends Mock implements UserService {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
+
+/// A joined household with no group marked: known only once it has been read.
+class _JoinedHousehold extends Fake implements HouseholdService {
+  bool _found = false;
+
+  @override
+  bool get hasHousehold => _found;
+
+  @override
+  Future<bool?> checkHousehold() async => _found = true;
+}
 
 UserProfile _profile({bool filter = true, bool scope = false}) => UserProfile(
   uid: 'u1',
@@ -155,6 +169,31 @@ void main() {
     expect(find.text(sv.familyAllergiesSection), findsOneWidget);
     expect(find.textContaining(' på'), findsNothing);
     await tester.pump(const Duration(days: 1));
+  });
+
+  testWidgets('the row appears for a joined household with no group marked '
+      '(BUT-2858)', (tester) async {
+    final users = _MockUserService();
+    when(() => users.addListener(any())).thenReturn(null);
+    when(() => users.removeListener(any())).thenReturn(null);
+    when(() => users.currentUserProfile).thenReturn(_profile());
+    final container = DIContainer();
+    container.container
+      ..registerSingleton<OwnProfileReader>(users)
+      ..registerSingleton<HouseholdService>(_JoinedHousehold());
+    ServiceLocator.initialize(container);
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: Scaffold(
+          body: HouseholdAllergensRow(resolveSharing: () async => null),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(sv.familyAllergiesSection), findsOneWidget);
   });
 
   testWidgets('no row at all without a household', (tester) async {

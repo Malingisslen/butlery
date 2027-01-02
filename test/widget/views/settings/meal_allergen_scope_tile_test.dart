@@ -23,7 +23,10 @@ import '../../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockUserService extends Mock implements UserService {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 UserProfile _profile({
   required bool useHousehold,

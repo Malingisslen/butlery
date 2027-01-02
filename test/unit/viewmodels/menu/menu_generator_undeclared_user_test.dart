@@ -46,7 +46,10 @@ import '../../../test_support/base_unit_test.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 const _uid = 'undeclared_user';
 

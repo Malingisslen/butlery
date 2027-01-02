@@ -45,7 +45,10 @@ class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
 class _MockUserService extends Mock implements UserService {}
 
-class _MockHouseholdService extends Mock implements HouseholdService {}
+class _MockHouseholdService extends Mock implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+}
 
 /// What the links resolve to; a test nulls a field to stage a collaborator
 /// that is not wired.
@@ -95,6 +98,7 @@ void main() {
   late _MockHouseholdRepository hhRepo;
   late _Linked linked;
   late HouseholdLinks links;
+  late _MockFriendsService friends;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
@@ -151,7 +155,7 @@ void main() {
     final flags = _MockFeatureFlags();
     when(() => flags.isEnabled(any())).thenReturn(false);
 
-    final friends = _MockFriendsService();
+    friends = _MockFriendsService();
     final categoriesOps = _MockCategoriesOps();
     when(() => friends.categories).thenReturn(categoriesOps);
     when(() => categoriesOps.categoriesList).thenReturn(const []);
@@ -315,6 +319,53 @@ void main() {
       verifyNever(() => roster.tryGetRoster('hh-other'));
     });
   });
+  test('an unreadable roster still counts a joined household with no group '
+      'marked on this device (BUT-2858)', () async {
+    const partner = 'u-partner';
+    final home = Household(
+      id: 'hh1',
+      name: Household.defaultName,
+      members: [
+        for (final uid in const [_self, partner])
+          HouseholdMember(
+            userId: uid,
+            permission: SharedListPermission.view,
+            addedAt: DateTime(2026),
+          ),
+      ],
+      createdBy: _self,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    when(() => hhRepo.getActiveForUser(_self)).thenAnswer((_) async => home);
+    when(() => hhRepo.getForUser(_self)).thenAnswer((_) async => [home]);
+    // Fisk is outside the floor: only the partner's own list can bring it.
+    when(() => userService.lookupUserProfile(partner)).thenAnswer(
+      (_) async => ProfileLookup.found(
+        UserProfile(
+          uid: partner,
+          displayName: partner,
+          email: '$partner@example.com',
+          joinedAt: DateTime(2026),
+          lastActiveAt: DateTime(2026),
+          allergenPreferences: const UserAllergenPreferences(
+            trackedAllergens: {'fisk'},
+            trackedDietary: {},
+          ),
+        ),
+      ),
+    );
+    useRoster(null);
+    when(() => friends.groupsKnown).thenReturn(true);
+    // Sharing on, as by default: off, no household is looked up at all.
+    when(() => linked.flags!.isEnabled(any())).thenReturn(true);
+
+    final result = await PresentDinerPrefsResolver(links).resolve([_self]);
+
+    expect(result!.preferences.trackedAllergens, contains('fisk'));
+    expect(result.isComplete, isFalse);
+  });
+
   group('resolveAllExcept (BUT-2362)', () {
     late PresentDinerPrefsResolver resolver;
     setUp(() => resolver = PresentDinerPrefsResolver(links));

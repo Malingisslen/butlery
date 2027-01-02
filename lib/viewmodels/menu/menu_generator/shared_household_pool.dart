@@ -43,7 +43,8 @@ abstract final class SharedHouseholdPool {
       await ensureHouseholdFriendsReady();
     }
     if (!user.useHouseholdAllergens ||
-        !(householdService?.hasHousehold ?? false)) {
+        householdService == null ||
+        await householdService.checkHousehold() != true) {
       return own;
     }
     final shared = await service.sharedRecipesFor(user.uid);

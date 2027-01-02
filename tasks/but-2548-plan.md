@@ -310,3 +310,41 @@ Två veckor ska gå ungefär dubbelt så långsamt som en, inte flera gånger s�
 allergikollen görs för varje vecka som förut. Kvittot kommer lite tidigare än i dag: när båda veckorna syns i kalendern.
 Går den andra veckan sedan inte att spara byts kvittot mot ett som säger det. Störst risk är just de sekunderna mellan
 kvittot och sparningen, så Ångra och ett nekat svar provas särskilt där.
+
+---
+
+# BUT-2858: hushållets allergier utan märkt grupp (2027-01-02)
+
+Menyn läste hushållets allergier bara när telefonen hade en grupp märkt som hushåll. Raderar gruppens ägare sitt konto och
+ingen vuxen kan ta över finns hushållet och delningarna kvar utan grupp. Då fick de andra rätter som en i hushållet inte tål.
+Routern på de ändrade filerna: tier single (Product Manager, Security Architect).
+
+## Ändringar
+
+1. `HouseholdService.checkHousehold` frågar efter hushållet när ingen grupp är märkt. Svaret är ja, nej eller "går inte att veta".
+   Menyns urval, "Vilka äter?" när läsningen misslyckas, delade recept och raden "Allergier i hushållet" frågar den.
+2. Barnprofiler räknas som på main: utan märkt grupp också när "hushållets allergier" står som avstängt.
+3. `groupsKnown` skiljer "inga grupper" från "grupperna gick inte att läsa". Gick de inte att läsa försöker appen en gång till,
+   och annars räknas de vanliga allergenerna med och rätter med okänt innehåll lämnas bort.
+4. Den egna listan läggs alltid till hushållets svar, så den finns kvar när uppslaget av det egna kontot misslyckas.
+5. Allergier per måltid vilar så länge grupperna inte gått att läsa (`MealAllergenScope.isOn`).
+
+## Villkor från intressenterna
+
+- Product Manager: den som är ensam och vars grupper är lästa får samma meny som förut.
+- Security Architect: en misslyckad läsning blir aldrig "inga allergier". Inget filter blir svagare än på main. Delade
+  allergier läses som förut bara med giltigt samtycke, och inget nytt sparas eller delas.
+
+Rörs inte: `firestore.rules`, `functions/`, samtycken, delningens innehåll.
+
+## Prov
+
+- [x] Rött före: `menu_pool_prefs_unmarked_household_test`, `friends_state_manager_test` ("groupsKnown")
+- [x] Webbversionen mot lokal emulator för punkt 1: 2, 2 och 3 nöträtter före, 0, 0 och 0 efter
+- [ ] Punkt 2 till 5 är provade i kodprov, inte i webbversionen
+
+## För Malin
+
+Om den som skapade hushållsgruppen raderade sitt konto kunde menyn föreslå rätter som någon i hushållet är allergisk mot. Nu
+räknas allas delade allergier så länge hushållet finns, och barnens räknas alltid med då. Kan appen inte läsa grupperna är den
+försiktig och undviker de vanligaste allergenerna, så menyn kan bli mindre tills läsningen fungerar igen.

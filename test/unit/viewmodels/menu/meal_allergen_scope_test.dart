@@ -78,6 +78,12 @@ class _MockUsers extends Mock implements UserService {}
 /// whole-household read are switchable, and the per-meal read records every
 /// call so the test can count how many distinct away sets were resolved.
 class _FakeHousehold extends Fake implements HouseholdService {
+  @override
+  Future<bool?> checkHousehold() async => hasHousehold;
+
+  @override
+  bool get groupsUnknown => false;
+
   _FakeHousehold({required this.everyone});
 
   final UserAllergenPreferences everyone;
