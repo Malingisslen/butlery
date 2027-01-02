@@ -41,12 +41,18 @@ void registerHomeHouseholdScopeSync(GetIt container) {
         final profile = profiles.currentUserProfile;
         return (uid: profile?.uid, homeHouseholdId: profile?.homeHouseholdId);
       },
+      // Also fires at every start with a home chosen, offline ones included,
+      // so it must not cost a person without a household their "none".
       invalidate: () {
         if (container.isRegistered<HouseholdPantryScope>()) {
-          container<HouseholdPantryScope>().invalidate();
+          container<HouseholdPantryScope>().invalidate(
+            membershipMayHaveChanged: false,
+          );
         }
         if (container.isRegistered<HouseholdWeekScope>()) {
-          container<HouseholdWeekScope>().invalidate();
+          container<HouseholdWeekScope>().invalidate(
+            membershipMayHaveChanged: false,
+          );
         }
         if (container.isRegistered<OwnHouseholds>()) {
           container<OwnHouseholds>().homeHouseholdChanged();

@@ -13,6 +13,9 @@ import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/social/add_members_to_group_view.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 
 // Import focused components
 import 'package:butlery/views/social/group_detail/group_detail_header.dart';
@@ -147,7 +150,12 @@ class _GroupDetailViewState extends State<GroupDetailView>
           ) &&
           mounted) {
         final change = await _viewModel.toggleHousehold(value);
-        if (change != HouseholdChange.saved && mounted) {
+        if (change == HouseholdChange.saved) {
+          // The server makes or ends the household from this, so which week
+          // and pantry apply is asked again (BUT-2840).
+          ServiceLocator.tryGet<HouseholdWeekScope>()?.invalidate();
+          ServiceLocator.tryGet<HouseholdPantryScope>()?.invalidate();
+        } else if (mounted) {
           SnackBarUtils.showFailure(
             context,
             what: change == HouseholdChange.offline

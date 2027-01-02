@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 
 /// Which pantry a person reads and writes: their own, or their household's
@@ -17,14 +18,18 @@ class HouseholdPantryScope {
     required bool Function() weekEnabled,
     required bool Function() listEnabled,
     required Future<HouseholdShareStanding?> Function(String userId) standing,
+    HouseholdAbsenceStore? absence,
   }) : _weekEnabled = weekEnabled,
        _listEnabled = listEnabled,
-       _standing = standing;
+       _kept = KeptHouseholdAnswers(
+         ask: standing,
+         isUnknown: (e) => e is HouseholdShareStandingUnknownException,
+         absence: absence,
+       );
 
   final bool Function() _weekEnabled;
   final bool Function() _listEnabled;
-  final Future<HouseholdShareStanding?> Function(String userId) _standing;
-  final Map<String, Future<HouseholdShareStanding?>> _known = {};
+  final KeptHouseholdAnswers<HouseholdShareStanding> _kept;
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
   /// Fires when a kept standing was dropped, so a listener reads again.
@@ -34,20 +39,11 @@ class HouseholdPantryScope {
 
   /// [userId]'s household standing, or null without a read when the
   /// household week is off. Throws [HouseholdShareStandingUnknownException]
-  /// when the device cannot tell.
+  /// when the device cannot tell and remembers no earlier "none"
+  /// ([HouseholdAbsenceStore]).
   Future<HouseholdShareStanding?> standingFor(String userId) {
     if (!_weekEnabled()) return Future.value(null);
-    final known = _known[userId];
-    if (known != null) return known;
-    final pending = _standing(userId);
-    _known[userId] = pending;
-    pending.then<void>(
-      (_) {},
-      onError: (Object _) {
-        if (identical(_known[userId], pending)) _known.remove(userId);
-      },
-    );
-    return pending;
+    return _kept.answerFor(userId);
   }
 
   /// The household whose pantry [userId] uses, or null for their own.
@@ -95,16 +91,20 @@ class HouseholdPantryScope {
   int get drops => _drops;
   int _drops = 0;
 
-  void invalidate() {
-    forget();
+  /// [membershipMayHaveChanged] is false when only the choice between the
+  /// person's households did: someone in none still is.
+  void invalidate({bool membershipMayHaveChanged = true}) {
+    _drop(membershipMayHaveChanged: membershipMayHaveChanged);
     _changes.add(null);
   }
 
   /// Drops the kept standing without telling [changes]: for a reader refused
   /// again after a new standing, since telling would start the readers that
   /// were just refused once more (BUT-2615).
-  void forget() {
-    _known.clear();
+  void forget() => _drop(membershipMayHaveChanged: true);
+
+  void _drop({required bool membershipMayHaveChanged}) {
+    _kept.drop(membershipMayHaveChanged: membershipMayHaveChanged);
     _drops++;
   }
 }

@@ -21,6 +21,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/repositories/home_household_scope_sync.dart';
+import 'package:butlery/repositories/household_absence_store.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/meal_box_router.dart';
 import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
@@ -83,6 +84,10 @@ class PantryModule implements DIModule {
         listEnabled: () => flags.isEnabled(FeatureFlags.enableHouseholdList),
         standing: (userId) =>
             container<HouseholdRepository>().shareStanding(userId),
+        absence: HouseholdAbsenceStore(
+          HouseholdAbsenceKind.pantry,
+          currentUserId: () => app<AuthRepository>().currentUserId,
+        ),
       );
     });
     registerHomeHouseholdScopeSync(container);
