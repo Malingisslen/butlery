@@ -78,7 +78,9 @@ abstract final class PostFoodWords {
     }
     if (_short.contains(word)) return true;
     // A compound carries its food first or last ("cashewsås", "havregrädde").
-    return _stems.any((s) => word.startsWith(s) || word.endsWith(s));
+    return allergenStems
+        .followedBy(_stems)
+        .any((s) => word.startsWith(s) || word.endsWith(s));
   }
 
   // Words of a post that the lists would read as food.
@@ -102,7 +104,8 @@ abstract final class PostFoodWords {
     'degen', 'tea', 'te', 'kli',
   };
 
-  static const _stems = [
+  /// The stems of foods that may hold an allergen.
+  static const allergenStems = [
     // Milk.
     'mjölk', 'grädd', 'smör', 'yoghurt', 'yogurt', 'kvarg', 'kesella', //
     'parmesan', 'mozzarella', 'halloumi', 'cheddar', 'ricotta', 'feta',
@@ -136,20 +139,23 @@ abstract final class PostFoodWords {
     'soja', 'tofu', 'tempeh', 'edamame', 'tamari', 'teriyaki', 'hoisin',
     'gochujang', 'soybean', 'selleri', 'celery', 'celeriac', 'senap',
     'mustard', 'sulfit', 'sulphite', 'sulfite',
-    // The rest of the larder.
-    'sås', 'sauce', 'dressing', 'buljong', 'broth', 'stock', 'krydd',
-    'spice', 'socker', 'sugar', 'honung', 'honey', 'sirap', 'syrup', 'olja',
-    'vinäger', 'vinegar', 'kyckling', 'chicken', 'kött', 'beef', 'pork',
-    'bacon', 'skink', 'korv', 'sausage', 'färs', 'mince', 'lamm', 'lamb',
-    'turkey', 'kalkon', 'potatis', 'potato', 'tomat', 'tomato', 'lök',
-    'onion', 'garlic', 'morot', 'morötter', 'carrot', 'paprika', 'pepper',
-    'peppar', 'chili', 'chilli', 'gurk', 'cucumber', 'spenat', 'spinach',
-    'svamp', 'mushroom', 'broccoli', 'cabbage', 'lentil', 'linser', 'bönor',
-    'beans', 'chickpea', 'kikärt', 'avocado', 'avokado', 'citron', 'lemon',
-    'orange', 'apple', 'banan', 'jordgubb', 'strawberr', 'blåbär',
-    'berries', 'vanilj', 'vanilla', 'kanel', 'cinnamon', 'kardemumma',
-    'cardamom', 'ingefära', 'ginger', 'basil', 'koriander', 'cilantro',
-    'persilj', 'parsley', 'jäst', 'yeast', 'gelatin', 'curry', 'ketchup',
-    'sriracha', 'glasyr', 'icing', 'frosting',
+  ];
+
+  /// The rest of the larder.
+  static const _stems = [
+    'sås', 'sauce', 'dressing', 'buljong', 'broth', 'stock', 'krydd', //
+    'spice', 'socker', 'sugar', 'honung', 'honey', 'sirap', 'syrup',
+    'olja', 'vinäger', 'vinegar', 'kyckling', 'chicken', 'kött', 'beef',
+    'pork', 'bacon', 'skink', 'korv', 'sausage', 'färs', 'mince', 'lamm',
+    'lamb', 'turkey', 'kalkon', 'potatis', 'potato', 'tomat', 'tomato',
+    'lök', 'onion', 'garlic', 'morot', 'morötter', 'carrot', 'paprika',
+    'pepper', 'peppar', 'chili', 'chilli', 'gurk', 'cucumber', 'spenat',
+    'spinach', 'svamp', 'mushroom', 'broccoli', 'cabbage', 'lentil',
+    'linser', 'bönor', 'beans', 'chickpea', 'kikärt', 'avocado', 'avokado',
+    'citron', 'lemon', 'orange', 'apple', 'banan', 'jordgubb', 'strawberr',
+    'blåbär', 'berries', 'vanilj', 'vanilla', 'kanel', 'cinnamon',
+    'kardemumma', 'cardamom', 'ingefära', 'ginger', 'basil', 'koriander',
+    'cilantro', 'persilj', 'parsley', 'jäst', 'yeast', 'gelatin', 'curry',
+    'ketchup', 'sriracha', 'glasyr', 'icing', 'frosting',
   ];
 }

@@ -1168,6 +1168,24 @@ void main() {
         _byRules(steps: ['Scatter almond flakes over the rice.']),
         'nötter',
       ),
+      (
+        'Swedish step misspells mozzarella (BUT-2844)',
+        ['Risgryta', '4 dl ris', '1 gul lök', 'Koka.', 'Rör ner mozarellan.'],
+        const [1, 2],
+        const [3, 4],
+        const [0],
+        null,
+        'mjölk',
+      ),
+      (
+        'English step misspells shrimp (BUT-2844)',
+        ['Rice stew', '300 g rice', '1 onion', 'Boil.', 'Stir in the shirmp.'],
+        const [1, 2],
+        const [3, 4],
+        const [0],
+        null,
+        'kräftdjur',
+      ),
     ]) {
       test(what, () async {
         final llm = _Llm(
@@ -1229,6 +1247,7 @@ void main() {
           AllergenVerdict.forAllergen(tagged, 'trädnötter').effective,
           TriState.unknown,
         );
+        if (allergen != 'nötter') return;
         expect(
           AllergenVerdict.forAllergen(tagged, 'mjölk').effective,
           TriState.contains,
