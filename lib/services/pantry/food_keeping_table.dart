@@ -6,6 +6,7 @@
 const String kFreshFoods = r"""
 #a-fil
 #abalone
+#aburaage
 #acai
 #agghalvor
 #akerbar
@@ -445,14 +446,17 @@ const String kFreshFoods = r"""
 #kabanoss
 #kafferoom
 #kaffir-lime-leaves
+#kajmak
 #kalblad
 #kale
 #kale-tuscan
 #kalix-lojrom
 #kalkon
 #kalvsylta
+#kamaboko
 #kanin
 #kantareller
+#kefalotyri
 #kefir
 #kinesisk-broccoli
 #kinesisk-gräslök
@@ -546,6 +550,7 @@ const String kFreshFoods = r"""
 #maitake
 #mandarin
 #mango
+#manouri
 #mantis-shrimp
 #marinerad-kyckling
 #marjoram-fresh
@@ -614,6 +619,7 @@ const String kFreshFoods = r"""
 #must
 #mynta
 #nameko
+#natto
 #nectarine
 #nettles
 #nubbe-salad
@@ -625,6 +631,7 @@ const String kFreshFoods = r"""
 #odlad-lax
 #odon
 #oilfish
+#okara
 #okra
 #onion-sausage
 #opah
@@ -841,6 +848,7 @@ const String kFreshFoods = r"""
 #silver-bream
 #sirloin
 #sjöföring
+#skagenrora
 #skrei
 #slipper-lobster
 #slippery-jack
@@ -863,6 +871,7 @@ const String kFreshFoods = r"""
 #soy-milk
 #soy-milk-unsweetened
 #soy-yogurt
+#spaetzle
 #spaghetti-squash
 #spare-ribs
 #sparris
@@ -1042,6 +1051,7 @@ const String kFreshFoods = r"""
 #yogurt-natural
 #yogurt-sheep
 #yogurt-skyr
+#yuba
 #yuzu
 #zander
 #zucchini
@@ -1059,6 +1069,7 @@ a2 protein mjolk
 a2-mjolk
 abborre
 abborrfilé
+aburaage
 acai
 acaibar
 acaipuré
@@ -1628,6 +1639,7 @@ fransyska
 frigaende agg
 frisk koriand
 frisée
+friterad tofu
 friterade blackfiskring
 frukostbacon
 frukt
@@ -1709,6 +1721,7 @@ gratangost
 gravad lax
 gravatmakrill
 gravenstein
+graviera
 gravsaltat lax
 grekisk feta
 grekisk fetaost
@@ -1917,6 +1930,7 @@ idiazabal
 ikaffe
 ikura
 impossible meat
+inari
 indisk ost
 indisk yoghurtdryck
 ingefara
@@ -1997,6 +2011,7 @@ kaffirlime
 kaffirlimeblad
 kaffirlimeblad limeblad
 kai-lan
+kajmak
 kakaomjolk
 kaki
 kakifrukt
@@ -2039,6 +2054,7 @@ kalvlagg
 kalvschnitzel
 kalvskenben
 kalvsylta
+kamaboko
 kammussl
 kammusslor med korall
 kamtjatkakrabba
@@ -2072,7 +2088,10 @@ kastanjechampinjon
 kastanjesvamp
 katja
 kavi
+kaymak
 kebabfars
+kefalograviera
+kefalotyri
 kefir
 kejsarhumm
 kesella
@@ -2103,6 +2122,7 @@ klementin
 klokrabba
 klubb
 knivmussla
+knopfle
 knorrhane
 kokbanan
 kokel
@@ -2291,6 +2311,9 @@ leipajuusto
 lev
 leverpastej
 leverpastejkorv
+lf gradde
+lf mjolk
+lf yoghurt
 libanesisk yoghurtost
 libbsticka
 lime
@@ -2366,6 +2389,7 @@ mangold
 mangon
 mangrovekrabba
 maniok
+manouri
 maracuja
 margben
 margpipa
@@ -2385,9 +2409,11 @@ matapple
 matbanan
 matgradde
 matlagningsgradde
+matlagningsyoghurt
 matoké
 matost
 matsvamp
+matyoghurt
 mazarin
 mazarintarta
 medelfetstonfisk
@@ -2500,7 +2526,10 @@ nackbit
 nacke
 nackflask
 nameko
+narutomaki
 nassla
+natto
+nattō
 naturell yoghurt
 navel
 nduja
@@ -2547,6 +2576,7 @@ odlad lax
 odlade blabar
 odon
 oj
+okara
 okra
 oljefisk
 omogna paron
@@ -2980,6 +3010,8 @@ sjooring
 sjosallad
 sjotunga
 sjotupp
+skagen
+skagenrora
 skal
 skalrak
 skansk al
@@ -3093,6 +3125,7 @@ spare ribs
 spareribs
 sparris
 sparrisbroccoli
+spatzle
 spearmint
 speck
 spegelkarp
@@ -3134,7 +3167,6 @@ storre gulstjart
 stracciatella
 stracciatella di bufala
 stracciatellaost
-strained yogurt
 strandkal
 strandkrabba
 strandsnacka
@@ -3238,6 +3270,7 @@ tobiko
 toffelkrafta
 tofu
 tofu-feta
+tofuskinn
 tomahawk
 tomahawk biff
 tomahawk stek
@@ -3449,11 +3482,13 @@ yard long beans
 yellowtail kingfish
 yoggi
 yoghurt
+yogurt
 ytterfile
 ytterfilé
 ytterlar
 ytterlarsbit
 yttrefilé
+yuba
 yuca
 yuzu
 yuzu citrus
@@ -3483,11 +3518,14 @@ const String kLastingFoods = r"""
 #almonds
 #amaranth
 #amaranth-flakes
+#amaretti
 #amaretto
 #amaro
+#amba
 #amchur
 #ancho-chili
 #anchovy
+#anchovy-paste
 #anchovy-swedish
 #anis
 #anise-seeds
@@ -3517,6 +3555,8 @@ const String kLastingFoods = r"""
 #babylökar
 #bacon-fat
 #bagel
+#bagna-cauda
+#bagoong
 #baguette
 #baharat
 #baileys
@@ -3548,6 +3588,7 @@ const String kLastingFoods = r"""
 #beetroot-pickled
 #benedictine
 #berbere
+#beurre-blanc
 #birch-syrup
 #biscoff
 #biscoff-spread
@@ -3566,6 +3607,7 @@ const String kLastingFoods = r"""
 #blackcurrant-jelly
 #blastang
 #blockchoklad
+#blue-cheese-dressing
 #blueberries-dried
 #blueberry-jam
 #bone-marrow
@@ -3579,6 +3621,7 @@ const String kLastingFoods = r"""
 #bran-flakes
 #brandy
 #brannaslor-torkade
+#branston-pickle
 #brazil-nuts
 #bread
 #bread-flour
@@ -3600,6 +3643,7 @@ const String kLastingFoods = r"""
 #buckwheat
 #buckwheat-flakes
 #buckwheat-flour
+#bulgogi-sauce
 #bulgur
 #buljong
 #butter
@@ -3643,6 +3687,7 @@ const String kLastingFoods = r"""
 #cauliflower-frozen
 #caviar-saus
 #cayenne-pepper
+#celery-salt
 #celery-seeds
 #chaat-masala
 #champagne
@@ -3661,6 +3706,7 @@ const String kLastingFoods = r"""
 #cheese-sauce
 #cheese-svecia
 #cheese-vasterbotten
+#chermoula
 #cherries-in-liqueur
 #cherries-in-syrup
 #chestnut-flour
@@ -3675,14 +3721,17 @@ const String kLastingFoods = r"""
 #chickpeas
 #chickpeas-canned
 #chickpeas-dried
+#chili-crisp
 #chili-dried
 #chili-flakes
 #chili-oil
 #chili-pepper
 #chili-powder
 #chili-sauce-mild
+#chimichurri
 #chinese-five-spice
 #chinese-soy-sauce
+#chinkiang-vinegar
 #chipotle
 #chipotle-in-adobo
 #chipotle-powder
@@ -3726,6 +3775,7 @@ const String kLastingFoods = r"""
 #coffee
 #cognac
 #cointreau
+#colatura
 #compound-butter
 #comte
 #conchiglie
@@ -3790,6 +3840,7 @@ const String kLastingFoods = r"""
 #digestive-biscuit
 #digestive-biscuits
 #dijon-senap
+#dijonnaise
 #dill-dried
 #dill-sauce
 #dill-seeds
@@ -3798,6 +3849,7 @@ const String kLastingFoods = r"""
 #dinkelvete
 #doce-de-leche
 #doenjang
+#doubanjiang
 #drambuie
 #dressing
 #dried-berries
@@ -3808,6 +3860,7 @@ const String kLastingFoods = r"""
 #duck-fat
 #dukkah
 #dulce-de-leche
+#dumle
 #dumpling-frozen
 #durum-flour
 #edamame
@@ -3827,6 +3880,7 @@ const String kLastingFoods = r"""
 #epazote-dried
 #erythritol
 #espresso
+#everything-bagel-seasoning
 #extra-virgin
 #fajita-seasoning
 #falafel
@@ -3843,6 +3897,7 @@ const String kLastingFoods = r"""
 #fenugreek-seeds
 #fermenterad-vitlök
 #fettuccine
+#feuilletine
 #fig-marmalade
 #figs-dried
 #figs-soft-dried
@@ -3864,6 +3919,7 @@ const String kLastingFoods = r"""
 #food-coloring-set
 #formfranska
 #frangelico
+#frangipane
 #fransk-senap
 #freekeh
 #french-fries-frozen
@@ -3925,6 +3981,7 @@ const String kLastingFoods = r"""
 #goji-berries-dried
 #gojibär
 #golden-syrup
+#gomashio
 #goose-fat
 #gouda-aged
 #graham-flour
@@ -3940,6 +3997,7 @@ const String kLastingFoods = r"""
 #green-peas-dried
 #green-pepper
 #gremolata
+#gribiche
 #grill-oil-allround
 #grits
 #grovkornig-senap
@@ -3981,6 +4039,7 @@ const String kLastingFoods = r"""
 #hoisin-sauce
 #hollandaise-sauce
 #honey
+#honey-mustard
 #honungssirap
 #horseradish-prepared
 #hot-dog-buns
@@ -3989,6 +4048,7 @@ const String kLastingFoods = r"""
 #hummerfond
 #ice-cream-vanilla
 #imat-fraiche
+#indian-spice-paste
 #inlagd-grönsaker
 #inlaggningslag
 #instant-mashed-potato
@@ -4034,6 +4094,7 @@ const String kLastingFoods = r"""
 #kidney-beans-dried
 #kikärter
 #kimchi
+#kinako
 #kirsch
 #knack
 #koji
@@ -4042,6 +4103,7 @@ const String kLastingFoods = r"""
 #kombu
 #korianderfro
 #korint
+#krokant
 #krossad-tomat
 #kryddad-chili
 #kryddpeppar
@@ -4089,6 +4151,7 @@ const String kLastingFoods = r"""
 #lotus-seeds
 #lotus-spread
 #lupin-flour
+#lupini-beans
 #lussekatt
 #macadamia
 #macadamia-oil
@@ -4104,6 +4167,8 @@ const String kLastingFoods = r"""
 #makrut-lime-zest
 #mald-ingefara
 #malsocker
+#malt-vinegar
+#malted-milk-powder
 #manchego
 #manchego-curado
 #mandel
@@ -4117,6 +4182,7 @@ const String kLastingFoods = r"""
 #marinerad-tempeh
 #marjoram-dried
 #marmelad
+#marmite
 #marsala-wine
 #marzipan
 #maräng
@@ -4128,6 +4194,7 @@ const String kLastingFoods = r"""
 #mayonnaise
 #mct-oil
 #melsocker
+#mentsuyu
 #meringue-bases
 #milk-chocolate
 #milk-condensed
@@ -4149,9 +4216,13 @@ const String kLastingFoods = r"""
 #mixed-vegetables-frozen
 #mogen-gurka
 #molasses
+#mole
 #mork-sirap
+#mornay-sauce
+#mostarda
 #msg
 #muesli
+#muhammara
 #mulberries-dried
 #mulled-wine-spice
 #mung-beans-dried
@@ -4168,11 +4239,15 @@ const String kLastingFoods = r"""
 #mustard-seeds
 #mörk-soja
 #naan
+#nam-jim
+#nam-prik-pao
 #nejlika
 #nejlikor
 #nigella-seeds
 #noodles-generic
 #nori-sheets
+#nougat
+#nougat-ice-cream
 #nutmeg-ground
 #nutmeg-whole
 #nutritional-yeast
@@ -4186,6 +4261,8 @@ const String kLastingFoods = r"""
 #oatmeal
 #oil-generic
 #oil-neutral
+#okonomiyaki-sauce
+#old-bay
 #olive-oil
 #olives
 #olives-black
@@ -4201,6 +4278,7 @@ const String kLastingFoods = r"""
 #orecchiette
 #oregano-dried
 #oreo-cookies
+#orgeat
 #orzo
 #oumph
 #overnight-oats-mix
@@ -4208,7 +4286,9 @@ const String kLastingFoods = r"""
 #paella-rice
 #palm-oil
 #palm-sugar
+#panang-curry-paste
 #pancake-mix
+#panch-phoron
 #panko
 #papaya-dried
 #pappadam
@@ -4249,6 +4329,7 @@ const String kLastingFoods = r"""
 #perilla-oil
 #pesto
 #phyllo-dough
+#piadina
 #piccalilli
 #picklad-gurka
 #picklad-rodlok
@@ -4270,6 +4351,7 @@ const String kLastingFoods = r"""
 #pistachio-oil
 #pistachios
 #pistagenot
+#pistou
 #pita-bread
 #pizza-seasoning
 #plant-butter
@@ -4318,10 +4400,13 @@ const String kLastingFoods = r"""
 #raisins
 #ramen-noodles
 #ramslokspasta
+#ranch-dressing
+#ranch-seasoning
 #rapeseed-oil
 #ras-el-hanout
 #raspberry-cordial
 #raspberry-jam
+#ravigote
 #raw-socker
 #raw-sugar
 #ready-pasta-sauce
@@ -4333,6 +4418,7 @@ const String kLastingFoods = r"""
 #red-salsa
 #red-wine-vinegar
 #remoulade
+#rendang-paste
 #rennet
 #rice
 #rice-black
@@ -4349,6 +4435,7 @@ const String kLastingFoods = r"""
 #rillette
 #rivna-nötter
 #rom
+#romesco
 #rose-water
 #rose-wine
 #rosemary-dried
@@ -4376,8 +4463,10 @@ const String kLastingFoods = r"""
 #saft
 #sage-dried
 #sake
+#salmorejo
 #salsa
 #salsa-fresca
+#salsa-macha
 #salt
 #salt-flake
 #salt-himalayan
@@ -4385,9 +4474,11 @@ const String kLastingFoods = r"""
 #salt-smoked
 #salt-table
 #salta-jordnötter
+#saltines
 #saltlag
 #sambal
 #sambal-oelek
+#sambar-powder
 #sambuca
 #samosa-frozen
 #sandwich-sauce
@@ -4395,6 +4486,7 @@ const String kLastingFoods = r"""
 #sardellfilé
 #sardine-canned
 #sas
+#satay-sauce
 #sauce-forestiere
 #sauerkraut
 #savojardi
@@ -4496,6 +4588,7 @@ const String kLastingFoods = r"""
 #svartpeppar
 #swedish-caviar
 #swedish-crescents
+#sweet-bean-sauce
 #sweet-chili
 #sweet-chili-sauce
 #sweet-potato-fries-frozen
@@ -4514,6 +4607,8 @@ const String kLastingFoods = r"""
 #tangkaviar
 #tapenade
 #tapioca-starch
+#taramasalata
+#tarhana
 #tarragon-dried
 #tartar-sauce
 #tea
@@ -4526,6 +4621,7 @@ const String kLastingFoods = r"""
 #terrin
 #thaisoja
 #thin-bread-chips
+#thousand-island
 #thyme-dried
 #tiger-nuts
 #tigernut-flour
@@ -4534,6 +4630,7 @@ const String kLastingFoods = r"""
 #toffee-bits
 #toffee-krossad
 #tom-kha-paste
+#tom-yum-paste
 #tomato-canned-whole
 #tomato-juice
 #tomato-paste
@@ -4541,6 +4638,7 @@ const String kLastingFoods = r"""
 #tomato-sundried
 #tonfiskkonserv
 #tonic-water
+#tonkatsu-sauce
 #torkade-räkor
 #tortilla-chips
 #tortilla-wheat
@@ -4548,6 +4646,7 @@ const String kLastingFoods = r"""
 #tortillabrod-vete
 #tortillachips-med-ost
 #toscansk-olivolja
+#toum
 #triticale
 #triticale-flour
 #trocadero
@@ -4558,6 +4657,7 @@ const String kLastingFoods = r"""
 #turmeric-ground
 #tvp
 #udon
+#unagi-sauce
 #vadouvan
 #vanilj
 #vaniljkärnor
@@ -4573,6 +4673,8 @@ const String kLastingFoods = r"""
 #vanilla-sugar
 #vatten
 #veal-stock-concentrate
+#vegemite
+#vegeta
 #vegetable-broth
 #vegetable-oil
 #vegetarisk-fond
@@ -4580,6 +4682,7 @@ const String kLastingFoods = r"""
 #veggie-balls
 #veggie-schnitzel
 #vegofärs
+#veloute
 #verde-salsa
 #vermicelli
 #vermouth
@@ -4603,6 +4706,7 @@ const String kLastingFoods = r"""
 #vitt-vin
 #vitvinssås
 #vodka
+#vol-au-vent
 #västerbottenost
 #växtbaserad-färs
 #waffle-mix
@@ -4639,6 +4743,8 @@ const String kLastingFoods = r"""
 #worcestershire
 #wort-bread
 #xanthan-gum
+#xawaash
+#xo-sauce
 #xylitol
 #yeast
 #yeast-dry-instant
@@ -4659,6 +4765,8 @@ acaipulv
 acciuga
 achiote annatto
 achiote pasta
+adelostdressing
+adelostsas
 ag
 agar ag
 agar-ag
@@ -4692,8 +4800,13 @@ amarantfling
 amarantfron
 amaranth
 amaranth fling
+amaretti
+amarettikak
+amarettikex
 amaretto
 amaro
+amba
+ambasas
 amchur
 amerikansk senap
 ammoniumbikarbonat
@@ -4720,6 +4833,7 @@ annattofron
 ansjovis
 ansjovisfilé
 ansjovislag
+ansjovispasta
 ansjovisspad
 apelsinblom vatten
 apelsinblomvatten
@@ -4767,6 +4881,7 @@ arrowrotmjol
 artor for artsoppa
 artskockshjartan burk
 artsoppa burk
+asafetida
 asafetida hing
 asafoetida
 asiatisk sesamolja
@@ -4796,7 +4911,12 @@ bacalao
 bacon fett
 baconfett
 bagel
+bagelkrydda
 bagels
+bagna cauda
+bagoong
+bagoong alamang
+bagoong guisado
 baguett
 baguette
 baharat
@@ -4816,6 +4936,9 @@ bakpulvermjol
 bakpulversalt
 balkanrora
 balsamico
+balsamicocrème
+balsamicoglaze
+balsamicokram
 balsamvinag
 bambu
 bambuskott
@@ -4843,6 +4966,7 @@ bbq rub grillrub
 bbq-sas
 bearnaise
 bearnaisesas
+belacan
 belugalins
 benediktinlikor
 bengal gram
@@ -4852,6 +4976,7 @@ berbere kryddblandning
 besan
 besciamelsas
 beurre
+beurre blanc
 beurre noisette
 bevarade agg
 biffkrydda
@@ -4912,12 +5037,14 @@ branda mandel
 brandy
 brannasslor torkade
 brannvin
+branston pickle
 brasilianska nott
 bred bandpasta
 breda bandnudl
 breda nudl
 bregott
 brezel
+brickdeg
 brioche
 briochebrod
 brod
@@ -4946,6 +5073,8 @@ brunsocker
 bryggkaffe
 brynt smor
 bubbel
+bulgogimarinad
+bulgogisas
 bulgur
 bulgurvete
 buljong
@@ -4963,6 +5092,7 @@ butterdeig
 butterscotch
 béarnaise
 bénédictine
+cacao butt
 caesar dressing
 caesardressing
 caesarsas
@@ -5004,20 +5134,24 @@ chana dal
 chapati
 char siu sas
 charlotte
+charmoula
 chartreuse
 chedd
 cheddardipp
 cheddarost
 cheddarsas
+chermoula
 chevrebutt
 chia fron
 chia pudding bas
 chiafron
 chiagrotmix
 chilensk brandy
+chili crisp
 chili pepp
 chili pulv
 chili torkad
+chilibonpasta
 chiliflakes
 chiliflingor chilflakes
 chiliolja
@@ -5025,6 +5159,9 @@ chilipasta
 chilipulv
 chilisas
 chilliketchup
+chimichurri
+chingkiangvinag
+chinkiangvinag
 chipotle
 chipotle i adobo
 chipotle i adobosas
@@ -5049,6 +5186,7 @@ chokladtopping
 chokladtryffl
 chufa
 chufa mjol
+chunjang
 chutney
 ciabatta
 ciabattabrod
@@ -5074,6 +5212,8 @@ cocktailbar
 cocktaillok
 cocktailsas
 cointreau
+colatura
+colatura di alici
 comté
 cookie butt
 corn flakes
@@ -5093,6 +5233,7 @@ crumble
 crunchy jordnotssmor
 crème de cassis
 crème de menthe
+crêpe dentelle
 cumberlandsas
 cumin
 curaçao
@@ -5109,7 +5250,10 @@ dadel torkad
 dadelsirap
 dadl
 dadlar medjool
+daim
 daim bits
+daimchoklad
+daimglass
 daimkross
 dansk hardost
 dansk remoulade
@@ -5128,6 +5272,9 @@ digestive biscuit
 digestivekex
 digestivkak
 dijon
+dijonmajonas
+dijonmajonnas
+dijonnaise
 dijonsenap
 dill och krondill
 dill torkad dillspets
@@ -5149,6 +5296,9 @@ djupfrysta jordgubb
 doce de leche
 doenjang
 doftris
+douban
+doubanjiang
+douchi
 dr oetker vaniljsocker
 dragon torkad estragon
 drambuie
@@ -5159,11 +5309,14 @@ druvkarnolja
 druvsaft
 druvsock
 dry gin
+dubbeldaim
 dukkah
 dukkah krydda
 dukkah notblandning
 dulce de leche
 dulse
+dumle
+dumleglass
 dumplings
 durra
 durramjol
@@ -5243,6 +5396,8 @@ fet kring njur
 fettisdagsbulle
 fettuccine
 fettucine
+feuille de brick
+feuilletine
 fiberrik pasta
 fiberrika fling
 fikon torkade
@@ -5291,6 +5446,8 @@ formbrod
 formfranska
 fractionerad kokosolja
 frangelico
+frangipan
+frangipane
 fransk brandy gascogne
 fransk gruyère
 fransk hardost
@@ -5308,7 +5465,6 @@ frityrpanering
 froblandning
 fromix
 froyo
-frozen yogurt
 frukostmuffins
 fruktcocktail
 fruktcocktail pa burk
@@ -5349,6 +5505,7 @@ garbanzo
 garbanzo burk
 garbanzo torra
 gari
+garum
 gas fett
 gasfett
 gelatin
@@ -5408,6 +5565,8 @@ goji
 gojibar
 gojibar torkade
 golden syrup
+gomashio
+gomasio
 gra vinag
 graddersattning
 graddfarskt smor
@@ -5428,6 +5587,8 @@ gravlaxsas
 grekisk olivolja
 grekiska oliv
 gremolata
+gribiche
+gribichesas
 grillkrydda
 grillolja
 grillolja allround
@@ -5477,6 +5638,7 @@ gruyère
 gubbrora ansjovis
 guinness
 gularta
+gulbonsas
 gulchartreuse
 gulcurry pasta
 gulcurrypasta
@@ -5532,6 +5694,7 @@ hasselnot
 hasselnot smor
 hasselnots olja
 hasselnotskram
+hasselnotskrokant
 hasselnotslikor
 hasselnotsmel
 hasselnotsmjol
@@ -5550,6 +5713,8 @@ havrekarn
 havrekli
 havremjol
 havssalt
+hawaij
+hawayej
 hel dinkel
 hel kokosnot
 hel koriand
@@ -5587,6 +5752,7 @@ heta jalapeños
 hetvagg
 hickory smoke
 himalayasalt
+hing
 hirs
 hirs fling
 hirs mjol
@@ -5611,6 +5777,7 @@ honsbuljong tarning
 honung
 honung-senap
 honungsirap
+honungssenap
 honungssirap
 hovmastarsas
 hp-sas
@@ -5623,6 +5790,7 @@ inaktiv jast
 inca nott
 indian tonic
 indianris
+indisk kryddpasta
 indiskt brod
 indiskt ris
 indiskt smor
@@ -5710,6 +5878,7 @@ jordnot
 jordnot smor
 jordnots olja
 jordnotsolja
+jordnotssas
 jordnotssmor
 jordnott
 juiced citron
@@ -5721,6 +5890,7 @@ julkrydda
 julmust
 julsenap
 kabuli
+kadayif
 kaffe
 kaffebon
 kaffelikor
@@ -5799,6 +5969,8 @@ kastanj
 kastanje
 kastanje mjol
 kastanjemjol
+katafi
+kataifi
 katrinplommon
 katrinplommon mjuka
 katsuobushi
@@ -5809,13 +5981,17 @@ kavringen
 kebabkrydda
 kebabmix
 kebabsas
+kecap asin
+kecap manis
 ketchup
 ketjap manis
 ketonogen olja
 kex
+khobz
 khorasan
 khorasanmjol
 khorasanvete
+khubz
 kidneybon
 kidneybonor burk
 kikart
@@ -5829,12 +6005,14 @@ kikartsspad
 kikartsvatten
 kikkoman
 kimchi
+kinako
 kinesisk bbq
 kinesisk bbq-sas
 kinesisk chiliolja
 kinesisk femkrydda
 kinesisk soja
 kinesisk sojasas
+kinesisk svartvinag
 kinesiska aggnudl
 kinesiskt risvin
 kinoa
@@ -5921,6 +6099,7 @@ korianderfron
 korint
 korinter russin
 korintsrussin
+kormapasta
 korn
 korn mjol
 korncereal
@@ -5953,7 +6132,10 @@ kraftsmor
 kranvatten
 kreolkrydda
 kringla
+krispig chiliolja
 kristallsock
+krokant
+krokantglass
 krokett
 kronartskockscréme
 kronartskockshjartan
@@ -6013,12 +6195,14 @@ lakrits
 lakritspud
 lakritspulv
 lakritsrot
+laksapasta
 lamm fett
 lammfett
 langfranska
 langpepp
 langpeppar pippali
 lantbrod
+lao gan ma
 laoganma
 lasagneark
 lasagneplatt
@@ -6037,6 +6221,7 @@ le puy lins
 levain
 leverpatté
 leverpaté
+libanesisk toum
 limeblad
 limoncello
 limpa
@@ -6091,6 +6276,7 @@ luftigt smor
 lufttorkad notkott
 lufttorkad skinka
 lupin mjol
+lupinbon
 lupinmjol
 lussebull
 lussekatt
@@ -6104,6 +6290,7 @@ macadamiaolja
 mace
 madeira
 madeiravin
+madraspasta
 maftoul
 maggi
 maggikrydda
@@ -6166,9 +6353,11 @@ malta
 maltat korn
 maltextrakt
 maltmjol
+maltmjolkspulv
 maltol
 maltsirap
 maltsock
+maltvinag
 manchego
 manchego curado
 mandel
@@ -6180,13 +6369,16 @@ mandelextrakt
 mandelflarn
 mandelkak
 mandelkarna
+mandelkrokant
 mandellikor
 mandelmassa
 mandelmassa 50%
 mandelmel
 mandelmjol
+mandelnougat
 mandelolja
 mandelpotatis
+mandelsirap
 mandelsmor
 mandelspan
 mangochutney
@@ -6210,6 +6402,7 @@ margarin
 marinerad tempeh
 marmelad
 marmelad apelsin
+marmite
 marockansk olja
 marockanskc citron
 marron
@@ -6223,6 +6416,9 @@ martini rosso
 masa harina
 massaman currypasta
 massaman pasta
+mat & bak smor
+mat och bak smor
+mat- och baksmor
 matbrod
 matcha
 matchapulv
@@ -6241,6 +6437,8 @@ mature chedd
 matvete
 matza
 matzabrod
+matzo
+matzomjol
 mayo
 mct olja
 mct-olja
@@ -6253,6 +6451,7 @@ mellabrod
 mellangradde
 melon fron
 melsock
+mentsuyu
 messmor
 mexicanska bona
 mexikansk chili
@@ -6291,6 +6490,9 @@ mjuka torkade fikon
 mjukt tunnbrod
 mogen gurka
 moghrabieh
+mole
+mole poblano
+molesas
 moong dal
 moreller i likor
 morkagave
@@ -6309,13 +6511,18 @@ morksirap
 morksoja
 morksojasas
 morksvensk sirap
+mornay
+mornaysas
 mos
 mospotatis
+mostarda
+mostarda di frutta
 mousse
 mousse au chocolat
 mousse hallon
 mousserande vin
 msg
+muhammara
 mullbar torkade
 mungbon
 mungbonnudl
@@ -6339,7 +6546,10 @@ naan
 naanbrod
 nachochips
 nachodipp
+nam jim
+nam jim jaew
 nam pla
+nam prik pao
 naringsjast
 nasselpulv
 natriumbikarbonat
@@ -6369,15 +6579,21 @@ notkottsbuljong
 notkram
 notmix
 notmjol
+notnougat
 notpralin
 nott
 nottalg
+nougat
+nougatglass
+nudelsas tsuyu
 nudl
 nudlar snabb
 nuoc mam
 nutella
 oatflakes
+okonomiyakisas
 ol
+old bay
 oliv
 oliver
 olivolja
@@ -6391,6 +6607,8 @@ oregano torkad
 oreo
 oreokak
 oreokex
+orgeat
+orgeatsirap
 oronpasta
 ortblandat salt
 ortblandning
@@ -6416,8 +6634,10 @@ ostronsas
 ostsas
 osyrat brod
 oumph
+ovaltine
 overnight oats-mix
 overvaxt gurka
+ovomaltine
 oxbuljong
 oxtalg
 paellaris
@@ -6427,6 +6647,11 @@ palmhjarta burk
 palmhjartan
 palmolja
 palmsock
+panaeng currypasta
+panang currypasta
+panch phoran
+panch phoron
+panch puran
 panerad vaxtbiff
 panko
 pannkaksmix
@@ -6501,6 +6726,8 @@ persilja torkad
 peruansk brandy
 pesto
 pesto pa burk
+pesto rosso
+piadina
 piccalilli
 pickelslag
 picklad gurka
@@ -6530,6 +6757,7 @@ pistasch olja
 pistaschkram
 pistaschnott
 pistascholja
+pistou
 pita
 pitabrod
 pizzakrydda
@@ -6624,6 +6852,9 @@ ramen instant
 ramennudl
 ramslokskram
 ramslokspasta
+ranchdressing
+ranchkrydda
+ranchsas
 raps olja
 rapsolja
 raris
@@ -6631,14 +6862,16 @@ raris mjol
 rarorda lingon
 ras el hanout
 rasock
-raw cacao butt
-raw socker
+ravigote
+ravigotesas
 red salsa
 remoulade
 remouladsas
 ren lonnsirap
 ren vanilj
 renat smor
+rendangpasta
+rhode island
 rice bubbles
 rice vermicelli
 ricesticks
@@ -6669,6 +6902,7 @@ rispuff
 risstarkelse
 risvin
 risvinag
+ritzkex
 rodbona
 rodbonor burk
 rodbonor torra
@@ -6702,6 +6936,8 @@ rokt paprika
 rokt salt
 rokt vete
 rom-sas
+romesco
+romescosas
 romska bonor torra
 rooster sauce
 ror
@@ -6721,6 +6957,7 @@ rostade jordnott
 rostade mandel
 rostade solrosfron
 rostat bovete
+rostat sojamjol
 rostbrod
 rosé
 rosépepp
@@ -6730,6 +6967,7 @@ roti
 rotini
 rouille
 rouille sas
+royaltine
 ruby port
 rullad fondant
 rumsvarmt smor
@@ -6748,8 +6986,10 @@ salladskrutong
 salladspoatis
 salladsrodbeta
 salmiak
+salmorejo
 salsa
 salsa fresca
+salsa macha
 salsa roja
 salsa verde
 salsasas
@@ -6770,12 +7010,16 @@ saltade pistage
 saltade solrosfron
 saltat smor
 saltinlagd citron
+saltkex
 saltlag
 saltlake
 saltvatten
 salvia torkad
 sambal
 sambal oelek
+sambar masala
+sambarkrydda
+sambarpulv
 sambuca
 samiskt brod
 sammalet mjol
@@ -6783,13 +7027,18 @@ samosa
 san marzano
 sardell
 sardellfilé
+sardellpasta
 sardellspad
 sardiner i olja
 sardiner i tomatsas
 sardiner pa burk
 sas
+sataysas
 sattlok
+satésas
 sauce forestiere
+sauce gribiche
+sauce ravigote
 savoiardi
 savoiardikex
 savojardi
@@ -6804,6 +7053,7 @@ scraped vanilj
 seitan bas
 selleri fron
 sellerifron
+sellerisalt
 semitorkade
 semla
 semolina
@@ -6829,6 +7079,7 @@ sesamkonfekt
 sesamkram
 sesamolja
 sesampasta
+sesamsalt
 sesamsmor
 shaoxingvin
 shawarma
@@ -6958,10 +7209,13 @@ solrossmor
 soltorkad tomat
 soltorkad tomat pesto
 soltorkade tomat
+somen
+somennudl
 sommarfikon
 sommarrulle
 sorghum
 sorghummjol
+sot bonsas
 sot chilisas
 sot lok
 sot mandelolja
@@ -6976,6 +7230,7 @@ sotpotatisklyft
 sotpotatispommes
 sotstark senap
 sott risvin
+soya
 spack
 spagetti
 spaghetti
@@ -7065,7 +7320,9 @@ svampsky
 svartbon
 svartbona
 svartbonor burk
+svartbonor fermenterade
 svartbonor torra
+svartbonsas
 svartbonssas
 svartfron
 svartfroolja
@@ -7102,7 +7359,9 @@ svenskt smor
 svenskt vaxtprotein
 sweet chili
 sweet chili sauce
+sweet chilisas
 sweet potato fries
+sweetchilisas
 sydamerikansk druvsprit
 sylt
 syltade agg
@@ -7138,12 +7397,17 @@ tamarind
 tamarindpasta
 tandoori
 tandoori masala
+tandooripasta
 tang
 tangkavi
 tapenade
 tapioka
 tapiokamjol
 tapiokastarkelse
+tarama
+taramasalata
+taramosalata
+tarhana
 tartarsas
 tartbotten
 tartmjol
@@ -7158,6 +7422,7 @@ tempuramix
 tempurasmet
 tempé
 tepas
+terasi
 teriyaki
 teriyakiglaze
 teriyakisas
@@ -7165,6 +7430,7 @@ terrin
 terrine
 texturerad soja
 texturerat sojaprotein
+thailandsk chilipasta
 thailandsk fisksas
 thailandsk ingefara
 thailandsk soja
@@ -7172,6 +7438,8 @@ thailandsk soppkrydda
 thailandsk sot chilisas
 thairis
 thaisoja
+thousand island
+tianmianjiang
 tigernotsmjol
 tigernott
 tikka pa burk
@@ -7181,6 +7449,7 @@ tiramisukaka
 tiramisukex
 tjock kokosmjolk
 tjocka nudl
+toban djan
 toffee bits
 toffee krossad
 toffeebit
@@ -7203,12 +7472,14 @@ tomatsaft
 tomatsalsa
 tomatsas
 tomatsas bas
+tomyumpasta
 tonfisk i olja
 tonfisk i vatten
 tonfisk pa burk
 tonfiskkonserv
 tonic
 tonicvatten
+tonkatsusas
 torkad ananas
 torkad aprikos
 torkad basilika
@@ -7306,9 +7577,11 @@ tortillachips med ost
 tortillamjol
 toscansk olivolja
 toskansk olja
+toum
 tranbar torkade
 tranbarsjuice
 tranbarssaft
+trassi
 trattkantarell torkad
 tricolor quinoa
 trimolin
@@ -7318,6 +7591,7 @@ triticale mjol
 trocadero
 tryffelolja
 tryffl
+tsuyu
 tub kavi
 tunisisk chilipasta
 tunn kokosmjolk
@@ -7334,6 +7608,7 @@ udon
 udon nudl
 ugnsrostad potatis
 uht-mjolk
+unagisas
 ung jackfrukt
 ungersk paprika
 urvete
@@ -7393,11 +7668,13 @@ vaxtmargarin
 vb-ost
 vegansk kavi
 vegansk smor
+vegemite
 vegetabilisk buljong
 vegetabilisk fett
 vegetabilisk fond
 vegetabilisk gelatin
 vegetabilisk olja
+vegetakrydda
 vegetarisk bit
 vegetarisk buljongtarning
 vegetarisk bull
@@ -7407,6 +7684,8 @@ vegetarisk schnitzel
 vegobull
 vegofars
 vegoschnitzel
+velouté
+veloutésas
 verde salsa
 vermicelli
 vermouth
@@ -7446,6 +7725,7 @@ vinaigrette
 vinbarsgelé
 vinbarssas
 vinbranvin
+vindaloopasta
 vindruvolja
 vinegrette
 vinspirit
@@ -7489,6 +7769,7 @@ vitrom
 vitsas
 vitsesamfron
 vitsesamolja
+vitsmorsas
 vitsocker
 vittryffelolja
 vitvermouth
@@ -7500,6 +7781,8 @@ vitvinssas
 vitvinsvinag
 vitvinsving
 vodka
+vol au vent
+vol-au-vent
 vortbrod
 vortlimpa
 wakame
@@ -7524,11 +7807,17 @@ wrap
 xantan
 xantangummi
 xanthan
+xawaash
+xo sas
+xo-sas
 xylit
 xylitol
+yakinikusas
+yakisobasas
 yuca mjol
 za'at
 zaatar zat
+zhenjiangvinag
 """;
 
 // Days in the fridge; f marks fish, meat and poultry, which can be frozen.
@@ -7680,6 +7969,7 @@ const String kKeepsDays = r'''
 #john-dory 3 f
 #jordgubbe 7
 #kalkon 4 f
+#kamaboko 3 f
 #kanin 5 f
 #kantareller 7
 #king-oyster 7
@@ -8185,6 +8475,7 @@ kalvbrass 4 f
 kalvfars 4 f
 kalvkott 5 f
 kalvlagg 5 f
+kamaboko 3 f
 kammussl 1 f
 kanin 5 f
 kaninkot 5 f
@@ -8349,6 +8640,7 @@ nackbit 5 f
 nacke 5 f
 nackflask 5 f
 nameko 7
+narutomaki 3 f
 nejonoga 3 f
 new york strip 5 f
 njure 4 f

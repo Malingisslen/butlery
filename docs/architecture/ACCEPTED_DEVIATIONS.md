@@ -10931,3 +10931,14 @@ and only ever takes a "free from" away.
   "pawns") stay out.
 - **"Pizzadeg".** The dough is made of the flour in the rows, and a bought one is a row of its own.
 - **Unknown foods.** A food that is no slip and in no list ("zhoug") is still passed over in a step (BUT-2839).
+
+### Uncommon foods with an allergen are registry rows (BUT-2839, 2027-01-02)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.49" in the BUT-2844 entry above: `kTagGeneratorVersion` is 2.4.50; 81 uncommon foods, most with an allergen, are registry rows ("doubanjiang", "xo-sås", "romesco", "old bay", "ranch", "spätzle"), and 17 rows got more names ("soya", "matyoghurt", "sweet chilisås", "kataifi"); what some makers add reads "Ej kontrollerat" (`uncommonMakersAdd`), read from Open Food Facts' ingredient lists 2027-01-02 and, where there were few products, from the usual recipe; `asafoetida` now contains gluten (wheat flour in 9 of 10 products) and `daim-bits` soy; a compound of two known foods still reads unknown, so "old bay shrimp" lost the crustacean it read before; named only in a step they hold back "free from" (`UnlistedStepFoods`), except sauces and spice mixes with no allergen of their own that cooks often make from the rows ("chermoula", "toum", "mole", "chimichurri", "pistou", "hawaij"), which are passed over in a step though a bought one can have one; any other food no list knows ("zhoug") is still passed over there, since a general guard took a right "free from" from 5 of the 188 unopened recipes that showed one; a few names that were guessed from a part of the word read unknown where they read contains ("amarettikex" gluten, "tikka masala-pasta" gluten).
+
+Default taken, not Malin's decision.
+
+Why: a row no list knew read unknown for everything, and the same food named only in a step was passed over, so the recipe could read as free from what the food holds.
+A new registry row must not read as free from something a common brand has in it, so whatever is uncertain is listed as what makers add.
+
+The production sync refused every new row with no way round. It now takes them when the run has a written reason (`allow_large`); a deleted row and a row count the new rows do not explain still stop it.

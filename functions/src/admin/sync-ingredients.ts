@@ -18,7 +18,7 @@
  *   --verbose    Show detailed logging
  *   --ci         Unattended: never prompts, refuses --force, and exits 3 when
  *                a guard in sync-ingredients-guards.ts trips
- *   --allow-large "<reason>"             (--ci) lift only the row caps
+ *   --allow-large "<reason>"             (--ci) lift the row caps and new rows
  *   --allow-allergen-removal "<reason>"  (--ci) lift only the allergen stop
  */
 

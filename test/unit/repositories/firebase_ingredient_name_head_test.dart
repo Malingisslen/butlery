@@ -64,6 +64,10 @@ void main() {
     expect(row?.properties, contains('meat'));
   });
 
+  test('jordnötssås is peanut sauce, not peanuts', () async {
+    expect((await repo.findByName('jordnotssas'))?.id, 'satay-sauce');
+  });
+
   test('a lone describing word finds nothing rather than a guess', () async {
     expect(await match('thailandsk'), isNull);
     expect(await match('frukostflingor'), isNull);
@@ -75,12 +79,10 @@ void main() {
       'valnotsbrod',
       'hasselnotsmor',
       'pistagepasta',
-      'jordnotssas',
       'mandelyoghurt',
       'sojasmor',
       'valnotsragbrod',
       'jordnotsglaserad kyckling',
-      'hasselnotskrokant glass',
       'sesamstekt kyckling',
       'parmesangratinerad fisk',
       'ostfylld kyckling',

@@ -150,7 +150,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.49: a food that only a step names, misspelled ("mozarellan"), in a form
 /// the food lists lack ("strömmingen") or by a name they lack ("kippers"),
 /// holds back free-from (BUT-2844, BUT-2849).
-const String kTagGeneratorVersion = '2.4.49';
+/// 2.4.50: uncommon foods with an allergen ("doubanjiang", "romesco", "old
+/// bay") are registry rows, and hold back free-from when only a step names
+/// them (BUT-2839).
+const String kTagGeneratorVersion = '2.4.50';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

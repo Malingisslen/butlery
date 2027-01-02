@@ -4,8 +4,9 @@
  *
  * In CI nobody answers the y/N prompt, so the dry-run numbers themselves must
  * refuse a sync a reviewed CSV diff would not explain: a mass edit, a wave of
- * property changes (each one marks recipes for retagging), a soft-delete, a
- * changed row count, or a dropped allergen property.
+ * property changes (each one marks recipes for retagging), a new row, a
+ * soft-delete, a row count the report does not explain, or a dropped allergen
+ * property.
  */
 
 import type { DocumentData } from "firebase-admin/firestore";
@@ -71,6 +72,7 @@ export function parseSyncArgs(args: string[]): ParsedSyncArgs {
 export type GuardCode =
   | "too-many-rows"
   | "too-many-properties-rows"
+  | "added-rows"
   | "soft-delete"
   | "row-count-changed"
   | "allergen-property-removed";
@@ -146,6 +148,13 @@ export function evaluateCiGuards(
       lifted: large,
     });
   }
+  if (added > 0) {
+    violations.push({
+      code: "added-rows",
+      message: `${added} new rows`,
+      lifted: large,
+    });
+  }
   if (counts.softDeletes > 0) {
     violations.push({
       code: "soft-delete",
@@ -153,10 +162,15 @@ export function evaluateCiGuards(
       lifted: false,
     });
   }
-  if (counts.csvLiveRows !== counts.firestoreLiveRows) {
+  const addedIds = new Set(report.added);
+  const addedLive = csvRows.filter(
+    (r) => addedIds.has(r.id) && !isDeleted(r.status?.trim() || "validated")
+  ).length;
+  const expectedLiveRows = counts.firestoreLiveRows + addedLive;
+  if (counts.csvLiveRows !== expectedLiveRows) {
     violations.push({
       code: "row-count-changed",
-      message: `CSV has ${counts.csvLiveRows} live rows, Firestore ${counts.firestoreLiveRows}`,
+      message: `CSV has ${counts.csvLiveRows} live rows, Firestore ${counts.firestoreLiveRows} and ${addedLive} new`,
       lifted: false,
     });
   }

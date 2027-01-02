@@ -3,9 +3,9 @@
 # new value now is in Firestore as applied.
 #
 # Runs in the `production` environment with no approval step. The stops
-# live in the sync script (`--ci`, exit 3), not here: too many changed rows or properties rows, any soft delete, a row-count mismatch
-# or a removed allergen property. A deliberate large change or allergen
-# removal is a manual run with the matching reason filled in.
+# live in the sync script (`--ci`, exit 3), not here: too many changed rows or properties rows, a new row, any soft delete, a
+# row count the new rows do not explain, or a removed allergen property. A deliberate large change, new
+# rows or an allergen removal is a manual run with the matching reason filled in.
 name: Sync Ingredients
 
 on:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       allow_large:
-        description: "Reason to allow more than the normal number of changed rows (leave empty otherwise)"
+        description: "Reason to allow new rows or more than the normal number of changed rows (leave empty otherwise)"
         type: string
         default: ""
       allow_allergen_removal:

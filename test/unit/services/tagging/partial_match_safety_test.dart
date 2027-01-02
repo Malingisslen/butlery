@@ -230,7 +230,13 @@ void main() {
         '1 msk chili crisp',
       ]) {
         for (final allergen in ['jordnötter', 'sesam', 'soja']) {
-          expect(await status([row], allergen), TriState.unknown, reason: row);
+          expect(
+            await status([row], allergen),
+            row == '1 msk crispy chili' && allergen == 'soja'
+                ? TriState.contains
+                : TriState.unknown,
+            reason: row,
+          );
         }
       }
       for (final row in ['1 röd chili', '2 msk chili i olja']) {
