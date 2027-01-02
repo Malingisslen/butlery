@@ -70,6 +70,7 @@ UserProfile _profile() => testUserProfile(
 /// rows have something to say.
 _MockAuth _auth() {
   final auth = _MockAuth();
+  when(() => auth.isAuthenticated).thenReturn(true);
   when(() => auth.hasPasswordSignIn).thenReturn(true);
   when(() => auth.currentUserEmail).thenReturn('malin@exempel.se');
   when(() => auth.canUnlinkSignInMethod).thenReturn(true);

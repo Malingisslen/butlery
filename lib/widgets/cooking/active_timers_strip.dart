@@ -143,7 +143,6 @@ class _TimerChip extends StatelessWidget {
             ? context.l10n.a11yActiveTimerUnnamed
             : context.l10n.a11yActiveTimer(entry.label),
         button: true,
-        // Square design language — no border radius.
         child: AnimatedPressable(
           enableHapticFeedback: false,
           child: GestureDetector(
@@ -154,7 +153,12 @@ class _TimerChip extends StatelessWidget {
                 start: AppDimensions.space8,
               ),
               // A paper chip on ink: onPrimary is paper in both schemes.
-              decoration: BoxDecoration(color: cs.onPrimary),
+              decoration: BoxDecoration(
+                color: cs.onPrimary,
+                borderRadius: BorderRadius.circular(
+                  AppDimensions.radiusControl,
+                ),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -9,9 +9,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_week_grid.dart';
 
 const _title = 'Kycklingspenatlasagne';
 
@@ -98,6 +101,60 @@ void main() {
       await nameWidth(const CalendarCellMarks(placementOrder: 7, isNew: true)),
       bare,
     );
+  });
+
+  testWidgets('a lunchbox dish with an allergen mark keeps its full type '
+      'size on a 411 dp phone', (tester) async {
+    tester.view.physicalSize = const Size(411, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.15)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => SingleChildScrollView(
+              padding: AppDimensions.responsiveContentPadding(context),
+              child: CalendarWeekGrid(
+                weekStart: DateTime(2026, 12, 28),
+                todayIndex: -1,
+                days: const {DayOfWeek.mon},
+                cellBuilder: (context, day, slot) => slot != MealSlot.lunch
+                    ? const SizedBox.shrink()
+                    : CalendarDishCell(
+                        title: 'Pannkakor',
+                        marks: const CalendarCellMarks(
+                          lunchbox: true,
+                          allergenUnsafe: true,
+                        ),
+                        edgeColor: Colors.grey,
+                        semanticsLabel: 'Visa',
+                        onTap: () {},
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final name = find.text('Pannkakor');
+    expect(tester.widget<Text>(name).textScaler, isNull);
+    for (final mark in [CalendarLunchboxMark, CalendarAllergenMark]) {
+      expect(
+        tester.getRect(name).overlaps(tester.getRect(find.byType(mark))),
+        isFalse,
+      );
+    }
   });
 
   // 74 and 88 are the cells of a 320 and a 360 dp phone.

@@ -4,6 +4,7 @@
 /// Made and compared on Linux only (linux_golden_helper.dart).
 library;
 
+import 'package:butlery/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -59,6 +60,9 @@ void main() {
 
   setUp(() async {
     await ViewTestHelpers.setupViewTestEnvironment();
+    TestServiceLocator.registerMock<AuthService>(
+      MockFactory.createAuthService(isAuthenticated: true),
+    );
     ownedRecipe = RecipeFactory.build(
       id: 'recipe-owned-1',
       title: 'Egna Pannkakor',

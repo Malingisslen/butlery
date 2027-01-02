@@ -32,9 +32,17 @@ class SheetChoice<T> {
 /// [title] over one tappable row per choice; a tap closes the sheet with the
 /// choice's value.
 class ChoiceSheet<T> extends StatelessWidget {
-  const ChoiceSheet({super.key, required this.title, required this.choices});
+  const ChoiceSheet({
+    super.key,
+    required this.title,
+    required this.choices,
+    this.notice,
+  });
 
   final String title;
+
+  /// A line about the thing itself, between the title and the choices.
+  final Widget? notice;
   final List<SheetChoice<T>> choices;
 
   @override
@@ -45,6 +53,19 @@ class ChoiceSheet<T> extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ButlerySheetHeader(title: title),
+          if (notice case final notice?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.space16,
+                AppDimensions.space4,
+                AppDimensions.space16,
+                0,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: notice,
+              ),
+            ),
           const SizedBox(height: AppDimensions.space8),
           ButlerySheetCard(
             rows: [

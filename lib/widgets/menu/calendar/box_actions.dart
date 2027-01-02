@@ -16,6 +16,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 enum _BoxAction { edit, move }
 
@@ -34,8 +35,9 @@ Future<void> showBoxActions(
   final l10n = context.l10n;
   final action = await showButlerySheet<_BoxAction>(
     context: context,
-    builder: (_) => ChoiceSheet<_BoxAction>(
+    builder: (sheet) => ChoiceSheet<_BoxAction>(
       title: title,
+      notice: weekBoxLine(sheet, vm, (day: day, slot: slot)),
       choices: [
         SheetChoice(
           _BoxAction.edit,

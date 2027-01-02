@@ -1,7 +1,7 @@
 // lib/widgets/common/input/styled_input_borders.dart
 //
 // The edges of a StyledInput: resting (none, a shadow), warning, error and
-// disabled, round or square.
+// disabled.
 library;
 
 import 'package:flutter/material.dart';
@@ -19,13 +19,10 @@ import 'package:butlery/theme/components/input_themes.dart';
 })
 styledInputBorders(
   BuildContext context, {
-  required bool square,
   required bool showWarning,
 }) {
   final cs = Theme.of(context).colorScheme;
-  final radius = square
-      ? BorderRadius.zero
-      : BorderRadius.circular(AppDimensions.radiusField);
+  final radius = BorderRadius.circular(AppDimensions.radiusField);
   final shadow = InputThemes.fieldShadowInk(cs.brightness);
   return (
     base: ButleryFieldBorder(

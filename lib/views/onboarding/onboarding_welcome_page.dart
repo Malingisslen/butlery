@@ -19,7 +19,10 @@ class OnboardingWelcomePage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: cs.primary,
+            decoration: BoxDecoration(
+              color: cs.primary,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+            ),
             padding: const EdgeInsets.all(AppDimensions.space24),
             child: Column(
               children: [

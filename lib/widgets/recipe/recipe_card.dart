@@ -192,7 +192,7 @@ class RecipeCard extends StatelessWidget {
         if (onHome)
           AspectRatio(
             aspectRatio: _homePhotoAspectRatio,
-            child: _hasPhoto ? _buildPhoto(context) : _buildHomePlate(),
+            child: _hasPhoto ? _buildPhoto(context) : _buildHomePlate(context),
           )
         else if (_hasPhoto)
           AspectRatio(
@@ -255,7 +255,7 @@ class RecipeCard extends StatelessWidget {
                             ),
                             child: _hasPhoto
                                 ? _buildPhoto(context)
-                                : _buildHomePlate(),
+                                : _buildHomePlate(context),
                           ),
                         )
                       : _buildInitialPlate(),
@@ -327,9 +327,10 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHomePlate() => RecipeInitialPlate(
+  Widget _buildHomePlate(BuildContext context) => RecipeInitialPlate(
     title: recipe.title,
     letterSize: _homeThumbnailSize * 0.5,
+    color: isSelected ? null : RecipeInitialPlate.onCard(context),
   );
 
   Widget _buildInitialPlate() {
@@ -468,7 +469,7 @@ class RecipeCard extends StatelessWidget {
         vertical: AppDimensions.space4,
       ),
       decoration: BoxDecoration(
-        color: isSelected ? cs.surface : cs.surfaceContainerHighest,
+        color: _pillFill(context, cs),
         borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
       ),
       child: child,
@@ -555,6 +556,13 @@ class RecipeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _pillFill(BuildContext context, ColorScheme cs) {
+    if (isSelected) return cs.surface;
+    return onHome
+        ? RecipeInitialPlate.onCard(context)
+        : cs.surfaceContainerHighest;
   }
 
   // The card rests on surface.base; a chip fills to surface.raised there, and

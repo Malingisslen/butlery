@@ -139,7 +139,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRuleHint =>
-      'At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.';
+      'At least twelve characters, or three words you remember.';
 
   @override
   String get passwordRuleMet => 'Requirement met';

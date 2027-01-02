@@ -107,6 +107,8 @@ class _Auth extends Fake implements AuthService {
   @override
   String? get currentUserId => session.uid;
   @override
+  bool get isAuthenticated => session.uid != null;
+  @override
   String? get providerFirstName => null;
   @override
   bool get providerAccountCreatedHere => true;

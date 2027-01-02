@@ -20,6 +20,8 @@ import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/widgets/common/sessions_revoked_notice_dialog.dart';
 import 'package:butlery/widgets/whats_new/whats_new_sheet.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show AppActions, mainTabSwitchRequest;
 
@@ -68,8 +70,15 @@ class LayoutScaffolds {
   ///
   /// Beside a list on a tablet (BUT-723) the shell's rail is already on
   /// screen, so the page draws no row of its own.
+  ///
+  /// Nor does a page read while signed out, such as the terms from the
+  /// sign-in page: every tab would lead back to the sign-in.
   static Widget detailBottomNav(BuildContext context) {
     if (DetailPane.isInside(context)) return const SizedBox.shrink();
+    if (ServiceLocator.tryGet<AuthService>()?.isAuthenticated == false) {
+      // Scaffold takes the bottom inset from the body when this slot is filled.
+      return const SafeArea(top: false, child: SizedBox.shrink());
+    }
     final items = ButleryAdaptiveNavigation.getNavigationItems(context);
     return ButleryBottomNavigation(
       currentIndex: null,

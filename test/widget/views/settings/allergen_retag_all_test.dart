@@ -81,6 +81,7 @@ void main() {
     auth = _Auth();
     final malin = signedIn('malin');
     when(() => auth.currentUser).thenReturn(malin);
+    when(() => auth.isAuthenticated).thenReturn(true);
 
     service = _Recipes();
     when(() => service.personal).thenReturn(PersonalRecipeOperations(service));
