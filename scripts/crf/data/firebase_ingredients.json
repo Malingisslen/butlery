@@ -1101,16 +1101,21 @@
     "english": "asafoetida",
     "group": "spice/ground",
     "aliasesSv": [
-      "asafetida hing"
+      "asafetida hing",
+      "asafetida",
+      "hing"
     ],
     "aliasesEn": [
-      "asafoetida hing"
+      "asafoetida hing",
+      "asafetida",
+      "hing"
     ],
     "searchTerms": [
       "asafoetida hing"
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -1612,11 +1617,16 @@
     "group": "other/condiment",
     "aliasesSv": [
       "balsamvinäger",
-      "italiensk vinäger"
+      "italiensk vinäger",
+      "balsamicoglaze",
+      "balsamicokräm",
+      "balsamicocrème"
     ],
     "aliasesEn": [
       "balsamic vinegar",
-      "balsamic"
+      "balsamic",
+      "balsamic glaze",
+      "balsamic reduction"
     ],
     "searchTerms": [
       "balsamico"
@@ -3430,7 +3440,10 @@
     "group": "fat/solid",
     "aliasesSv": [
       "smör och rapsolja",
-      "lättsmör med olja"
+      "lättsmör med olja",
+      "mat- och baksmör",
+      "mat & bak smör",
+      "mat och bak smör"
     ],
     "aliasesEn": [
       "butter oil blend"
@@ -4710,7 +4723,8 @@
       "cajun krydda"
     ],
     "aliasesEn": [
-      "cajun seasoning"
+      "cajun seasoning",
+      "creole seasoning"
     ],
     "searchTerms": [
       "cajunkrydda cajun"
@@ -6960,11 +6974,15 @@
     "group": "other/baking",
     "aliasesSv": [
       "daimkross",
-      "chokladbitar"
+      "chokladbitar",
+      "daim",
+      "dubbeldaim",
+      "daimchoklad"
     ],
     "aliasesEn": [
       "Daim bits",
-      "toffee chocolate bits"
+      "toffee chocolate bits",
+      "daim"
     ],
     "searchTerms": [
       "daim bits"
@@ -6975,6 +6993,7 @@
       "contains-lactose",
       "dairy",
       "processed",
+      "soy",
       "tree-nut"
     ]
   },
@@ -8671,10 +8690,19 @@
     "group": "grain/pasta-bread",
     "aliasesSv": [
       "filo",
-      "fyllo"
+      "fyllo",
+      "kataifi",
+      "katafi",
+      "kadayif",
+      "brickdeg",
+      "feuille de brick"
     ],
     "aliasesEn": [
-      "filo pastry"
+      "filo pastry",
+      "kataifi",
+      "katafi",
+      "kadayif",
+      "brick pastry"
     ],
     "searchTerms": [
       "filodeg",
@@ -19926,11 +19954,13 @@
     "aliasesSv": [
       "ketjap manis",
       "söt sojasås",
-      "indonesisk soja"
+      "indonesisk soja",
+      "kecap manis"
     ],
     "aliasesEn": [
       "sweet soy sauce",
-      "Indonesian soy"
+      "Indonesian soy",
+      "kecap manis"
     ],
     "searchTerms": [
       "ketjap manis",
@@ -27149,11 +27179,14 @@
     "aliasesSv": [
       "matzabröd",
       "påskbröd",
-      "osyrat bröd"
+      "osyrat bröd",
+      "matzomjöl",
+      "matzo"
     ],
     "aliasesEn": [
       "unleavened bread",
-      "matzah"
+      "matzah",
+      "matzo meal"
     ],
     "searchTerms": [
       "matza matzo osyrat"
@@ -28769,7 +28802,9 @@
     "group": "protein/dairy",
     "aliasesSv": [
       "osötad yoghurt",
-      "plain yogurt"
+      "plain yogurt",
+      "matyoghurt",
+      "matlagningsyoghurt"
     ],
     "aliasesEn": [
       "plain yogurt",
@@ -35843,10 +35878,15 @@
     "english": "dried shrimp paste",
     "group": "spice/paste",
     "aliasesSv": [
-      "räkpasta belacan"
+      "räkpasta belacan",
+      "terasi",
+      "trassi",
+      "belacan"
     ],
     "aliasesEn": [
-      "shrimp paste belacan"
+      "shrimp paste belacan",
+      "terasi",
+      "belacan"
     ],
     "searchTerms": [
       "räkpasta belacan shrimp"
@@ -35986,7 +36026,8 @@
     "group": "other/condiment",
     "aliasesSv": [
       "rosso pesto",
-      "soltorkad tomat pesto"
+      "soltorkad tomat pesto",
+      "pesto rosso"
     ],
     "aliasesEn": [
       "sun-dried tomato pesto",
@@ -39856,7 +39897,8 @@
     "aliasesSv": [
       "japansk soja",
       "kinesisk soja",
-      "soja"
+      "soja",
+      "soya"
     ],
     "aliasesEn": [
       "shoyu"
@@ -40114,12 +40156,14 @@
       "mörk sojasås",
       "shoyu",
       "ljus soja",
-      "mörk soja"
+      "mörk soja",
+      "kecap asin"
     ],
     "aliasesEn": [
       "light soy sauce",
       "dark soy sauce",
-      "shoyu"
+      "shoyu",
+      "kecap asin"
     ],
     "searchTerms": [
       "sojasås soy sauce shoyu kikkoman"
@@ -42288,10 +42332,15 @@
     "english": "black bean sauce",
     "group": "other/condiment",
     "aliasesSv": [
-      "fermenterade svarta bönor"
+      "fermenterade svarta bönor",
+      "svart bönsås",
+      "svarta bönor fermenterade",
+      "douchi"
     ],
     "aliasesEn": [
-      "fermented black beans"
+      "fermented black beans",
+      "fermented black bean",
+      "douchi"
     ],
     "searchTerms": [
       "svartbönssås"
@@ -42621,7 +42670,9 @@
     "group": "other/condiment",
     "aliasesSv": [
       "sweet chili",
-      "thailändsk söt chilisås"
+      "thailändsk söt chilisås",
+      "sweet chilisås",
+      "sweetchilisås"
     ],
     "aliasesEn": [
       "thai sweet chili"
@@ -45816,10 +45867,13 @@
     "group": "grain/pasta-bread",
     "aliasesSv": [
       "mjukt tunnbröd",
-      "norrländskt bröd"
+      "norrländskt bröd",
+      "khobz",
+      "khubz"
     ],
     "aliasesEn": [
-      "soft flatbread"
+      "soft flatbread",
+      "khobz"
     ],
     "searchTerms": [
       "tunnbröd flatbread mjukt"
@@ -47561,10 +47615,14 @@
     "group": "grain/pasta-bread",
     "aliasesSv": [
       "nudlar",
-      "pasta"
+      "pasta",
+      "somen",
+      "somennudlar"
     ],
     "aliasesEn": [
-      "wheat noodles"
+      "wheat noodles",
+      "somen",
+      "somen noodles"
     ],
     "searchTerms": [
       "vetenoodles",
@@ -50877,6 +50935,1738 @@
       "meat",
       "needs-cooking",
       "pork"
+    ]
+  },
+  {
+    "id": "doubanjiang",
+    "swedish": "doubanjiang",
+    "english": "doubanjiang",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "toban djan",
+      "chilibönpasta",
+      "douban"
+    ],
+    "aliasesEn": [
+      "toban djan",
+      "chili bean paste",
+      "broad bean paste",
+      "chilli bean paste"
+    ],
+    "searchTerms": [
+      "doubanjiang toban djan chilibönpasta douban"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "is-spicy",
+      "nightshade",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "sweet-bean-sauce",
+    "swedish": "söt bönsås",
+    "english": "sweet bean sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "gul bönsås",
+      "tianmianjiang",
+      "chunjang"
+    ],
+    "aliasesEn": [
+      "tianmianjiang",
+      "yellow bean sauce",
+      "chunjang"
+    ],
+    "searchTerms": [
+      "söt bönsås sweet bean sauce gul bönsås tianmianjiang chunjang"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "xo-sauce",
+    "swedish": "xo-sås",
+    "english": "xo sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "xo sås"
+    ],
+    "aliasesEn": [],
+    "searchTerms": [
+      "xo-sås xo sauce xo sås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "crustacean",
+      "is-spicy",
+      "mollusc",
+      "nightshade",
+      "seafood",
+      "soy"
+    ]
+  },
+  {
+    "id": "mentsuyu",
+    "swedish": "mentsuyu",
+    "english": "mentsuyu",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "tsuyu",
+      "nudelsås tsuyu"
+    ],
+    "aliasesEn": [
+      "tsuyu",
+      "noodle soup base"
+    ],
+    "searchTerms": [
+      "mentsuyu tsuyu nudelsås tsuyu"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "fish",
+      "seafood",
+      "soy"
+    ]
+  },
+  {
+    "id": "tonkatsu-sauce",
+    "swedish": "tonkatsusås",
+    "english": "tonkatsu sauce",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "katsu sauce"
+    ],
+    "searchTerms": [
+      "tonkatsusås tonkatsu sauce"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "okonomiyaki-sauce",
+    "swedish": "okonomiyakisås",
+    "english": "okonomiyaki sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "yakisobasås"
+    ],
+    "aliasesEn": [
+      "yakisoba sauce"
+    ],
+    "searchTerms": [
+      "okonomiyakisås okonomiyaki sauce yakisobasås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "soy"
+    ]
+  },
+  {
+    "id": "unagi-sauce",
+    "swedish": "unagisås",
+    "english": "unagi sauce",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "eel sauce",
+      "kabayaki sauce"
+    ],
+    "searchTerms": [
+      "unagisås unagi sauce"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "soy"
+    ]
+  },
+  {
+    "id": "bulgogi-sauce",
+    "swedish": "bulgogisås",
+    "english": "bulgogi sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "bulgogimarinad",
+      "yakinikusås"
+    ],
+    "aliasesEn": [
+      "bulgogi marinade",
+      "yakiniku sauce"
+    ],
+    "searchTerms": [
+      "bulgogisås bulgogi sauce bulgogimarinad yakinikusås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "sesame",
+      "soy"
+    ]
+  },
+  {
+    "id": "bagoong",
+    "swedish": "bagoong",
+    "english": "bagoong",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "bagoong guisado",
+      "bagoong alamang"
+    ],
+    "aliasesEn": [
+      "bagoong guisado",
+      "bagoong alamang"
+    ],
+    "searchTerms": [
+      "bagoong bagoong guisado bagoong alamang"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "crustacean",
+      "seafood"
+    ]
+  },
+  {
+    "id": "muhammara",
+    "swedish": "muhammara",
+    "english": "muhammara",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "muhammara"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "nightshade",
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "toum",
+    "swedish": "toum",
+    "english": "toum",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "libanesisk toum"
+    ],
+    "aliasesEn": [
+      "lebanese toum"
+    ],
+    "searchTerms": [
+      "toum libanesisk toum"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "amba",
+    "swedish": "amba",
+    "english": "amba",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "ambasås"
+    ],
+    "aliasesEn": [
+      "amba sauce",
+      "pickled mango sauce"
+    ],
+    "searchTerms": [
+      "amba ambasås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "mustard",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "chermoula",
+    "swedish": "chermoula",
+    "english": "chermoula",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "charmoula"
+    ],
+    "aliasesEn": [
+      "charmoula"
+    ],
+    "searchTerms": [
+      "chermoula charmoula"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "xawaash",
+    "swedish": "xawaash",
+    "english": "xawaash",
+    "group": "spice/blend",
+    "aliasesSv": [
+      "hawaij",
+      "hawayej"
+    ],
+    "aliasesEn": [
+      "hawaij",
+      "hawayej"
+    ],
+    "searchTerms": [
+      "xawaash hawaij hawayej"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "panch-phoron",
+    "swedish": "panch phoron",
+    "english": "panch phoron",
+    "group": "spice/blend",
+    "aliasesSv": [
+      "panch puran",
+      "panch phoran"
+    ],
+    "aliasesEn": [
+      "panch puran",
+      "panch phoran"
+    ],
+    "searchTerms": [
+      "panch phoron panch puran panch phoran"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "mustard",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "sambar-powder",
+    "swedish": "sambarpulver",
+    "english": "sambar powder",
+    "group": "spice/blend",
+    "aliasesSv": [
+      "sambar masala",
+      "sambarkrydda"
+    ],
+    "aliasesEn": [
+      "sambar masala",
+      "sambhar masala"
+    ],
+    "searchTerms": [
+      "sambarpulver sambar powder sambar masala sambarkrydda"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "mustard",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "indian-spice-paste",
+    "swedish": "indisk kryddpasta",
+    "english": "indian spice paste",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "tandooripasta",
+      "kormapasta",
+      "vindaloopasta",
+      "madraspasta"
+    ],
+    "aliasesEn": [
+      "tikka masala paste",
+      "tandoori paste",
+      "korma paste",
+      "vindaloo paste",
+      "madras paste"
+    ],
+    "searchTerms": [
+      "indisk kryddpasta indian spice paste tandooripasta kormapasta vindaloopasta madraspasta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade",
+      "plant-based"
+    ]
+  },
+  {
+    "id": "tom-yum-paste",
+    "swedish": "tomyumpasta",
+    "english": "tom yum paste",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "laksapasta"
+    ],
+    "aliasesEn": [
+      "laksa paste"
+    ],
+    "searchTerms": [
+      "tomyumpasta tom yum paste laksapasta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "crustacean",
+      "is-spicy",
+      "nightshade",
+      "seafood",
+      "soy"
+    ]
+  },
+  {
+    "id": "rendang-paste",
+    "swedish": "rendangpasta",
+    "english": "rendang paste",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "rendangpasta rendang paste"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade"
+    ]
+  },
+  {
+    "id": "panang-curry-paste",
+    "swedish": "panang currypasta",
+    "english": "panang curry paste",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "panaeng currypasta"
+    ],
+    "aliasesEn": [
+      "panaeng curry paste"
+    ],
+    "searchTerms": [
+      "panang currypasta panang curry paste panaeng currypasta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade"
+    ]
+  },
+  {
+    "id": "nam-prik-pao",
+    "swedish": "nam prik pao",
+    "english": "nam prik pao",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "thailändsk chilipasta"
+    ],
+    "aliasesEn": [
+      "thai chili paste",
+      "roasted chili paste"
+    ],
+    "searchTerms": [
+      "nam prik pao thailändsk chilipasta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "crustacean",
+      "is-spicy",
+      "nightshade",
+      "seafood"
+    ]
+  },
+  {
+    "id": "nam-jim",
+    "swedish": "nam jim",
+    "english": "nam jim",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "nam jim jaew"
+    ],
+    "aliasesEn": [
+      "nam jim jaew"
+    ],
+    "searchTerms": [
+      "nam jim nam jim jaew"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "fish",
+      "is-spicy",
+      "nightshade",
+      "seafood"
+    ]
+  },
+  {
+    "id": "satay-sauce",
+    "swedish": "satésås",
+    "english": "satay sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "sataysås",
+      "jordnötssås"
+    ],
+    "aliasesEn": [
+      "peanut sauce",
+      "sate sauce"
+    ],
+    "searchTerms": [
+      "satésås satay sauce sataysås jordnötssås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "nightshade",
+      "peanut",
+      "plant-based",
+      "soy"
+    ]
+  },
+  {
+    "id": "chili-crisp",
+    "swedish": "chili crisp",
+    "english": "chili crisp",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "lao gan ma",
+      "krispig chiliolja"
+    ],
+    "aliasesEn": [
+      "lao gan ma",
+      "crispy chili oil",
+      "crispy chilli oil"
+    ],
+    "searchTerms": [
+      "chili crisp lao gan ma krispig chiliolja"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade",
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "salsa-macha",
+    "swedish": "salsa macha",
+    "english": "salsa macha",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "salsa macha"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade",
+      "peanut",
+      "plant-based",
+      "sesame",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "mole",
+    "swedish": "mole",
+    "english": "mole",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "molesås",
+      "mole poblano"
+    ],
+    "aliasesEn": [
+      "mole sauce",
+      "mole poblano"
+    ],
+    "searchTerms": [
+      "mole molesås mole poblano"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "is-spicy",
+      "nightshade",
+      "plant-based"
+    ]
+  },
+  {
+    "id": "chimichurri",
+    "swedish": "chimichurri",
+    "english": "chimichurri",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "chimichurri"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "branston-pickle",
+    "swedish": "branston pickle",
+    "english": "branston pickle",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "ploughmans pickle"
+    ],
+    "searchTerms": [
+      "branston pickle"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "marmite",
+    "swedish": "marmite",
+    "english": "marmite",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "marmite"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "celery",
+      "contains-gluten",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "vegemite",
+    "swedish": "vegemite",
+    "english": "vegemite",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "vegemite"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "vegeta",
+    "swedish": "vegetakrydda",
+    "english": "vegeta seasoning",
+    "group": "spice/blend",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "vegetakrydda vegeta seasoning"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "celery",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "old-bay",
+    "swedish": "old bay",
+    "english": "old bay",
+    "group": "spice/blend",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "old bay seasoning"
+    ],
+    "searchTerms": [
+      "old bay"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "celery",
+      "nightshade",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "everything-bagel-seasoning",
+    "swedish": "bagelkrydda",
+    "english": "everything bagel seasoning",
+    "group": "spice/blend",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "everything seasoning"
+    ],
+    "searchTerms": [
+      "bagelkrydda everything bagel seasoning"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "sesame",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "ranch-seasoning",
+    "swedish": "ranchkrydda",
+    "english": "ranch seasoning",
+    "group": "spice/blend",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "ranch seasoning mix"
+    ],
+    "searchTerms": [
+      "ranchkrydda ranch seasoning"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "ranch-dressing",
+    "swedish": "ranchdressing",
+    "english": "ranch dressing",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "ranchsås"
+    ],
+    "aliasesEn": [
+      "ranch"
+    ],
+    "searchTerms": [
+      "ranchdressing ranch dressing ranchsås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg"
+    ]
+  },
+  {
+    "id": "thousand-island",
+    "swedish": "thousand island",
+    "english": "thousand island dressing",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "rhode island"
+    ],
+    "aliasesEn": [
+      "thousand island",
+      "rhode island"
+    ],
+    "searchTerms": [
+      "thousand island thousand island dressing rhode island"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "egg"
+    ]
+  },
+  {
+    "id": "blue-cheese-dressing",
+    "swedish": "ädelostdressing",
+    "english": "blue cheese dressing",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "ädelostsås"
+    ],
+    "aliasesEn": [
+      "blue cheese dip"
+    ],
+    "searchTerms": [
+      "ädelostdressing blue cheese dressing ädelostsås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg"
+    ]
+  },
+  {
+    "id": "gribiche",
+    "swedish": "gribichesås",
+    "english": "gribiche",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "gribiche",
+      "sauce gribiche"
+    ],
+    "aliasesEn": [
+      "sauce gribiche",
+      "gribiche sauce"
+    ],
+    "searchTerms": [
+      "gribichesås gribiche sauce gribiche"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "egg",
+      "mustard"
+    ]
+  },
+  {
+    "id": "ravigote",
+    "swedish": "ravigotesås",
+    "english": "ravigote",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "ravigote",
+      "sauce ravigote"
+    ],
+    "aliasesEn": [
+      "sauce ravigote"
+    ],
+    "searchTerms": [
+      "ravigotesås ravigote sauce ravigote"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "mustard",
+      "plant-based"
+    ]
+  },
+  {
+    "id": "mornay-sauce",
+    "swedish": "mornaysås",
+    "english": "mornay sauce",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "mornay"
+    ],
+    "aliasesEn": [
+      "mornay"
+    ],
+    "searchTerms": [
+      "mornaysås mornay sauce mornay"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "veloute",
+    "swedish": "veloutésås",
+    "english": "velouté",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "velouté"
+    ],
+    "aliasesEn": [
+      "veloute",
+      "veloute sauce"
+    ],
+    "searchTerms": [
+      "veloutésås velouté"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "beurre-blanc",
+    "swedish": "beurre blanc",
+    "english": "beurre blanc",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "vit smörsås"
+    ],
+    "aliasesEn": [
+      "white butter sauce"
+    ],
+    "searchTerms": [
+      "beurre blanc vit smörsås"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "sulfites"
+    ]
+  },
+  {
+    "id": "bagna-cauda",
+    "swedish": "bagna cauda",
+    "english": "bagna cauda",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "bagna caoda"
+    ],
+    "searchTerms": [
+      "bagna cauda"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "fish",
+      "seafood"
+    ]
+  },
+  {
+    "id": "romesco",
+    "swedish": "romescosås",
+    "english": "romesco",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "romesco"
+    ],
+    "aliasesEn": [
+      "romesco sauce"
+    ],
+    "searchTerms": [
+      "romescosås romesco"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "nightshade",
+      "plant-based",
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "salmorejo",
+    "swedish": "salmorejo",
+    "english": "salmorejo",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "salmorejo"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "nightshade",
+      "plant-based"
+    ]
+  },
+  {
+    "id": "pistou",
+    "swedish": "pistou",
+    "english": "pistou",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "pistou"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based"
+    ]
+  },
+  {
+    "id": "anchovy-paste",
+    "swedish": "ansjovispasta",
+    "english": "anchovy paste",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "sardellpasta"
+    ],
+    "aliasesEn": [],
+    "searchTerms": [
+      "ansjovispasta anchovy paste sardellpasta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "fish",
+      "seafood"
+    ]
+  },
+  {
+    "id": "colatura",
+    "swedish": "colatura",
+    "english": "colatura",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "garum",
+      "colatura di alici"
+    ],
+    "aliasesEn": [
+      "garum",
+      "colatura di alici"
+    ],
+    "searchTerms": [
+      "colatura garum colatura di alici"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "fish",
+      "seafood"
+    ]
+  },
+  {
+    "id": "kajmak",
+    "swedish": "kajmak",
+    "english": "kajmak",
+    "group": "protein/dairy",
+    "aliasesSv": [
+      "kaymak"
+    ],
+    "aliasesEn": [
+      "kaymak"
+    ],
+    "searchTerms": [
+      "kajmak kaymak"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "kefalotyri",
+    "swedish": "kefalotyri",
+    "english": "kefalotyri",
+    "group": "protein/dairy",
+    "aliasesSv": [
+      "kefalograviera",
+      "graviera"
+    ],
+    "aliasesEn": [
+      "kefalograviera",
+      "graviera"
+    ],
+    "searchTerms": [
+      "kefalotyri kefalograviera graviera"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "manouri",
+    "swedish": "manouri",
+    "english": "manouri",
+    "group": "protein/dairy",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "manouri"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "malted-milk-powder",
+    "swedish": "maltmjölkspulver",
+    "english": "malted milk powder",
+    "group": "other/baking",
+    "aliasesSv": [
+      "ovomaltine",
+      "ovaltine"
+    ],
+    "aliasesEn": [
+      "ovaltine",
+      "ovomaltine",
+      "malted milk"
+    ],
+    "searchTerms": [
+      "maltmjölkspulver malted milk powder ovomaltine ovaltine"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "malt-vinegar",
+    "swedish": "maltvinäger",
+    "english": "malt vinegar",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "brown malt vinegar"
+    ],
+    "searchTerms": [
+      "maltvinäger malt vinegar"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "sulfites",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "chinkiang-vinegar",
+    "swedish": "chinkiangvinäger",
+    "english": "chinkiang vinegar",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "chingkiangvinäger",
+      "zhenjiangvinäger",
+      "kinesisk svart vinäger"
+    ],
+    "aliasesEn": [
+      "zhenjiang vinegar",
+      "chinese black vinegar",
+      "black vinegar"
+    ],
+    "searchTerms": [
+      "chinkiangvinäger chinkiang vinegar chingkiangvinäger zhenjiangvinäger kinesisk svart vinäger"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "sulfites",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "piadina",
+    "swedish": "piadina",
+    "english": "piadina",
+    "group": "grain/pasta-bread",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "piadina"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten"
+    ]
+  },
+  {
+    "id": "vol-au-vent",
+    "swedish": "vol-au-vent",
+    "english": "vol-au-vent",
+    "group": "grain/pasta-bread",
+    "aliasesSv": [
+      "vol au vent"
+    ],
+    "aliasesEn": [
+      "vol au vent"
+    ],
+    "searchTerms": [
+      "vol-au-vent vol au vent"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "amaretti",
+    "swedish": "amaretti",
+    "english": "amaretti",
+    "group": "other/baking",
+    "aliasesSv": [
+      "amarettikex",
+      "amarettikakor"
+    ],
+    "aliasesEn": [
+      "amaretti biscuits",
+      "amaretti cookies"
+    ],
+    "searchTerms": [
+      "amaretti amarettikex amarettikakor"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "egg",
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "saltines",
+    "swedish": "saltkex",
+    "english": "saltines",
+    "group": "grain/pasta-bread",
+    "aliasesSv": [
+      "ritzkex"
+    ],
+    "aliasesEn": [
+      "ritz crackers",
+      "oyster crackers",
+      "soda crackers",
+      "saltine crackers"
+    ],
+    "searchTerms": [
+      "saltkex saltines ritzkex"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "contains-gluten",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "tarhana",
+    "swedish": "tarhana",
+    "english": "tarhana",
+    "group": "grain/flour",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "tarhana"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy",
+      "nightshade"
+    ]
+  },
+  {
+    "id": "spaetzle",
+    "swedish": "spätzle",
+    "english": "spaetzle",
+    "group": "grain/pasta-bread",
+    "aliasesSv": [
+      "knöpfle"
+    ],
+    "aliasesEn": [
+      "spätzle",
+      "spatzle",
+      "knoepfle"
+    ],
+    "searchTerms": [
+      "spätzle spaetzle knöpfle"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "egg"
+    ]
+  },
+  {
+    "id": "okara",
+    "swedish": "okara",
+    "english": "okara",
+    "group": "protein/plant-based",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "soy pulp"
+    ],
+    "searchTerms": [
+      "okara"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "yuba",
+    "swedish": "yuba",
+    "english": "yuba",
+    "group": "protein/plant-based",
+    "aliasesSv": [
+      "tofuskinn"
+    ],
+    "aliasesEn": [
+      "tofu skin",
+      "bean curd skin",
+      "bean curd sheets"
+    ],
+    "searchTerms": [
+      "yuba tofuskinn"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "aburaage",
+    "swedish": "aburaage",
+    "english": "aburaage",
+    "group": "protein/plant-based",
+    "aliasesSv": [
+      "inari",
+      "friterad tofu"
+    ],
+    "aliasesEn": [
+      "inari tofu",
+      "fried tofu pockets"
+    ],
+    "searchTerms": [
+      "aburaage inari friterad tofu"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "natto",
+    "swedish": "natto",
+    "english": "natto",
+    "group": "protein/plant-based",
+    "aliasesSv": [
+      "nattō"
+    ],
+    "aliasesEn": [
+      "nattō"
+    ],
+    "searchTerms": [
+      "natto nattō"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "kinako",
+    "swedish": "kinako",
+    "english": "kinako",
+    "group": "grain/flour/gluten-free",
+    "aliasesSv": [
+      "rostat sojamjöl"
+    ],
+    "aliasesEn": [
+      "roasted soy flour"
+    ],
+    "searchTerms": [
+      "kinako rostat sojamjöl"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "soy",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "lupini-beans",
+    "swedish": "lupinbönor",
+    "english": "lupini beans",
+    "group": "vegetable/legume",
+    "aliasesSv": [],
+    "aliasesEn": [
+      "lupin beans",
+      "lupini"
+    ],
+    "searchTerms": [
+      "lupinbönor lupini beans"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "lupin",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "gomashio",
+    "swedish": "gomashio",
+    "english": "gomashio",
+    "group": "spice/blend",
+    "aliasesSv": [
+      "gomasio",
+      "sesamsalt"
+    ],
+    "aliasesEn": [
+      "gomasio",
+      "sesame salt"
+    ],
+    "searchTerms": [
+      "gomashio gomasio sesamsalt"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "sesame",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "nougat",
+    "swedish": "nougat",
+    "english": "nougat",
+    "group": "other/baking",
+    "aliasesSv": [
+      "nötnougat",
+      "mandelnougat"
+    ],
+    "aliasesEn": [
+      "hazelnut nougat"
+    ],
+    "searchTerms": [
+      "nougat nötnougat mandelnougat"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "nougat-ice-cream",
+    "swedish": "nougatglass",
+    "english": "nougat ice cream",
+    "group": "other/dessert",
+    "aliasesSv": [
+      "krokantglass",
+      "daimglass",
+      "dumleglass"
+    ],
+    "aliasesEn": [
+      "praline ice cream",
+      "brittle ice cream",
+      "daim ice cream"
+    ],
+    "searchTerms": [
+      "nougatglass nougat ice cream krokantglass daimglass dumleglass"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "krokant",
+    "swedish": "krokant",
+    "english": "nut brittle",
+    "group": "other/baking",
+    "aliasesSv": [
+      "mandelkrokant",
+      "hasselnötskrokant"
+    ],
+    "aliasesEn": [
+      "croquant",
+      "almond brittle",
+      "hazelnut brittle"
+    ],
+    "searchTerms": [
+      "krokant nut brittle mandelkrokant hasselnötskrokant"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "frangipane",
+    "swedish": "frangipane",
+    "english": "frangipane",
+    "group": "other/baking",
+    "aliasesSv": [
+      "frangipan"
+    ],
+    "aliasesEn": [],
+    "searchTerms": [
+      "frangipane frangipan"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "egg",
+      "tree-nut"
+    ]
+  },
+  {
+    "id": "orgeat",
+    "swedish": "mandelsirap",
+    "english": "orgeat",
+    "group": "other/sweetener",
+    "aliasesSv": [
+      "orgeat",
+      "orgeatsirap"
+    ],
+    "aliasesEn": [
+      "orgeat syrup",
+      "almond syrup"
+    ],
+    "searchTerms": [
+      "mandelsirap orgeat orgeatsirap"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "plant-based",
+      "tree-nut",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "feuilletine",
+    "swedish": "feuilletine",
+    "english": "feuilletine",
+    "group": "other/baking",
+    "aliasesSv": [
+      "royaltine",
+      "crêpe dentelle"
+    ],
+    "aliasesEn": [
+      "paillete feuilletine",
+      "crepe dentelle"
+    ],
+    "searchTerms": [
+      "feuilletine royaltine crêpe dentelle"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "contains-lactose",
+      "dairy"
+    ]
+  },
+  {
+    "id": "dumle",
+    "swedish": "dumle",
+    "english": "dumle",
+    "group": "other/baking",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "dumle"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-lactose",
+      "dairy",
+      "processed",
+      "soy"
+    ]
+  },
+  {
+    "id": "kamaboko",
+    "swedish": "kamaboko",
+    "english": "kamaboko",
+    "group": "protein/seafood",
+    "aliasesSv": [
+      "narutomaki"
+    ],
+    "aliasesEn": [
+      "narutomaki",
+      "japanese fish cake"
+    ],
+    "searchTerms": [
+      "kamaboko narutomaki"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "fish",
+      "processed",
+      "seafood"
+    ]
+  },
+  {
+    "id": "taramasalata",
+    "swedish": "taramasalata",
+    "english": "taramasalata",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "tarama",
+      "taramosalata"
+    ],
+    "aliasesEn": [
+      "tarama",
+      "taramosalata"
+    ],
+    "searchTerms": [
+      "taramasalata tarama taramosalata"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "contains-gluten",
+      "fish",
+      "seafood"
+    ]
+  },
+  {
+    "id": "dijonnaise",
+    "swedish": "dijonnaise",
+    "english": "dijonnaise",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "dijonmajonnäs",
+      "dijonmajonäs"
+    ],
+    "aliasesEn": [
+      "dijon mayonnaise"
+    ],
+    "searchTerms": [
+      "dijonnaise dijonmajonnäs dijonmajonäs"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "egg",
+      "mustard"
+    ]
+  },
+  {
+    "id": "honey-mustard",
+    "swedish": "honungssenap",
+    "english": "honey mustard sauce",
+    "group": "other/condiment",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "honungssenap honey mustard sauce"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "mustard"
+    ]
+  },
+  {
+    "id": "celery-salt",
+    "swedish": "sellerisalt",
+    "english": "celery salt",
+    "group": "spice/blend",
+    "aliasesSv": [],
+    "aliasesEn": [],
+    "searchTerms": [
+      "sellerisalt celery salt"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "celery",
+      "plant-based",
+      "vegan-friendly"
+    ]
+  },
+  {
+    "id": "skagenrora",
+    "swedish": "skagenröra",
+    "english": "skagen",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "skagen"
+    ],
+    "aliasesEn": [
+      "shrimp skagen"
+    ],
+    "searchTerms": [
+      "skagenröra skagen"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "animal-product",
+      "crustacean",
+      "egg",
+      "seafood"
+    ]
+  },
+  {
+    "id": "mostarda",
+    "swedish": "mostarda",
+    "english": "mostarda",
+    "group": "other/condiment",
+    "aliasesSv": [
+      "mostarda di frutta"
+    ],
+    "aliasesEn": [
+      "mostarda di frutta"
+    ],
+    "searchTerms": [
+      "mostarda mostarda di frutta"
+    ],
+    "isCompoundName": false,
+    "properties": [
+      "mustard",
+      "plant-based"
     ]
   }
 ]

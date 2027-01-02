@@ -120,7 +120,7 @@ void main() {
             'fajita-seasoning', 'fish-seasoning', 'bbq-rub', 'jerk-seasoning',
             'kebab-spice', 'chicken-seasoning', 'pizza-seasoning',
             'shawarma-spice', 'taco-seasoning', 'taco-spice', 'aromat-spice',
-            'herb-salt',
+            'herb-salt', 'vegeta',
           },
         );
       },

@@ -47,6 +47,7 @@ const _freshWhenCold = [
 ];
 
 const _freshAnyway = {
+  'skagenröra',
   'gröna bönor',
   'vaxbönor',
   'hummus',
