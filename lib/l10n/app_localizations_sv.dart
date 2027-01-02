@@ -17229,6 +17229,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get syncQueueEmpty => 'Allt är sparat. Inget väntar på att synkas.';
 
   @override
+  String get syncQueueUnsentTitle => 'Ändringar väntar på att skickas.';
+
+  @override
+  String get syncQueueUnsentBody =>
+      'De ligger kvar på telefonen och skickas av sig själva när du har nät.';
+
+  @override
   String get syncQueueWaitsOnEarlier => 'väntar på en tidigare ändring';
 
   @override

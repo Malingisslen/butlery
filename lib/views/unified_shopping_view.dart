@@ -387,7 +387,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       width: PageWidth.wide,
       child: Column(
         children: [
-          if (!viewModel.isOnline) LayoutComponents.offlineIndicator(),
+          LayoutComponents.offlineIndicator(),
           const ListInvitationsSection(),
           if (viewModel.updatedByNotice != null)
             CollaborativeUpdatedByNotice(

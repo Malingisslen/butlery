@@ -10,6 +10,7 @@ import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/offline/sync_queue_source.dart';
+import 'package:butlery/services/offline/unsent_writes.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:drift/native.dart';
@@ -347,5 +348,38 @@ void settledTests() {
       expect(seen, [false, true]);
       await sub.cancel();
     });
+  });
+
+  test('unsent writes are asked about again when the connection changes and '
+      'when the app\'s own queue changes', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final connectivity = _Connectivity(db);
+    final auth = _MockAuth();
+    when(() => auth.currentUserId).thenReturn('u1');
+    var asked = 0;
+    final source = OfflineSyncQueueSource(
+      offlineService: () => connectivity,
+      authRepository: () => auth,
+      messaging: () => throw StateError('no messaging repository in this test'),
+      unsentWrites: UnsentWritesProbe(() async => asked++),
+    );
+    final sub = source.watchUnsentWrites().listen((_) {});
+    addTearDown(sub.cancel);
+    await pumpEventQueue();
+    expect(asked, 1, reason: 'what is already queued is not a change');
+
+    connectivity.go(true);
+    await pumpEventQueue();
+    expect(asked, 2);
+
+    await db.syncQueueDao.enqueue(
+      userId: 'u1',
+      recipeId: 'r1',
+      operation: SyncOperation.update,
+      opId: 'op-1',
+    );
+    await pumpEventQueue();
+    expect(asked, 3);
   });
 }

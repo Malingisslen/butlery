@@ -21,6 +21,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/services/offline/sync_queue_source.dart';
+import 'package:butlery/services/offline/unsent_writes.dart';
 import 'package:butlery/views/sync/sync_queue_view.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
@@ -78,6 +79,7 @@ void main() {
       offlineService: () => j.offline,
       authRepository: () => j.auth,
       messaging: () => throw StateError('no messaging repository in this test'),
+      unsentWrites: UnsentWritesProbe(() async {}),
     );
   });
 

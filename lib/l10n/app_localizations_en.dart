@@ -17370,6 +17370,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everything is saved. Nothing is waiting to sync.';
 
   @override
+  String get syncQueueUnsentTitle => 'Changes are waiting to be sent.';
+
+  @override
+  String get syncQueueUnsentBody =>
+      'They stay on the phone and are sent by themselves when you are online.';
+
+  @override
   String get syncQueueWaitsOnEarlier => 'waiting for an earlier change';
 
   @override

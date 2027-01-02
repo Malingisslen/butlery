@@ -148,6 +148,21 @@ class _MealHeaderRow extends StatelessWidget {
   }
 }
 
+/// A line of the day column, scaled down to the column rather than broken in
+/// two ("TODA" / "Y").
+class _OneLine extends StatelessWidget {
+  const _OneLine({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: child,
+  );
+}
+
 class _DayLabel extends StatelessWidget {
   const _DayLabel({
     required this.day,
@@ -177,27 +192,38 @@ class _DayLabel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(day.displayLabel.toUpperCase(), style: style),
+          _OneLine(
+            child: Text(
+              day.displayLabel.toUpperCase(),
+              maxLines: 1,
+              style: style,
+            ),
+          ),
           // The mark sits by the date: the name column is too narrow to share
           // a line between the name and a glyph.
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppDimensions.space4,
-            children: [
-              Text('${date.day}', style: style.copyWith(letterSpacing: 0)),
-              if (hasRule)
-                ButleryIcon(
-                  ButleryIcons.refreshCw,
-                  size: AppDimensions.space12,
-                  color: color,
-                  semanticLabel: context.l10n.recurringRuleMarkLabel,
-                ),
-            ],
+          _OneLine(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppDimensions.space4,
+              children: [
+                Text('${date.day}', style: style.copyWith(letterSpacing: 0)),
+                if (hasRule)
+                  ButleryIcon(
+                    ButleryIcons.refreshCw,
+                    size: AppDimensions.space12,
+                    color: color,
+                    semanticLabel: context.l10n.recurringRuleMarkLabel,
+                  ),
+              ],
+            ),
           ),
           if (isToday)
-            Text(
-              context.l10n.weeklyMenuTodayBadge.toUpperCase(),
-              style: style.copyWith(color: cs.onSecondaryContainer),
+            _OneLine(
+              child: Text(
+                context.l10n.weeklyMenuTodayBadge.toUpperCase(),
+                maxLines: 1,
+                style: style.copyWith(color: cs.onSecondaryContainer),
+              ),
             ),
         ],
       ),

@@ -26620,6 +26620,18 @@ abstract class AppLocalizations {
   /// **'Allt är sparat. Inget väntar på att synkas.'**
   String get syncQueueEmpty;
 
+  /// BUT-2854: the queue view when shopping list, pantry or weekly menu changes have not reached the server. How many is not known.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändringar väntar på att skickas.'**
+  String get syncQueueUnsentTitle;
+
+  /// BUT-2854: what happens to the changes under syncQueueUnsentTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'De ligger kvar på telefonen och skickas av sig själva när du har nät.'**
+  String get syncQueueUnsentBody;
+
   /// P6-T6 (PQ-17, P4-U19): second line of a queued change with dependsOn.
   ///
   /// In sv, this message translates to:

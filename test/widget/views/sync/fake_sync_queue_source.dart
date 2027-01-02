@@ -21,8 +21,29 @@ class FakeSyncQueueSource extends SyncQueueSource {
   final List<StreamController<QueueCounts>> _counts = [];
   QueueSnapshot _last = QueueSnapshot.empty;
 
+  final List<StreamController<UnsentWrites>> _unsent = [];
+
+  /// What a new listener hears of Firestore's own queue; null says nothing.
+  UnsentWrites? unsent = UnsentWrites.settled;
+
+  void setUnsent(UnsentWrites state) {
+    unsent = state;
+    for (final c in _unsent) {
+      c.add(state);
+    }
+  }
+
+  void failUnsent(Object error) {
+    for (final c in _unsent) {
+      c.addError(error);
+    }
+  }
+
   bool online = true;
   int watchCalls = 0;
+
+  /// When true, a new listener hears nothing of the queue until [set].
+  bool queueSilent = false;
   int syncs = 0;
   final List<QueuedChange> retried = [];
   final List<QueuedChange> discarded = [];
@@ -59,7 +80,8 @@ class FakeSyncQueueSource extends SyncQueueSource {
   @override
   Stream<QueueSnapshot> watchChanges() {
     watchCalls++;
-    final c = StreamController<QueueSnapshot>()..add(_last);
+    final c = StreamController<QueueSnapshot>();
+    if (!queueSilent) c.add(_last);
     _changes.add(c);
     return c.stream;
   }
@@ -68,6 +90,15 @@ class FakeSyncQueueSource extends SyncQueueSource {
   Stream<QueueCounts> watchCounts() {
     final c = StreamController<QueueCounts>()..add(_countsOf(_last));
     _counts.add(c);
+    return c.stream;
+  }
+
+  @override
+  Stream<UnsentWrites> watchUnsentWrites() {
+    final c = StreamController<UnsentWrites>();
+    final state = unsent;
+    if (state != null) c.add(state);
+    _unsent.add(c);
     return c.stream;
   }
 

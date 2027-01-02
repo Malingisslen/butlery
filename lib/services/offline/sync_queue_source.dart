@@ -18,11 +18,13 @@ import 'package:butlery/repositories/interfaces/messaging_repository.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
+import 'package:butlery/services/offline/unsent_writes.dart';
 import 'package:butlery/services/offline/sync_queue_reader.dart'
     if (dart.library.html) 'package:butlery/services/offline/sync_queue_reader_web.dart';
 
 export 'package:butlery/core/storage/drift/queue_counts.dart';
 export 'package:butlery/services/offline/queued_change.dart';
+export 'package:butlery/services/offline/unsent_writes.dart' show UnsentWrites;
 
 /// Reads and acts on the signed-in user's offline queue.
 abstract class SyncQueueSource {
@@ -44,6 +46,12 @@ abstract class SyncQueueSource {
 
   /// Every waiting change, live.
   Stream<QueueSnapshot> watchChanges();
+
+  /// Whether writes wait in Firestore's own queue, live: the shopping list,
+  /// the pantry and the weekly menu are saved there and never show in
+  /// [watchChanges]. A state that cannot be read is an error, never
+  /// [UnsentWrites.settled].
+  Stream<UnsentWrites> watchUnsentWrites();
 
   /// Whether the device is online right now.
   bool get isOnline;
@@ -93,6 +101,7 @@ class OfflineSyncQueueSource extends SyncQueueSource {
     required this.authRepository,
     required this.messaging,
     this.photoCopier = _none,
+    this.unsentWrites,
   });
 
   /// Nothing is wired: every read says nothing waits.
@@ -100,7 +109,8 @@ class OfflineSyncQueueSource extends SyncQueueSource {
     : offlineService = _none,
       authRepository = _none,
       messaging = _noMessaging,
-      photoCopier = _none;
+      photoCopier = _none,
+      unsentWrites = null;
 
   static Null _none() => null;
 
@@ -116,6 +126,9 @@ class OfflineSyncQueueSource extends SyncQueueSource {
   final MessagingRepository Function() messaging;
 
   final RecipePhotoCopier? Function() photoCopier;
+
+  /// Null while nothing is wired.
+  final UnsentWritesProbe? unsentWrites;
 
   ({OfflineService offline, String userId})? _signedIn() {
     try {
@@ -154,6 +167,29 @@ class OfflineSyncQueueSource extends SyncQueueSource {
     } catch (e) {
       AppLogger.warning('SyncQueueSource: queue unavailable: $e');
       return Stream.value(QueueSnapshot.empty);
+    }
+  }
+
+  /// Needs no offline store, so it also answers where that is missing (the
+  /// web) or not open yet.
+  @override
+  Stream<UnsentWrites> watchUnsentWrites() {
+    try {
+      final auth = authRepository();
+      final probe = unsentWrites;
+      if (auth == null || probe == null) {
+        return Stream.error(StateError('Unsent writes are not wired'));
+      }
+      if (auth.currentUserId?.isEmpty ?? true) {
+        return Stream.value(UnsentWrites.settled);
+      }
+      return probe.watch(
+        connectivity: offlineService(),
+        // The first count is what was already there when the view opened.
+        queueChanges: watchCounts().skip(1),
+      );
+    } catch (e, stack) {
+      return Stream.error(e, stack);
     }
   }
 
