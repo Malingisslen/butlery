@@ -225,6 +225,31 @@ class CalendarDishCell extends StatelessWidget {
     return math.max(word, line);
   }
 
+  /// Whether the first line of [shownTitle] runs into a dot in the corner.
+  bool _nameReachesDot(
+    BuildContext context,
+    String shownTitle,
+    TextStyle style,
+    double fullWidth,
+  ) {
+    // The Material under this context gives the name its ambient style.
+    final drawn = Theme.of(context).textTheme.bodyMedium!.merge(style);
+    // An unmarked cell has a thinner edge than kCalendarCellChrome counts.
+    final room = selected || CalendarTodayScope.of(context)
+        ? fullWidth
+        : fullWidth + (AppDimensions.borderWidthOutlinedEdge - 1) * 2;
+    final fitted = wordFitScale(context, shownTitle, drawn, fullWidth);
+    final line = firstLineWidth(
+      context,
+      shownTitle,
+      drawn,
+      maxWidth: room,
+      scaler: fitted == null ? null : TextScaler.linear(fitted),
+      maxLines: maxTitleLines,
+    );
+    return line > room - CalendarNewDot.size;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -250,7 +275,16 @@ class CalendarDishCell extends StatelessWidget {
             .copyWith(color: cs.onSurfaceVariant);
     final swapOnSecondLine =
         marks.swappedFrom != null || marks.dishSwap && choiceNote == null;
+    // A dot alone in the corner reserves no width, so it moves under the name
+    // instead of covering its end.
+    final dotOnSecondLine =
+        !selectionMode &&
+        marks.isNew &&
+        cornerWidth == 0 &&
+        fullWidth != null &&
+        _nameReachesDot(context, shownTitle, style, fullWidth);
     final secondLineMarks =
+        (dotOnSecondLine ? CalendarNewDot.size + AppDimensions.space4 : 0.0) +
         (swapOnSecondLine ? _kSecondLineMarkRoom : 0.0) +
         (marks.leftovers ? _kSecondLineMarkRoom : 0.0) +
         (metaIcon == null ? 0.0 : _kSecondLineMarkRoom);
@@ -299,7 +333,7 @@ class CalendarDishCell extends StatelessWidget {
           announceName: true,
         ),
       if (marks.changeNote case final note?) CalendarChangedDot(note: note),
-      if (marks.isNew) const CalendarNewDot(),
+      if (marks.isNew && !dotOnSecondLine) const CalendarNewDot(),
     ];
     final cell = Semantics(
       label: semanticsLabel,
@@ -357,7 +391,8 @@ class CalendarDishCell extends StatelessWidget {
                             name,
                           if (swapOnSecondLine ||
                               meta != null ||
-                              marks.leftovers)
+                              marks.leftovers ||
+                              dotOnSecondLine)
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               spacing: AppDimensions.space4,
@@ -387,6 +422,7 @@ class CalendarDishCell extends StatelessWidget {
                                     from: marks.swappedFrom,
                                     inDish: marks.dishSwap,
                                   ),
+                                if (dotOnSecondLine) const CalendarNewDot(),
                               ],
                             ),
                           if (choiceNote case final text?)
