@@ -111,6 +111,53 @@ void main() {
     });
   });
 
+  test('BUT-2840: a stored profile does not wait for the base document at '
+      'all', () {
+    when(() => repo.ensureBaseUserDocument(any())).thenAnswer(never);
+    when(() => repo.fetchProfile(any())).thenAnswer((_) async => _cached);
+
+    fakeAsync((async) {
+      final service = buildService();
+      var loaded = false;
+      unawaited(service.initialize().then((_) => loaded = true));
+      async.elapse(const Duration(milliseconds: 500));
+
+      verify(() => repo.ensureBaseUserDocument('uid-anna')).called(1);
+      expect(loaded, isTrue);
+      expect(
+        service.currentUserProfile?.allergenPreferences?.trackedAllergens,
+        {'jordnötter'},
+      );
+      async.elapse(const Duration(seconds: 5));
+    });
+  });
+
+  test('BUT-2840: a new account\'s profile is still made after its base '
+      'document', () {
+    when(() => repo.fetchProfile(any())).thenAnswer((_) async => null);
+    when(
+      () => repo.recordTermsAcceptance(any(), any()),
+    ).thenAnswer((_) async {});
+
+    fakeAsync((async) {
+      final baseDocument = Completer<void>();
+      when(
+        () => repo.ensureBaseUserDocument(any()),
+      ).thenAnswer((_) => baseDocument.future);
+      final service = buildService();
+      unawaited(service.initialize());
+      async.elapse(const Duration(milliseconds: 500));
+      verifyNever(() => repo.saveProfile(any(), fields: any(named: 'fields')));
+
+      baseDocument.complete();
+      async.elapse(const Duration(milliseconds: 500));
+      verify(
+        () => repo.saveProfile(any(), fields: any(named: 'fields')),
+      ).called(1);
+      expect(service.currentUserProfile, isNotNull);
+    });
+  });
+
   test('a profile that is not on the device gives an error to retry, and no '
       'new profile over the stored one', () {
     when(() => repo.ensureBaseUserDocument(any())).thenAnswer(never);

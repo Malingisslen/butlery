@@ -2,6 +2,9 @@
 /// constructor, and `MessagingModule` is where they are bound.
 library;
 
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -17,11 +20,13 @@ import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
+import 'package:butlery/repositories/interfaces/messaging_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart'
     show NotificationPreferences, NotificationsRepository;
 import 'package:butlery/services/account/consent_service.dart';
+import 'package:butlery/services/messaging/message_reactions_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/push_token_ownership.dart';
@@ -35,6 +40,12 @@ import '../../../../test_support/base_unit_test.dart';
 class _MockUserService extends Mock implements UserService {}
 
 class _MockPermission extends Mock implements PermissionService {}
+
+class _MockNotificationService extends Mock implements NotificationService {}
+
+class _MockMessagingRepo extends Mock implements MessagingRepository {}
+
+class _MockReactions extends Mock implements MessageReactionsService {}
 
 class _MockHistoryRepo extends Mock implements NotificationHistoryRepository {}
 
@@ -303,6 +314,31 @@ void main() {
         wiredConsent: consent,
         decoyFcm: _SpyFcm(),
       );
+    });
+  });
+
+  group('a cold start without a connection (BUT-2840)', () {
+    test('goes on while the push token waits for the server', () async {
+      await resetLocator();
+      final notifications = _MockNotificationService();
+      put<MessagingRepository>(_MockMessagingRepo());
+      put<MessageReactionsService>(_MockReactions());
+      put<NotificationService>(notifications);
+
+      fakeAsync((async) {
+        final waiting = Completer<void>();
+        when(notifications.initialize).thenAnswer((_) => waiting.future);
+        var started = false;
+        unawaited(MessagingModule().initialize().then((_) => started = true));
+        async.elapse(const Duration(milliseconds: 1900));
+        expect(started, isFalse);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(started, isTrue);
+
+        // Connected again, and refused: nobody is left to take the error.
+        waiting.completeError(StateError('refused'));
+        async.flushMicrotasks();
+      });
     });
   });
 

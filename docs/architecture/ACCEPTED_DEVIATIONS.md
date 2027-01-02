@@ -10864,3 +10864,27 @@ Why: with the setting on, which is the default, a dish nobody had checked looked
 known to be free. Malin decided on 2026-12-20 that the recipe page names what is not checked; the
 week and Hem now say the same. The cost is more "Ej bedömd" marks in a library with many unread
 ingredients. Undo: `_unknownMarked` in `meal_allergen_scope.dart`.
+
+### A remembered "none" chooses the own week and pantry offline (BUT-2840, 2027-01-01)
+
+Extends BUT-1961 (trusting a known absence offline) to two more reads. Default taken, not Malin's decision.
+
+- **What.** Offline, an empty household query says the same for a person in no household and one whose households were never
+  fetched, so `HouseholdWeekScope` and `HouseholdPantryScope` refused both, and everybody without a household lost the week and the
+  pantry at each offline start. The scopes now keep "none" per account on the device (`HouseholdAbsenceStore`,
+  `household_none_v1_`) and use it only when the read fails as unknown. It is not kept for the session, so the next read asks again.
+- **What "none" is.** For the week: no household week applies, which is a person in no household, alone in one, or in one not linked
+  to a group. For the pantry: no household at all.
+- **When it goes.** A household seen, a join or a changed household switch on this phone, a refused household read and every sign-out
+  remove it; after a join, a switch or a refusal it is not written again until the app is started anew, since the server makes a
+  household a moment after the switch. It is written and used only for the account signed in both when the question was asked and when
+  the answer came.
+- **Also.** `FirebaseHouseholdWeekPlanRepository.fetchForWeek` reads a household week the device knows is missing as empty once the
+  server read has failed as offline. `fetchFreshWeek`, which guest needs are judged by, still fails.
+- **Not changed.** `HouseholdRepository.shareStanding` still throws on an empty cached answer: the child profile warning relies on
+  it. No allergen verdict reads the remembered answer.
+- **Accepted gap.** Someone who, while this phone is offline, joins a household on another device, is added to one by someone else, or
+  gets a first housemate or a group link in the one they have, sees and fills their own week and pantry here until the household is
+  read again; a pantry list already open stays on the own pantry until it is opened again. The
+  household's week is not touched by it, and `firestore.rules` refuses a household week saved from a stale empty copy, since it
+  names no `baseRevId`.

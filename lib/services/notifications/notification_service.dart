@@ -72,6 +72,9 @@ class NotificationService extends BaseService {
   // Bumped when the modules are torn down; a start-up begun under an older value
   // belongs to an account that has signed out and must not mark the next one done.
   int _generation = 0;
+  // The start-up under way, which can wait for a connection while the app goes
+  // on and asks again (BUT-2840).
+  Future<void>? _starting;
   bool _modulesCreated = false;
   bool _tokenManagerStarted = false;
 
@@ -176,12 +179,21 @@ class NotificationService extends BaseService {
   /// Initialize the notification service
   /// Should be called after user authentication
   @override
-  Future<void> onInitialize() async {
+  Future<void> onInitialize() {
     if (_isInitialized) {
       AppLogger.warning('🔔 NotificationService already initialized');
-      return;
+      return Future.value();
     }
+    final starting = _starting;
+    if (starting != null) return starting;
 
+    final generation = _generation;
+    return _starting = _start().whenComplete(() {
+      if (generation == _generation) _starting = null;
+    });
+  }
+
+  Future<void> _start() async {
     await safeExecute(
       () async {
         // Initialize modules for current user on first init
@@ -752,6 +764,7 @@ class NotificationService extends BaseService {
   Future<void> resetForLogout() async {
     // Before the awaits below, so a start-up that resumes meanwhile is dropped.
     _generation++;
+    _starting = null;
     dropHeldTap();
     try {
       await _fcmService.unbindUser();
@@ -781,6 +794,7 @@ class NotificationService extends BaseService {
 
   Future<void> _disposeModules() async {
     _generation++;
+    _starting = null;
     _subscribedConsentService?.removeListener(_handleConsentChange);
     _subscribedConsentService = null;
     _offlineManager.dispose();

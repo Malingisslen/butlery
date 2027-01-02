@@ -14,6 +14,8 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
+import 'package:butlery/repositories/household_pantry_scope.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/group_shared_content_service.dart';
@@ -261,6 +263,46 @@ void main() {
         find.byWidgetPredicate((w) => w is Switch && w.value),
         findsOneWidget,
       );
+    });
+  }
+
+  // BUT-2840: the server makes or ends the household from the switch.
+  for (final (change, again) in [
+    (HouseholdChange.saved, 2),
+    (HouseholdChange.notSaved, 1),
+  ]) {
+    testWidgets('a change that is ${change.name} leaves the week and pantry '
+        'asked about $again time(s)', (tester) async {
+      when(
+        () => categories.toggleHousehold(any(), any()),
+      ).thenAnswer((_) async => change);
+      var weeks = 0;
+      var pantries = 0;
+      final week = HouseholdWeekScope(
+        enabled: () => true,
+        resolve: (_) async {
+          weeks++;
+          return null;
+        },
+      );
+      final pantry = HouseholdPantryScope(
+        weekEnabled: () => true,
+        listEnabled: () => false,
+        standing: (_) async {
+          pantries++;
+          return null;
+        },
+      );
+      TestServiceLocator.registerMock<HouseholdWeekScope>(week);
+      TestServiceLocator.registerMock<HouseholdPantryScope>(pantry);
+      await week.householdIdFor('me');
+      await pantry.standingFor('me');
+
+      await flip(tester, isHousehold: true, adult: true);
+      await week.householdIdFor('me');
+      await pantry.standingFor('me');
+
+      expect((weeks, pantries), (again, again));
     });
   }
 }

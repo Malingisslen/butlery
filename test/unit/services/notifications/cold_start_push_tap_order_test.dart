@@ -2,6 +2,8 @@
 /// held tap, so it fails when the tap is lost (BUT-2667).
 library;
 
+import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,14 +96,17 @@ void main() {
     NotificationService.onNotificationTapped = null;
   });
 
-  Future<NotificationService> startServices() async {
+  /// [settled] holds the start-up before it reads the tap.
+  Future<NotificationService> startServices({Future<bool>? settled}) async {
     const tapped = {
       'route': '/recipe',
       'targetId': 'recipe-1',
       'notificationType': 'recipe_comment',
     };
     final ownership = _Ownership();
-    when(() => ownership.settleFor(any())).thenAnswer((_) async => true);
+    when(() => ownership.settleFor(any())).thenAnswer(
+      (_) => settled ?? Future.value(true),
+    );
     final service = NotificationService(
       notificationsRepository: MockNotificationsRepository(),
       authRepository: _AuthRepo(),
@@ -154,6 +159,25 @@ void main() {
     wireRouter();
     auth.uid = 'user-a';
     startBootstrap();
+    drawFrame();
+
+    expect(opened.single.$1, '/recipe');
+  });
+
+  // The app no longer waits out a slow notification start (BUT-2840).
+  test('a tap read after the app is up opens its page once', () async {
+    final settled = Completer<bool>();
+    final starting = startServices(settled: settled.future);
+    wireRouter();
+    auth.uid = 'user-a';
+    startBootstrap();
+    drawFrame();
+    await pumpEventQueue();
+    expect(opened, isEmpty);
+
+    settled.complete(true);
+    await starting;
+    auth.become('user-a');
     drawFrame();
 
     expect(opened.single.$1, '/recipe');

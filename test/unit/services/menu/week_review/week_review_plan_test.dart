@@ -388,7 +388,7 @@ void main() {
     // BUT-2491: a row the settling removes would come back with no age.
     test('only a row that is emptied carries its dates', () {
       final added = DateTime.utc(2026, 12, 1, 8);
-      final expiry = DateTime.utc(2027, 1, 1);
+      final expiry = DateTime.utc(2100, 1, 1);
       PantryItem flour(double quantity) => PantryItem(
         id: 'flour',
         ingredientName: 'Mjöl',
