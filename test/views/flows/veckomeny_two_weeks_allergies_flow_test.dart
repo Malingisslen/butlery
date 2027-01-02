@@ -18,9 +18,11 @@ import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_allergen_share.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/profile_lookup.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
@@ -38,7 +40,13 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_week_text.dart';
+import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../test_support/week_wish_fixtures.dart';
@@ -117,24 +125,28 @@ class _Diners extends Mock implements DinerProfileRepository {
 /// What Erik has told the household he avoids.
 class _Shares extends Mock implements HouseholdAllergenShareRepository {
   Set<String> eriks = const {'nötter'};
+  int reads = 0;
 
   @override
   Future<List<HouseholdAllergenShare>> getByHousehold(
     String householdId,
-  ) async => [
-    HouseholdAllergenShare(
-      householdId: householdId,
-      userId: _erik,
-      trackedAllergens: eriks,
-      noAllergies: eriks.isEmpty,
-      trackedDietary: const {},
-      includeUnknownInMenu: true,
-      consentGranted: true,
-      consentVersion: HouseholdAllergenShare.currentConsentVersion,
-      consentGrantedAt: DateTime(2026),
-      updatedAt: DateTime(2026),
-    ),
-  ];
+  ) async {
+    reads++;
+    return [
+      HouseholdAllergenShare(
+        householdId: householdId,
+        userId: _erik,
+        trackedAllergens: eriks,
+        noAllergies: eriks.isEmpty,
+        trackedDietary: const {},
+        includeUnknownInMenu: true,
+        consentGranted: true,
+        consentVersion: HouseholdAllergenShare.currentConsentVersion,
+        consentGrantedAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    ];
+  }
 }
 
 class _Trips extends Fake implements HouseholdTripRepository {
@@ -212,6 +224,7 @@ void main() {
   Future<void> setUpWith({
     required int safe,
     required int nuts,
+    int unknown = 0,
     bool perMeal = false,
   }) async {
     h = VeckomenyFlowHarness();
@@ -220,6 +233,8 @@ void main() {
         for (var i = 1; i <= safe; i++) wishRecipe('safe$i'),
         for (var i = 1; i <= nuts; i++)
           wishRecipe('nuts$i', nuts: TriState.contains),
+        for (var i = 1; i <= unknown; i++)
+          wishRecipe('unknown$i', nuts: TriState.unknown),
       ],
       weekRepository: (own) => saves = _SavesTold(own),
       mealAllergens: true,
@@ -441,6 +456,219 @@ void main() {
         _first,
       ).singleWhere((e) => e.recipeId == waiting.id);
       expect(vm.isAllergenUnsafe(entry.id), isTrue);
+    });
+
+    group('a tray dish placed by hand (BUT-2857)', () {
+      /// The tray holds a dish with nuts. Erik is home both weeks but for the
+      /// second week's Thursday middag.
+      Future<WeeklyMenuPlanViewModel> trayWithNuts(WidgetTester tester) async {
+        await setUpWith(safe: 9, nuts: 20, perMeal: true);
+        erikAway(_second, [DayOfWeek.thu]);
+        await ask(tester);
+        // The lifted cloche lies over the calendar for a moment.
+        await tester.pump(VeckomenyClocheReveal.hold);
+        await tester.pumpAndSettle();
+        final vm = calendar(tester);
+        expect(vm.currentWeekStart, _first, reason: 'premise');
+        return vm;
+      }
+
+      Recipe nutDish(WeeklyMenuPlanViewModel vm) =>
+          vm.overflow.firstWhere((r) => r.id.startsWith('nuts'));
+
+      Future<void> dragTo(
+        WidgetTester tester,
+        Recipe recipe,
+        DayOfWeek day,
+        MealSlot slot,
+      ) async {
+        final chip = find.byKey(OverflowTray.chipKey(recipe.id));
+        final cell = find.byKey(
+          ValueKey('test-menu-slot-${day.name}-${slot.name}'),
+        );
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        final drag = await tester.startGesture(tester.getCenter(chip));
+        await tester.pump(const Duration(milliseconds: 600));
+        await drag.moveTo(tester.getCenter(cell));
+        await tester.pump();
+        await drag.up();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tapText(WidgetTester tester, String text) async {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgetsOnMonday('dragged where he eats is asked about; Avbryt leaves '
+          'the week and the tray, Lägg ändå places and marks it', (
+        tester,
+      ) async {
+        final vm = await trayWithNuts(tester);
+        final dish = nutDish(vm);
+        final reads = shares.reads;
+
+        await dragTo(tester, dish, DayOfWeek.mon, MealSlot.lunch);
+        expect(find.text('Lägg ändå?'), findsOneWidget);
+        expect(
+          find.text('Innehåller nötter för de som äter måndag lunch.'),
+          findsOneWidget,
+        );
+        expect(shares.reads, reads, reason: 'the marks had read it');
+        await tapText(tester, 'Avbryt');
+        expect(vm.plan!.entryAt(DayOfWeek.mon, MealSlot.lunch), isNull);
+        expect(vm.overflow, contains(dish));
+
+        await dragTo(tester, dish, DayOfWeek.mon, MealSlot.lunch);
+        await tapText(tester, 'Lägg ändå');
+        final entry = vm.plan!.entryAt(DayOfWeek.mon, MealSlot.lunch)!;
+        expect(entry.recipeId, dish.id);
+        expect(vm.isAllergenUnsafe(entry.id), isTrue);
+        expect(vm.overflow, isNot(contains(dish)));
+      });
+
+      Future<void> tapDish(WidgetTester tester, Recipe recipe) async {
+        final chip = find.byKey(OverflowTray.chipKey(recipe.id));
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> replace(
+        WidgetTester tester,
+        Recipe recipe,
+        WeeklyMenuPlanEntry entry,
+      ) async {
+        await tapDish(tester, recipe);
+        final row = find.byKey(TrayDishSheet.replaceKey(entry.id));
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgetsOnMonday('Ersätt asks in the second week too, and only where '
+          'he eats', (tester) async {
+        final vm = await trayWithNuts(tester);
+        await vm.loadWeek(_second);
+        await tester.pumpAndSettle();
+        final dish = nutDish(vm);
+        final thursday = vm.plan!.entryAt(DayOfWeek.thu, MealSlot.middag)!;
+        final other = vm.plan!.entries.firstWhere((e) => e.id != thursday.id);
+        final day = usualWeekdayName(other.day, 'sv');
+
+        await replace(tester, dish, other);
+        expect(
+          find.text('Innehåller nötter för de som äter $day middag.'),
+          findsOneWidget,
+        );
+        await tapText(tester, 'Avbryt');
+        expect(
+          vm.plan!.entries.firstWhere((e) => e.id == other.id).recipeId,
+          other.recipeId,
+        );
+
+        await replace(tester, dish, thursday);
+        expect(find.text('Lägg ändå?'), findsNothing);
+        final placed = vm.plan!.entryAt(DayOfWeek.thu, MealSlot.middag)!;
+        expect(placed.recipeId, dish.id);
+        expect(vm.isAllergenUnsafe(placed.id), isFalse);
+      });
+
+      testWidgetsOnMonday(
+        'a dish nobody could check is called Ej bedömd, never '
+        'contains, when a place is tapped',
+        (tester) async {
+          await setUpWith(safe: 9, nuts: 0, unknown: 1, perMeal: true);
+          await h.pump(tester);
+          await tester.pumpAndSettle();
+          final vm = calendar(tester);
+          final placing = vm.trayForPlacingSelf({
+            'middag': [
+              wishRecipe('unknown1', nuts: TriState.unknown),
+              wishRecipe('safe1'),
+            ],
+          });
+          await tester.pumpAndSettle();
+          expect(await placing, 2, reason: 'premise');
+
+          Future<void> place(String id, DayOfWeek day) async {
+            final cell = find.byKey(
+              ValueKey('test-menu-slot-${day.name}-middag'),
+            );
+            await tester.ensureVisible(cell);
+            await tester.pumpAndSettle();
+            await tester.tap(cell);
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(TrayPlaceSheet.dishKey(id)));
+            await tester.pumpAndSettle();
+          }
+
+          await place('safe1', DayOfWeek.mon);
+          expect(find.text('Lägg ändå?'), findsNothing);
+          expect(vm.plan!.entryAt(DayOfWeek.mon, MealSlot.middag), isNotNull);
+
+          await place('unknown1', DayOfWeek.tue);
+          expect(
+            find.text('Ej bedömd för allergier för de som äter tisdag middag.'),
+            findsOneWidget,
+          );
+          expect(find.textContaining('Innehåller'), findsNothing);
+          await tapText(tester, 'Lägg ändå');
+          final entry = vm.plan!.entryAt(DayOfWeek.tue, MealSlot.middag)!;
+          expect(vm.isAllergenUnchecked(entry.id), isTrue);
+        },
+      );
+
+      testWidgetsOnMonday(
+        'with the choice off a drag asks nothing, as before',
+        (
+          tester,
+        ) async {
+          final vm = await trayWithNuts(tester);
+          h.wishProfile.profile = h.wishProfile.profile.copyWith(
+            useMealAllergenScope: false,
+          );
+          final dish = nutDish(vm);
+          await dragTo(tester, dish, DayOfWeek.mon, MealSlot.lunch);
+
+          expect(find.text('Lägg ändå?'), findsNothing);
+          expect(
+            vm.plan!.entryAt(DayOfWeek.mon, MealSlot.lunch)!.recipeId,
+            dish.id,
+          );
+        },
+      );
+
+      testWidgetsOnMonday('a box that follows the dish is marked and not asked '
+          'about (V-63)', (tester) async {
+        final vm = await trayWithNuts(tester);
+        await vm.loadWeek(_second);
+        await tester.pumpAndSettle();
+        await vm.setBox(
+          (day: DayOfWeek.fri, slot: MealSlot.lunch),
+          const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.thu,
+            takerIds: [_erik],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final dish = nutDish(vm);
+
+        await replace(
+          tester,
+          dish,
+          vm.plan!.entryAt(DayOfWeek.thu, MealSlot.middag)!,
+        );
+        expect(find.text('Lägg ändå?'), findsNothing);
+        expect(
+          vm.boxVerdict(DayOfWeek.fri, MealSlot.lunch),
+          LunchboxVerdict.unsafe,
+        );
+      });
     });
   });
 }

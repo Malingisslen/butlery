@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
-import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -24,7 +23,7 @@ import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
-import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/calendar/tray_dish_confirm.dart';
 
 /// What the sheet closes with.
 sealed class TrayDishChoice {
@@ -161,9 +160,8 @@ class TrayDishSheet extends StatelessWidget {
 }
 
 /// Opens the sheet for [recipe] and carries out the choice. Replacing goes
-/// through the same manual-add allergen confirmation as "Byt rätt": the tray
-/// passed the allergen filter when it was generated, but the place it now
-/// goes to may have other people eating.
+/// through [confirmTrayDish]: the tray passed the allergen filter when it was
+/// generated, but the place it now goes to may have other people eating.
 Future<void> showTrayDishActions(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
@@ -210,10 +208,13 @@ Future<void> _replace(
   WeeklyMenuPlanEntry entry,
   Future<List<ManualAddFinding>> Function(List<Recipe>)? findingsFor,
 ) async {
-  final ok = await confirmManualAdd(
+  final ok = await confirmTrayDish(
     context,
-    [recipe],
-    guestNeeds: guestNeedsAt(vm, entry.day, entry.meal),
+    vm,
+    recipe: recipe,
+    day: entry.day,
+    slot: entry.meal,
+    replacing: entry,
     findingsFor: findingsFor,
   );
   if (!ok || !context.mounted) return;

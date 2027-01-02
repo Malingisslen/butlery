@@ -21700,6 +21700,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get trayPlaceAnywayTitle => 'Place anyway?';
+
+  @override
+  String get trayPlaceAnywayConfirm => 'Place anyway';
+
+  @override
+  String trayPlaceContains(String names, String meal) {
+    return 'Contains $names for those eating $meal.';
+  }
+
+  @override
+  String trayPlaceContainsHome(String names) {
+    return 'Contains $names that someone at home avoids.';
+  }
+
+  @override
+  String trayPlaceUnchecked(String meal) {
+    return 'Not checked for allergies for those eating $meal.';
+  }
+
+  @override
   String get menuManualAddConfirm => 'Add anyway';
 
   @override

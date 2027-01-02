@@ -27,6 +27,14 @@ enum LunchboxVerdict {
   unjudged,
 }
 
+/// The dishes (by entry id) and boxes of a week that would be marked.
+typedef WeekMarksPreview = ({
+  Set<String> unsafe,
+  Set<String> unchecked,
+  Set<BoxSlot> unsafeBoxes,
+  Set<BoxSlot> unjudgedBoxes,
+});
+
 /// BUT-2362: which dishes on the week on screen someone eating that meal
 /// cannot eat. Kept for every week whether or not the per-meal choice is on,
 /// so a dish added by hand, or a change to who is home after placement, is
@@ -84,6 +92,7 @@ class WeeklyAllergenMarks {
   /// failed read leaves no answer at all.
   String? _resolvedKey;
   String? _pendingKey;
+  Future<void>? _loading;
   int _loads = 0;
   Set<String> _unsafe = const {};
   Set<String> _unchecked = const {};
@@ -183,33 +192,79 @@ class WeeklyAllergenMarks {
           portions: interim.portions,
         );
       }
-      unawaited(_load(plan, key, ++_loads));
+      unawaited(_loading = _load(plan, key, ++_loads));
     }
+    _household = _householdOf(plan, unread: _failed);
+    final dishes = _withGuests(plan, _household);
+    _unsafe = dishes.unsafe;
+    _unchecked = dishes.unchecked;
+    final boxes = _boxesOf(plan, read: _resolvedKey == key);
+    _unsafeBoxes = boxes.unsafe;
+    _unjudgedBoxes = boxes.unjudged;
+  }
+
+  /// [unread]: nobody could say what the household avoids, so no dish is
+  /// known to be fine.
+  ({Set<String> unsafe, Set<String> unchecked}) _householdOf(
+    WeeklyMenuPlan plan, {
+    required bool unread,
+  }) {
     final home = _scope?.householdVerdicts(plan, _recipeFor) ?? _noMarks;
-    _household = _failed
-        ? (
-            unsafe: home.unsafe,
-            unchecked: {
-              for (final e in plan.entries) e.id,
-            }.difference(home.unsafe),
-          )
-        : home;
-    // What a party's guests need is known without the household's scope.
+    if (!unread) return home;
+    return (
+      unsafe: home.unsafe,
+      unchecked: {
+        for (final e in plan.entries) e.id,
+      }.difference(home.unsafe),
+    );
+  }
+
+  /// What a party's guests need is known without the household's scope.
+  ({Set<String> unsafe, Set<String> unchecked}) _withGuests(
+    WeeklyMenuPlan plan,
+    ({Set<String> unsafe, Set<String> unchecked}) home,
+  ) {
     final guests = PartyNeedsVerdict.marks(plan, _recipeFor);
-    _unsafe = {..._household.unsafe, ...guests.unsafe};
-    _unchecked = {
-      ..._household.unchecked,
-      ...guests.unchecked,
-    }.difference(_unsafe);
+    final unsafe = {...home.unsafe, ...guests.unsafe};
+    return (
+      unsafe: unsafe,
+      unchecked: {...home.unchecked, ...guests.unchecked}.difference(unsafe),
+    );
+  }
+
+  ({Set<BoxSlot> unsafe, Set<BoxSlot> unjudged}) _boxesOf(
+    WeeklyMenuPlan plan, {
+    required bool read,
+  }) {
     final scope = _scope;
-    if (scope != null && _resolvedKey == key) {
-      final verdicts = scope.lunchboxVerdicts(plan, _recipeFor);
-      _unsafeBoxes = verdicts.unsafe;
-      _unjudgedBoxes = verdicts.unjudged;
-    } else {
-      _unsafeBoxes = PartyNeedsVerdict.boxMarks(plan, _recipeFor).unsafe;
-      _unjudgedBoxes = plan.lunchboxes.keys.toSet();
-    }
+    return scope != null && read
+        ? scope.lunchboxVerdicts(plan, _recipeFor)
+        : (
+            unsafe: PartyNeedsVerdict.boxMarks(plan, _recipeFor).unsafe,
+            unjudged: plan.lunchboxes.keys.toSet(),
+          );
+  }
+
+  /// Waits for a read already on its way, at most [limit]; starts none.
+  Future<void> settled({Duration limit = const Duration(seconds: 2)}) async {
+    final loading = _loading;
+    if (_pendingKey == null || loading == null) return;
+    await loading.timeout(limit, onTimeout: () {});
+  }
+
+  /// BUT-2857: the marks [next] would get, an edit of [shown] nobody has made
+  /// yet, by the rules of [refresh] and without reading anything. Until
+  /// [shown] has been read for, no dish of [next] is known to be fine.
+  WeekMarksPreview preview(WeeklyMenuPlan shown, WeeklyMenuPlan next) {
+    final read = _resolvedKey != null && _resolvedKey == _keyFor(shown);
+    final dishes = _withGuests(next, _householdOf(next, unread: !read));
+    final boxes = _boxesOf(next, read: read);
+    return (
+      unsafe: dishes.unsafe,
+      unchecked: dishes.unchecked,
+      unsafeBoxes: boxes.unsafe,
+      unjudgedBoxes: boxes.unjudged,
+    );
   }
 
   Future<void> _load(WeeklyMenuPlan plan, String key, int load) async {

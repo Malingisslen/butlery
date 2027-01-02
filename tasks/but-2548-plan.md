@@ -348,3 +348,38 @@ Rörs inte: `firestore.rules`, `functions/`, samtycken, delningens innehåll.
 Om den som skapade hushållsgruppen raderade sitt konto kunde menyn föreslå rätter som någon i hushållet är allergisk mot. Nu
 räknas allas delade allergier så länge hushållet finns, och barnens räknas alltid med då. Kan appen inte läsa grupperna är den
 försiktig och undviker de vanligaste allergenerna, så menyn kan bli mindre tills läsningen fungerar igen.
+
+---
+
+# BUT-2857: fråga innan en rätt från brickan läggs där någon inte tål den (2027-01-02)
+
+Malin 2027-01-02, beslutskort: "Ja, fråga först". Gäller när allergier per måltid är påslaget, för en vecka och för två.
+Routern på de ändrade filerna: tier single (Product Manager), inga högriskträffar.
+
+## Ändringar
+
+1. `weekly_allergen_marks.dart`: märkena kan räknas för en vecka som inte är sparad än, med samma kod som kalenderns märken.
+   Inga egna läsningar. Pågår märkenas läsning väntar frågan på den en kort stund, och saknas svaret heter det "Ej bedömd".
+2. `weekly_menu_plan_tray_dishes.dart`: `trayWarnings` bygger veckan som den blir och säger vilka måltider rätten inte passar på,
+   också matlådor på en bjudningsdag (V-292). Andra matlådor som följer med märks efteråt, som Malin valt (V-63).
+3. `tray_dish_confirm.dart` (ny): en fråga för brickans vägar: tryck på en plats, dra, och "Ersätt".
+4. Med valet av gör de tre vägarna som förut.
+
+## Villkor från intressenterna
+
+- Product Manager: rätten går alltid att lägga ändå, Avbryt ändrar varken veckan eller brickan, och en rätt som passar ger ingen fråga.
+
+Rörs inte: allergifiltret, `firestore.rules`, `functions/`, sparningens innehåll, andra vägar att lägga en rätt för hand.
+
+## Prov
+
+- [x] Rött före: `veckomeny_two_weeks_allergies_flow_test`, dra. Tryck, ersätt, andra veckan, ej bedömd och läsningar provas i samma fil
+- [x] `flutter analyze` på ändrade filer, `node tools/check_loften.mjs`
+- [ ] Inte provat i körande app
+
+## För Malin
+
+Lägger du en rätt från brickan på en måltid där någon som äter inte tål den frågar appen först, till exempel "Innehåller
+nötter för de som äter tisdag middag." med knapparna "Lägg ändå" och "Avbryt". Har appen inte kunnat bedöma rätten säger den det.
+Frågan och märket i kalendern räknas på samma sätt, så de säger samma sak. Största risken är att frågan kommer ofta för den som
+har många recept som inte är bedömda.

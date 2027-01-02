@@ -1467,7 +1467,7 @@
       "id": "v-menu-overflow-tray",
       "label": "Brickan över kalendern och dess ark (Jag placerar själv)",
       "context": "view",
-      "path": "lib/widgets/menu/calendar/calendar_header.dart, lib/widgets/menu/calendar/tray_place_sheet.dart, lib/widgets/menu/calendar/tray_dish_sheet.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
+      "path": "lib/widgets/menu/calendar/calendar_header.dart, lib/widgets/menu/calendar/tray_place_sheet.dart, lib/widgets/menu/calendar/tray_dish_sheet.dart, lib/widgets/menu/calendar/tray_dish_confirm.dart, lib/views/veckomeny_view/veckomeny_placement_flow.dart"
     },
     {
       "id": "v-menu-day-suggestions",
@@ -6760,7 +6760,7 @@
         {
           "from": "v-menu-overflow-tray",
           "to": "vm-weekly-plan-tray",
-          "payload": "placera vald rätt på (dag, pass) via assignFromOverflow / ersätt en rätt / släng med Ångra (dropTrayDish, undoDropTrayDish)",
+          "payload": "placera vald rätt på (dag, pass) via assignFromOverflow / ersätt en rätt / släng med Ångra (dropTrayDish, undoDropTrayDish); med allergier per måltid påslaget frågar appen först när kalendern skulle märka rätten där (confirmTrayDish, trayWarnings; BUT-2857)",
           "transport": "method call",
           "verified": true
         },

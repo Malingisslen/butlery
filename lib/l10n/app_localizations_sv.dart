@@ -21512,6 +21512,27 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get trayPlaceAnywayTitle => 'Lägg ändå?';
+
+  @override
+  String get trayPlaceAnywayConfirm => 'Lägg ändå';
+
+  @override
+  String trayPlaceContains(String names, String meal) {
+    return 'Innehåller $names för de som äter $meal.';
+  }
+
+  @override
+  String trayPlaceContainsHome(String names) {
+    return 'Innehåller $names som någon hemma undviker.';
+  }
+
+  @override
+  String trayPlaceUnchecked(String meal) {
+    return 'Ej bedömd för allergier för de som äter $meal.';
+  }
+
+  @override
   String get menuManualAddConfirm => 'Lägg till ändå';
 
   @override
