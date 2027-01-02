@@ -93,7 +93,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 706 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`), and which words are a lone description is in `lone_description.dart`. 493 before BUT-2608, 618 before BUT-2758. 2026-12-27 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
-| `import_manager.dart` | 1319 | Import pipeline orchestrator — multi-format, multi-tier |
+| `import_manager.dart` | 1338 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 664 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
@@ -127,7 +127,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 505 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 1011 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
+| `url_import_strategy.dart` | 1032 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1190 | Week operations. Distribution, copying a week and overflow are now separate parts of the service (BUT-2806). |

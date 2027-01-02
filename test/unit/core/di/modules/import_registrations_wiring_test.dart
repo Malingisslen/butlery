@@ -18,6 +18,7 @@ import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/social_media_extractor.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
@@ -81,6 +82,7 @@ void main() {
   late _Parser parser;
   late ParsedRecipeCache cache;
   late _Llm llm;
+  late AiReadingNoStore no;
 
   setUpAll(() {
     registerFallbackValue(http.Request('GET', Uri()));
@@ -99,6 +101,7 @@ void main() {
     parser = _Parser();
     cache = ParsedRecipeCache();
     llm = _Llm();
+    no = AiReadingNoStore(currentUserId: () => 'alice');
     userScope
       ..registerSingleton<YouTubeImportStrategy>(youtube)
       ..registerSingleton<TikTokPipeline>(tiktok)
@@ -109,7 +112,8 @@ void main() {
       ..registerSingleton<http.Client>(client)
       ..registerSingleton<RecipeParserService>(parser)
       ..registerSingleton<ParsedRecipeCache>(cache)
-      ..registerSingleton<LlmEnhancementService>(llm);
+      ..registerSingleton<LlmEnhancementService>(llm)
+      ..registerSingleton<AiReadingNoStore>(no);
   });
 
   tearDown(() async {
@@ -130,6 +134,7 @@ void main() {
     expect(links.recipeParser(), same(parser));
     expect(links.parsedRecipeCache(), same(cache));
     expect(links.llmEnhancement(), same(llm));
+    expect(links.aiReadingNo(), same(no));
   });
 
   test(
@@ -142,6 +147,7 @@ void main() {
       expect(links.analytics(), isNull);
       expect(links.httpClient(), isNull);
       expect(links.parsedRecipeCache(), isNull);
+      expect(links.aiReadingNo(), isNull);
     },
   );
 
